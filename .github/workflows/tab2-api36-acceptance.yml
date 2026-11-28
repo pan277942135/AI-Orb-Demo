@@ -1,0 +1,321 @@
+name: Tab 2 API36 Hosted Acceptance
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Run the unchanged Tab 2 baseline or the final acceptance flow
+        required: true
+        type: choice
+        options: [baseline, final]
+        default: baseline
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  main-build:
+    name: Main build, tests, lint, and configuration-cache reuse
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact workflow SHA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify checkout SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle Wrapper
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Create the debug signing key required by this project
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storetype JKS \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -noprompt
+
+      - name: Run compile, JVM tests, lint, and APK build with strict Configuration Cache
+        run: |
+          ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug :app:assembleDebug \
+            --configuration-cache \
+            --configuration-cache-problems=fail \
+            --stacktrace
+
+      - name: Repeat the same production tasks and require Configuration Cache reuse
+        run: |
+          set -o pipefail
+          ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug :app:assembleDebug \
+            --configuration-cache \
+            --configuration-cache-problems=fail \
+            --stacktrace | tee configuration-cache-reuse.log
+          grep -F 'Reusing configuration cache.' configuration-cache-reuse.log
+
+      - name: Upload Main build reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tab2-main-build-${{ github.sha }}
+          path: |
+            app/build/reports/
+            app/build/test-results/
+            configuration-cache-reuse.log
+          if-no-files-found: warn
+
+  api36-primary:
+    name: API36 Emulator business acceptance
+    needs: main-build
+    runs-on: ubuntu-24.04
+    outputs:
+      kvm_status: ${{ steps.kvm_check.outputs.status }}
+    env:
+      TAB2_BASELINE: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, 'baseline harness')) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'baseline') }}
+    steps:
+      - name: Checkout exact workflow SHA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify checkout SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle Wrapper
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Create the debug signing key required by this project
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storetype JKS \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -noprompt
+
+      - name: Install API36 Emulator image and capture KVM preflight
+        id: kvm_check
+        run: |
+          set -o pipefail
+          echo 'status=unavailable' >> "$GITHUB_OUTPUT"
+          mkdir -p api36-evidence
+          sudo apt-get update
+          sudo apt-get install -y cpu-checker
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          printf 'KVM_DEVICE_EXISTS=' | tee api36-evidence/kvm-check.txt
+          if test -c /dev/kvm; then echo PASS | tee -a api36-evidence/kvm-check.txt; KVM_EXISTS=1; else echo FAIL | tee -a api36-evidence/kvm-check.txt; KVM_EXISTS=0; fi
+          printf 'KVM_DEVICE_READABLE=' | tee -a api36-evidence/kvm-check.txt
+          if test -r /dev/kvm; then echo PASS | tee -a api36-evidence/kvm-check.txt; KVM_READ=1; else echo FAIL | tee -a api36-evidence/kvm-check.txt; KVM_READ=0; fi
+          printf 'KVM_DEVICE_WRITABLE=' | tee -a api36-evidence/kvm-check.txt
+          if test -w /dev/kvm; then echo PASS | tee -a api36-evidence/kvm-check.txt; KVM_WRITE=1; else echo FAIL | tee -a api36-evidence/kvm-check.txt; KVM_WRITE=0; fi
+          if sudo kvm-ok; then echo 'KVM_OK_RESULT=PASS' | tee -a api36-evidence/kvm-check.txt; KVM_OK=1; else echo 'KVM_OK_RESULT=FAIL' | tee -a api36-evidence/kvm-check.txt; KVM_OK=0; fi
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-36;google_apis;x86_64'
+          if [ -x "$ANDROID_HOME/emulator/emulator" ] && "$ANDROID_HOME/emulator/emulator" -accel-check | tee api36-evidence/emulator-accel-check.txt; then ACCEL_CHECK=1; else ACCEL_CHECK=0; fi
+          if test "$KVM_EXISTS" -eq 1 && test "$KVM_READ" -eq 1 && test "$KVM_WRITE" -eq 1 && test "$KVM_OK" -eq 1 && test "$ACCEL_CHECK" -eq 1; then
+            echo 'status=available' >> "$GITHUB_OUTPUT"
+          else
+            echo 'status=unavailable' >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Build the exact Main APK and AndroidTest APK
+        run: |
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            --configuration-cache \
+            --configuration-cache-problems=fail \
+            --stacktrace
+
+      - name: Boot API36 with KVM and run real Tab 2 acceptance
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 2
+          ram-size: 3072M
+          heap-size: 512M
+          emulator-boot-timeout: 600
+          disable-linux-hw-accel: false
+          disable-animations: true
+          emulator-options: >-
+            -no-window
+            -gpu auto
+            -no-snapshot
+            -noaudio
+            -no-boot-anim
+            -camera-back none
+            -camera-front none
+          script: ./tools/api36/run-api36-acceptance.sh "$TAB2_BASELINE"
+
+      - name: Upload API36 baseline, APK, tests, and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tab2-api36-primary-${{ github.sha }}
+          path: |
+            api36-evidence/
+            app/build/reports/androidTests/
+          if-no-files-found: warn
+
+  api36-kvm-retry:
+    name: Fresh hosted runner retry after KVM preflight failure
+    needs: api36-primary
+    if: always() && needs.api36-primary.outputs.kvm_status == 'unavailable'
+    runs-on: ubuntu-24.04
+    env:
+      TAB2_BASELINE: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, 'baseline harness')) || (github.event_name == 'workflow_dispatch' && inputs.mode == 'baseline') }}
+    steps:
+      - name: Checkout exact workflow SHA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify checkout SHA
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle Wrapper
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Create the debug signing key required by this project
+        run: |
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storetype JKS \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -noprompt
+
+      - name: Retry KVM setup on this new runner
+        id: kvm_check
+        run: |
+          set -o pipefail
+          echo 'status=unavailable' >> "$GITHUB_OUTPUT"
+          mkdir -p api36-evidence
+          sudo apt-get update
+          sudo apt-get install -y cpu-checker
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          printf 'KVM_DEVICE_EXISTS=' | tee api36-evidence/kvm-check.txt
+          if test -c /dev/kvm; then echo PASS | tee -a api36-evidence/kvm-check.txt; KVM_EXISTS=1; else echo FAIL | tee -a api36-evidence/kvm-check.txt; KVM_EXISTS=0; fi
+          printf 'KVM_DEVICE_READABLE=' | tee -a api36-evidence/kvm-check.txt
+          if test -r /dev/kvm; then echo PASS | tee -a api36-evidence/kvm-check.txt; KVM_READ=1; else echo FAIL | tee -a api36-evidence/kvm-check.txt; KVM_READ=0; fi
+          printf 'KVM_DEVICE_WRITABLE=' | tee -a api36-evidence/kvm-check.txt
+          if test -w /dev/kvm; then echo PASS | tee -a api36-evidence/kvm-check.txt; KVM_WRITE=1; else echo FAIL | tee -a api36-evidence/kvm-check.txt; KVM_WRITE=0; fi
+          if sudo kvm-ok; then echo 'KVM_OK_RESULT=PASS' | tee -a api36-evidence/kvm-check.txt; KVM_OK=1; else echo 'KVM_OK_RESULT=FAIL' | tee -a api36-evidence/kvm-check.txt; KVM_OK=0; fi
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-36;google_apis;x86_64'
+          if [ -x "$ANDROID_HOME/emulator/emulator" ] && "$ANDROID_HOME/emulator/emulator" -accel-check | tee api36-evidence/emulator-accel-check.txt; then ACCEL_CHECK=1; else ACCEL_CHECK=0; fi
+          if test "$KVM_EXISTS" -eq 1 && test "$KVM_READ" -eq 1 && test "$KVM_WRITE" -eq 1 && test "$KVM_OK" -eq 1 && test "$ACCEL_CHECK" -eq 1; then
+            echo 'status=available' >> "$GITHUB_OUTPUT"
+          else
+            echo 'status=unavailable' >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+      - name: Build the exact Main APK and AndroidTest APK
+        run: |
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            --configuration-cache \
+            --configuration-cache-problems=fail \
+            --stacktrace
+
+      - name: Boot API36 with KVM and run real Tab 2 acceptance
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 2
+          ram-size: 3072M
+          heap-size: 512M
+          emulator-boot-timeout: 600
+          disable-linux-hw-accel: false
+          disable-animations: true
+          emulator-options: >-
+            -no-window
+            -gpu auto
+            -no-snapshot
+            -noaudio
+            -no-boot-anim
+            -camera-back none
+            -camera-front none
+          script: ./tools/api36/run-api36-acceptance.sh "$TAB2_BASELINE"
+
+      - name: Upload retried API36 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tab2-api36-retry-${{ github.sha }}
+          path: |
+            api36-evidence/
+            app/build/reports/androidTests/
+          if-no-files-found: warn
+
+  exact-head-result:
+    name: Exact-HEAD acceptance result
+    if: always()
+    needs: [main-build, api36-primary, api36-kvm-retry]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require Main build and one successful API36 run
+        env:
+          MAIN_BUILD: ${{ needs.main-build.result }}
+          API36_PRIMARY: ${{ needs.api36-primary.result }}
+          API36_RETRY: ${{ needs.api36-kvm-retry.result }}
+        run: |
+          printf 'main-build=%s\napi36-primary=%s\napi36-kvm-retry=%s\n' "$MAIN_BUILD" "$API36_PRIMARY" "$API36_RETRY"
+          test "$MAIN_BUILD" = success
+          if test "$API36_PRIMARY" = success || test "$API36_RETRY" = success; then
+            exit 0
+          fi
+          exit 1
