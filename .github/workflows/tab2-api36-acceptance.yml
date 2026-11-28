@@ -36,7 +36,10 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: false
 
       - name: Set up Gradle Wrapper
         uses: gradle/actions/setup-gradle@v6
@@ -106,7 +109,10 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: false
 
       - name: Set up Gradle Wrapper
         uses: gradle/actions/setup-gradle@v6
@@ -143,7 +149,7 @@ jobs:
           printf 'KVM_DEVICE_WRITABLE=' | tee -a api36-evidence/kvm-check.txt
           if test -w /dev/kvm; then echo PASS | tee -a api36-evidence/kvm-check.txt; KVM_WRITE=1; else echo FAIL | tee -a api36-evidence/kvm-check.txt; KVM_WRITE=0; fi
           if sudo kvm-ok; then echo 'KVM_OK_RESULT=PASS' | tee -a api36-evidence/kvm-check.txt; KVM_OK=1; else echo 'KVM_OK_RESULT=FAIL' | tee -a api36-evidence/kvm-check.txt; KVM_OK=0; fi
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-36;google_apis;x86_64'
+          sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-36;google_apis;x86_64'
           if [ -x "$ANDROID_HOME/emulator/emulator" ] && "$ANDROID_HOME/emulator/emulator" -accel-check | tee api36-evidence/emulator-accel-check.txt; then ACCEL_CHECK=1; else ACCEL_CHECK=0; fi
           if test "$KVM_EXISTS" -eq 1 && test "$KVM_READ" -eq 1 && test "$KVM_WRITE" -eq 1 && test "$KVM_OK" -eq 1 && test "$ACCEL_CHECK" -eq 1; then
             echo 'status=available' >> "$GITHUB_OUTPUT"
@@ -215,7 +221,10 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: false
 
       - name: Set up Gradle Wrapper
         uses: gradle/actions/setup-gradle@v6
@@ -252,7 +261,7 @@ jobs:
           printf 'KVM_DEVICE_WRITABLE=' | tee -a api36-evidence/kvm-check.txt
           if test -w /dev/kvm; then echo PASS | tee -a api36-evidence/kvm-check.txt; KVM_WRITE=1; else echo FAIL | tee -a api36-evidence/kvm-check.txt; KVM_WRITE=0; fi
           if sudo kvm-ok; then echo 'KVM_OK_RESULT=PASS' | tee -a api36-evidence/kvm-check.txt; KVM_OK=1; else echo 'KVM_OK_RESULT=FAIL' | tee -a api36-evidence/kvm-check.txt; KVM_OK=0; fi
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-36;google_apis;x86_64'
+          sdkmanager --install 'emulator' 'platform-tools' 'system-images;android-36;google_apis;x86_64'
           if [ -x "$ANDROID_HOME/emulator/emulator" ] && "$ANDROID_HOME/emulator/emulator" -accel-check | tee api36-evidence/emulator-accel-check.txt; then ACCEL_CHECK=1; else ACCEL_CHECK=0; fi
           if test "$KVM_EXISTS" -eq 1 && test "$KVM_READ" -eq 1 && test "$KVM_WRITE" -eq 1 && test "$KVM_OK" -eq 1 && test "$ACCEL_CHECK" -eq 1; then
             echo 'status=available' >> "$GITHUB_OUTPUT"
