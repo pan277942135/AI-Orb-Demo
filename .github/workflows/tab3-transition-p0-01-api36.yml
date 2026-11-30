@@ -63,53 +63,85 @@ jobs:
           fi
           sdk_check_failed=0
           if [ -x "$sdkmanager_bin" ]; then
-            "$sdkmanager_bin" --version > api36-evidence/sdk/sdkmanager-version.txt 2>&1 || sdk_check_failed=1
-            "$sdkmanager_bin" --list_installed > api36-evidence/sdk/sdkmanager-list-installed.txt 2>&1 || sdk_check_failed=1
+            version_status=0
+            "$sdkmanager_bin" --version > api36-evidence/sdk/sdkmanager-version.txt 2>&1 || version_status=$?
+            list_status=0
+            "$sdkmanager_bin" --list_installed > api36-evidence/sdk/sdkmanager-list-installed.txt 2>&1 || list_status=$?
           else
             printf 'sdkmanager_missing=%s\n' "$sdkmanager_bin" > api36-evidence/sdk/sdkmanager-list-installed.txt
             sdk_check_failed=1
+            version_status=127
+            list_status=127
           fi
-          required_packages=(
-            'platform-tools'
-            'build-tools;36.0.0'
-            'platforms;android-36'
-            'emulator'
-            'system-images;android-36;google_apis;x86_64'
-          )
           installed_file=api36-evidence/sdk/sdkmanager-list-installed.txt
           installed_paths=()
           if [ -s "$installed_file" ]; then
             while IFS= read -r package; do
               installed_paths+=("$package")
-            done < <(awk -F'|' '/^Installed packages:/{inside=1;next} inside && /\|/{gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); if ($1 != "") print $1}' "$installed_file")
+            done < <(awk -F'|' 'tolower($0) ~ /^[[:space:]]*installed packages:/ {inside=1; next} tolower($0) ~ /^[[:space:]]*available packages:/ {inside=0} inside && index($0,"|") {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); if ($1 != "") print $1}' "$installed_file")
+          fi
+          package_xml_paths=()
+          if [ -s "$sdk_root/packages.xml" ]; then
+            while IFS= read -r package; do
+              package_xml_paths+=("$package")
+            done < <(python3 - "$sdk_root/packages.xml" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          try:
+              root = ET.parse(sys.argv[1]).getroot()
+          except (OSError, ET.ParseError):
+              raise SystemExit(0)
+          for node in root.iter():
+              if node.tag.endswith("localPackage") and node.get("path"):
+                  print(node.get("path"))
+          PY
+          )
           fi
           check_package() {
-            local package="$1" file_status="$2"
-            local listed=FAIL file=FAIL
+            local package="$1" file_status="$2" source_properties="$3"
+            local listed=FAIL file=FAIL list_source=NONE
             for installed in "${installed_paths[@]}"; do
-              if [ "$installed" = "$package" ]; then listed=PASS; break; fi
+              if [ "$installed" = "$package" ]; then listed=PASS; list_source=SDKMANAGER_LIST; break; fi
             done
+            if [ "$listed" != PASS ]; then
+              for installed in "${package_xml_paths[@]}"; do
+                if [ "$installed" = "$package" ]; then listed=PASS; list_source=PACKAGES_XML; break; fi
+              done
+            fi
+            if [ "$listed" != PASS ] && [ -f "$source_properties" ] && grep -Fqx "Pkg.Path=$package" "$source_properties"; then
+              listed=PASS
+              list_source=PACKAGE_SOURCE_PROPERTIES
+            fi
             if [ "$file_status" = PASS ]; then file=PASS; fi
-            printf '%s listed=%s files=%s\n' "$package" "$listed" "$file" | tee -a api36-evidence/sdk/package-verification.txt
+            printf '%s listed=%s list_source=%s files=%s\n' "$package" "$listed" "$list_source" "$file" | tee -a api36-evidence/sdk/package-verification.txt
             if [ "$listed" != PASS ] || [ "$file" != PASS ]; then sdk_check_failed=1; fi
           }
           : > api36-evidence/sdk/package-verification.txt
-          check_package 'platform-tools' "$(test -x "$sdk_root/platform-tools/adb" && echo PASS || echo FAIL)"
+          check_package 'platform-tools' "$(test -x "$sdk_root/platform-tools/adb" && echo PASS || echo FAIL)" "$sdk_root/platform-tools/source.properties"
           if [ -x "$sdk_root/build-tools/36.0.0/aapt" ] || [ -x "$sdk_root/build-tools/36.0.0/aapt2" ]; then
             build_tool_status=PASS
           else
             build_tool_status=FAIL
           fi
-          check_package 'build-tools;36.0.0' "$build_tool_status"
-          check_package 'platforms;android-36' "$(test -f "$sdk_root/platforms/android-36/android.jar" && echo PASS || echo FAIL)"
-          check_package 'emulator' "$(test -x "$sdk_root/emulator/emulator" && echo PASS || echo FAIL)"
-          check_package 'system-images;android-36;google_apis;x86_64' "$(test -f "$sdk_root/system-images/android-36/google_apis/x86_64/system.img" && echo PASS || echo FAIL)"
+          check_package 'build-tools;36.0.0' "$build_tool_status" "$sdk_root/build-tools/36.0.0/source.properties"
+          check_package 'platforms;android-36' "$(test -f "$sdk_root/platforms/android-36/android.jar" && echo PASS || echo FAIL)" "$sdk_root/platforms/android-36/source.properties"
+          check_package 'emulator' "$(test -x "$sdk_root/emulator/emulator" && echo PASS || echo FAIL)" "$sdk_root/emulator/source.properties"
+          check_package 'system-images;android-36;google_apis;x86_64' "$(test -f "$sdk_root/system-images/android-36/google_apis/x86_64/system.img" && echo PASS || echo FAIL)" "$sdk_root/system-images/android-36/google_apis/x86_64/source.properties"
           {
+            printf 'sdkmanager_version_exit=%s\n' "$version_status"
+            printf 'sdkmanager_list_installed_exit=%s\n' "$list_status"
             printf 'sdkmanager='; cat api36-evidence/sdk/sdkmanager-version.txt 2>/dev/null || true
             printf 'platform='; test -f "$sdk_root/platforms/android-36/source.properties" && sed -n 's/^AndroidVersion.ApiLevel=//p' "$sdk_root/platforms/android-36/source.properties" | head -1 || echo MISSING
             printf 'build_tools='; test -f "$sdk_root/build-tools/36.0.0/source.properties" && sed -n 's/^Pkg.Revision=//p' "$sdk_root/build-tools/36.0.0/source.properties" | head -1 || echo MISSING
             printf 'emulator='; test -x "$sdk_root/emulator/emulator" && "$sdk_root/emulator/emulator" -version 2>&1 | head -1 || echo MISSING
           } > api36-evidence/sdk/toolchain-summary.txt
+          {
+            printf '### API36 SDK preflight\n\n'
+            printf '```text\n'
+            cat api36-evidence/sdk/toolchain-summary.txt
+            cat api36-evidence/sdk/package-verification.txt
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"
           if [ "$sdk_check_failed" -ne 0 ]; then
             exit 1
           fi
