@@ -202,7 +202,9 @@ internal class WaterWorldStaticRenderer(
             }
         }
 
-        val target = pool.maskCapture
+        val isCoreVolumeSlice = request.maskType == TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE
+        val targetKey = if (isCoreVolumeSlice) "coreVolumeSliceCapture" else "maskCapture"
+        val target = if (isCoreVolumeSlice) pool.coreVolumeSliceCapture else pool.maskCapture
         val sourceTextures = listOfNotNull(item?.texture?.takeIf { it > 0 })
         pool.assertNoFeedback(sourceTextures, target, "transition_mask_" + request.objectId)
         return try {
@@ -213,6 +215,7 @@ internal class WaterWorldStaticRenderer(
                 sourceTextureSha256 = sourceTextureSha,
             ) {
                 when {
+                    isCoreVolume && isCoreVolumeSlice -> drawCoreDensitySlice(request)
                     isCoreVolume -> drawCoreDensityMask(request, pool)
                     request.maskType == TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK ->
                         drawContributionMask(request, checkNotNull(item), s, opt, pool)
@@ -224,7 +227,43 @@ internal class WaterWorldStaticRenderer(
                 }
             }
         } finally {
-            pool.markIdle("maskCapture")
+            pool.markIdle(targetKey)
+        }
+    }
+
+    internal fun captureTransitionMaskWithGlStateProbe(request: TransitionMaskCaptureRequest): TransitionMaskCaptureResult {
+        val original = TransitionGlStateSnapshot.capture()
+        try {
+            GLES30.glViewport(2, 3, 321, 322)
+            GLES30.glEnable(GLES30.GL_BLEND)
+            GLES30.glBlendFuncSeparate(GLES30.GL_ONE, GLES30.GL_ZERO, GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+            GLES30.glBlendEquationSeparate(GLES30.GL_FUNC_REVERSE_SUBTRACT, GLES30.GL_FUNC_ADD)
+            GLES30.glEnable(GLES30.GL_CULL_FACE)
+            GLES30.glCullFace(GLES30.GL_FRONT)
+            GLES30.glFrontFace(GLES30.GL_CW)
+            GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+            GLES30.glDepthFunc(GLES30.GL_GREATER)
+            GLES30.glDepthMask(false)
+            GLES30.glColorMask(false, true, false, true)
+            GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+            GLES30.glScissor(3, 5, 101, 103)
+            GLES30.glEnable(GLES30.GL_STENCIL_TEST)
+            GLES30.glStencilFuncSeparate(GLES30.GL_FRONT, GLES30.GL_GREATER, 2, 0x3F)
+            GLES30.glStencilMaskSeparate(GLES30.GL_FRONT, 0x12)
+            GLES30.glStencilOpSeparate(GLES30.GL_FRONT, GLES30.GL_KEEP, GLES30.GL_REPLACE, GLES30.GL_INCR)
+            GLES30.glStencilFuncSeparate(GLES30.GL_BACK, GLES30.GL_LESS, 4, 0x7F)
+            GLES30.glStencilMaskSeparate(GLES30.GL_BACK, 0x24)
+            GLES30.glStencilOpSeparate(GLES30.GL_BACK, GLES30.GL_ZERO, GLES30.GL_DECR, GLES30.GL_INVERT)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+            GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 8)
+            GLES30.glClearColor(0.13f, 0.27f, 0.41f, 0.59f)
+            val expected = TransitionGlStateSnapshot.capture()
+            val result = captureTransitionMask(request)
+            val actual = TransitionGlStateSnapshot.capture()
+            check(actual == expected) { "GL state changed across Transition Mask Capture: before=$expected after=$actual" }
+            return result
+        } finally {
+            original.restore()
         }
     }
 
@@ -748,12 +787,13 @@ internal class WaterWorldStaticRenderer(
         }
         val glVendor = GLES30.glGetString(GLES30.GL_VENDOR).orEmpty()
         val glRenderer = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty()
-        val deviceLower = glRenderer.lowercase()
-        val isSoftware = listOf("swiftshader", "llvmpipe", "softpipe", "software").any { deviceLower.contains(it) }
-        val rendererClass = when {
-            glRenderer.isBlank() -> "UNKNOWN_GLES_RENDERER"
-            isSoftware -> "ANDROID_EMULATOR_SOFTWARE_GLES"
-            else -> "ANDROID_HARDWARE_GPU"
+        val glVersion = GLES30.glGetString(GLES30.GL_VERSION).orEmpty()
+        val glslVersion = GLES30.glGetString(GLES30.GL_SHADING_LANGUAGE_VERSION).orEmpty()
+        val gpuStatus = WaterWorldGpuRendererClassifier.classify(glVendor, glRenderer, glVersion)
+        val rendererClass = when (gpuStatus) {
+            "SOFTWARE_GLES" -> "ANDROID_EMULATOR_SOFTWARE_GLES"
+            "HARDWARE_GPU_VERIFIED" -> "ANDROID_HARDWARE_GPU"
+            else -> "GPU_UNVERIFIED"
         }
 
         val fboMemBytes = pool.estimatedGpuMemoryBytes()
@@ -777,8 +817,8 @@ internal class WaterWorldStaticRenderer(
             .put("sceneVersion", "water-world-v2.1-work3.1-core3d-gpu")
             .put("glVendor", glVendor)
             .put("glRenderer", glRenderer)
-            .put("glVersion", GLES30.glGetString(GLES30.GL_VERSION).orEmpty())
-            .put("glslVersion", GLES30.glGetString(GLES30.GL_SHADING_LANGUAGE_VERSION).orEmpty())
+            .put("glVersion", glVersion)
+            .put("glslVersion", glslVersion)
             .put("androidApi", android.os.Build.VERSION.SDK_INT)
             .put("deviceModel", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim())
             .put("renderResolution", JSONArray(listOf(pool.fullSize, pool.fullSize)))
@@ -803,7 +843,9 @@ internal class WaterWorldStaticRenderer(
             .put("gpuFrameTimeMs", if (hasGpuTimerExt) "TIMER_QUERY_AVAILABLE_NOT_SAMPLED" else "GPU_TIMER_UNAVAILABLE")
             .put("gpuTimerStatus", if (hasGpuTimerExt) "EXT_DISJOINT_TIMER_QUERY_SUPPORTED" else "GPU_TIMER_UNAVAILABLE")
             .put("rendererClass", rendererClass)
-            .put("hardwareGpuVerified", !isSoftware && glRenderer.isNotBlank())
+            .put("hardwareGpuVerified", gpuStatus == "HARDWARE_GPU_VERIFIED")
+            .put("hardwareGpuVerificationStatus", gpuStatus)
+            .put("gpuRendererClass", gpuStatus)
             .put("drawCount", allDraws.size + if (lastCoreInspection != null) 1 else 0)
             .put("passCount", passRecords.size)
             .put("stageCount", 11)
@@ -995,6 +1037,16 @@ internal class WaterWorldStaticRenderer(
             colorShift = request.snapshot.coreState.colorShift,
             diagMode = OrbFluidVolumeRenderer.CoreDiagMode.CORE_DENSITY,
         )
+    }
+
+    private fun drawCoreDensitySlice(request: TransitionMaskCaptureRequest) {
+        require(request.maskType == TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE)
+        val renderer = checkNotNull(coreVolumeRenderer) { "Core 3D renderer is unavailable" }
+        renderer.prepareVolumeDensitySlice(checkNotNull(request.sliceIndex))
+        GLES30.glBindVertexArray(fullscreenVao)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
+        val error = GLES30.glGetError()
+        check(error == GLES30.GL_NO_ERROR) { "Core Volume density slice draw GL error: 0x${error.toString(16)}" }
     }
 
     private fun coreVolumeSourceSha256(): String? {
@@ -1448,16 +1500,11 @@ internal class WaterWorldStaticRenderer(
         val output = File(directory, "final_scene.png")
         val renderSha = captureTarget(checkNotNull(targetPool).finalTarget, output)
         val display = EGL14.eglGetCurrentDisplay()
-        val rendererName = telemetry.optString("glRenderer").lowercase()
-        val vendorName = telemetry.optString("glVendor").lowercase()
-        val gpuIdentity = "$vendorName $rendererName"
-        val isSoftwareGles = listOf("swiftshader", "llvmpipe", "softpipe", "software").any { gpuIdentity.contains(it) }
-        val hardwareVendorIdentified = listOf("adreno", "mali", "nvidia", "amd", "radeon", "intel", "powervr", "apple").any { gpuIdentity.contains(it) }
-        val gpuStatus = when {
-            isSoftwareGles -> "SOFTWARE_GLES"
-            hardwareVendorIdentified -> "HARDWARE_GPU_VERIFIED"
-            else -> "GPU_UNVERIFIED"
-        }
+        val gpuStatus = WaterWorldGpuRendererClassifier.classify(
+            telemetry.optString("glVendor"),
+            telemetry.optString("glRenderer"),
+            telemetry.optString("glVersion"),
+        )
         telemetry.put("finalScenePngSha256", renderSha)
         telemetry.put("eglVendor", EGL14.eglQueryString(display, EGL14.EGL_VENDOR).orEmpty())
         telemetry.put("eglVersion", EGL14.eglQueryString(display, EGL14.EGL_VERSION).orEmpty())
@@ -1489,10 +1536,19 @@ internal class WaterWorldStaticRenderer(
         )
         val finalSha = captureTarget(checkNotNull(targetPool).finalTarget, File(directory, "final_fbo.png"))
         telemetry.put("finalFboPngSha256", finalSha)
-        val device = telemetry.optString("glRenderer").lowercase()
-        val isSoftware = listOf("swiftshader", "llvmpipe", "softpipe", "software").any { device.contains(it) }
-        telemetry.put("rendererClass", if (isSoftware) "ANDROID_EMULATOR_SOFTWARE_GLES" else "ANDROID_HARDWARE_GPU")
-        telemetry.put("hardwareGpuVerified", !isSoftware && device.isNotBlank())
+        val gpuStatus = WaterWorldGpuRendererClassifier.classify(
+            telemetry.optString("glVendor"),
+            telemetry.optString("glRenderer"),
+            telemetry.optString("glVersion"),
+        )
+        telemetry.put("gpuRendererClass", gpuStatus)
+        telemetry.put("rendererClass", when (gpuStatus) {
+            "SOFTWARE_GLES" -> "ANDROID_EMULATOR_SOFTWARE_GLES"
+            "HARDWARE_GPU_VERIFIED" -> "ANDROID_HARDWARE_GPU"
+            else -> "GPU_UNVERIFIED"
+        })
+        telemetry.put("hardwareGpuVerificationStatus", gpuStatus)
+        telemetry.put("hardwareGpuVerified", gpuStatus == "HARDWARE_GPU_VERIFIED")
         File(directory, "ANDROID_GPU_TELEMETRY.json").writeText(telemetry.toString(2))
         return telemetry
     }

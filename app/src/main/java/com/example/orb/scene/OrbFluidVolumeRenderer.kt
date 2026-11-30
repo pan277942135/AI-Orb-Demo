@@ -115,6 +115,7 @@ class OrbFluidVolumeRenderer {
   }
 
   private var program: GlShaderProgram? = null
+  private var volumeDensitySliceProgram: GlShaderProgram? = null
   private var mesh: GlMesh? = null
   private var currentSubdivisions: Int = -1
   private val volumeTextures = OrbVolumeTexture3D()
@@ -143,6 +144,7 @@ class OrbFluidVolumeRenderer {
   fun handleContextLost() {
     volumeTextures.markContextLost()
     program = null
+    volumeDensitySliceProgram = null
     mesh = null
     currentSubdivisions = -1
   }
@@ -359,6 +361,26 @@ class OrbFluidVolumeRenderer {
     return inspection
   }
 
+  /** Binds a diagnostic-only shader that samples one exact Z slice from the live GL_TEXTURE_3D. */
+  internal fun prepareVolumeDensitySlice(sliceIndex: Int) {
+    require(sliceIndex in 0 until volumeTextures.telemetry.volumeDepth) { "Invalid Core Volume Z slice: $sliceIndex" }
+    check(volumeTextures.isReady) { "Core 3D volume is not ready for density slice capture" }
+    val dimensions = volumeTextures.telemetry
+    check(dimensions.volumeWidth == 256 && dimensions.volumeHeight == 256 && dimensions.volumeDepth == 32) {
+      "Frozen Core Volume dimensions changed: ${dimensions.dimensionsLabel}"
+    }
+    val sliceProgram = volumeDensitySliceProgram ?: GlShaderProgram(
+      VOLUME_DENSITY_SLICE_VERTEX,
+      VOLUME_DENSITY_SLICE_FRAGMENT,
+      "OrbFluidVolumeDensitySliceDiagnostic",
+    ).also { volumeDensitySliceProgram = it }
+    sliceProgram.use()
+    GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+    GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, volumeTextures.volumeTexId)
+    sliceProgram.setInt("uFluidVolume", 0)
+    sliceProgram.setFloat("uSliceZ", (sliceIndex + 0.5f) / dimensions.volumeDepth.toFloat())
+  }
+
   private fun applyCommonUniforms(
     prog: GlShaderProgram,
     outerGlassModel: FloatArray,
@@ -489,7 +511,9 @@ class OrbFluidVolumeRenderer {
   fun release() {
     volumeTextures.release()
     program?.release()
+    volumeDensitySliceProgram?.release()
     program = null
+    volumeDensitySliceProgram = null
     mesh?.release()
     mesh = null
     currentSubdivisions = -1
@@ -497,6 +521,28 @@ class OrbFluidVolumeRenderer {
   }
 
   companion object {
+    private val VOLUME_DENSITY_SLICE_VERTEX = """#version 300 es
+      precision highp float;
+      out vec2 vUv;
+      void main() {
+        vec2 pos = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+        gl_Position = vec4(pos, 0.0, 1.0);
+        vUv = vec2(pos.x * 0.5 + 0.5, 0.5 - pos.y * 0.5);
+      }
+    """.trimIndent()
+
+    private val VOLUME_DENSITY_SLICE_FRAGMENT = """#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      uniform sampler3D uFluidVolume;
+      uniform float uSliceZ;
+      out vec4 fragColor;
+      void main() {
+        float density = texture(uFluidVolume, vec3(vUv, uSliceZ)).a;
+        fragColor = vec4(density, density, density, 1.0);
+      }
+    """.trimIndent()
+
     fun computeMat3Det(m: FloatArray): Float {
       if (m.size < 9) return 0f
       // Column-major: col0=(m0,m1,m2), col1=(m3,m4,m5), col2=(m6,m7,m8)

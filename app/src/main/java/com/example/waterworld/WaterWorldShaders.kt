@@ -557,9 +557,13 @@ internal class WaterWorldShaders {
                     float fresnel = pow(1.0 - nz, uFresnelPower);
                     float rimGlow = (fresnel * 0.20 + shellM * 0.08) * uGlassFresnelScale;
                     if (uDiagnosticOnly == 1) {
-                        fragColor = vec4(abs(ruv.x - vUv.x) * 18.0 + uRimCool.r * rimGlow,
-                                         abs(ruv.y - vUv.y) * 18.0 + uRimCool.g * rimGlow,
-                                         fresnel * 0.8 + uRimCool.b * rimGlow, 1.0);
+                        vec3 contribution = clamp(vec3(
+                            abs(ruv.x - vUv.x) * 18.0 + uRimCool.r * rimGlow,
+                            abs(ruv.y - vUv.y) * 18.0 + uRimCool.g * rimGlow,
+                            fresnel * 0.8 + uRimCool.b * rimGlow
+                        ), 0.0, 1.0);
+                        float intensity = dot(contribution, vec3(0.2126, 0.7152, 0.0722));
+                        fragColor = vec4(intensity, intensity, intensity, 1.0);
                         return;
                     }
                     vec3 col = mix(s, uAbsorption, vec3(0.14 + fresnel * 0.12, 0.16 + fresnel * 0.14, 0.18 + fresnel * 0.16))
@@ -609,9 +613,13 @@ internal class WaterWorldShaders {
                         + vec3(1.00, 0.82, 0.42) * sunWallGlow;
 
                     if (uDiagnosticOnly == 1) {
-                        fragColor = vec4(clamp(outerBevel * 0.85 + abs(d.x * off) * 32.0, 0.0, 1.0),
-                                         clamp(innerBrightRing * 0.85 + abs(d.y * off) * 32.0, 0.0, 1.0),
-                                         clamp(fresnel * 0.9 + rightCrescent, 0.0, 1.0), 1.0);
+                        vec3 contribution = clamp(vec3(
+                            outerBevel * 0.85 + abs(d.x * off) * 32.0,
+                            innerBrightRing * 0.85 + abs(d.y * off) * 32.0,
+                            fresnel * 0.9 + rightCrescent
+                        ), 0.0, 1.0);
+                        float intensity = dot(contribution, vec3(0.2126, 0.7152, 0.0722));
+                        fragColor = vec4(intensity, intensity, intensity, 1.0);
                         return;
                     }
                     float aaEdge = 1.0 - smoothstep(0.993, 1.005, sqrt(r2));

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -25,7 +25,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$GITHUB_REF" = "refs/heads/main"
-          baseline_sha="1a3d7a5e5f56b2bea3aa85d2bb8629a3dd498af4"
+          baseline_sha="614f25495e22175526e68e84ec1ca32fc3707e16"
           git merge-base --is-ancestor "$baseline_sha" "$GITHUB_SHA"
           mkdir -p api36-evidence
           {
@@ -35,27 +35,97 @@ jobs:
           } > api36-evidence/source-revisions.txt
 
       - name: Set up JDK 21
+        id: setup_java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Android SDK API36
+        id: sdk_install
         uses: android-actions/setup-android@v4
         with:
-          packages: |
-            platform-tools
-            build-tools;36.0.0
-            platforms;android-36
-            emulator
-            system-images;android-36;google_apis;x86_64
+          packages: 'platform-tools build-tools;36.0.0 platforms;android-36 emulator system-images;android-36;google_apis;x86_64'
           log-accepted-android-sdk-licenses: false
 
+      - name: Verify installed API36 SDK packages and files
+        id: sdk_verify
+        if: always()
+        run: |
+          mkdir -p api36-evidence/sdk
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          printf 'sdk_root=%s\n' "$sdk_root" | tee api36-evidence/sdk/environment.txt
+          printf 'java_home=%s\n' "${JAVA_HOME:-}" | tee -a api36-evidence/sdk/environment.txt
+          java -version > api36-evidence/sdk/java-version.txt 2>&1 || true
+          sdkmanager_bin="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager_bin" ] && [ -n "$sdk_root" ]; then
+            sdkmanager_bin="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          sdk_check_failed=0
+          if [ -x "$sdkmanager_bin" ]; then
+            "$sdkmanager_bin" --version > api36-evidence/sdk/sdkmanager-version.txt 2>&1 || sdk_check_failed=1
+            "$sdkmanager_bin" --list_installed > api36-evidence/sdk/sdkmanager-list-installed.txt 2>&1 || sdk_check_failed=1
+          else
+            printf 'sdkmanager_missing=%s\n' "$sdkmanager_bin" > api36-evidence/sdk/sdkmanager-list-installed.txt
+            sdk_check_failed=1
+          fi
+          required_packages=(
+            'platform-tools'
+            'build-tools;36.0.0'
+            'platforms;android-36'
+            'emulator'
+            'system-images;android-36;google_apis;x86_64'
+          )
+          installed_file=api36-evidence/sdk/sdkmanager-list-installed.txt
+          installed_paths=()
+          if [ -s "$installed_file" ]; then
+            while IFS= read -r package; do
+              installed_paths+=("$package")
+            done < <(awk -F'|' '/^Installed packages:/{inside=1;next} inside && /\|/{gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); if ($1 != "") print $1}' "$installed_file")
+          fi
+          check_package() {
+            local package="$1" file_status="$2"
+            local listed=FAIL file=FAIL
+            for installed in "${installed_paths[@]}"; do
+              if [ "$installed" = "$package" ]; then listed=PASS; break; fi
+            done
+            if [ "$file_status" = PASS ]; then file=PASS; fi
+            printf '%s listed=%s files=%s\n' "$package" "$listed" "$file" | tee -a api36-evidence/sdk/package-verification.txt
+            if [ "$listed" != PASS ] || [ "$file" != PASS ]; then sdk_check_failed=1; fi
+          }
+          : > api36-evidence/sdk/package-verification.txt
+          check_package 'platform-tools' "$(test -x "$sdk_root/platform-tools/adb" && echo PASS || echo FAIL)"
+          if [ -x "$sdk_root/build-tools/36.0.0/aapt" ] || [ -x "$sdk_root/build-tools/36.0.0/aapt2" ]; then
+            build_tool_status=PASS
+          else
+            build_tool_status=FAIL
+          fi
+          check_package 'build-tools;36.0.0' "$build_tool_status"
+          check_package 'platforms;android-36' "$(test -f "$sdk_root/platforms/android-36/android.jar" && echo PASS || echo FAIL)"
+          check_package 'emulator' "$(test -x "$sdk_root/emulator/emulator" && echo PASS || echo FAIL)"
+          check_package 'system-images;android-36;google_apis;x86_64' "$(test -f "$sdk_root/system-images/android-36/google_apis/x86_64/system.img" && echo PASS || echo FAIL)"
+          {
+            printf 'sdkmanager='; cat api36-evidence/sdk/sdkmanager-version.txt 2>/dev/null || true
+            printf 'platform='; test -f "$sdk_root/platforms/android-36/source.properties" && sed -n 's/^AndroidVersion.ApiLevel=//p' "$sdk_root/platforms/android-36/source.properties" | head -1 || echo MISSING
+            printf 'build_tools='; test -f "$sdk_root/build-tools/36.0.0/source.properties" && sed -n 's/^Pkg.Revision=//p' "$sdk_root/build-tools/36.0.0/source.properties" | head -1 || echo MISSING
+            printf 'emulator='; test -x "$sdk_root/emulator/emulator" && "$sdk_root/emulator/emulator" -version 2>&1 | head -1 || echo MISSING
+          } > api36-evidence/sdk/toolchain-summary.txt
+          if [ "$sdk_check_failed" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Prepare evidence processor dependencies
+        id: python_deps
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check Pillow fonttools
+
       - name: Set up Gradle
+        id: setup_gradle
         uses: gradle/actions/setup-gradle@v6
 
       - name: Verify hosted KVM and API36 emulator image
-        id: kvm
+        id: kvm_verify
         run: |
           set -o pipefail
           sudo apt-get update
@@ -91,7 +161,7 @@ jobs:
 
       - name: Prepare isolated source baseline worktree
         run: |
-          baseline_sha="1a3d7a5e5f56b2bea3aa85d2bb8629a3dd498af4"
+          baseline_sha="614f25495e22175526e68e84ec1ca32fc3707e16"
           baseline_dir="$RUNNER_TEMP/tab3-p0-01-baseline"
           git worktree add --detach "$baseline_dir" "$baseline_sha"
           mkdir -p "$baseline_dir/app/src/androidTest/java/com/example/waterworld"
@@ -103,6 +173,7 @@ jobs:
           echo "TAB3_BASELINE_DIR=$baseline_dir" >> "$GITHUB_ENV"
 
       - name: Run original Main then P0-01 GPU capture on one API36 emulator
+        id: runtime_capture
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -126,6 +197,7 @@ jobs:
           script: |
             set +e
             mkdir -p "$GITHUB_WORKSPACE/api36-evidence/baseline" "$GITHUB_WORKSPACE/api36-evidence/current"
+            printf 'runtime_started=%s\n' "$(date -u +%FT%TZ)" > "$GITHUB_WORKSPACE/api36-evidence/runtime-started.txt"
             adb wait-for-device
             adb shell getprop > "$GITHUB_WORKSPACE/api36-evidence/emulator-properties.txt"
             adb shell dumpsys SurfaceFlinger > "$GITHUB_WORKSPACE/api36-evidence/surfaceflinger-before.txt"
@@ -153,7 +225,7 @@ jobs:
 
             cd "$GITHUB_WORKSPACE"
             bash ./gradlew :app:connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=com.example.waterworld.TransitionMaskCaptureGpuTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=com.example.waterworld.TransitionMaskCaptureGpuTest,com.example.waterworld.TransitionMaskDiagnosticContractTest \
               --stacktrace > api36-evidence/current/gradle-instrumentation.log 2>&1
             current_status=$?
             echo "exit_code=$current_status" > api36-evidence/current/exit-status.txt
@@ -166,73 +238,213 @@ jobs:
             adb devices -l > api36-evidence/adb-devices.txt 2>&1
 
             if [ "$baseline_status" -ne 0 ]; then
-              echo 'BASELINE_INSTRUMENTATION_FAILURE' > api36-evidence/failure-classification.txt
+              echo 'INSTRUMENTATION_FAILURE' > api36-evidence/failure-classification.txt
+              echo 'failed_step=baseline_instrumentation' >> api36-evidence/failure-classification.txt
               exit "$baseline_status"
             fi
             if [ "$baseline_pull_status" -ne 0 ]; then
-              echo 'ADB_FAILURE' > api36-evidence/failure-classification.txt
+              echo 'ADB_DEVICE_FAILURE' > api36-evidence/failure-classification.txt
+              echo 'failed_step=baseline_capture_pull' >> api36-evidence/failure-classification.txt
               exit "$baseline_pull_status"
             fi
             if [ "$current_status" -ne 0 ]; then
               if grep -Eqi 'shader|GL context|EGL' api36-evidence/current/gradle-instrumentation.log api36-evidence/current/logcat.txt; then
-                echo 'GLES_CONTEXT_OR_MASK_CAPTURE_FAILURE' > api36-evidence/failure-classification.txt
+                echo 'GL_CONTEXT_FAILURE' > api36-evidence/failure-classification.txt
               else
-                echo 'INSTRUMENTATION_OR_MASK_CAPTURE_FAILURE' > api36-evidence/failure-classification.txt
+                echo 'INSTRUMENTATION_FAILURE' > api36-evidence/failure-classification.txt
               fi
+              echo 'failed_step=diagnostic_instrumentation' >> api36-evidence/failure-classification.txt
               exit "$current_status"
             fi
             if [ "$current_pull_status" -ne 0 ]; then
-              echo 'ADB_FAILURE' > api36-evidence/failure-classification.txt
+              echo 'ADB_DEVICE_FAILURE' > api36-evidence/failure-classification.txt
+              echo 'failed_step=diagnostic_capture_pull' >> api36-evidence/failure-classification.txt
               exit "$current_pull_status"
             fi
 
       - name: Validate real GLES captures and derive resident unions
         if: success()
+        id: process_gpu_evidence
         run: |
-          python3 -m pip install --user Pillow
-          python3 tools/tab3_transition/process_gpu_evidence.py \
+          .venv/bin/python tools/tab3_transition/process_gpu_evidence.py \
             api36-evidence/current/instrumentation \
             --baseline api36-evidence/baseline/final_scene.png \
             --ci-logs api36-evidence \
             --workflow-sha "$GITHUB_SHA" \
-            --baseline-sha "1a3d7a5e5f56b2bea3aa85d2bb8629a3dd498af4" \
+            --baseline-sha "614f25495e22175526e68e84ec1ca32fc3707e16" \
             --output api36-processed
 
       - name: Build exact-head Resource and Evidence ZIPs
-        if: success()
+        id: build_package
+        if: always() && steps.runtime_capture.outcome == 'success' && steps.sdk_verify.outcome == 'success'
         run: |
+          set -euo pipefail
+          summary=api36-processed/processing_summary.json
+          if [ ! -s "$summary" ]; then
+            echo 'No strict processed evidence summary exists; package build skipped.'
+            exit 0
+          fi
+          processed_status="$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$summary")"
+          if [ "$processed_status" != PASS ] && [ "$processed_status" != PARTIAL ]; then
+            echo "Strict evidence status is $processed_status; package build skipped."
+            exit 0
+          fi
           processed_run="$(find api36-processed -type f -path '*/07_TEST_EVIDENCE/test_report.json' -print -quit | sed 's#/07_TEST_EVIDENCE/test_report.json$##')"
           test -n "$processed_run"
-          python3 tools/tab3_transition/build_phase1_package.py \
+          .venv/bin/python tools/tab3_transition/build_phase1_package.py \
             --api36-run "$processed_run" \
             --api36-logs api36-evidence \
             --ci-run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             --output-dir api36-final-package/tab3_transition_p0_01_v1_3
 
+      - name: Archive validated Phase 1 ZIPs to Main
+        id: archive_main
+        if: always() && steps.runtime_capture.outcome == 'success' && steps.sdk_verify.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          summary=api36-processed/processing_summary.json
+          if [ ! -s "$summary" ]; then
+            echo 'No strict processed evidence summary exists; Main archive writeback skipped.'
+            exit 0
+          fi
+          processed_status="$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$summary")"
+          if [ "$processed_status" != PASS ] && [ "$processed_status" != PARTIAL ]; then
+            echo "Strict evidence status is $processed_status; Main archive writeback skipped."
+            exit 0
+          fi
+          package_dir=api36-final-package
+          resource_zip="$package_dir/TAB3_TRANSITION_RESOURCE_PACK_V1_3.zip"
+          evidence_zip="$package_dir/TAB3_TRANSITION_EVIDENCE_V1_3.zip"
+          test -s "$resource_zip"
+          test -s "$evidence_zip"
+          (cd "$package_dir" && sha256sum -c TAB3_TRANSITION_RESOURCE_PACK_V1_3.zip.sha256 && sha256sum -c TAB3_TRANSITION_EVIDENCE_V1_3.zip.sha256)
+          git fetch --no-tags origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "ARCHIVE_HEAD_MOVED: origin/main=$(git rev-parse origin/main), workflow_sha=$GITHUB_SHA" >&2
+            exit 1
+          fi
+          destination=releases/water-world-v2-v21
+          cp "$resource_zip" "$destination/TAB3_TRANSITION_RESOURCE_PACK_V1_3.zip"
+          cp "$resource_zip.sha256" "$destination/TAB3_TRANSITION_RESOURCE_PACK_V1_3.zip.sha256"
+          cp "$evidence_zip" "$destination/TAB3_TRANSITION_EVIDENCE_V1_3.zip"
+          cp "$evidence_zip.sha256" "$destination/TAB3_TRANSITION_EVIDENCE_V1_3.zip.sha256"
+          git add \
+            "$destination/TAB3_TRANSITION_RESOURCE_PACK_V1_3.zip" \
+            "$destination/TAB3_TRANSITION_RESOURCE_PACK_V1_3.zip.sha256" \
+            "$destination/TAB3_TRANSITION_EVIDENCE_V1_3.zip" \
+            "$destination/TAB3_TRANSITION_EVIDENCE_V1_3.zip.sha256"
+          if git diff --cached --quiet; then
+            echo 'Main archive ZIPs already match the validated evidence.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "chore: archive P0-01 API36 evidence [skip ci]"
+          git push origin HEAD:refs/heads/main
+
       - name: Classify hosted API36 infrastructure or capture failure
-        if: failure()
+        if: always()
+        env:
+          JAVA_SETUP_OUTCOME: ${{ steps.setup_java.outcome }}
+          SDK_INSTALL_OUTCOME: ${{ steps.sdk_install.outcome }}
+          SDK_VERIFY_OUTCOME: ${{ steps.sdk_verify.outcome }}
+          PYTHON_DEPS_OUTCOME: ${{ steps.python_deps.outcome }}
+          GRADLE_SETUP_OUTCOME: ${{ steps.setup_gradle.outcome }}
+          KVM_VERIFY_OUTCOME: ${{ steps.kvm_verify.outcome }}
+          RUNTIME_CAPTURE_OUTCOME: ${{ steps.runtime_capture.outcome }}
+          PROCESS_EVIDENCE_OUTCOME: ${{ steps.process_gpu_evidence.outcome }}
+          PACKAGE_BUILD_OUTCOME: ${{ steps.build_package.outcome }}
+          ARCHIVE_OUTCOME: ${{ steps.archive_main.outcome }}
         run: |
           mkdir -p api36-evidence
-          classification=INSTRUMENTATION_FAILURE
-          if ! command -v sdkmanager >/dev/null 2>&1; then
+          classification=NONE
+          failed_step=none
+          if [ "$JAVA_SETUP_OUTCOME" = failure ]; then
+            classification=JAVA_SETUP_FAILURE
+            failed_step=setup_jdk_21
+          elif [ "$SDK_INSTALL_OUTCOME" = failure ]; then
             classification=SDK_FAILURE
-          elif test -f api36-evidence/kvm-check.txt && grep -q 'FAIL' api36-evidence/kvm-check.txt; then
-            classification=KVM_FAILURE
-          elif test -f api36-evidence/baseline/gradle-instrumentation.log && grep -Eqi 'INSTALL_FAILED|install.*failed' api36-evidence/baseline/gradle-instrumentation.log; then
-            classification=APK_INSTALL_FAILURE
-          elif test -f api36-evidence/current/logcat.txt && grep -Eqi 'EGL_BAD|EGL context|OpenGL ES context|shader compile|shader link' api36-evidence/current/logcat.txt; then
-            classification=GLES_CONTEXT_FAILURE
-          elif test -f api36-evidence/current/gradle-instrumentation.log && grep -Eqi 'MASK.*(FAILED|ERROR)|GPU_CAPTURE_TIMEOUT|T0_FINAL_SCENE_PIXEL_REGRESSION|BASELINE_FINAL_SCENE_MISSING' api36-evidence/current/gradle-instrumentation.log; then
-            classification=MASK_CAPTURE_FAILURE
-          elif test -f api36-evidence/adb-devices.txt && ! grep -Eq 'emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' api36-evidence/adb-devices.txt; then
-            classification=ADB_FAILURE
-          elif test -f api36-evidence/emulator-properties.txt && ! grep -Eq 'sys.boot_completed(: \[1\]|=1)' api36-evidence/emulator-properties.txt; then
-            classification=EMULATOR_BOOT_FAILURE
-          elif test -f api36-evidence/source-revisions.txt && ! command -v adb >/dev/null 2>&1; then
-            classification=SDK_FAILURE
+            failed_step=setup_android_sdk_api36
+          elif [ "$SDK_VERIFY_OUTCOME" = failure ]; then
+            classification=SDK_PACKAGE_INCOMPLETE
+            failed_step=verify_installed_sdk_packages
+          elif [ "$PYTHON_DEPS_OUTCOME" = failure ]; then
+            classification=EVIDENCE_PROCESSOR_DEPENDENCY_FAILURE
+            failed_step=install_python_evidence_dependencies
+          elif [ "$GRADLE_SETUP_OUTCOME" = failure ]; then
+            classification=GRADLE_SETUP_FAILURE
+            failed_step=setup_gradle
+          elif [ "$KVM_VERIFY_OUTCOME" = failure ]; then
+            classification=KVM_UNAVAILABLE
+            failed_step=verify_hosted_kvm
+          elif [ "$RUNTIME_CAPTURE_OUTCOME" = failure ]; then
+            if [ -f api36-evidence/failure-classification.txt ]; then
+              classification="$(sed -n '1p' api36-evidence/failure-classification.txt)"
+              failed_step="$(sed -n 's/^failed_step=//p' api36-evidence/failure-classification.txt | head -1)"
+            elif [ ! -f api36-evidence/runtime-started.txt ]; then
+              classification=EMULATOR_BOOT_FAILURE
+              failed_step=api36_emulator_boot
+            elif grep -Eqi 'INSTALL_FAILED|install.*failed' api36-evidence/baseline/gradle-instrumentation.log 2>/dev/null; then
+              classification=APK_INSTALL_FAILURE
+              failed_step=baseline_apk_install
+            elif grep -Eqi 'EGL_BAD|EGL context|OpenGL ES context|shader compile|shader link' api36-evidence/current/logcat.txt 2>/dev/null; then
+              classification=GL_CONTEXT_FAILURE
+              failed_step=diagnostic_gl_context
+            elif grep -Eqi 'MASK.*(FAILED|ERROR)|GPU_CAPTURE_TIMEOUT|T0_FINAL_SCENE_PIXEL_REGRESSION|BASELINE_FINAL_SCENE_MISSING' api36-evidence/current/gradle-instrumentation.log 2>/dev/null; then
+              classification=MASK_CAPTURE_FAILURE
+              failed_step=diagnostic_instrumentation
+            elif [ -f api36-evidence/emulator-properties.txt ] && ! grep -Eq 'sys.boot_completed(: \[1\]|=1)' api36-evidence/emulator-properties.txt; then
+              classification=EMULATOR_BOOT_FAILURE
+              failed_step=api36_emulator_boot
+            elif [ -f api36-evidence/adb-devices.txt ] && ! grep -Eq 'emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' api36-evidence/adb-devices.txt; then
+              classification=ADB_DEVICE_FAILURE
+              failed_step=adb_device_connection
+            else
+              classification=INSTRUMENTATION_FAILURE
+              failed_step=api36_runtime_capture
+            fi
+          elif [ "$PROCESS_EVIDENCE_OUTCOME" = failure ]; then
+            summary=api36-processed/processing_summary.json
+            if [ -s "$summary" ]; then
+              processed_status="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$summary")"
+              if [ "$processed_status" = PARTIAL ]; then
+                classification=GPU_VERIFICATION_PARTIAL
+                failed_step=hardware_gpu_verification
+              else
+                classification=MASK_CAPTURE_FAILURE
+                failed_step=strict_evidence_validation
+              fi
+            else
+              classification=MASK_CAPTURE_FAILURE
+              failed_step=strict_evidence_validation
+            fi
+          elif [ "$PACKAGE_BUILD_OUTCOME" = failure ]; then
+            classification=EVIDENCE_PACKAGE_FAILURE
+            failed_step=build_resource_and_evidence_zips
+          elif [ "$ARCHIVE_OUTCOME" = failure ]; then
+            classification=MAIN_ARCHIVE_WRITEBACK_FAILURE
+            failed_step=archive_validated_zips_to_main
           fi
-          printf '%s\n' "$classification" > api36-evidence/failure-classification.txt
-          printf 'classification=%s\n' "$classification" > api36-evidence/failure-classification.json
+          {
+            printf 'classification=%s\n' "$classification"
+            printf 'first_failed_step=%s\n' "$failed_step"
+            printf 'java_setup_outcome=%s\n' "$JAVA_SETUP_OUTCOME"
+            printf 'sdk_install_outcome=%s\n' "$SDK_INSTALL_OUTCOME"
+            printf 'sdk_verify_outcome=%s\n' "$SDK_VERIFY_OUTCOME"
+            printf 'python_dependencies_outcome=%s\n' "$PYTHON_DEPS_OUTCOME"
+            printf 'kvm_verify_outcome=%s\n' "$KVM_VERIFY_OUTCOME"
+            printf 'runtime_capture_outcome=%s\n' "$RUNTIME_CAPTURE_OUTCOME"
+            printf 'package_build_outcome=%s\n' "$PACKAGE_BUILD_OUTCOME"
+            printf 'archive_writeback_outcome=%s\n' "$ARCHIVE_OUTCOME"
+          } | tee api36-evidence/failure-classification.txt
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          fields = dict(line.split("=", 1) for line in Path("api36-evidence/failure-classification.txt").read_text().splitlines())
+          Path("api36-evidence/failure-classification.json").write_text(json.dumps(fields, indent=2) + "\n")
+          PY
 
       - name: Upload API36 masks, parity, telemetry, and complete logs
         if: always()

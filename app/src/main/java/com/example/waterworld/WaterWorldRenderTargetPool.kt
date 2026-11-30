@@ -35,6 +35,9 @@ internal class WaterWorldRenderTargetPool(
     val bloomQuarterB: WaterWorldRenderTarget by lazy { acquireDownsampled("bloomQuarterB", divisor = 4) }
     val transitionSource: WaterWorldRenderTarget by lazy { acquireFullRes("transitionSource", withDepth = false) }
     val maskCapture: WaterWorldRenderTarget by lazy { acquireMaskCapture() }
+    val coreVolumeSliceCapture: WaterWorldRenderTarget by lazy {
+        acquire("coreVolumeSliceCapture", 256, 256, withDepth = false, colorFormat = WaterWorldRenderTarget.ColorFormat.R8)
+    }
 
     fun acquireFullRes(
         key: String,

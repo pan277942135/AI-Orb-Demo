@@ -257,7 +257,8 @@ class WaterWorldPreviewActivity : Activity() {
     internal fun captureTransitionMaskForTest(
         request: TransitionMaskCaptureRequest,
         callback: (Result<TransitionMaskCaptureResult>) -> Unit,
-    ) = preview.captureTransitionMask(request, callback)
+        verifyGlStateRestore: Boolean = false,
+    ) = preview.captureTransitionMask(request, callback, verifyGlStateRestore)
 
     internal fun captureStaticParityFrameForTest(
         directory: File,
@@ -1394,12 +1395,14 @@ class WaterWorldPreviewActivity : Activity() {
         fun captureTransitionMask(
             request: TransitionMaskCaptureRequest,
             callback: (Result<TransitionMaskCaptureResult>) -> Unit,
+            verifyGlStateRestore: Boolean = false,
         ) {
             surface.queueEvent {
                 val renderer = engine
                 var result = runCatching {
-                    checkNotNull(renderer) { "Tab 3 renderer is not initialized" }
-                        .captureTransitionMask(request)
+                    val ready = checkNotNull(renderer) { "Tab 3 renderer is not initialized" }
+                    if (verifyGlStateRestore) ready.captureTransitionMaskWithGlStateProbe(request)
+                    else ready.captureTransitionMask(request)
                 }
                 if (renderer != null) {
                     val presentResult = runCatching { renderer.present(width, height) }

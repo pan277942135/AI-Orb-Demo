@@ -35,10 +35,15 @@ internal data class TransitionMaskCaptureRequest(
     val threshold: Float,
     val outputPath: File,
     val captureId: String,
+    val expectedWidth: Int = 1254,
+    val expectedHeight: Int = 1254,
+    val sliceIndex: Int? = null,
 ) {
     enum class MaskType {
         SOURCE_ALPHA_MASK,
         PROJECTED_COVERAGE_MASK,
+        RESIDENT_SEGMENT_MASK,
+        CORE_VOLUME_DENSITY_SLICE,
         SCENE_VISIBLE_MASK,
         CONTRIBUTION_MASK,
     }
@@ -46,6 +51,16 @@ internal data class TransitionMaskCaptureRequest(
     init {
         require(objectId.isNotBlank() && captureId.isNotBlank())
         require(threshold.isFinite() && threshold in 0f..1f)
+        require(expectedWidth > 0 && expectedHeight > 0)
+        if (maskType == MaskType.CORE_VOLUME_DENSITY_SLICE) {
+            require(objectId == TransitionMaskCapture.CORE_VOLUME_OBJECT_ID)
+            require(passId == WaterWorldRenderGraph.PassId.WATER_INTERIOR)
+            require(expectedWidth == 256 && expectedHeight == 256)
+            require(sliceIndex in 0..31)
+        } else {
+            require(expectedWidth == TransitionMaskCapture.CANVAS_SIZE && expectedHeight == TransitionMaskCapture.CANVAS_SIZE)
+            require(sliceIndex == null)
+        }
         require(snapshot.staticReferenceMode && snapshot.globalTimeSeconds == 0.0) {
             "Transition mask capture requires the exact T=0 static snapshot"
         }
@@ -73,6 +88,10 @@ internal data class TransitionMaskCaptureResult(
     val coordinateOrigin: String,
     val readbackOrigin: String,
     val colorFormat: String?,
+    val channelCount: Int?,
+    val channelSemantic: String?,
+    val alphaSemantic: String?,
+    val maskEncoding: String?,
     val fboComplete: Boolean?,
     val glError: String?,
     val detail: String?,
@@ -107,9 +126,204 @@ internal data class TransitionMaskCaptureResult(
             .put("coordinateOrigin", coordinateOrigin)
             .put("readbackOrigin", readbackOrigin)
             .put("colorFormat", colorFormat ?: JSONObject.NULL)
+            .put("channelCount", channelCount ?: JSONObject.NULL)
+            .put("channelSemantic", channelSemantic ?: JSONObject.NULL)
+            .put("alphaSemantic", alphaSemantic ?: JSONObject.NULL)
+            .put("maskEncoding", maskEncoding ?: JSONObject.NULL)
             .put("fboComplete", fboComplete ?: JSONObject.NULL)
             .put("glError", glError ?: JSONObject.NULL)
             .put("detail", detail ?: JSONObject.NULL)
+    }
+}
+
+internal object TransitionMaskPixelDecoder {
+    fun linearLuminanceByte(red: Int, green: Int, blue: Int): Int {
+        require(red in 0..255 && green in 0..255 && blue in 0..255)
+        return (0.2126 * red + 0.7152 * green + 0.0722 * blue).toInt().coerceIn(0, 255)
+    }
+
+    fun rgba8ToTopLeftGray(
+        bottomUpRgba: ByteArray,
+        width: Int,
+        height: Int,
+        requireReplicatedRgb: Boolean = false,
+    ): ByteArray {
+        require(width > 0 && height > 0)
+        require(bottomUpRgba.size == width * height * 4)
+        val output = ByteArray(width * height)
+        for (topY in 0 until height) {
+            val sourceY = height - 1 - topY
+            for (x in 0 until width) {
+                val src = (sourceY * width + x) * 4
+                val red = bottomUpRgba[src].toInt() and 0xFF
+                val green = bottomUpRgba[src + 1].toInt() and 0xFF
+                val blue = bottomUpRgba[src + 2].toInt() and 0xFF
+                val alpha = bottomUpRgba[src + 3].toInt() and 0xFF
+                check(alpha == 0 || alpha == 255) {
+                    "Unexpected RGBA8 alpha value at ($x,$topY): $alpha; expected clear 0 or fragment 255"
+                }
+                if (requireReplicatedRgb) {
+                    check(maxOf(red, green, blue) - minOf(red, green, blue) <= 1) {
+                        "GLASS diagnostic RGB channels differ by more than 1 LSB at ($x,$topY): $red,$green,$blue"
+                    }
+                }
+                output[topY * width + x] = linearLuminanceByte(red, green, blue).toByte()
+            }
+        }
+        return output
+    }
+
+    fun r8ToTopLeftGray(bottomUpR8: ByteArray, width: Int, height: Int): ByteArray {
+        require(width > 0 && height > 0)
+        require(bottomUpR8.size == width * height)
+        val output = ByteArray(width * height)
+        for (topY in 0 until height) {
+            System.arraycopy(bottomUpR8, (height - 1 - topY) * width, output, topY * width, width)
+        }
+        return output
+    }
+}
+
+/** GLES 3 state touched by diagnostic FBO rendering and its draw callbacks. */
+internal data class TransitionGlStateSnapshot(
+    val drawFramebuffer: Int,
+    val readFramebuffer: Int,
+    val viewport: List<Int>,
+    val blendEnabled: Boolean,
+    val blendFactors: List<Int>,
+    val blendEquations: List<Int>,
+    val cullEnabled: Boolean,
+    val cullFace: Int,
+    val frontFace: Int,
+    val depthEnabled: Boolean,
+    val depthFunction: Int,
+    val depthWrite: Int,
+    val colorWrite: List<Int>,
+    val scissorEnabled: Boolean,
+    val scissorBox: List<Int>,
+    val stencilEnabled: Boolean,
+    val stencilFront: List<Int>,
+    val stencilBack: List<Int>,
+    val currentProgram: Int,
+    val activeTexture: Int,
+    val textureBindingsByUnit: Map<Int, List<Int>>,
+    val renderbuffer: Int,
+    val packAlignment: Int,
+    val pixelPackBuffer: Int,
+    val clearColor: List<Float>,
+    val vertexArray: Int,
+    val arrayBuffer: Int,
+    val elementArrayBuffer: Int,
+) {
+    fun restore() {
+        GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, drawFramebuffer)
+        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, readFramebuffer)
+        GLES30.glViewport(viewport[0], viewport[1], viewport[2], viewport[3])
+        setEnabled(GLES30.GL_BLEND, blendEnabled)
+        GLES30.glBlendFuncSeparate(blendFactors[0], blendFactors[1], blendFactors[2], blendFactors[3])
+        GLES30.glBlendEquationSeparate(blendEquations[0], blendEquations[1])
+        setEnabled(GLES30.GL_CULL_FACE, cullEnabled)
+        GLES30.glCullFace(cullFace)
+        GLES30.glFrontFace(frontFace)
+        setEnabled(GLES30.GL_DEPTH_TEST, depthEnabled)
+        GLES30.glDepthFunc(depthFunction)
+        GLES30.glDepthMask(depthWrite != 0)
+        GLES30.glColorMask(colorWrite[0] != 0, colorWrite[1] != 0, colorWrite[2] != 0, colorWrite[3] != 0)
+        setEnabled(GLES30.GL_SCISSOR_TEST, scissorEnabled)
+        GLES30.glScissor(scissorBox[0], scissorBox[1], scissorBox[2], scissorBox[3])
+        setEnabled(GLES30.GL_STENCIL_TEST, stencilEnabled)
+        restoreStencil(GLES30.GL_FRONT, stencilFront)
+        restoreStencil(GLES30.GL_BACK, stencilBack)
+        GLES30.glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3])
+        GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, packAlignment)
+        GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, pixelPackBuffer)
+        GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, renderbuffer)
+
+        for ((unit, bindings) in textureBindingsByUnit.toSortedMap()) {
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, bindings[0])
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, bindings[1])
+        }
+        GLES30.glActiveTexture(activeTexture)
+        GLES30.glUseProgram(currentProgram)
+        GLES30.glBindVertexArray(vertexArray)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, arrayBuffer)
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, elementArrayBuffer)
+        check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "GL error while restoring mask capture state" }
+    }
+
+    private fun restoreStencil(face: Int, state: List<Int>) {
+        GLES30.glStencilFuncSeparate(face, state[0], state[1], state[2])
+        GLES30.glStencilMaskSeparate(face, state[3])
+        GLES30.glStencilOpSeparate(face, state[4], state[5], state[6])
+    }
+
+    companion object {
+        fun capture(): TransitionGlStateSnapshot {
+            check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Pre-existing GL error before mask-state snapshot" }
+            fun ints(name: Int, count: Int): List<Int> = IntArray(count).also { GLES30.glGetIntegerv(name, it, 0) }.toList()
+            fun int(name: Int): Int = ints(name, 1).single()
+            fun enabled(name: Int): Boolean = GLES30.glIsEnabled(name)
+            val activeTexture = int(GLES30.GL_ACTIVE_TEXTURE)
+            val activeTextureIndex = activeTexture - GLES30.GL_TEXTURE0
+            val maxTextureUnits = int(GLES30.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS)
+            check(maxTextureUnits >= 5) { "GLES context exposes fewer than five combined texture units" }
+            val touchedTextureUnits = (0..4).toSet() + activeTextureIndex
+            val textureBindingsByUnit = touchedTextureUnits.associateWith { unit ->
+                GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
+                listOf(int(GLES30.GL_TEXTURE_BINDING_2D), int(GLES30.GL_TEXTURE_BINDING_3D))
+            }
+            GLES30.glActiveTexture(activeTexture)
+            val clearColor = FloatArray(4).also { GLES30.glGetFloatv(GLES30.GL_COLOR_CLEAR_VALUE, it, 0) }.toList()
+            val state = TransitionGlStateSnapshot(
+                drawFramebuffer = int(GLES30.GL_DRAW_FRAMEBUFFER_BINDING),
+                readFramebuffer = int(GLES30.GL_READ_FRAMEBUFFER_BINDING),
+                viewport = ints(GLES30.GL_VIEWPORT, 4),
+                blendEnabled = enabled(GLES30.GL_BLEND),
+                blendFactors = listOf(int(GLES30.GL_BLEND_SRC_RGB), int(GLES30.GL_BLEND_DST_RGB), int(GLES30.GL_BLEND_SRC_ALPHA), int(GLES30.GL_BLEND_DST_ALPHA)),
+                blendEquations = listOf(int(GLES30.GL_BLEND_EQUATION_RGB), int(GLES30.GL_BLEND_EQUATION_ALPHA)),
+                cullEnabled = enabled(GLES30.GL_CULL_FACE),
+                cullFace = int(GLES30.GL_CULL_FACE_MODE),
+                frontFace = int(GLES30.GL_FRONT_FACE),
+                depthEnabled = enabled(GLES30.GL_DEPTH_TEST),
+                depthFunction = int(GLES30.GL_DEPTH_FUNC),
+                depthWrite = int(GLES30.GL_DEPTH_WRITEMASK),
+                colorWrite = ints(GLES30.GL_COLOR_WRITEMASK, 4),
+                scissorEnabled = enabled(GLES30.GL_SCISSOR_TEST),
+                scissorBox = ints(GLES30.GL_SCISSOR_BOX, 4),
+                stencilEnabled = enabled(GLES30.GL_STENCIL_TEST),
+                stencilFront = listOf(GLES30.GL_STENCIL_FUNC, GLES30.GL_STENCIL_REF, GLES30.GL_STENCIL_VALUE_MASK, GLES30.GL_STENCIL_WRITEMASK, GLES30.GL_STENCIL_FAIL, GLES30.GL_STENCIL_PASS_DEPTH_FAIL, GLES30.GL_STENCIL_PASS_DEPTH_PASS).map(::int),
+                stencilBack = listOf(GLES30.GL_STENCIL_BACK_FUNC, GLES30.GL_STENCIL_BACK_REF, GLES30.GL_STENCIL_BACK_VALUE_MASK, GLES30.GL_STENCIL_BACK_WRITEMASK, GLES30.GL_STENCIL_BACK_FAIL, GLES30.GL_STENCIL_BACK_PASS_DEPTH_FAIL, GLES30.GL_STENCIL_BACK_PASS_DEPTH_PASS).map(::int),
+                currentProgram = int(GLES30.GL_CURRENT_PROGRAM),
+                activeTexture = activeTexture,
+                textureBindingsByUnit = textureBindingsByUnit,
+                renderbuffer = int(GLES30.GL_RENDERBUFFER_BINDING),
+                packAlignment = int(GLES30.GL_PACK_ALIGNMENT),
+                pixelPackBuffer = int(GLES30.GL_PIXEL_PACK_BUFFER_BINDING),
+                clearColor = clearColor,
+                vertexArray = int(GLES30.GL_VERTEX_ARRAY_BINDING),
+                arrayBuffer = int(GLES30.GL_ARRAY_BUFFER_BINDING),
+                elementArrayBuffer = int(GLES30.GL_ELEMENT_ARRAY_BUFFER_BINDING),
+            )
+            check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "GL error while capturing mask-state snapshot" }
+            return state
+        }
+
+        private fun setEnabled(capability: Int, enabled: Boolean) {
+            if (enabled) GLES30.glEnable(capability) else GLES30.glDisable(capability)
+        }
+    }
+}
+
+internal object WaterWorldGpuRendererClassifier {
+    private val softwareMarkers = listOf("swiftshader", "llvmpipe", "softpipe", "software rasterizer", "software renderer")
+    private val hardwareMarkers = listOf("adreno", "mali", "powervr", "nvidia", "geforce", "amd", "radeon", "intel", "iris", "arc graphics")
+
+    fun classify(glVendor: String, glRenderer: String, glVersion: String): String {
+        val identity = "$glVendor $glRenderer".lowercase()
+        if (softwareMarkers.any(identity::contains)) return "SOFTWARE_GLES"
+        if (glVendor.isBlank() || glRenderer.isBlank() || glVersion.isBlank()) return "GPU_UNVERIFIED"
+        return if (hardwareMarkers.any(identity::contains)) "HARDWARE_GPU_VERIFIED" else "GPU_UNVERIFIED"
     }
 }
 
@@ -139,19 +353,23 @@ internal class TransitionMaskCapture {
         drawMask: () -> Unit,
     ): TransitionMaskCaptureResult {
         require(request.maskType != TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK)
-        require(target.size == CANVAS_SIZE && target.height == CANVAS_SIZE) {
-            "Mask target must be ${CANVAS_SIZE}x${CANVAS_SIZE}"
+        require(target.size == request.expectedWidth && target.height == request.expectedHeight) {
+            "Mask target must be ${request.expectedWidth}x${request.expectedHeight}"
         }
-        target.bind()
+        val state = TransitionGlStateSnapshot.capture()
         try {
+        target.bind()
         val fboStatus = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER)
         check(fboStatus == GLES30.GL_FRAMEBUFFER_COMPLETE) {
             "Mask FBO incomplete: 0x${fboStatus.toString(16)}"
         }
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+        GLES30.glDepthFunc(GLES30.GL_LEQUAL)
         GLES30.glDepthMask(false)
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
+        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+        GLES30.glDisable(GLES30.GL_STENCIL_TEST)
         GLES30.glColorMask(true, true, true, true)
         GLES30.glClearColor(0f, 0f, 0f, 0f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
@@ -166,10 +384,11 @@ internal class TransitionMaskCapture {
         val oldPackAlignment = IntArray(1)
         GLES30.glGetIntegerv(GLES30.GL_PACK_ALIGNMENT, oldPackAlignment, 0)
         GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 1)
+        GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
         val readBuffer = ByteBuffer.allocateDirect(target.size * target.height * channels)
             .order(ByteOrder.nativeOrder())
         GLES30.glReadPixels(0, 0, target.size, target.height, format, GLES30.GL_UNSIGNED_BYTE, readBuffer)
-        GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, oldPackAlignment[0])
+        check(oldPackAlignment[0] > 0) { "Invalid GL_PACK_ALIGNMENT=$oldPackAlignment[0]" }
         val readError = GLES30.glGetError()
         check(readError == GLES30.GL_NO_ERROR) {
             "Mask readback GL error: 0x${readError.toString(16)}"
@@ -178,12 +397,17 @@ internal class TransitionMaskCapture {
         val bottomUp = ByteArray(readBuffer.capacity())
         readBuffer.position(0)
         readBuffer.get(bottomUp)
-        val pixels = ByteArray(target.size * target.height)
-        for (y in 0 until target.height) {
-            val sourceY = target.height - 1 - y
-            for (x in 0 until target.size) {
-                pixels[y * target.size + x] = bottomUp[(sourceY * target.size + x) * channels]
-            }
+        val isGlassContribution = request.maskType == TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK &&
+            request.objectId in GLASS_OBJECT_IDS
+        val pixels = if (channels == 1) {
+            TransitionMaskPixelDecoder.r8ToTopLeftGray(bottomUp, target.size, target.height)
+        } else {
+            TransitionMaskPixelDecoder.rgba8ToTopLeftGray(
+                bottomUpRgba = bottomUp,
+                width = target.size,
+                height = target.height,
+                requireReplicatedRgb = isGlassContribution,
+            )
         }
         val histogram = LongArray(256)
         var nonzero = 0L
@@ -208,6 +432,8 @@ internal class TransitionMaskCapture {
             when (request.maskType) {
                 TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK -> "SOURCE_ALPHA_PROJECTED_TO_SCREEN"
                 TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK -> "PROJECTED_COVERAGE_ONLY"
+                TransitionMaskCaptureRequest.MaskType.RESIDENT_SEGMENT_MASK -> "RESIDENT_SEGMENT_INDEPENDENT_PROJECTED_COVERAGE"
+                TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE -> "GPU_3D_TEXTURE_ALPHA_SLICE"
                 TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK -> "SHADER_CONTRIBUTION_INTENSITY"
                 TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK -> "UNKNOWN"
             },
@@ -217,7 +443,9 @@ internal class TransitionMaskCapture {
             request.threshold,
             when (request.maskType) {
                 TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK,
-                TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK -> "HIGH"
+                TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK,
+                TransitionMaskCaptureRequest.MaskType.RESIDENT_SEGMENT_MASK -> "HIGH"
+                TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE -> "HIGH"
                 TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK -> "MEDIUM"
                 TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK -> "UNKNOWN"
             },
@@ -230,14 +458,16 @@ internal class TransitionMaskCapture {
             "PNG_TOP_LEFT",
             "OPENGL_BOTTOM_LEFT_ROWS_FLIPPED",
             target.colorFormat.name,
+            channels,
+            if (channels == 1) "R8_LINEAR_INTENSITY" else "RGBA8_LINEAR_LUMINANCE_REC709",
+            if (channels == 1) "NO_ALPHA_CHANNEL" else "GLSL_ALPHA_ONE_CLEAR_ZERO_NOT_ENCODED",
+            "PNG_GRAY8_LINEAR_INTENSITY_0_255",
             true,
             "GL_NO_ERROR",
             null,
         )
         } finally {
-            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
-            GLES30.glDepthMask(true)
-            GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+            state.restore()
         }
     }
 
@@ -266,6 +496,10 @@ internal class TransitionMaskCapture {
             0L,
             "PNG_TOP_LEFT",
             "OPENGL_BOTTOM_LEFT_ROWS_FLIPPED",
+            null,
+            null,
+            null,
+            null,
             null,
             null,
             null,
@@ -338,6 +572,8 @@ internal class TransitionMaskCapture {
     companion object {
         const val CANVAS_SIZE = 1254
         const val CORE_VOLUME_OBJECT_ID = "CoreVolume3D"
+        const val CORE_VOLUME_SLICE_OBJECT_PREFIX = "CoreVolume3D_slice_"
+        private val GLASS_OBJECT_IDS = setOf("sphere_back", "sphere_front")
 
         const val MESH_MASK_FRAGMENT = """#version 300 es
             precision highp float;

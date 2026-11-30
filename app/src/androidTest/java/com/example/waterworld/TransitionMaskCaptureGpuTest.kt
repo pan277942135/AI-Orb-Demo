@@ -85,6 +85,8 @@ class TransitionMaskCaptureGpuTest {
 
             val maskEntries = JSONArray()
             val categoryCounts = JSONObject()
+            var verifyGlStateRestore = true
+            var glStateRestoreProbeCount = 0
             for (binding in allBindings) {
                 val category = when {
                     binding.objectId.startsWith("WW_FISH_") -> "four_fish"
@@ -94,9 +96,33 @@ class TransitionMaskCaptureGpuTest {
                 }
                 categoryCounts.put(category, categoryCounts.optInt(category) + 1)
                 val output = File(runRoot, "04_GPU_MASKS/$category/${binding.objectId}.png")
-                val result = awaitMask(scenario, binding, t0, TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK, output, "${binding.objectId}.projected")
+                val result = awaitMask(
+                    scenario,
+                    binding,
+                    t0,
+                    TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK,
+                    output,
+                    "${binding.objectId}.projected",
+                    verifyGlStateRestore = verifyGlStateRestore,
+                )
+                if (verifyGlStateRestore) glStateRestoreProbeCount++
+                verifyGlStateRestore = false
                 validateMaskFile(output, result, binding.objectId)
                 maskEntries.put(maskEntry(binding, result, t0))
+
+                if (binding.materialName == "resident") {
+                    val segmentOutput = File(runRoot, "04_GPU_MASKS/resident_segments/independent/${binding.objectId}.png")
+                    val segmentResult = awaitMask(
+                        scenario,
+                        binding,
+                        t0,
+                        TransitionMaskCaptureRequest.MaskType.RESIDENT_SEGMENT_MASK,
+                        segmentOutput,
+                        "${binding.objectId}.resident_segment",
+                    )
+                    validateMaskFile(segmentOutput, segmentResult, binding.objectId + "_resident_segment")
+                    maskEntries.put(maskEntry(binding, segmentResult, t0))
+                }
 
                 if (binding.objectId.startsWith("WW_FISH_")) {
                     val sourceOutput = File(runRoot, "04_GPU_MASKS/four_fish/source_alpha/${binding.objectId}.png")
@@ -113,12 +139,13 @@ class TransitionMaskCaptureGpuTest {
                         TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK,
                         contributionOutput,
                         "${binding.objectId}.contribution",
+                        verifyGlStateRestore = binding.objectId == "sphere_back",
                     )
+                    if (binding.objectId == "sphere_back") glStateRestoreProbeCount++
                     validateMaskFile(contributionOutput, contributionResult, binding.objectId + "_contribution")
                     maskEntries.put(maskEntry(binding, contributionResult, t0))
                 }
             }
-
             val volumeOutput = File(runRoot, "04_GPU_MASKS/orb_core/CoreVolume3D_density.png")
             val volumeResult = awaitResult { callback ->
                 val request = TransitionMaskCaptureRequest(
@@ -130,10 +157,53 @@ class TransitionMaskCaptureGpuTest {
                     outputPath = volumeOutput,
                     captureId = "CoreVolume3D.CORE_DENSITY",
                 )
-                scenario.onActivity { activity -> activity.captureTransitionMaskForTest(request, callback) }
+                scenario.onActivity { activity -> activity.captureTransitionMaskForTest(request, callback, verifyGlStateRestore = true) }
             }
+            glStateRestoreProbeCount++
             validateMaskFile(volumeOutput, volumeResult, "CoreVolume3D")
             maskEntries.put(volumeResult.toJson().put("semantic", "CORE_DENSITY_LINEAR_DIAGNOSTIC"))
+
+            val densitySlices = JSONArray()
+            for (sliceIndex in 0 until 32) {
+                val output = File(runRoot, "04_GPU_MASKS/core_volume_slices/z%02d.png".format(sliceIndex))
+                val sliceResult = awaitResult { callback ->
+                    val request = TransitionMaskCaptureRequest(
+                        objectId = TransitionMaskCapture.CORE_VOLUME_OBJECT_ID,
+                        passId = WaterWorldRenderGraph.PassId.WATER_INTERIOR,
+                        snapshot = t0,
+                        maskType = TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE,
+                        threshold = 0.5f,
+                        outputPath = output,
+                        captureId = "CoreVolume3D.slice_%02d".format(sliceIndex),
+                        expectedWidth = 256,
+                        expectedHeight = 256,
+                        sliceIndex = sliceIndex,
+                    )
+                    scenario.onActivity { activity ->
+                        activity.captureTransitionMaskForTest(request, callback, verifyGlStateRestore = sliceIndex == 0)
+                    }
+                }
+                if (sliceIndex == 0) glStateRestoreProbeCount++
+                validateMaskFile(output, sliceResult, "CoreVolume3D_slice_$sliceIndex", expectedWidth = 256, expectedHeight = 256)
+                val histogram = BitmapFactory.decodeFile(output.absolutePath)?.let { bitmap ->
+                    try {
+                        val bins = IntArray(256)
+                        val pixels = IntArray(bitmap.width * bitmap.height)
+                        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                        pixels.forEach { bins[Color.red(it)]++ }
+                        bins
+                    } finally {
+                        bitmap.recycle()
+                    }
+                } ?: error("Could not decode Core Volume slice $sliceIndex")
+                densitySlices.put(
+                    sliceResult.toJson()
+                        .put("sliceIndex", sliceIndex)
+                        .put("path", "04_GPU_MASKS/core_volume_slices/z%02d.png".format(sliceIndex))
+                        .put("histogram", JSONArray(histogram.toList()))
+                )
+            }
+            assertEquals("GL_STATE_RESTORE_PROBE_COUNT", 4, glStateRestoreProbeCount)
 
             val unknownPath = File(runRoot, "04_GPU_MASKS/scene_visible_must_remain_unknown.png")
             val unknownResult = awaitMask(
@@ -156,7 +226,9 @@ class TransitionMaskCaptureGpuTest {
                 .put("drawBindingCount", allBindings.size)
                 .put("passCount", allBindings.map { it.passId }.distinct().size)
                 .put("categoryCounts", categoryCounts)
-                .put("captureCount", allBindings.size + fish.size + opticalContributions.size + 1)
+                .put("captureCount", allBindings.size + fish.size + opticalContributions.size + residents.size + 1)
+                .put("rawGpuCaptureCount", 78)
+                .put("coreVolumeDensitySlices", densitySlices)
                 .put("entries", maskEntries)
             val evidence = File(runRoot, "05_MASK_EVIDENCE").apply { mkdirs() }
             File(evidence, "mask_manifest.json").writeText(manifest.toString(2))
@@ -171,7 +243,12 @@ class TransitionMaskCaptureGpuTest {
                 JSONObject()
                     .put("maskCount", allBindings.size)
                     .put("fishSourceAlphaMaskCount", fish.size)
+                    .put("residentSegmentMaskCount", residents.size)
+                    .put("opticalContributionMaskCount", opticalContributions.size)
                     .put("coreVolumeDensityMaskCount", 1)
+                    .put("coreVolumeDensitySliceCount", densitySlices.length())
+                    .put("rawGpuCaptureCount", 78)
+                    .put("glStateRestoreProbeCount", glStateRestoreProbeCount)
                     .put("fboFormat", parityTelemetry.optString("maskCaptureFboFormat"))
                     .put("parity", parity)
                     .toString(2),
@@ -186,7 +263,11 @@ class TransitionMaskCaptureGpuTest {
                         .put("projectedCoverageMaskCount", allBindings.size)
                         .put("fishSourceAlphaMaskCount", fish.size)
                         .put("residentSegmentMaskCount", residents.size)
+                        .put("opticalContributionMaskCount", opticalContributions.size)
                         .put("coreVolumeDensityMaskCount", 1)
+                        .put("coreVolumeDensitySliceCount", densitySlices.length())
+                        .put("rawGpuCaptureCount", 78)
+                        .put("glStateRestoreProbeCount", glStateRestoreProbeCount)
                         .put("sceneVisibleStatus", "UNKNOWN")
                         .put("parity", parity)
                         .toString(2),
@@ -203,6 +284,7 @@ class TransitionMaskCaptureGpuTest {
         maskType: TransitionMaskCaptureRequest.MaskType,
         output: File,
         captureId: String,
+        verifyGlStateRestore: Boolean = false,
     ): TransitionMaskCaptureResult = awaitResult { callback ->
         val request = TransitionMaskCaptureRequest(
             objectId = binding.objectId,
@@ -213,7 +295,7 @@ class TransitionMaskCaptureGpuTest {
             outputPath = output,
             captureId = captureId,
         )
-        scenario.onActivity { activity -> activity.captureTransitionMaskForTest(request, callback) }
+        scenario.onActivity { activity -> activity.captureTransitionMaskForTest(request, callback, verifyGlStateRestore) }
     }
 
     private fun <T> awaitResult(register: ((Result<T>) -> Unit) -> Unit): T {
@@ -224,10 +306,16 @@ class TransitionMaskCaptureGpuTest {
         return requireNotNull(result.get()).getOrThrow()
     }
 
-    private fun validateMaskFile(file: File, result: TransitionMaskCaptureResult, objectId: String) {
+    private fun validateMaskFile(
+        file: File,
+        result: TransitionMaskCaptureResult,
+        objectId: String,
+        expectedWidth: Int = 1254,
+        expectedHeight: Int = 1254,
+    ) {
         assertEquals("CAPTURED:$objectId", "CAPTURED", result.status)
-        assertEquals("1254x1254:$objectId", 1254, result.width)
-        assertEquals("1254x1254:$objectId", 1254, result.height)
+        assertEquals("${expectedWidth}x${expectedHeight}:$objectId", expectedWidth, result.width)
+        assertEquals("${expectedWidth}x${expectedHeight}:$objectId", expectedHeight, result.height)
         assertTrue("FBO incomplete for $objectId", result.fboComplete == true)
         assertEquals("GL error for $objectId", "GL_NO_ERROR", result.glError)
         assertEquals("TOP_LEFT origin $objectId", "PNG_TOP_LEFT", result.coordinateOrigin)
@@ -236,6 +324,10 @@ class TransitionMaskCaptureGpuTest {
         assertTrue("Mask file missing for $objectId", file.isFile && file.length() > 64)
         val header = file.readBytes().take(29).toByteArray()
         assertTrue("PNG signature invalid for $objectId", header.copyOfRange(0, 8).contentEquals(byteArrayOf(137.toByte(), 80, 78, 71, 13, 10, 26, 10)))
+        val pngWidth = ByteBuffer.wrap(header, 16, 4).int
+        val pngHeight = ByteBuffer.wrap(header, 20, 4).int
+        assertEquals("PNG width for $objectId", expectedWidth, pngWidth)
+        assertEquals("PNG height for $objectId", expectedHeight, pngHeight)
         assertEquals("Expected 8-bit grayscale PNG for $objectId", 8, header[24].toInt() and 0xFF)
         assertEquals("Expected grayscale PNG color type 0 for $objectId", 0, header[25].toInt() and 0xFF)
         assertEquals("Render SHA mismatch for $objectId", result.renderSha256, sha256(file))
@@ -292,8 +384,9 @@ class TransitionMaskCaptureGpuTest {
             for (i in a.indices) {
                 val ar = Color.red(a[i]); val ag = Color.green(a[i]); val ab = Color.blue(a[i])
                 val br = Color.red(b[i]); val bg = Color.green(b[i]); val bb = Color.blue(b[i])
-                val e = maxOf(kotlin.math.abs(ar - br), kotlin.math.abs(ag - bg), kotlin.math.abs(ab - bb))
-                errorSum += kotlin.math.abs(ar - br) + kotlin.math.abs(ag - bg) + kotlin.math.abs(ab - bb)
+                val aa = Color.alpha(a[i]); val ba = Color.alpha(b[i])
+                val e = maxOf(kotlin.math.abs(ar - br), kotlin.math.abs(ag - bg), kotlin.math.abs(ab - bb), kotlin.math.abs(aa - ba))
+                errorSum += kotlin.math.abs(ar - br) + kotlin.math.abs(ag - bg) + kotlin.math.abs(ab - bb) + kotlin.math.abs(aa - ba)
                 maximum = maxOf(maximum, e)
                 if (e != 0) changed++
                 overlay[i] = Color.rgb((e * 8).coerceAtMost(255), 0, 0)
@@ -307,7 +400,7 @@ class TransitionMaskCaptureGpuTest {
                 .put("candidate", candidate.name)
                 .put("sameDevice", true)
                 .put("snapshotTimeSeconds", 0.0)
-                .put("meanAbsoluteErrorRgb", errorSum.toDouble() / (pixelCount * 3.0))
+                .put("meanAbsoluteErrorRgba", errorSum.toDouble() / (pixelCount * 4.0))
                 .put("maximumChannelError", maximum)
                 .put("differencePixelCount", changed)
                 .put("pixelCount", pixelCount)

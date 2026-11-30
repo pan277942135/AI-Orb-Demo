@@ -15,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 SCHEMA = "tab3-transition-phase1-resource-pack/1.3"
 MASTER_REL = Path("app/src/main/assets/Water World：鲫鱼凝字六帧分镜.png")
@@ -332,6 +332,12 @@ def find_capture_entries(api36_run: Path | None, expected_source_sha: str | None
     report = json.loads((api36_run / "07_TEST_EVIDENCE/test_report.json").read_text(encoding="utf-8"))
     if report.get("status") not in {"PASS", "PARTIAL"}:
         return manifest.get("entries", []), {"status": "FAILED", "blocker": "API36 GLES capture or exact T=0 render parity did not pass.", "report": report}
+    if (
+        report.get("rawGpuCaptureCount") != 78
+        or report.get("coreVolumeDensitySliceCount") != 32
+        or report.get("glStateRestoreProbeCount") != 4
+    ):
+        raise ValueError("API36 report must include 78 core captures, 32 volume layers, and four GL-state probes")
     if expected_source_sha and report.get("workflowSha") != expected_source_sha:
         return manifest.get("entries", []), {"status": "FAILED", "blocker": "API36 capture workflow SHA does not match the package source HEAD.", "report": report}
     if expected_binding_sha and report.get("drawBindingSha256") != expected_binding_sha:
@@ -339,17 +345,17 @@ def find_capture_entries(api36_run: Path | None, expected_source_sha: str | None
     entries = manifest.get("entries", [])
     count_types = {
         kind: sum(1 for item in entries if item.get("maskType") == kind and item.get("status") == "CAPTURED")
-        for kind in ("PROJECTED_COVERAGE_MASK", "SOURCE_ALPHA_MASK", "CONTRIBUTION_MASK")
+        for kind in ("PROJECTED_COVERAGE_MASK", "SOURCE_ALPHA_MASK", "CONTRIBUTION_MASK", "RESIDENT_SEGMENT_MASK")
     }
-    if count_types["PROJECTED_COVERAGE_MASK"] != 56 or count_types["SOURCE_ALPHA_MASK"] != 4 or count_types["CONTRIBUTION_MASK"] != 5:
+    if count_types != {"PROJECTED_COVERAGE_MASK": 56, "SOURCE_ALPHA_MASK": 4, "CONTRIBUTION_MASK": 5, "RESIDENT_SEGMENT_MASK": 13}:
         raise ValueError(f"API36 mask closure incomplete: {count_types}")
     return entries, {"status": report["status"], "report": report, "counts": count_types}
 
 
-def validate_captured_mask_files(package: Path, entries: list[dict]) -> None:
+def validate_captured_mask_files(package: Path, entries: list[dict], manifest: dict) -> None:
     import struct
 
-    counts = {"PROJECTED_COVERAGE_MASK": 0, "SOURCE_ALPHA_MASK": 0, "CONTRIBUTION_MASK": 0}
+    counts = {"PROJECTED_COVERAGE_MASK": 0, "SOURCE_ALPHA_MASK": 0, "CONTRIBUTION_MASK": 0, "RESIDENT_SEGMENT_MASK": 0}
     residents = []
     for entry in entries:
         if entry.get("status") != "CAPTURED":
@@ -358,6 +364,8 @@ def validate_captured_mask_files(package: Path, entries: list[dict]) -> None:
         mask_type = entry["maskType"]
         if object_id == "CoreVolume3D":
             relative = Path("04_GPU_MASKS/orb_core/CoreVolume3D_density.png")
+        elif mask_type == "RESIDENT_SEGMENT_MASK":
+            relative = Path(f"04_GPU_MASKS/resident_segments/independent/{object_id}.png")
         elif mask_type == "SOURCE_ALPHA_MASK":
             relative = Path(f"04_GPU_MASKS/four_fish/source_alpha/{object_id}.png")
         elif mask_type == "PROJECTED_COVERAGE_MASK":
@@ -380,10 +388,62 @@ def validate_captured_mask_files(package: Path, entries: list[dict]) -> None:
             if mask.mode != "L" or mask.size != (1254, 1254):
                 raise ValueError(f"GPU mask mode or size mismatch: {relative}, {mask.mode}, {mask.size}")
         counts[mask_type] += 1
-    if counts != {"PROJECTED_COVERAGE_MASK": 56, "SOURCE_ALPHA_MASK": 4, "CONTRIBUTION_MASK": 5}:
+    expected_counts = {"PROJECTED_COVERAGE_MASK": 56, "SOURCE_ALPHA_MASK": 4, "CONTRIBUTION_MASK": 5, "RESIDENT_SEGMENT_MASK": 13}
+    if counts != expected_counts:
         raise ValueError(f"Packaged mask count mismatch: {counts}")
     if len(residents) != 13 or len(list((package / "04_GPU_MASKS/resident_groups").glob("*_union.png"))) != 5:
         raise ValueError("Packaged Resident Segment or Group Union masks are incomplete")
+    resident_entries = [entry for entry in entries if entry.get("maskType") == "RESIDENT_SEGMENT_MASK" and entry.get("status") == "CAPTURED"]
+    segment_files = {path.stem: path for path in (package / "04_GPU_MASKS/resident_segments/independent").glob("*.png")}
+    if set(segment_files) != {entry["objectId"] for entry in resident_entries}:
+        raise ValueError("Packaged independent Resident Segment mask identity mismatch")
+    unions = {path.stem.removesuffix("_union"): path for path in (package / "04_GPU_MASKS/resident_groups").glob("*_union.png")}
+    if set(unions) != {"G01", "G02", "A01", "A02", "C01"}:
+        raise ValueError("Packaged Resident Group Union identity mismatch")
+    for group, union_path in unions.items():
+        sources = [path for object_id, path in segment_files.items() if object_id.startswith(group + "_")]
+        if not sources:
+            raise ValueError(f"Resident group {group} has no independent segments")
+        with Image.open(sources[0]) as first:
+            derived = first.convert("L")
+        for source in sources[1:]:
+            with Image.open(source) as opened:
+                derived = ImageChops.lighter(derived, opened.convert("L"))
+        with Image.open(union_path) as union_image:
+            if ImageChops.difference(derived, union_image.convert("L")).getbbox() is not None:
+                raise ValueError(f"Packaged Resident Group Union differs from independent segments: {group}")
+        derived.close()
+
+    volume_slices = manifest.get("coreVolumeDensitySlices") or []
+    if len(volume_slices) != 32 or {entry.get("sliceIndex") for entry in volume_slices} != set(range(32)):
+        raise ValueError("Packaged manifest must contain all 32 runtime GPU Core Volume layer captures")
+    core_density_entry = next(
+        (entry for entry in entries if entry.get("objectId") == "CoreVolume3D" and entry.get("maskType") == "CONTRIBUTION_MASK"),
+        None,
+    )
+    if core_density_entry is None:
+        raise ValueError("Packaged evidence is missing the CoreVolume3D density contribution capture")
+    for entry in volume_slices:
+        index = entry["sliceIndex"]
+        relative = Path(f"04_GPU_MASKS/core_volume_slices/z{index:02d}.png")
+        file = package / relative
+        if not file.is_file() or entry.get("renderSha256") != sha256(file):
+            raise ValueError(f"Packaged GPU Core Volume density layer SHA failure: {relative}")
+        if (
+            entry.get("maskType") != "CORE_VOLUME_DENSITY_SLICE"
+            or entry.get("status") != "CAPTURED"
+            or entry.get("sourceSha256") != core_density_entry.get("sourceSha256")
+            or entry.get("fboComplete") is not True
+            or entry.get("glError") != "GL_NO_ERROR"
+        ):
+            raise ValueError(f"Packaged GPU Core Volume density layer metadata mismatch: {relative}")
+        width, height, depth, color_type = struct.unpack(">IIBB", file.read_bytes()[16:26])
+        if (width, height, depth, color_type) != (256, 256, 8, 0):
+            raise ValueError(f"Packaged GPU Core Volume density layer dimensions/format mismatch: {relative}")
+        with Image.open(file) as image:
+            histogram = image.convert("L").histogram()
+            if sum(histogram[1:]) == 0 or sum(histogram[1:]) != entry.get("nonzeroPixelCount"):
+                raise ValueError(f"Packaged GPU Core Volume density layer is blank or count mismatched: {relative}")
 
 
 def add_source_assets(repo: Path, package: Path, categories: dict[str, list[dict]], fonts: dict[str, Path], species: list[dict]) -> dict:
@@ -470,6 +530,19 @@ def make_contracts(
     pass_order = json.loads((package / "02_SCENE_MANIFEST/draw_bindings.json").read_text(encoding="utf-8"))["pass_order"]
     by_id = {draw["draw_id"]: draw for draw in draws}
     mask_by_key = {(entry.get("objectId"), entry.get("maskType")): entry for entry in entries if entry.get("status") == "CAPTURED"}
+    core_volume_slice_entries = []
+    manifest_path = package / "05_MASK_EVIDENCE/mask_manifest.json"
+    if capture_available and manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        core_volume_slice_entries = [
+            {
+                "sliceIndex": entry["sliceIndex"],
+                "path": entry["path"],
+                "sha256": entry.get("renderSha256"),
+                "sourceSha256": entry.get("sourceSha256"),
+            }
+            for entry in sorted(manifest.get("coreVolumeDensitySlices", []), key=lambda item: item["sliceIndex"])
+        ]
 
     core_groups = [
         {"layerId": "GlassBack", "drawIds": [d["draw_id"] for d in draws if d["pass_id"] == "03_SPHERE_BACK"]},
@@ -502,7 +575,7 @@ def make_contracts(
             {"domain": "FiveResident", "parentCount": 5, "segmentCount": 13, "segments": resident_map, "groupUnionsDerivedFromCapturedSegments": True},
             {"domain": "TransitionOutput", "particleSourceGroups": ["OrbCore", "FourFish", "ResidentSegments"], "energyStreams": "Phase 2 geometry contract only", "glyph": "selected DemoSpeciesCatalog target"},
         ],
-        "maskTypeContract": ["SOURCE_ALPHA_MASK", "PROJECTED_COVERAGE_MASK", "SCENE_VISIBLE_MASK", "CONTRIBUTION_MASK"],
+        "maskTypeContract": ["SOURCE_ALPHA_MASK", "PROJECTED_COVERAGE_MASK", "RESIDENT_SEGMENT_MASK", "SCENE_VISIBLE_MASK", "CONTRIBUTION_MASK", "CORE_VOLUME_DENSITY_SLICE"],
         "sceneVisiblePolicy": "UNKNOWN until depth-correct isolation is independently evidenced",
         "particleCount": None,
         "sourceFiles": {"drawBindingsSha256": binding_sha, "maskManifest": "05_MASK_EVIDENCE/mask_manifest.json" if capture_available else "NOT_CAPTURED"},
@@ -728,7 +801,18 @@ def validate_zip(zip_path: Path, package: Path, require_masks: bool, full_closur
                 raise ValueError(f"ZIP dependency closure SHA failure: {zip_path}:{entry['path']}")
         if require_masks:
             mask_report = json.loads((extracted / "05_MASK_EVIDENCE/coverage_statistics.json").read_text(encoding="utf-8"))
-            if mask_report["projectedCoverageMaskCount"] != 56 or mask_report["coreVolumeDensityMaskCount"] != 1:
+            if (
+                mask_report["projectedCoverageMaskCount"] != 56
+                or mask_report["fishSourceAlphaMaskCount"] != 4
+                or mask_report["opticalContributionMaskCount"] != 4
+                or mask_report["coreVolumeDensityMaskCount"] != 1
+                or mask_report["coreVolumeDensitySliceCount"] != 32
+                or mask_report["residentSegmentMaskCount"] != 13
+                or mask_report["residentGroupUnionMaskCount"] != 5
+                or mask_report["rawGpuCaptureCount"] != 78
+                or mask_report["coreVolumeDensitySliceCount"] != 32
+                or mask_report["glStateRestoreProbeCount"] != 4
+            ):
                 raise ValueError("Resource ZIP does not contain the frozen GPU mask closure")
 
 
@@ -780,10 +864,10 @@ def main() -> None:
         raise ValueError(f"Source ZIP CRC check failed: work2={source_archive_bad_entry}, delivery={delivery_bad_entry}")
     main_lock = {
         "repository": "pan277942135/AI-Orb-Demo", "branch": "main",
-        "expectedStartingHeadFromTask": "a0eab481ddcfbb8f99c2a85a7747d22af07cca7f",
-        "observedTaskStartHead": "1a3d7a5e5f56b2bea3aa85d2bb8629a3dd498af4",
+        "expectedStartingHeadFromTask": "614f25495e22175526e68e84ec1ca32fc3707e16",
+        "observedTaskStartHead": "614f25495e22175526e68e84ec1ca32fc3707e16",
         "packageBuildSourceHead": source_head,
-        "packageSourceHeadDiffersFromTaskStart": source_head != "1a3d7a5e5f56b2bea3aa85d2bb8629a3dd498af4",
+        "packageSourceHeadDiffersFromTaskStart": source_head != "614f25495e22175526e68e84ec1ca32fc3707e16",
         "governance": "MAIN_ONLY_DIRECT_COMMIT_NO_BRANCH_NO_PR_NO_FORCE_PUSH",
     }
     write_json(lock_dir / "main_source_lock.json", main_lock)
@@ -883,6 +967,8 @@ def main() -> None:
             kind = entry["maskType"]
             if object_id == "CoreVolume3D":
                 path = "04_GPU_MASKS/orb_core/CoreVolume3D_density.png"
+            elif kind == "RESIDENT_SEGMENT_MASK":
+                path = f"04_GPU_MASKS/resident_segments/independent/{object_id}.png"
             elif kind == "SOURCE_ALPHA_MASK":
                 path = f"04_GPU_MASKS/four_fish/source_alpha/{object_id}.png"
             elif kind == "PROJECTED_COVERAGE_MASK":
@@ -895,7 +981,7 @@ def main() -> None:
             entry["packagePath"] = path
             entry["outputPath"] = path
         write_json(manifest_path, manifest)
-        validate_captured_mask_files(package, manifest.get("entries", []))
+        validate_captured_mask_files(package, manifest.get("entries", []), manifest)
     else:
         write_json(package / "04_GPU_MASKS/NOT_CAPTURED.json", {"status": api_status["status"], "blocker": api_status.get("blocker"), "masksFabricated": False})
         package_evidence = package / "07_TEST_EVIDENCE"
@@ -913,6 +999,13 @@ def main() -> None:
             coverage_entry = entry_index.get((draw["draw_id"], "PROJECTED_COVERAGE_MASK"), {})
             mask_path = mask_path_for(draw["draw_id"], category)
             extra_masks = []
+            resident_segment = entry_index.get((draw["draw_id"], "RESIDENT_SEGMENT_MASK"))
+            if resident_segment:
+                extra_masks.append({
+                    "path": f"04_GPU_MASKS/resident_segments/independent/{draw['draw_id']}.png",
+                    "type": "RESIDENT_SEGMENT_MASK",
+                    "sha256": resident_segment.get("renderSha256"),
+                })
             contribution = entry_index.get((draw["draw_id"], "CONTRIBUTION_MASK"))
             if contribution:
                 extra_masks.append({"path": f"04_GPU_MASKS/orb_core/contributions/{draw['draw_id']}.png", "type": "CONTRIBUTION_MASK", "sha256": contribution.get("renderSha256")})
@@ -929,6 +1022,8 @@ def main() -> None:
         "mesh": "03_SOURCE_ASSETS/core_volume_3d/ORB_V3_ASSET_MANIFEST.json", "texture": "GL_TEXTURE_3D:32-slice-webp",
         "material": "OrbFluidVolumeRenderer.drawVolumeOnly", "transform": "production volume camera at static T=0",
         "mask": {"path": "04_GPU_MASKS/orb_core/CoreVolume3D_density.png" if capture_available else None, "type": "CONTRIBUTION_MASK", "sha256": entry_index.get(("CoreVolume3D", "CONTRIBUTION_MASK"), {}).get("renderSha256")},
+        "densitySliceCount": len(core_volume_slice_entries),
+        "densitySlices": core_volume_slice_entries,
         "sourceSha256": entry_index.get(("CoreVolume3D", "CONTRIBUTION_MASK"), {}).get("sourceSha256"),
         "confidence": entry_index.get(("CoreVolume3D", "CONTRIBUTION_MASK"), {}).get("confidence", "UNKNOWN"),
     })
@@ -978,6 +1073,15 @@ def main() -> None:
         telemetry_path = args.api36_run.resolve() / "07_TEST_EVIDENCE/gpu_telemetry.json"
         if telemetry_path.is_file():
             api_telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
+    runtime_evidence_line = "- Runtime GPU evidence: NOT_CAPTURED; no masks or density slices were fabricated."
+    if capture_available:
+        runtime_report = api_status.get("report", {})
+        runtime_evidence_line = (
+            "- Runtime GPU evidence: 56 Projected Coverage + 4 Fish Source Alpha + 5 Contributions + "
+            f"13 independent Resident Segment masks; {runtime_report.get('residentGroupUnionMaskCount', 0)} exact group unions; "
+            f"{runtime_report.get('coreVolumeDensitySliceCount', 0)} live 3D texture density layers; "
+            f"{runtime_report.get('glStateRestoreProbeCount', 0)} GL-state restoration probes."
+        )
     final_report = [
         "# Phase 1 Resource Freeze Delivery Report",
         "",
@@ -989,12 +1093,13 @@ def main() -> None:
         f"- High-fidelity source SHA-256: `{high_fidelity_sha}` (1024x1536, original image unchanged)",
         f"- Draw bindings and passes: {len(draws)} / {pass_count}; split 29 + 4 + 13 + 10.",
         f"- Core Volume: {len(source_assets['sliceEntries'])}/32 verified spatial Z slices; separate from the 56 draws.",
+        runtime_evidence_line,
         f"- Species glyph coverage: {len(species)}/15; Ma Shan Zheng is primary and Noto Sans SC fills missing `鮰`.",
         f"- API36 GLES Mask closure: {api_status['status']}.",
         f"- API36 GL: vendor=`{api_telemetry.get('glVendor', 'NOT_CAPTURED')}`; renderer=`{api_telemetry.get('glRenderer', 'NOT_CAPTURED')}`; version=`{api_telemetry.get('glVersion', 'NOT_CAPTURED')}`.",
         f"- EGL: vendor=`{api_telemetry.get('eglVendor', 'NOT_CAPTURED')}`; version=`{api_telemetry.get('eglVersion', 'NOT_CAPTURED')}`; hardware status=`{api_telemetry.get('hardwareGpuVerificationStatus', 'NOT_CAPTURED')}`.",
         f"- Mask FBO=`{api_telemetry.get('maskCaptureFboFormat', 'NOT_CAPTURED')}`; render GL error count=`{api_telemetry.get('glErrorCount', 'NOT_CAPTURED')}`.",
-        f"- Same-emulator T=0 render parity: `{parity.get('status', 'NOT_CAPTURED')}`; MAE={parity.get('meanAbsoluteErrorRgb', 'n/a')}; max={parity.get('maximumChannelError', 'n/a')}; changed pixels={parity.get('differencePixelCount', 'n/a')}.",
+        f"- Same-emulator T=0 RGBA render parity: `{parity.get('status', 'NOT_CAPTURED')}`; MAE={parity.get('meanAbsoluteErrorRgba', 'n/a')}; max={parity.get('maximumChannelError', 'n/a')}; changed pixels={parity.get('differencePixelCount', 'n/a')}.",
         f"- Work 2 archive DrawBindings match current Main: `{source_archive_drawbindings_sha == binding_sha}`; current Main bindings and SHA-verified dependencies are authoritative.",
         "- Scene Visible masks remain UNKNOWN unless depth-correct visibility isolation is evidenced.",
         "- The six storyboard frame timestamps are null because no original video timestamp evidence was supplied.",

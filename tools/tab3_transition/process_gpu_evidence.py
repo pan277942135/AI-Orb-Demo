@@ -15,6 +15,7 @@ from PIL import Image, ImageChops, ImageEnhance
 
 CANVAS = (1254, 1254)
 DRAW_BINDINGS_REL = Path("releases/water-world-v2-v21/work1_5_scene_assembly/WATER_WORLD_V2_1/03_SCENE_GRAPH/draw_bindings.json")
+EXPECTED_RESIDENT_GROUPS = {"G01", "G02", "A01", "A02", "C01"}
 
 
 def sha256(path: Path) -> str:
@@ -23,6 +24,19 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def calculate_report_status(parity_status: str, blank_masks: list[dict], gpu_status: str) -> str:
+    if parity_status != "PASS" or blank_masks:
+        return "FAIL"
+    if gpu_status != "HARDWARE_GPU_VERIFIED":
+        return "PARTIAL"
+    return "PASS"
+
+
+def require_phase1_pass(status: str) -> None:
+    if status != "PASS":
+        raise SystemExit(f"Final GPU evidence status is {status}; inspect reports and hosted logs")
 
 
 def gray_png_header(path: Path) -> tuple[int, int, int, int]:
@@ -38,6 +52,8 @@ def projected_path(root: Path, entry: dict) -> Path:
     mask_type = entry["maskType"]
     if object_id == "CoreVolume3D":
         return root / "04_GPU_MASKS/orb_core/CoreVolume3D_density.png"
+    if mask_type == "RESIDENT_SEGMENT_MASK":
+        return root / f"04_GPU_MASKS/resident_segments/independent/{object_id}.png"
     if mask_type == "SOURCE_ALPHA_MASK":
         return root / f"04_GPU_MASKS/four_fish/source_alpha/{object_id}.png"
     if mask_type == "CONTRIBUTION_MASK":
@@ -57,23 +73,23 @@ def projected_path(root: Path, entry: dict) -> Path:
 
 def compare(reference: Path, candidate: Path, diff_out: Path, overlay_out: Path) -> dict:
     with Image.open(reference) as source, Image.open(candidate) as result:
-        source = source.convert("RGB")
-        result = result.convert("RGB")
+        source = source.convert("RGBA")
+        result = result.convert("RGBA")
         if source.size != CANVAS or result.size != CANVAS:
             raise ValueError(f"Parity image must be {CANVAS}: reference={source.size}, current={result.size}")
         difference = ImageChops.difference(source, result)
         histogram = difference.histogram()
-        changed = sum(histogram[channel * 256 + value] for channel in range(3) for value in range(1, 256))
-        # Pixel count counts changed pixels once, even if multiple RGB channels differ.
-        diff_pixels = difference.convert("L").point(lambda value: 255 if value else 0)
-        difference_pixel_count = diff_pixels.histogram()[255]
-        channel_error_sum = sum(value * histogram[channel * 256 + value] for channel in range(3) for value in range(256))
+        changed_channels = sum(histogram[channel * 256 + value] for channel in range(4) for value in range(1, 256))
+        difference_pixel_count = sum(1 for rgba in difference.getdata() if any(rgba))
+        channel_error_sum = sum(value * histogram[channel * 256 + value] for channel in range(4) for value in range(256))
         maximum = difference.getextrema()
         max_channel_error = max(high for _, high in maximum)
-        mean_absolute_error = channel_error_sum / (CANVAS[0] * CANVAS[1] * 3)
+        mean_absolute_error = channel_error_sum / (CANVAS[0] * CANVAS[1] * 4)
         diff_out.parent.mkdir(parents=True, exist_ok=True)
         difference.save(diff_out)
-        heat = ImageEnhance.Contrast(difference).enhance(8.0)
+        diff_rgb = difference.convert("RGB")
+        diff_pixels = diff_rgb.convert("L").point(lambda value: 255 if value else 0)
+        heat = ImageEnhance.Contrast(diff_rgb).enhance(8.0)
         red = Image.new("RGB", CANVAS, (0, 0, 0))
         red.paste(heat, mask=diff_pixels)
         red.save(overlay_out)
@@ -82,10 +98,10 @@ def compare(reference: Path, candidate: Path, diff_out: Path, overlay_out: Path)
             "candidateSha256": sha256(candidate),
             "sameApi36Emulator": True,
             "snapshotTimeSeconds": 0.0,
-            "meanAbsoluteErrorRgb": mean_absolute_error,
+            "meanAbsoluteErrorRgba": mean_absolute_error,
             "maximumChannelError": max_channel_error,
             "differencePixelCount": difference_pixel_count,
-            "changedChannelCount": changed,
+            "changedChannelCount": changed_channels,
             "pixelCount": CANVAS[0] * CANVAS[1],
             "differenceImage": diff_out.name,
             "differenceOverlay": overlay_out.name,
@@ -107,7 +123,11 @@ def validate_runtime_bindings(entries: list[dict]) -> tuple[dict, str]:
     expected_fish = {key for key in expected if key.startswith("WW_FISH_")}
     expected_residents = {key for key, item in expected.items() if item.get("material") == "resident"}
     expected_environment = {key for key in expected if key == "background" or key.startswith("B")}
-    for entry in projected:
+    resident_masks = [entry for entry in entries if entry.get("maskType") == "RESIDENT_SEGMENT_MASK" and entry.get("status") == "CAPTURED"]
+    resident_ids = [entry.get("objectId") for entry in resident_masks]
+    if len(resident_ids) != 13 or len(set(resident_ids)) != 13 or set(resident_ids) != expected_residents:
+        raise ValueError(f"Independent Resident Segment mask identity mismatch: {sorted(resident_ids)}")
+    for entry in projected + resident_masks:
         item = expected[entry["objectId"]]
         if entry.get("passId") != item["pass_id"]:
             raise ValueError(f"Pass mismatch for {entry['objectId']}: {entry.get('passId')} != {item['pass_id']}")
@@ -154,7 +174,9 @@ def validate_runtime_bindings(entries: list[dict]) -> tuple[dict, str]:
         "projectedCoverageIds": sorted(ids),
         "fishIds": sorted(expected_fish),
         "residentSegmentIds": sorted(expected_residents),
+        "residentIndependentCaptureIds": sorted(resident_ids),
         "environmentDrawIds": sorted(expected_environment),
+        "expectedPassOrder": bindings["pass_order"],
     }, binding_sha
 
 
@@ -206,9 +228,13 @@ def main() -> None:
     copied_manifest = json.loads((out_run / "05_MASK_EVIDENCE/mask_manifest.json").read_text())
     entries = copied_manifest["entries"]
     binding_validation, binding_sha = validate_runtime_bindings(entries)
+    core_slices = copied_manifest.get("coreVolumeDensitySlices") or []
+    if len(core_slices) != 32 or {item.get("sliceIndex") for item in core_slices} != set(range(32)):
+        raise ValueError("Expected 32 distinct runtime GPU captures of the live Core Volume Z slices")
     image_entries = [entry for entry in entries if entry.get("status") == "CAPTURED"]
     coverage = [entry for entry in image_entries if entry.get("maskType") == "PROJECTED_COVERAGE_MASK"]
     fish_source = [entry for entry in image_entries if entry.get("maskType") == "SOURCE_ALPHA_MASK"]
+    resident_segments = [entry for entry in image_entries if entry.get("maskType") == "RESIDENT_SEGMENT_MASK"]
     contributions = [entry for entry in image_entries if entry.get("maskType") == "CONTRIBUTION_MASK"]
     unknown = [entry for entry in entries if entry.get("maskType") == "SCENE_VISIBLE_MASK"]
 
@@ -216,14 +242,23 @@ def main() -> None:
         raise ValueError(f"Expected 56 projected masks; got {len(coverage)}")
     if len(fish_source) != 4:
         raise ValueError(f"Expected 4 independent Fish Source Alpha masks; got {len(fish_source)}")
+    if len(resident_segments) != 13:
+        raise ValueError(f"Expected 13 independent Resident Segment masks; got {len(resident_segments)}")
     if len(contributions) != 5:
         # Four optical contributions plus the standalone Core Volume density output.
         raise ValueError(f"Expected 4 optical contributions + 1 Core Volume density mask; got {len(contributions)}")
     if len(unknown) != 1 or unknown[0].get("status") != "UNKNOWN":
         raise ValueError("Scene Visible must remain explicitly UNKNOWN without depth-isolation evidence")
+    expected_raw_count = len(coverage) + len(fish_source) + len(contributions) + len(resident_segments)
+    if expected_raw_count != 78:
+        raise ValueError(f"Expected 78 raw GPU captures (56+4+5+13), got {expected_raw_count}")
     test_report = json.loads((out_run / "07_TEST_EVIDENCE/test_report.json").read_text(encoding="utf-8"))
     if test_report.get("apiLevel") != 36:
         raise ValueError(f"Instrumentation API level must be 36, got {test_report.get('apiLevel')}")
+    if test_report.get("coreVolumeDensitySliceCount") != 32:
+        raise ValueError("Instrumentation report does not record all 32 Core Volume density layer captures")
+    if test_report.get("glStateRestoreProbeCount") != 4:
+        raise ValueError("Instrumentation report must record four successful GL state restore probes")
     revision_file = args.ci_logs / "source-revisions.txt" if args.ci_logs else None
     if revision_file is None or not revision_file.is_file():
         raise ValueError("Exact Main workflow source-revisions.txt is required")
@@ -238,8 +273,15 @@ def main() -> None:
     blank = []
     formats = Counter()
     checked = []
+    mask_identity = [(entry.get("objectId"), entry.get("maskType")) for entry in image_entries]
+    if len(mask_identity) != len(set(mask_identity)):
+        raise ValueError("Duplicate Object ID + Mask Type capture records")
     for entry in image_entries:
         path = projected_path(out_run, entry)
+        if not path.is_file() or path.stat().st_size <= 0:
+            raise ValueError(f"Expected mask file missing or empty: {path}")
+        if entry.get("renderSha256") != sha256(path):
+            raise ValueError(f"Capture SHA256 mismatch for {entry.get('objectId')}:{entry.get('maskType')}")
         width, height, depth, color_type = gray_png_header(path)
         if (width, height, depth, color_type) != (1254, 1254, 8, 0):
             raise ValueError(f"Mask must be 1254x1254 8-bit grayscale PNG: {path}, got {(width, height, depth, color_type)}")
@@ -249,6 +291,7 @@ def main() -> None:
                 raise ValueError(f"Mask dimensions mismatch: {path}")
             histogram = mask.histogram()
             nonzero = sum(histogram[1:])
+            bbox = mask.getbbox()
             formats[entry.get("colorFormat", "UNKNOWN")] += 1
             if nonzero == 0:
                 blank.append({
@@ -263,18 +306,72 @@ def main() -> None:
                     "reviewReason": "Current binding, source hash, T=0 matrix and shader capture were recorded, but the mask is all zero; inspect clip and coordinate alignment before claiming closure.",
                 })
             hist_path = hist_dir / f"{entry['objectId']}_{entry['maskType'].lower()}.json"
-            hist_path.write_text(json.dumps({"bins_0_to_255": histogram}, ensure_ascii=False, indent=2) + "\n")
-            checked.append({"objectId": entry["objectId"], "maskType": entry["maskType"], "sha256": sha256(path), "nonzeroPixelCount": nonzero})
-            if entry.get("maskType") == "PROJECTED_COVERAGE_MASK":
+            hist_path.write_text(json.dumps({"bins_0_to_255": histogram, "boundingBoxLeftTopRightBottom": bbox}, ensure_ascii=False, indent=2) + "\n")
+            if entry.get("nonzeroPixelCount") != nonzero:
+                raise ValueError(f"Recorded Non-zero Pixel Count mismatch for {entry['objectId']}:{entry['maskType']}")
+            checked.append({"objectId": entry["objectId"], "maskType": entry["maskType"], "sha256": sha256(path), "nonzeroPixelCount": nonzero, "boundingBoxLeftTopRightBottom": bbox})
+            if entry.get("maskType") in {"PROJECTED_COVERAGE_MASK", "RESIDENT_SEGMENT_MASK"}:
                 base_path = out_run / "07_TEST_EVIDENCE/render_parity/current/final_scene.png"
                 with Image.open(base_path) as base:
                     rgb = base.convert("RGB")
                     tint = Image.new("RGB", CANVAS, (0, 220, 255) if entry.get("material") != "resident" else (255, 190, 32))
                     alpha = mask.point(lambda value: (value * 112) // 255)
                     overlay = Image.composite(tint, rgb, alpha)
-                    overlay.save(overlay_dir / f"{entry['objectId']}_overlay.png")
+                    suffix = "resident_segment" if entry.get("maskType") == "RESIDENT_SEGMENT_MASK" else "projected"
+                    overlay.save(overlay_dir / f"{entry['objectId']}_{suffix}_overlay.png")
 
-    resident_files = sorted((out_run / "04_GPU_MASKS/resident_segments").glob("*.png"))
+    slice_hist_dir = hist_dir / "core_volume_slices"
+    slice_hist_dir.mkdir(parents=True, exist_ok=True)
+    checked_slices = []
+    volume_sha = binding_validation["coreVolumeSourceSha256"]
+    for entry in sorted(core_slices, key=lambda item: item["sliceIndex"]):
+        index = entry["sliceIndex"]
+        expected_relative = f"04_GPU_MASKS/core_volume_slices/z{index:02d}.png"
+        if entry.get("path") != expected_relative or entry.get("objectId") != "CoreVolume3D" or entry.get("passId") != "04_WATER_INTERIOR":
+            raise ValueError(f"Core Volume slice identity/path mismatch for Z{index:02d}")
+        if entry.get("maskType") != "CORE_VOLUME_DENSITY_SLICE" or entry.get("status") != "CAPTURED":
+            raise ValueError(f"Core Volume Z{index:02d} was not captured from the live GPU texture")
+        if entry.get("sourceSha256") != volume_sha or entry.get("width") != 256 or entry.get("height") != 256:
+            raise ValueError(f"Core Volume Z{index:02d} source hash or dimensions mismatch")
+        if entry.get("fboComplete") is not True or entry.get("glError") != "GL_NO_ERROR":
+            raise ValueError(f"Core Volume Z{index:02d} has incomplete FBO or GL error")
+        path = out_run / expected_relative
+        if not path.is_file() or path.stat().st_size <= 0 or entry.get("renderSha256") != sha256(path):
+            raise ValueError(f"Core Volume Z{index:02d} is missing or SHA256 mismatched")
+        if gray_png_header(path) != (256, 256, 8, 0):
+            raise ValueError(f"Core Volume Z{index:02d} must be a 256x256 8-bit grayscale PNG")
+        with Image.open(path) as opened:
+            mask = opened.convert("L")
+            histogram = mask.histogram()
+            nonzero = sum(histogram[1:])
+            if nonzero == 0:
+                blank.append({
+                    "objectId": "CoreVolume3D",
+                    "maskType": "CORE_VOLUME_DENSITY_SLICE",
+                    "sliceIndex": index,
+                    "status": "REVIEW_REQUIRED",
+                    "reviewReason": "Live GPU density slice is all zero; strict closure fails.",
+                })
+            if entry.get("nonzeroPixelCount") != nonzero or entry.get("histogram") != histogram:
+                raise ValueError(f"Core Volume Z{index:02d} pixel count or histogram mismatch")
+            slice_record = {
+                "sliceIndex": index,
+                "path": expected_relative,
+                "sha256": sha256(path),
+                "nonzeroPixelCount": nonzero,
+                "min": next((value for value, count in enumerate(histogram) if count), None),
+                "max": next((value for value in range(255, -1, -1) if histogram[value]), None),
+                "histogram": histogram,
+            }
+            checked_slices.append(slice_record)
+            (slice_hist_dir / f"z{index:02d}.json").write_text(json.dumps(slice_record, ensure_ascii=False, indent=2) + "\n")
+
+    resident_files = sorted((out_run / "04_GPU_MASKS/resident_segments/independent").glob("*.png"))
+    expected_resident_ids = {entry["objectId"] for entry in resident_segments}
+    if {path.stem for path in resident_files} != expected_resident_ids:
+        raise ValueError("Resident independent mask files do not match captured Segment IDs")
+    if {path.stem.split("_", 1)[0] for path in resident_files} != EXPECTED_RESIDENT_GROUPS:
+        raise ValueError("Resident independent masks do not map to the frozen five groups")
     groups: dict[str, Image.Image] = {}
     for segment_path in resident_files:
         group = segment_path.stem.split("_", 1)[0]
@@ -292,6 +389,11 @@ def main() -> None:
     for group, image in sorted(groups.items()):
         path = group_dir / f"{group}_union.png"
         image.save(path)
+        with Image.open(path) as stored:
+            difference = ImageChops.difference(image, stored.convert("L"))
+            difference_pixel_count = sum(1 for value in difference.getdata() if value != 0)
+        if difference_pixel_count != 0:
+            raise ValueError(f"Resident Union pixel parity failed for {group}: {difference_pixel_count} differing pixels")
         group_records.append({"groupId": group, "sourceSegments": [p.stem for p in resident_files if p.stem.startswith(group + "_")], "maskPath": str(path.relative_to(out_run)), "sha256": sha256(path)})
         image.close()
 
@@ -309,13 +411,24 @@ def main() -> None:
 
     telemetry_path = out_run / "07_TEST_EVIDENCE/gpu_telemetry.json"
     telemetry = json.loads(telemetry_path.read_text(encoding="utf-8"))
-    if telemetry.get("androidApi") != 36 or not telemetry.get("glVendor") or not telemetry.get("glRenderer") or not telemetry.get("glVersion"):
-        raise ValueError("API36 GLES vendor, renderer, or version telemetry is missing")
+    expected_passes = binding_validation["expectedPassOrder"]
+    executed_passes = telemetry.get("executedPasses") or []
+    pass_records = telemetry.get("passRecords") or []
+    if telemetry.get("passCount") != 11 or executed_passes != expected_passes:
+        raise ValueError(f"The real T0 scene did not execute the frozen 11-pass order: {executed_passes}")
+    if [record.get("passId") for record in pass_records] != expected_passes or any(record.get("fboComplete") is not True for record in pass_records):
+        raise ValueError("Pass execution report is incomplete or contains an incomplete pass FBO")
+    if telemetry.get("glErrorCount") != 0 or telemetry.get("fboComplete") is not True:
+        raise ValueError("The T0 scene has GL errors or an incomplete render FBO")
+    required_gpu_fields = ("glVendor", "glRenderer", "glVersion", "glslVersion")
+    if telemetry.get("androidApi") != 36 or any(not telemetry.get(field) for field in required_gpu_fields):
+        raise ValueError("API36 GL_VENDOR, GL_RENDERER, GL_VERSION, or GLSL_VERSION telemetry is missing")
     renderer_name = f"{telemetry['glVendor']} {telemetry['glRenderer']}".lower()
-    software_gles = any(token in renderer_name for token in ("swiftshader", "llvmpipe", "softpipe", "software"))
-    expected_gpu_status = "SOFTWARE_GLES" if software_gles else "HARDWARE_GPU_VERIFIED" if telemetry.get("hardwareGpuVerified") else "GPU_UNVERIFIED"
-    if telemetry.get("hardwareGpuVerificationStatus") != expected_gpu_status:
-        raise ValueError("Hardware GPU verification status does not match GL_RENDERER classification")
+    software_gles = any(token in renderer_name for token in ("swiftshader", "llvmpipe", "softpipe", "software rasterizer", "software renderer"))
+    hardware_gpu = any(token in renderer_name for token in ("adreno", "mali", "powervr", "nvidia", "geforce", "amd", "radeon", "intel", "iris", "arc graphics"))
+    expected_gpu_status = "SOFTWARE_GLES" if software_gles else "HARDWARE_GPU_VERIFIED" if hardware_gpu else "GPU_UNVERIFIED"
+    if telemetry.get("hardwareGpuVerificationStatus") != expected_gpu_status or telemetry.get("gpuRendererClass") != expected_gpu_status:
+        raise ValueError("Hardware GPU verification status does not match explicit GL_VENDOR/GL_RENDERER classification")
     if any(entry.get("fboComplete") is not True or entry.get("glError") != "GL_NO_ERROR" for entry in image_entries):
         raise ValueError("A real GPU mask entry did not report FBO_COMPLETE + GL_NO_ERROR")
 
@@ -328,6 +441,9 @@ def main() -> None:
         "fishSourceAlphaMaskCount": len(fish_source),
         "opticalContributionMaskCount": len(contributions) - 1,
         "coreVolumeDensityMaskCount": 1,
+        "coreVolumeDensitySliceCount": len(checked_slices),
+        "coreVolumeDensitySlices": checked_slices,
+        "glStateRestoreProbeCount": test_report["glStateRestoreProbeCount"],
         "residentSegmentMaskCount": len(resident_files),
         "residentGroupUnionMaskCount": len(group_records),
         "environmentDrawMaskCount": sum(1 for entry in coverage if entry.get("objectId") == "background" or entry.get("objectId", "").startswith("B")),
@@ -342,7 +458,7 @@ def main() -> None:
     (out_run / "05_MASK_EVIDENCE/coverage_statistics.json").write_text(json.dumps(statistics, ensure_ascii=False, indent=2) + "\n")
     report_path = out_run / "07_TEST_EVIDENCE/test_report.json"
     report = json.loads(report_path.read_text())
-    report_status = "FAIL" if parity["status"] != "PASS" else "PARTIAL" if blank else "PASS"
+    report_status = calculate_report_status(parity["status"], blank, expected_gpu_status)
     report.update({
         "status": report_status,
         "residentGroupUnionMaskCount": len(group_records),
@@ -366,7 +482,11 @@ def main() -> None:
         "fishSourceAlphaMaskCount": len(fish_source),
         "opticalContributionMaskCount": len(contributions) - 1,
         "coreVolumeDensityMaskCount": 1,
+        "coreVolumeDensitySliceCount": len(checked_slices),
+        "glStateRestoreProbeCount": test_report["glStateRestoreProbeCount"],
         "residentSegmentMaskCount": len(resident_files),
+        "rawGpuCaptureCount": expected_raw_count,
+        "diagnosticGpuCaptureCount": len(checked_slices),
         "residentGroupUnionMaskCount": len(group_records),
         "parity": parity,
         "status": report["status"],
@@ -375,8 +495,7 @@ def main() -> None:
         "hardwareGpuVerificationStatus": expected_gpu_status,
     }
     (args.output / "processing_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
-    if report["status"] == "FAIL":
-        raise SystemExit("T0 render parity failed; inspect api36 evidence and difference overlay")
+    require_phase1_pass(report["status"])
 
 
 if __name__ == "__main__":
