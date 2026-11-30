@@ -1,0 +1,97 @@
+{
+  "sourceSha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+  "motionReferenceStatus": "MOTION_REFERENCE_NOT_AVAILABLE",
+  "timeEvidence": "NO_VIDEO_OR_RELIABLE_TIMESTAMP_AVAILABLE",
+  "frames": [
+    {
+      "keyframeId": "KF01",
+      "semantic": "Orb intact; fish, internal ecology, residents, background and bubbles visible.",
+      "time_ms": null,
+      "sourcePath": "01_HIGH_FIDELITY/master/HIGH_FIDELITY_MASTER.png",
+      "cropBoxLTRB": [
+        14,
+        122,
+        337,
+        748
+      ],
+      "cropOnly": true,
+      "derivedSha256": "454621dbe679b1113baeeff2b397a7931a044574961e64cbc144eb697dd78d12",
+      "path": "01_HIGH_FIDELITY/keyframes/KF01.png"
+    },
+    {
+      "keyframeId": "KF02",
+      "semantic": "Energy starts; orb begins to dissolve while source forms remain traceable.",
+      "time_ms": null,
+      "sourcePath": "01_HIGH_FIDELITY/master/HIGH_FIDELITY_MASTER.png",
+      "cropBoxLTRB": [
+        352,
+        122,
+        675,
+        748
+      ],
+      "cropOnly": true,
+      "derivedSha256": "4727a45ad62f8a7c12a8de44b8766067811edd0b79862f923b27931eb0854ec2",
+      "path": "01_HIGH_FIDELITY/keyframes/KF02.png"
+    },
+    {
+      "keyframeId": "KF03",
+      "semantic": "Orb fully disperses into water, light streams and particles; environment remains.",
+      "time_ms": null,
+      "sourcePath": "01_HIGH_FIDELITY/master/HIGH_FIDELITY_MASTER.png",
+      "cropBoxLTRB": [
+        689,
+        122,
+        1012,
+        748
+      ],
+      "cropOnly": true,
+      "derivedSha256": "d46dc9950ed61235701c215cf1fa579e67d72d3e916eaba700b1d65ab44b0043",
+      "path": "01_HIGH_FIDELITY/keyframes/KF03.png"
+    },
+    {
+      "keyframeId": "KF04",
+      "semantic": "Energy starts aligning into the Chinese glyph stroke skeleton.",
+      "time_ms": null,
+      "sourcePath": "01_HIGH_FIDELITY/master/HIGH_FIDELITY_MASTER.png",
+      "cropBoxLTRB": [
+        14,
+        790,
+        337,
+        1416
+      ],
+      "cropOnly": true,
+      "derivedSha256": "4196cbeab7f30d4b73a01a0cfa082b4f2e69b01e505b2dfc77fb90aa1ed8dc3c",
+      "path": "01_HIGH_FIDELITY/keyframes/KF04.png"
+    },
+    {
+      "keyframeId": "KF05",
+      "semantic": "Chinese glyph fills with ink, cyan crystal, white refraction and gold edges.",
+      "time_ms": null,
+      "sourcePath": "01_HIGH_FIDELITY/master/HIGH_FIDELITY_MASTER.png",
+      "cropBoxLTRB": [
+        352,
+        790,
+        675,
+        1416
+      ],
+      "cropOnly": true,
+      "derivedSha256": "a41c8f869d62a0fc26e7fc117896eefa3dfaf9aeb68f148db451098914302715",
+      "path": "01_HIGH_FIDELITY/keyframes/KF05.png"
+    },
+    {
+      "keyframeId": "KF06",
+      "semantic": "Stable species name reveal with sparse droplets and caustics; original orb absent.",
+      "time_ms": null,
+      "sourcePath": "01_HIGH_FIDELITY/master/HIGH_FIDELITY_MASTER.png",
+      "cropBoxLTRB": [
+        689,
+        790,
+        1012,
+        1416
+      ],
+      "cropOnly": true,
+      "derivedSha256": "57a9d8ea38d5b3a02de3530a2b51897df95977cc24ce2cf75ee47b5481c38193",
+      "path": "01_HIGH_FIDELITY/keyframes/KF06.png"
+    }
+  ]
+}

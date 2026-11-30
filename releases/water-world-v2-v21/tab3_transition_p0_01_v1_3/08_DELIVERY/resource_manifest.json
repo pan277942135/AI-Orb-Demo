@@ -1,0 +1,1523 @@
+{
+  "schema": "tab3-transition-phase1-resource-pack/1.3",
+  "root": "tab3_transition_p0_01_v1_3",
+  "fileCount": 303,
+  "selfHashExcluded": true,
+  "files": [
+    {
+      "path": "00_SOURCE_LOCK/SHA256SUMS",
+      "bytes": 46042,
+      "sha256": "7d7411e2cb2776fb03dc2f952470abeb30e858c7e606fb5d5819e13b1cecbbd1"
+    },
+    {
+      "path": "00_SOURCE_LOCK/TAB3_TRANSITION_HIGH_FIDELITY_SOURCE_LOCK_V1_3.json",
+      "bytes": 731,
+      "sha256": "f43d8c7094502e2a6320ba67226c8d70c49c37f7ea30688018f64af5b98edff9"
+    },
+    {
+      "path": "00_SOURCE_LOCK/high_fidelity_source_lock.json",
+      "bytes": 731,
+      "sha256": "f43d8c7094502e2a6320ba67226c8d70c49c37f7ea30688018f64af5b98edff9"
+    },
+    {
+      "path": "00_SOURCE_LOCK/main_source_lock.json",
+      "bytes": 410,
+      "sha256": "8cb010057aa6d952a335ebaa218c282acef8f16ec58c5d1907a3702c9d2064b8"
+    },
+    {
+      "path": "00_SOURCE_LOCK/source_archive_lock.json",
+      "bytes": 10331,
+      "sha256": "2a592fe554de14731581ae915ba17a6e5e20aaab1c118c65a26a366eabe58387"
+    },
+    {
+      "path": "01_HIGH_FIDELITY/keyframe_resource_map.json",
+      "bytes": 3134,
+      "sha256": "cc3eb89c7ce14cb3e18313a32817e24647c8cf5f6110dda76e76b2c83f12cdfd"
+    },
+    {
+      "path": "01_HIGH_FIDELITY/keyframes/KF01.png",
+      "bytes": 274463,
+      "sha256": "454621dbe679b1113baeeff2b397a7931a044574961e64cbc144eb697dd78d12"
+    },
+    {
+      "path": "01_HIGH_FIDELITY/keyframes/KF02.png",
+      "bytes": 287435,
+      "sha256": "4727a45ad62f8a7c12a8de44b8766067811edd0b79862f923b27931eb0854ec2"
+    },
+    {
+      "path": "01_HIGH_FIDELITY/keyframes/KF03.png",
+      "bytes": 279730,
+      "sha256": "d46dc9950ed61235701c215cf1fa579e67d72d3e916eaba700b1d65ab44b0043"
+    },
+    {
+      "path": "01_HIGH_FIDELITY/keyframes/KF04.png",
+      "bytes": 274594,
+      "sha256": "4196cbeab7f30d4b73a01a0cfa082b4f2e69b01e505b2dfc77fb90aa1ed8dc3c"
+    },
+    {
+      "path": "01_HIGH_FIDELITY/keyframes/KF05.png",
+      "bytes": 268522,
+      "sha256": "a41c8f869d62a0fc26e7fc117896eefa3dfaf9aeb68f148db451098914302715"
+    },
+    {
+      "path": "01_HIGH_FIDELITY/keyframes/KF06.png",
+      "bytes": 253171,
+      "sha256": "57a9d8ea38d5b3a02de3530a2b51897df95977cc24ce2cf75ee47b5481c38193"
+    },
+    {
+      "path": "01_HIGH_FIDELITY/master/HIGH_FIDELITY_MASTER.png",
+      "bytes": 2139389,
+      "sha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8"
+    },
+    {
+      "path": "02_SCENE_MANIFEST/asset_reuse_and_supplement_registry.json",
+      "bytes": 26577,
+      "sha256": "87308b49a377687d8a58f2642236268307041b63f5104a684ae1bcfcd26d8c61"
+    },
+    {
+      "path": "02_SCENE_MANIFEST/core_volume_asset_manifest.json",
+      "bytes": 8810,
+      "sha256": "ab10619d85d0194539a800adb022be6aa3fbadb797c9f76fc30008de9a5ac24c"
+    },
+    {
+      "path": "02_SCENE_MANIFEST/draw_bindings.json",
+      "bytes": 56809,
+      "sha256": "0518a3a179be9801a37256bc4f626e5be4303d438183be51e0652da55af3ebf7"
+    },
+    {
+      "path": "02_SCENE_MANIFEST/ground_truth_reference_only.json",
+      "bytes": 20838,
+      "sha256": "58168ecafafefbcdc542a11d367ee75e0b46a40314d84cef777bc4479491cc41"
+    },
+    {
+      "path": "02_SCENE_MANIFEST/lighting.json",
+      "bytes": 434,
+      "sha256": "4da43d6299c232384c8491e615cb8e66f6e7c0b1bf821de34419d7206ab196d5"
+    },
+    {
+      "path": "02_SCENE_MANIFEST/materials.json",
+      "bytes": 1796,
+      "sha256": "47db1dadf758baac382a93bcdbaefcd3e7598bdc09c695891a32cf590969604b"
+    },
+    {
+      "path": "02_SCENE_MANIFEST/optical_config.json",
+      "bytes": 8246,
+      "sha256": "b2fdb79de8612bca7121f8f4aee386f3f9b39171c70fae7cff5653230c6ccc12"
+    },
+    {
+      "path": "02_SCENE_MANIFEST/scene_resource_manifest.json",
+      "bytes": 47115,
+      "sha256": "ebfa78f0eb067c41487cafdb0d8d40cc37ab838a96d43d6e849fb852387767b2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/ORB_V3_ASSET_MANIFEST.json",
+      "bytes": 8810,
+      "sha256": "ab10619d85d0194539a800adb022be6aa3fbadb797c9f76fc30008de9a5ac24c"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/SHA256SUMS",
+      "bytes": 3288,
+      "sha256": "04c7f8652e6ca58555aaa516b6d81e196136c3290bf3864200dd1eb7520aa5d0"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z00.webp",
+      "bytes": 280,
+      "sha256": "e0518ca9cfc22df378d6d6d5a97e7a14b658221211a82ce79f78502cea910961"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z01.webp",
+      "bytes": 3090,
+      "sha256": "f818f59b9f2e3bcddae3e23987f568a6a35b1963090bb2f305bf6f9b81b4b576"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z02.webp",
+      "bytes": 6202,
+      "sha256": "446d8ffaf053fffe73c525554790cf8bb513087f4a771dc3bc37e1b553e8033b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z03.webp",
+      "bytes": 9174,
+      "sha256": "b217c082bee8ab8c0f9f581daa3458f7ef571d15db1d2297ee494cd4d755a94a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z04.webp",
+      "bytes": 11474,
+      "sha256": "fe917b438ce3b8f0afdc73a8d1d9b8fd854bd997cb189c1b3274b42134d9c49b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z05.webp",
+      "bytes": 13510,
+      "sha256": "9f27b03a97f55b887c0055fdc7e611b1c2e920e788d174a5e253e4d6b300943f"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z06.webp",
+      "bytes": 15022,
+      "sha256": "ac6ac6ac06c201e58559187d994832fce8a42ae69f3357348287fa3932809b52"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z07.webp",
+      "bytes": 16468,
+      "sha256": "6b74e282f2775852c72c8777e66c25983184fb4dbd9f93b1f0f66307747ab7fe"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z08.webp",
+      "bytes": 18032,
+      "sha256": "d0ce5b2a3de11597d8652965a79a5765d852fe8b78cbabad47003cda9cacc5c1"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z09.webp",
+      "bytes": 19070,
+      "sha256": "349dfb5b23c95b05d7c4975d88c7a6afbfa241fc37ad283fc6e22de919adefc8"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z10.webp",
+      "bytes": 19702,
+      "sha256": "cf02311e0e7212788f49360cfd53c06971a622b0c75c864e2a094d4368149c41"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z11.webp",
+      "bytes": 20210,
+      "sha256": "db3fd10c70f8b1d80f4d70afd59da2f12034ad15ee0915dcf380faf521611bda"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z12.webp",
+      "bytes": 19710,
+      "sha256": "c52d1b4261874ce7cbed25a9dd3f2af6af5267e5a7d383d7199bbb511098a4db"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z13.webp",
+      "bytes": 20680,
+      "sha256": "33321c3477aaca4c9d8b850be9bf098b16ef1c3202ea0c1372e030d436e60f04"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z14.webp",
+      "bytes": 25702,
+      "sha256": "f37f0b1b858e44f184f9bef13cf485552ffe67c81dac058ea2da5974bcc7f979"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z15.webp",
+      "bytes": 30556,
+      "sha256": "14c424c95f2898606c6b81796983defccec80de8c5fccc21932f04f909369cc9"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z16.webp",
+      "bytes": 33864,
+      "sha256": "6d5bf0227f6f3026d3701e4d041d40012d68df6d77eb1d406a92703f348b8a46"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z17.webp",
+      "bytes": 35282,
+      "sha256": "c01e4a6dc7ccecb82cda3497cecccbcd75e9f83a2d3a2dc436f382dd49a5f67e"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z18.webp",
+      "bytes": 37188,
+      "sha256": "9e42cb1c14f8b9f69d166d88d162e10a97aa74a60e28d225e49f3a8f27c884b7"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z19.webp",
+      "bytes": 39386,
+      "sha256": "ad208eea52ddd8291ee48f8d2c18f127071d6c660cdc5dfae3526fd36ec20501"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z20.webp",
+      "bytes": 41428,
+      "sha256": "beb4fe15b5baa55587f14e9bb86f9d12a72f04b41c033686a0cc717e94bb1b02"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z21.webp",
+      "bytes": 42116,
+      "sha256": "9ae8523dcd911d9cb6da37e967c772d4c79559872df0d3ef13d07d2ba152d302"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z22.webp",
+      "bytes": 42758,
+      "sha256": "29901876e028f5e3c23e3182f5f523f6e3f283d3829a54352d035ce676fa7c2c"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z23.webp",
+      "bytes": 41714,
+      "sha256": "315f17359379ba7f86a1eff77aaee65d5face4bb3e9a03ad341a17504308e4bb"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z24.webp",
+      "bytes": 39688,
+      "sha256": "e07a79998cca6d780ffe3ffb72d848dfefa364b7c5b895747632c137b730d24b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z25.webp",
+      "bytes": 35608,
+      "sha256": "ae725619b70831be17d086e895ab93814b9bb760c69ce99539552cd29881f4de"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z26.webp",
+      "bytes": 30642,
+      "sha256": "683d4888ccea336d6673c828eb25d732cc705ecc809c5cb2d8859e6609f711a6"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z27.webp",
+      "bytes": 25830,
+      "sha256": "a8f5ae056b4070dd36cc880792f643bf2215e3ce5502da5f98d0ee8585cfdba0"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z28.webp",
+      "bytes": 19996,
+      "sha256": "1e3bc6153004cfb22c0e66f5bc654aef3a89bac65222ab106a9e60c1cd054c5a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z29.webp",
+      "bytes": 12766,
+      "sha256": "9c79a2c8c796d99e98cb6920f1fe81327dee81d84025e38d893e4f8baa0ceda5"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z30.webp",
+      "bytes": 6742,
+      "sha256": "8a1998cd3cd64729a821627968661bb140f33a60b3f0d13cc43457698e8fac04"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/core_volume_3d/fluid_color_z31.webp",
+      "bytes": 216,
+      "sha256": "fefc0ce809112ebdcae75ef5b33ed49c06f905a0b807ee47fdbabc36eb8b689d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/environment/SOURCE_REFERENCES.json",
+      "bytes": 7920,
+      "sha256": "5996f6d6642c705a00add529010813aa0c1c418db417529bc8115bd4e08394e3"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/five_resident/SOURCE_REFERENCES.json",
+      "bytes": 8390,
+      "sha256": "bfc3c9e755289a62fa9620d5a60de8bd596f27406696b3df66f6662d6ae69cb6"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/15_species_glyph_previews.png",
+      "bytes": 232524,
+      "sha256": "56817b9d1fb346fb94d1448014e61f1839c70ba36fec5803310b1855ff74f601"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/MaShanZheng-OFL.txt",
+      "bytes": 4397,
+      "sha256": "d7bdb1cee215b689e23c2f95672a6084c790542170648267a55114103d756a08"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/MaShanZheng-Regular.ttf",
+      "bytes": 5857936,
+      "sha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/NotoSansSC-OFL.txt",
+      "bytes": 4388,
+      "sha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/NotoSansSC-variable.ttf",
+      "bytes": 17772300,
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/font_license_and_coverage.json",
+      "bytes": 1149,
+      "sha256": "c92cc0faa2445594f09194a83bad31d2439f56685da47af6e0e2bc66faea5e25"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_coverage_matrix.json",
+      "bytes": 10544,
+      "sha256": "3a1fe9f962c7680735d99a23b9dd5b03bf0918f5ddf17bfb14184e02b94635d1"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/bighead_carp.png",
+      "bytes": 19089,
+      "sha256": "dc1dd8fa287d34b886d916452e3ad562d1c89732693f57ed1c0d5a6bead8753b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/black_carp.png",
+      "bytes": 13866,
+      "sha256": "ae52df9b26d52f7c11cc39b85786684cea71c8eb567506ba6d4dfa94546a5145"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/catfish.png",
+      "bytes": 18453,
+      "sha256": "f2c1caeeecfe4f0b399ffc21c96d6cd9ef1700e1011a569917276f590c63e0aa"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/channel_catfish.png",
+      "bytes": 17987,
+      "sha256": "630f329bca2c941d792aeaa389272f263a5a50f5e5b65e818666c30d0d5951d2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/chinese_perch.png",
+      "bytes": 18224,
+      "sha256": "e5765b7c7826988d038875d2f41146ddcdf7ce542f4f465b00d22cbbc3ec93fa"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/crucian_carp.png",
+      "bytes": 15811,
+      "sha256": "73e4fae42e8b2dbcbd969083484f353875e12a1eedd82b5ed1a2f61a01f06e98"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/culter.png",
+      "bytes": 26239,
+      "sha256": "6cd72dc4b038d9582c73b8fbc24d7e316875f17636ac23da6d369f08ff9ebc07"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/grass_carp.png",
+      "bytes": 13671,
+      "sha256": "7a710cadb64e5b303ac0559f9ed65199189f259b676d2e5515fc34edceddfae5"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/redfin_culter.png",
+      "bytes": 15534,
+      "sha256": "7c35eda33d120e448c50c21956b4ea7f1b2fdc09244eaf11ad8af5e0aec3afdc"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/silver_carp.png",
+      "bytes": 15223,
+      "sha256": "a7d7f48dd506f5e9502df10bf5edc45d4aef2acaf7d34c07dbef282d486bb139"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/snakehead.png",
+      "bytes": 15679,
+      "sha256": "77f96b18b10fe414ba4963abc0673fa8561621b4e92129ebda45f053213a09a2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/striped_bass.png",
+      "bytes": 15580,
+      "sha256": "af3c0829a39dd3445d892e7b37a882d97faf7852652b6d54f11cefeb726c6ffd"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/tilapia.png",
+      "bytes": 20112,
+      "sha256": "af5236c6f70419bedf5bb2a81ed2769e2a4a9bfcce2db590f9631be565665906"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/white_amur_bream.png",
+      "bytes": 17780,
+      "sha256": "9b85bb81ba58817e7db3e5192b70dab7fbf68a76a9a970a9f1dd700f77ff0b54"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/fonts/glyph_previews/yellow_catfish.png",
+      "bytes": 21113,
+      "sha256": "7ed83ba8b72976c9560606d7756ff7329f590719e582b138733fc447a11d7c23"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/four_fish/SOURCE_REFERENCES.json",
+      "bytes": 3155,
+      "sha256": "dc6932871f7c30e0b22e601b5260535f49b1cb96452713f3b6d1ea455fe1a415"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/orb_core/SOURCE_REFERENCES.json",
+      "bytes": 23043,
+      "sha256": "123032f707fc6a49e65eee0dca91003f5b47a0cdd1ef7150f3b0bb8ba7415a7a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/00_MASTER/SOURCE_LOCK.md",
+      "bytes": 418,
+      "sha256": "66ca0f974a552f36f42c6b16c5dd73df97b58b8f7048f8e67669ccd126486937"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/01_BACKGROUND/background.png",
+      "bytes": 1498917,
+      "sha256": "291e38407d556ac0cb8d9b85f6b5c72b5f66cda61075f7fcde24ee9f837705a2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/02_RESIDENT/residents.json",
+      "bytes": 3543,
+      "sha256": "9af7abeb6343db37e48f7ad868dc56fb19166cd271179e487da512b37d0c3a18"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/02_RESIDENT/residents.svg",
+      "bytes": 1714,
+      "sha256": "ee8b1285b3dbcde4d4d06232779904c1e50d30ce92ee5d0ecfd7201983c5c73b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/03_SPHERE/cavity_alpha.png",
+      "bytes": 4248,
+      "sha256": "2b5d3684892bb944c48a940de6be537bada3918bd07d15f91f657989d6147041"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/03_SPHERE/glass_back_arc_mask.png",
+      "bytes": 3225,
+      "sha256": "181653ab49d13d55a428e2742475861f8adab170cc99fc5b11bd7c6f1e176b70"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/03_SPHERE/glass_front_arc_mask.png",
+      "bytes": 3244,
+      "sha256": "1d91411eb035a8d80f58b6e1c3a37ac288b72a3c411bf2fcdd74498a80caf94f"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/03_SPHERE/glass_shell_mask.png",
+      "bytes": 5410,
+      "sha256": "10896a13bcdd13db37d07e262d8e9acebfd52b3260dcad083b4b1841dafa37a9"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/03_SPHERE/sphere_geometry.json",
+      "bytes": 1016,
+      "sha256": "c05d91a7dff1e8531c72a4cbe1e984d73bb71d4514173525fd62d6f024969b5f"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/03_SPHERE/sphere_outer_mask.png",
+      "bytes": 4364,
+      "sha256": "5e3e5dbb4eb26e9f3dc66aed684bb89a0810c13ddb5dd3cdc7882f2e51293051"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/04_WATER/caustics/caustics_height.png",
+      "bytes": 155707,
+      "sha256": "637c564a5688a8099d15eb1aa7ff0cdda9be3ef2c93ca6247bf26f93b706cb2b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/04_WATER/water_material.json",
+      "bytes": 518,
+      "sha256": "f85128d067a28fe95f6f80784a9b7d07428b0d21490a61168ff401b8f2675dbf"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/04_WATER/water_normal_tangent.png",
+      "bytes": 467514,
+      "sha256": "67633a7b11a71c51b8c9d63124ddb4db6ef97a004ceeaa7ff552c2fecdf1ad1f"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/04_WATER/water_relative_depth_16bit.png",
+      "bytes": 2376,
+      "sha256": "9cf40e6da05eab96078c012cfc8bf5b720da8b52318761a5cf4c9722fdf3400d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/04_WATER/waterbed.png",
+      "bytes": 1650717,
+      "sha256": "5abb414290915ca1d844f30b01ca9a2adb1864d89fd6df234427b711a18bbca2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_01.png",
+      "bytes": 1304256,
+      "sha256": "056b55e6f61fb353b8db2fa8631176a4caca330f2f1d5460eba9a7a72d8cc134"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_02.png",
+      "bytes": 816527,
+      "sha256": "565b78326a259484fb78a542cb7c2f0ce8cf831eb080c28b1bf93a469615bbd8"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_03.png",
+      "bytes": 401528,
+      "sha256": "c8def6b8d5e66463b903a2fa329f2e1f354067598931233b0e29c966d32ef6d1"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_04.png",
+      "bytes": 444549,
+      "sha256": "714a0afa95e6c3d802044bbb745334875bd79640960b35ee40bc4125a2d3b44d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_scene_placements.json",
+      "bytes": 1985,
+      "sha256": "1512f6a6419d69c31fe894f822050c8892d0e703dae02c8e2209c14ddaff6bcf"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/meshes/fish_01_mesh.json",
+      "bytes": 9015,
+      "sha256": "92ee6d8781512ccc691369d22c9e559ae9d5f96002148d463b3ed28d8edca685"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/meshes/fish_02_mesh.json",
+      "bytes": 9018,
+      "sha256": "aa6d440a6aeaab8f6da7c4108346b09a5f08eca7a35c03b0ec9f7f4914413741"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/meshes/fish_03_mesh.json",
+      "bytes": 8597,
+      "sha256": "cf770c425a2b953f89be74206742dc0e2be3c91381f1c87a024ec000d0369c8d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/meshes/fish_04_mesh.json",
+      "bytes": 8681,
+      "sha256": "df710d01b6d3a87b88eb1602df267a9b0c51424c255ec3e05f8040797bf90727"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/06_PLANTS/plant_left/plant_left.png",
+      "bytes": 1017024,
+      "sha256": "bc958efc305204b0d35c2675645dd7ebac3d1da97ae93362c8532855e5076998"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/06_PLANTS/plant_placements.json",
+      "bytes": 981,
+      "sha256": "42438244ac35de046ecafe04b10c2d44edda60a9c924cce5f1e71d03816455ed"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/06_PLANTS/plant_right/plant_right.png",
+      "bytes": 933938,
+      "sha256": "f0437ca0643b5c8d6e1b25a9117390a66764bf80e8beea206e082b0c5732a172"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/atlas_components.json",
+      "bytes": 1460,
+      "sha256": "3a64ee4c8e1d083278d0bbb42da6e34ff940c7d9ff51843c9d1824e30f15db59"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/individual/rock_01.png",
+      "bytes": 531603,
+      "sha256": "0128e55605b0063450d46abbbac06d2b16976faa17dacb1657b53c8b538e1986"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/individual/rock_02.png",
+      "bytes": 252133,
+      "sha256": "50238eb18b944dfdc2a1af7dbe577dde02f8a03f3220686d2cb5a43487a37315"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/individual/rock_03.png",
+      "bytes": 103431,
+      "sha256": "5d6a78e23b1ee4e96c0acb8894e2876205b601aceb4d1ef22e3fac8458e94a99"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/masks/rock_01_alpha.png",
+      "bytes": 41821,
+      "sha256": "423f45821b6f06ffbba14ed31c2a27a335696a5fc11b1737a6c3e681a8b02756"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/masks/rock_02_alpha.png",
+      "bytes": 19853,
+      "sha256": "e9d1373a6a01a839c4d1fa85fde89f5b03ef5d2b1f168b5da3ec892379146e5b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/masks/rock_03_alpha.png",
+      "bytes": 10318,
+      "sha256": "ac58226a23d61a67f7b2ca06719752906d1736a88c30c4202e162f1943acb23f"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/rock_atlas.png",
+      "bytes": 994750,
+      "sha256": "a11e462f45e350d50d0e3419e98adde69cca673c659b36f5d1cb3473593daf04"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/rock_placements.json",
+      "bytes": 2108,
+      "sha256": "5a581f0eb418adc6fddfb678f2e1555007b9e3ee6674fb9e1683d40de623c531"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/08_LIGHTING/lighting_rig.json",
+      "bytes": 560,
+      "sha256": "7b0be6bd4b6a594d8c7ee40ae4da49149bda0f25e7d713fa210c1162fc4388ac"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/09_BUBBLES/bubble_placements.json",
+      "bytes": 1693,
+      "sha256": "87fb14dbebe26d971007a427bc3115b6fc30ffde534201a6e5268004402dd236"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "bytes": 9495,
+      "sha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/occlusion_masks/fish_01_alpha.png",
+      "bytes": 133155,
+      "sha256": "14b5d15df4d5be7252e86955426ecbddae7a8b55ec4b1767bc6a9ac03b41220d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/occlusion_masks/fish_02_alpha.png",
+      "bytes": 86609,
+      "sha256": "b6cffc0f202562f424c4e395697b9444ce80296057b20fa991c48a9192d4ff6a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/occlusion_masks/fish_03_alpha.png",
+      "bytes": 28954,
+      "sha256": "03b42294374143f75a5b824d30fc70fcf9d1bcb17502c680607cefce695c8b29"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/occlusion_masks/fish_04_alpha.png",
+      "bytes": 44881,
+      "sha256": "7a7d4e416968f8f841a6c20ec60a575dd196453693944ecda1106310e8001641"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/occlusion_masks/plant_left_alpha.png",
+      "bytes": 204686,
+      "sha256": "8ee94e03a19dc29d5ecc5b40f486bcec2f3e96c7ae4484120f4242c91560371b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/occlusion_masks/plant_right_alpha.png",
+      "bytes": 174784,
+      "sha256": "38408874905fb77390df402e2422c99cb79a35cbb84394f8715486089294a098"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/occlusion_masks/rock_01_alpha.png",
+      "bytes": 41821,
+      "sha256": "423f45821b6f06ffbba14ed31c2a27a335696a5fc11b1737a6c3e681a8b02756"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/occlusion_masks/rock_02_alpha.png",
+      "bytes": 19853,
+      "sha256": "e9d1373a6a01a839c4d1fa85fde89f5b03ef5d2b1f168b5da3ec892379146e5b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/occlusion_masks/rock_03_alpha.png",
+      "bytes": 10318,
+      "sha256": "ac58226a23d61a67f7b2ca06719752906d1736a88c30c4202e162f1943acb23f"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/10_DEPTH/sphere_relative_depth_16bit.png",
+      "bytes": 600612,
+      "sha256": "cdab1b75c31d3f2c882f8a8683b3e3d68e3cde10afead356c58a806e3d0587eb"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/ASSET_MANIFEST.json",
+      "bytes": 15382,
+      "sha256": "0fe95abf3918df748f0d65f07cfeecb94ef63a0b9d415a33097e67b28dd7f5f9"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/FINAL_ACCEPTANCE_MATRIX.md",
+      "bytes": 1549,
+      "sha256": "af5676bb299023648e20589fc830d28c3c39a9990d989ea96eff5d59d9bd0d58"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/RESOURCE_PACKAGE_LAYOUT.md",
+      "bytes": 914,
+      "sha256": "17147b386024150ab5222dbbddb532f5f9a72b4197053dfc17ab201416e150b7"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/SHA256SUMS",
+      "bytes": 6222,
+      "sha256": "7d70aa9d765cb4b8982046a3348250a68860814e72db2bdb23586df934452b43"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/VALIDATION_REPORT.md",
+      "bytes": 5148,
+      "sha256": "4860a1417da1bd0a51abb0335b2581a0acf83e5a9cc84932452a51126a06404b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/asset_inventory.json",
+      "bytes": 6508,
+      "sha256": "ee47dae92aca2231b0c40bd5359c84d7a6c5383ff00e5ce7f482d8ea87947bb0"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/capability_audit.md",
+      "bytes": 1296,
+      "sha256": "212d29210b78e7b327700f76d6b8bb0c991164c12073885824a1e0ce83ea791e"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/generation_ledger.csv",
+      "bytes": 3566,
+      "sha256": "65592a6a71a19baf4d88cf1bc31b9c5ae9e6f15645f559417f43d49eef36aeba"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/preflight_sha256.txt",
+      "bytes": 6222,
+      "sha256": "7d70aa9d765cb4b8982046a3348250a68860814e72db2bdb23586df934452b43"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/scene_graph.json",
+      "bytes": 1521,
+      "sha256": "14f9e9ffd7f6ed0b5d893721c2ff56991a306f8402001f7d51b1d99c8bb7474d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/source_lock_report.md",
+      "bytes": 547,
+      "sha256": "8fea34532a7dd399a937852e383251410623e4d7ea9ec7ad7f9b4e34f76efcd4"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/11_MANIFEST/trim_report.json",
+      "bytes": 1864,
+      "sha256": "faa4342ce6720b303f85a92a261d55ec88215bcb9e0482aba390a59381a71c3b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/12_PREVIEW/README.md",
+      "bytes": 309,
+      "sha256": "4868c99b0053a575c9c79a61af83ba1687748bf2a80ba03da39175c88b0e5968"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/12_PREVIEW/RECONSTRUCTION_PREVIEW.jpg",
+      "bytes": 162316,
+      "sha256": "a5015ac634b3e11f88c363e812cc3679413f6e6f737225e75d59ef763cc012ad"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/README.md",
+      "bytes": 426,
+      "sha256": "9602d0e88c691e5ff74877bf63da459073a6540041081479f625a67ccf3824e7"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS/WATER_WORLD_V2_ASSET_DELIVERY_REPORT.md",
+      "bytes": 2536,
+      "sha256": "5d9126688a145f607093079e8c6364fef020da35f03a7fc953e4fb1c511faf5e"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/A01_1_mesh.json",
+      "bytes": 15126,
+      "sha256": "3433b929976b1e32b184a10502b06f01bed0a027faade2f777aece36a9ea4ae3"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/A01_2_mesh.json",
+      "bytes": 15080,
+      "sha256": "8b1885604f4eed2982cecdbe7ea10e3da704471edd0c65882db6c30983f3e8c0"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/A02_1_mesh.json",
+      "bytes": 15169,
+      "sha256": "2ad2b16ea59c441daf319fade6a91344adb5a500902676a62f9a49fe69cef01d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/A02_2_mesh.json",
+      "bytes": 15158,
+      "sha256": "1691431de1c0a66e88ee53ba4a0a11ca1539f07a2917d61f4377a71e2b3d8bee"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B01_quad.json",
+      "bytes": 194,
+      "sha256": "20b69dcc1c197210c8bd27a49e32c3a9935d7dc88da231531372deb3ae69788d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B02_quad.json",
+      "bytes": 266,
+      "sha256": "be162dbe71f59554607266995e0c3cfd2fcb7b223e34274ee13191f8660c72e6"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B03_quad.json",
+      "bytes": 220,
+      "sha256": "90fe5e0b6d7c7d523f947fe2e04c8e675affd54e06084adfb55dea542b2f2bb6"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B04_quad.json",
+      "bytes": 214,
+      "sha256": "c28ea2c0687172e3d28ffba43e3f6c76acd13464f93b8b623ff1809dd5bd0fa7"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B05_quad.json",
+      "bytes": 260,
+      "sha256": "71c2d95a2ff67a530ac3207ebb728f59d13c719e20fbbafc7c3cf2f87b3873e1"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B06_quad.json",
+      "bytes": 236,
+      "sha256": "a3fdfe44fbb8ee83d4e3d102047c38de1db7d4a25c662cfdd5b0fb1a81196919"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B07_quad.json",
+      "bytes": 260,
+      "sha256": "6ba3d8eb292fe3eba85f7aba82df0a235d9f397a6a3810c5bd7cbd977dc96083"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B08_quad.json",
+      "bytes": 282,
+      "sha256": "f71926b6e6409bf47578f12b976a84564fe268df613a788ff57831af54e8b464"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B09_quad.json",
+      "bytes": 222,
+      "sha256": "1cdfd9b04b197baddf60eb43cbba416bd0a1597658579959a1fef958bea328d7"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/C01_1_mesh.json",
+      "bytes": 15186,
+      "sha256": "64bbd481dce0da4e2db7102131496b64f4d0fc24602418f00da153c1b4491836"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/C01_2_mesh.json",
+      "bytes": 15159,
+      "sha256": "99bdbb2dbb0c066d290cb9c12f0be8481383c0ad9395b02ebf1cb98bfa035ce0"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G01_1_mesh.json",
+      "bytes": 15170,
+      "sha256": "286d0b57efcb28674cd3055c90c05a92a4a475b2346e5efc271c119dfcb4cea4"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G01_2_mesh.json",
+      "bytes": 15194,
+      "sha256": "444a69f7fd6b9c7f92b230fb8df0e4a58260103b6ae880ee333151bdddc54bee"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G02_1_mesh.json",
+      "bytes": 15169,
+      "sha256": "f64716e4aaf747cffc2ae10d69dec40c07337fd2a99fa77e49fb542d93e6a37a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G02_2_mesh.json",
+      "bytes": 15083,
+      "sha256": "c12a47516e416262243dcd5c3d69471b331f5ae87b493553f5e113fa6244c081"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_01_mesh.json",
+      "bytes": 8214,
+      "sha256": "db170c62eb30ba2499c93fdfc6bc450ac7b14227b57cbe01166f9dc03f953572"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_02_mesh.json",
+      "bytes": 8184,
+      "sha256": "6b5b0925221adc1c025eed6b92c01bdcb77c05284e169e15ac61a423df303444"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_03_mesh.json",
+      "bytes": 8096,
+      "sha256": "b06cb2665c29cbf19c3db8d3f63253416d74fb812cb60a2f36f61fad8c2ccfaa"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_04_mesh.json",
+      "bytes": 8117,
+      "sha256": "6fe70faf6393ac85a09b68a0a77f17e6ae0be434552245efc5c257c8d64a34b8"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/environment_quad.json",
+      "bytes": 162,
+      "sha256": "c42a7b490d2d5b4df0fbcf84b2b1f65d7f37b51e4e16bdbd9be08a1a1dc7d008"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/plant_left_mesh.json",
+      "bytes": 498,
+      "sha256": "0f2e342e103c1b7c5ec58ebb462d9b35fdeeb38bb4069825dae5485e7eb209ac"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/plant_right_mesh.json",
+      "bytes": 494,
+      "sha256": "199b97fc546a53c2de4fb8a2fdbb4d20771bb55aed3767d34f9a715cf7f4076d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/rock_01_mesh.json",
+      "bytes": 494,
+      "sha256": "3ef3ced57f3ac0377a3b50ad9a1bff97f9c51bb957e1822ba1d2b1d06f31d84f"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/rock_02_mesh.json",
+      "bytes": 494,
+      "sha256": "a0dec00e966c08e8ff448a6b85e4ead200c96e1ca842ae9e4190decf434024b8"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/rock_03_mesh.json",
+      "bytes": 492,
+      "sha256": "85b1cd12397c8e75f60a2a558ad738db6b1e5d5fe2f9bbc104dd1b5ac4c5aa5e"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/sphere_mesh.json",
+      "bytes": 203202,
+      "sha256": "12051bac75cd53c44ccc028a20bae84d06e37c3403dcc5190518f53586b73984"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/water_disc.json",
+      "bytes": 13516,
+      "sha256": "7a90a7197db4ba6b52fd1e2e49944ad4296a243f2b60b85a50f3ebdbc10eac58"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/lighting/lighting.json",
+      "bytes": 434,
+      "sha256": "4da43d6299c232384c8491e615cb8e66f6e7c0b1bf821de34419d7206ab196d5"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/materials/materials.json",
+      "bytes": 1796,
+      "sha256": "47db1dadf758baac382a93bcdbaefcd3e7598bdc09c695891a32cf590969604b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/03_SCENE_GRAPH/draw_bindings.json",
+      "bytes": 18684,
+      "sha256": "d9b2d37e73024e281457a05f510d3f22a393ed2516d6cdf85e535001405173bd"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/03_SCENE_GRAPH/ecology_bindings.json",
+      "bytes": 3087,
+      "sha256": "f444017aa6122e1df0ddc2b48c71607ff83e80c0ddf2f929d080b644bfd64e67"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/03_SCENE_GRAPH/occlusion.json",
+      "bytes": 195,
+      "sha256": "6774a8d84aff83c649db91c480c2dcdfcd4647e059aa3fb6ee805e2b0f3e7c6a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/03_SCENE_GRAPH/render_pass_mapping.json",
+      "bytes": 2196,
+      "sha256": "191152b1b68d6c6584b609655aabdc41e597735937d4da9fbb1405b1c4d41f04"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/03_SCENE_GRAPH/scene_graph.json",
+      "bytes": 13331,
+      "sha256": "4b33766218331e5d7d65dac51d8621d9d795746c873f3df6e7247644f9429605"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/03_SCENE_GRAPH/transforms.json",
+      "bytes": 4155,
+      "sha256": "438e140f4c6bd1cdaa7b8744623530ddf4b42d74162b628a42296576b7ea8aa5"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/android/WaterWorldAssetLoader.kt",
+      "bytes": 2185,
+      "sha256": "45fb0c250246c7b88ecf3e0b1c354af342ecd961781328fee817dc6085862fb0"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/android/WaterWorldMesh.kt",
+      "bytes": 2668,
+      "sha256": "057a1fe0fb2b4b3728c8bd400fc7f9bbad9ca5211b6767a4e7e15121f5591148"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/android/WaterWorldOffscreenCapture.kt",
+      "bytes": 3126,
+      "sha256": "dda50216ed7aa46c13dc4dbb0b333ba5a05b55a3f13d73bf023340dcb4b4609e"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/android/WaterWorldProgram.kt",
+      "bytes": 3979,
+      "sha256": "c3cccb95737559ee856ff609ccbaf16ca837b015aeaf68a89669f7aa580a878a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/android/WaterWorldRenderTarget.kt",
+      "bytes": 2150,
+      "sha256": "de23c699a94585d567a8c9b8a4895a62fe4629d74f7463a233899c8c72577519"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/android/WaterWorldSceneBindings.kt",
+      "bytes": 2676,
+      "sha256": "7388938079657712bbad413fbe514a1250f179384a7442e77f3859e2fb0e9ddb"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/android/WaterWorldStaticRenderer.kt",
+      "bytes": 6905,
+      "sha256": "b499ee642d284c332390971789938caa3ca5cba9f97350c76b988aac8efe4a76"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/audit_sources.py",
+      "bytes": 3757,
+      "sha256": "afc632a246868ebc8556277e3abc73da9a6dc70d6b1c414203aeacf344875c78"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/build_draw_bindings.py",
+      "bytes": 3775,
+      "sha256": "afc9b4173f2b3293d42a1f569b4af716914b417a1d07fb95518fb5865085aeb0"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/build_ecology.py",
+      "bytes": 2773,
+      "sha256": "94d2ca47d08ac3e86aff44340c205c1a57d0b1ca03970ed44e4190d4017711d1"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/build_geometry.py",
+      "bytes": 3857,
+      "sha256": "bce7d0f5839cc7e16ca68b4b427fefa7b332e50f28902972ff1122dc7663a342"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/build_scene.py",
+      "bytes": 3623,
+      "sha256": "74a6cf52456d15ec13f970d80d69026ef040a56bf1a77cf06451a8dbf60b8fe0"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/compare_scene.py",
+      "bytes": 2578,
+      "sha256": "b118be1ed8e26dc36d76c701812d35059e547181137c5b305c29a942f168bb99"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/package_delivery.py",
+      "bytes": 2042,
+      "sha256": "9b35c0e690d8504f443c423520ee3d3c210c9d2c20c9e9142a07ba97aeee71d4"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/probe_gles.py",
+      "bytes": 3054,
+      "sha256": "5e120097a4e5c30118ccb497bc957fcc04f551d3afba921e1efb1f9f1766316c"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/render_diagnostic.py",
+      "bytes": 4864,
+      "sha256": "84646855099e184fd13ce39011d685792d4370da119c5f50a1f2b5daf77c6b84"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/stage_runtime_package.py",
+      "bytes": 1533,
+      "sha256": "8b2daa167462b06509c41576872c7b583c823f5c8bafe5a3abf9bb57f133b19e"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/04_RENDERER/tools/validate_assembly.py",
+      "bytes": 1931,
+      "sha256": "77e2e1003099c551c91765a2d2cf16ca9602a5e263441982b4c4a180b3c875b2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/GLES_SHADER_DIAGNOSTIC.json",
+      "bytes": 262,
+      "sha256": "90e8905faac37f7a650658c91521a551d9a3635272359ca10d5a9e09a6c11c18"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/SOFTWARE_GLES_TELEMETRY.json",
+      "bytes": 444,
+      "sha256": "717e700fc525b6ebd1a29e71a114b40a2cad08620b709d5694143df209ea98b9"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/difference_heatmap.png",
+      "bytes": 1723801,
+      "sha256": "7f5967552aaac70be067b84ebaf80c542e70d1909ae91a8c7a9a980b6c921b87"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/master.png",
+      "bytes": 2256234,
+      "sha256": "fef8225a7322aa9edf77d2c753efe51af2189384e757eb0e974a68a88f44c589"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/overlay.png",
+      "bytes": 2022960,
+      "sha256": "40bc7e826864752c9a246fd85a9a3825fa13b0e0f55d6246c9a01f31c8cc7e03"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/round1_comparison.json",
+      "bytes": 317,
+      "sha256": "606ca10c54990452c1e23d2f91ff591f332d911d3b8047ce3802ca940155767d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/round2_comparison.json",
+      "bytes": 295,
+      "sha256": "770efe13c9c8eab92acfb0dcf0492b369737d9d39af46fc0723fb76b607ad840"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/round3_comparison.json",
+      "bytes": 428,
+      "sha256": "16ce47b1e9d4d611f831f2119ccfbb8359679da7d4e96337e2eb4517dfbb6592"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/side_by_side.png",
+      "bytes": 3934783,
+      "sha256": "021b2626d1643c7dac0cd130ca5c2f7f5726ee0e35b32558762aec08dc526f16"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/software_gles_assembled_scene.png",
+      "bytes": 1917856,
+      "sha256": "798f825b237377d9a177a43a7d70ff5bc07d46cff1eb005b76b8125e3834ca40"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/05_VISUAL_VALIDATION/visual_score.json",
+      "bytes": 1366,
+      "sha256": "b29a44c0fedee7aba23501eba61bf29de9adc253a45bc764cf0c2b409a5ad94b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/07_MANIFEST/ASSET_REUSE_AND_SUPPLEMENT_REGISTRY.json",
+      "bytes": 26577,
+      "sha256": "87308b49a377687d8a58f2642236268307041b63f5104a684ae1bcfcd26d8c61"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/07_MANIFEST/FINAL_WORK1_5_SCENE_ASSEMBLY_REPORT.md",
+      "bytes": 2871,
+      "sha256": "da9977dfc9d4ed4d9e04dcf063873893e978c4213898871d324030a28bb8cc0a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/07_MANIFEST/WORK2_STATIC_INPUT_READY.json",
+      "bytes": 685,
+      "sha256": "f988d66e27e37c82b33f4dcfc2e6683662238823540d4a22c84782932778d41d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/07_MANIFEST/sha256_manifest.txt",
+      "bytes": 17776,
+      "sha256": "b46a4dd184a51cca3d29f9715cceff41af4dd32b19705dcd54dd97a5dd224ccd"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/07_MANIFEST/source_lock.json",
+      "bytes": 698,
+      "sha256": "599e2195689adbedb981d276c075e64a45d16910365e7a9bbc86baa6b5db8c01"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/01_BACKGROUND/background.png",
+      "bytes": 1498917,
+      "sha256": "291e38407d556ac0cb8d9b85f6b5c72b5f66cda61075f7fcde24ee9f837705a2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/03_SPHERE/glass_back_arc_mask.png",
+      "bytes": 3225,
+      "sha256": "181653ab49d13d55a428e2742475861f8adab170cc99fc5b11bd7c6f1e176b70"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/03_SPHERE/glass_front_arc_mask.png",
+      "bytes": 3244,
+      "sha256": "1d91411eb035a8d80f58b6e1c3a37ac288b72a3c411bf2fcdd74498a80caf94f"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/04_WATER/caustics/caustics_height.png",
+      "bytes": 155707,
+      "sha256": "637c564a5688a8099d15eb1aa7ff0cdda9be3ef2c93ca6247bf26f93b706cb2b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/04_WATER/waterbed.png",
+      "bytes": 1650717,
+      "sha256": "5abb414290915ca1d844f30b01ca9a2adb1864d89fd6df234427b711a18bbca2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_01.png",
+      "bytes": 1304256,
+      "sha256": "056b55e6f61fb353b8db2fa8631176a4caca330f2f1d5460eba9a7a72d8cc134"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_02.png",
+      "bytes": 816527,
+      "sha256": "565b78326a259484fb78a542cb7c2f0ce8cf831eb080c28b1bf93a469615bbd8"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_03.png",
+      "bytes": 401528,
+      "sha256": "c8def6b8d5e66463b903a2fa329f2e1f354067598931233b0e29c966d32ef6d1"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_04.png",
+      "bytes": 444549,
+      "sha256": "714a0afa95e6c3d802044bbb745334875bd79640960b35ee40bc4125a2d3b44d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/06_PLANTS/plant_left/plant_left.png",
+      "bytes": 1017024,
+      "sha256": "bc958efc305204b0d35c2675645dd7ebac3d1da97ae93362c8532855e5076998"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/06_PLANTS/plant_right/plant_right.png",
+      "bytes": 933938,
+      "sha256": "f0437ca0643b5c8d6e1b25a9117390a66764bf80e8beea206e082b0c5732a172"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/individual/rock_01.png",
+      "bytes": 531603,
+      "sha256": "0128e55605b0063450d46abbbac06d2b16976faa17dacb1657b53c8b538e1986"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/individual/rock_02.png",
+      "bytes": 252133,
+      "sha256": "50238eb18b944dfdc2a1af7dbe577dde02f8a03f3220686d2cb5a43487a37315"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/07_ROCKS/individual/rock_03.png",
+      "bytes": 103431,
+      "sha256": "5d6a78e23b1ee4e96c0acb8894e2876205b601aceb4d1ef22e3fac8458e94a99"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "bytes": 9495,
+      "sha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/A01_back_upper_left_mesh.json",
+      "bytes": 12062,
+      "sha256": "9bb3f706a883fc675d5110de3f457b04f56b90007ca7074b6ffff4bebb3e38d2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/A01_front_left_embrace_mesh.json",
+      "bytes": 24409,
+      "sha256": "1c7d5b8a886795974f7a88ea3b0e4e411565011dd96c9dd5d14edb9e8e337080"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/A02_back_lower_halo_mesh.json",
+      "bytes": 16446,
+      "sha256": "4144ff29f09f2d1ef91562cb3033722cf0d7d5bf1fdb6d78b157b9a4445956e4"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/A02_front_lower_strand_mesh.json",
+      "bytes": 20314,
+      "sha256": "919f583bbd245b16d426264bcd93ec61f86a44ec35db63471507b928f79c657f"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B01_quad.json",
+      "bytes": 246,
+      "sha256": "fd6abc5a1d466500a5fdcb582e53c675b7828c800854bb59f62be7818275e0fc"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B02_quad.json",
+      "bytes": 250,
+      "sha256": "d188119afa504b616ac4f234a5c9e952921af19891dc634b1cea44149779b496"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B03_quad.json",
+      "bytes": 250,
+      "sha256": "ef19f7e51463d4eea5aafbf8fd6c545d2696893756621449e3992268a0b2b6ad"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B04_quad.json",
+      "bytes": 244,
+      "sha256": "6244520ef6c9c5f924647cf67e83a6a9aa9e67cc03327a7f42b277b76eecf188"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B05_quad.json",
+      "bytes": 240,
+      "sha256": "481ac3965d4ba89107cc78703539da074f1e5239a1d1a644788eef31b995815c"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B06_quad.json",
+      "bytes": 244,
+      "sha256": "7b956027968f788eab90bb5961b44095dbf9a571b1da295723c10a2cd4f96d81"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B07_quad.json",
+      "bytes": 248,
+      "sha256": "eb7ad6e37fb5442c92b955fc6ad59474b59f73326961e270ef51a992973d895d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B08_quad.json",
+      "bytes": 250,
+      "sha256": "1bece5237e18879c11d3c365034e2ae374303ee19d7680b47409a21d6a78f429"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/B09_quad.json",
+      "bytes": 250,
+      "sha256": "dc758fab1f26751f1f389f01b27726a16e5ed1681951c2cf1589f9a2d1c0e1c1"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/C01_back_lower_thread_mesh.json",
+      "bytes": 16400,
+      "sha256": "8236f4286d7178d0a114bbeed289d84f50855b61079900ccd854f3a587bfeba6"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/C01_front_lower_right_mesh.json",
+      "bytes": 20454,
+      "sha256": "06846fbd1db5b160090dd514c68d61a6b7f2d661c9c4730a4ddb2c4ab16379ec"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G01_back_arch_mesh.json",
+      "bytes": 28599,
+      "sha256": "314939e1ad29edee47c73919daeeb40305d3216eead6061e4face0682649740c"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G01_back_outer_veil_mesh.json",
+      "bytes": 16392,
+      "sha256": "9039ff8914dd05661248b11ffd2e948f4494bfff25c15dfd21156e5a69a8c888"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G01_front_lower_sweep_mesh.json",
+      "bytes": 20459,
+      "sha256": "1b3ce58e4dc47897c068290b2da951750c5cd7c5c04db77eb19060f7ef1d1dcb"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G02_back_right_rim_mesh.json",
+      "bytes": 12311,
+      "sha256": "bdd13ed610b00b31ad0cfae6d11fcefd85fd45ad6f19c992434051aaae43433e"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G02_back_upper_arc_mesh.json",
+      "bytes": 24344,
+      "sha256": "87f45808443bea392c20b4e97e9b5a455f9a265400d01bd981b156257b19ff00"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G02_back_upper_hairline_mesh.json",
+      "bytes": 16208,
+      "sha256": "8fadf5a9ef75eedeeb80f4f294b02e11c21039b53c3644adb437a780c3f4d1d0"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/G02_front_right_embrace_mesh.json",
+      "bytes": 20456,
+      "sha256": "77fa953287fc513f6b13f14c380acc56cd48e049e9e14389bc7c08eb7df2129d"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB01_quad.json",
+      "bytes": 246,
+      "sha256": "597e0202ed8da9a55d7a6442a36a4f3c7874113487bc6f370ca6777f450a2ea5"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB02_quad.json",
+      "bytes": 246,
+      "sha256": "c6e00c757ffd1e0921091a6b5698fb81ec6a9e1852fcaedbba6faeb5f7d00738"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB03_quad.json",
+      "bytes": 246,
+      "sha256": "c0dded9507dbff34e4f5e36fe3af49e24079a17d77f7a2bf25c73857086de4a4"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB04_quad.json",
+      "bytes": 246,
+      "sha256": "42c821b080b6d3cb8bb88cf7905e2b6606912ab31d6746db5d61d611bdc95994"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB05_quad.json",
+      "bytes": 246,
+      "sha256": "2e189cfc10c41776178e9df0311924829b2e287c1df52358931635a81f3ba0e2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB06_quad.json",
+      "bytes": 246,
+      "sha256": "2cbdd9ff1c0a91ff5ea989343f0c263fdf09d332ad3338bff1b6e89a28d9ba17"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB07_quad.json",
+      "bytes": 246,
+      "sha256": "1582539b6c1dce742f870d9c38d2c28195fb81b764f2f67fd8465777d2674928"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB08_quad.json",
+      "bytes": 246,
+      "sha256": "04858677687d9f33a2dbd285fa856cfb86a76d1ed03945cbc8602ade4109c2c9"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB09_quad.json",
+      "bytes": 246,
+      "sha256": "952cb1d8687de06c85ab680746932b4db899f5b18df98bf90fb88614ac1a29c7"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB10_quad.json",
+      "bytes": 246,
+      "sha256": "63d3798ae480489613a52031adcf888b2103e17e4cf5f93423aab3f0324d006e"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB11_quad.json",
+      "bytes": 246,
+      "sha256": "bc2734844ae125a6773c2fcedb3df7ae2d3ee3325723659c87687c4459ec6adb"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB12_quad.json",
+      "bytes": 246,
+      "sha256": "1a65c49c40bee7d8439dd8711280ce615be2a2d407ff1f33288987ce72eee6e6"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB13_quad.json",
+      "bytes": 246,
+      "sha256": "cef908df8466bded70660638ff06d5ad2efb5fb4c238bcfc25e21e5410d3067a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/IB14_quad.json",
+      "bytes": 246,
+      "sha256": "6979ad65602a36a77c17ce67a629ef4f376bdd861336231e5c160acf95661bcd"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_01_v16_mesh.json",
+      "bytes": 10729,
+      "sha256": "33c871cf46be69f67e5bc039a4b76d12d32ee39f134dc9158516a9bc87152b15"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_02_v16_mesh.json",
+      "bytes": 10696,
+      "sha256": "9871831b649b9fd87daaf0005202661bb6a6637dd00f3ce7445aafef37bc0070"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_03_v16_mesh.json",
+      "bytes": 10698,
+      "sha256": "1d593499f53e6c97993830d9b73012198bd4d9fb4c741a0cf12b6551e440b5dd"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_04_v16_mesh.json",
+      "bytes": 10701,
+      "sha256": "2c63581c383ae223ee47f826d012bc7ca542023a3fa460eccdea6d0625382d68"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/environment_quad.json",
+      "bytes": 226,
+      "sha256": "f0dc5b8e9451381ad15be0c651d185ad8ccffeb5b87521704ecd0aa40b68a6f2"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/far_plant_left_bg_v16_mesh.json",
+      "bytes": 246,
+      "sha256": "5d2c7357acbd0f9d58fe5f0ca134202db571da7806afd12bb0cff651ac8eea6a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/far_plant_mid_bg_v16_mesh.json",
+      "bytes": 246,
+      "sha256": "76a597585ce21ec604d93d14008772c0c66c3a76b55c2fb832a30b8eb863fd91"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/far_plant_right_bg_v16_mesh.json",
+      "bytes": 246,
+      "sha256": "561b28e2ee9dd5ba23d40ff4649dc54a32e541f28c19fab233652c80bd0ec07b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/far_rock_left_bg_v16_mesh.json",
+      "bytes": 242,
+      "sha256": "bdf2309d7c7072d86549aa4d61373ca8125c4723037776ecdbbe9d9a7e97b8a3"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/far_rock_right_bg_v16_mesh.json",
+      "bytes": 246,
+      "sha256": "a5fe5077c688e2a50eb784ca1c1de3e1045544b6555d4fdeb19e5f2ba2c2c5a9"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/plant_left_v16_mesh.json",
+      "bytes": 246,
+      "sha256": "39062e79f1b5635d81c1bc1a3ea8437b5399b513830df612d318e798c4d49cf4"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/plant_mid_sprout_v16_mesh.json",
+      "bytes": 244,
+      "sha256": "50c32fcbb86e774d38e1a8732d4d7240e8e6cfc2432dc41841313a759826b588"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/plant_right_v16_mesh.json",
+      "bytes": 247,
+      "sha256": "c4063e490c6590a6942a2591949f758dc273a0030776eaa695e96e9f5049b48a"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/rock_01_v16_mesh.json",
+      "bytes": 244,
+      "sha256": "87a2f2021f56b1d2a242e7d0da8034e3e0a75f41d08c1d4f4bc1cbbaaba10843"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/rock_02_v16_mesh.json",
+      "bytes": 244,
+      "sha256": "ef440c92137eaaa9eba80436f34efb5abb5080a7889b06ae9d245246325638f4"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/rock_03_v16_mesh.json",
+      "bytes": 244,
+      "sha256": "f8c9cc26f96f63172a3d629ffca754d0bfa3e757ae3ba5267dd419326e5ba6b3"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/sphere_mesh.json",
+      "bytes": 203202,
+      "sha256": "12051bac75cd53c44ccc028a20bae84d06e37c3403dcc5190518f53586b73984"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/water_disc.json",
+      "bytes": 9261,
+      "sha256": "20a67d1f8633c560d632e1ed73d34129621a81196226c037aa989186881dcccd"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/lighting/lighting.json",
+      "bytes": 434,
+      "sha256": "4da43d6299c232384c8491e615cb8e66f6e7c0b1bf821de34419d7206ab196d5"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/materials/materials.json",
+      "bytes": 1796,
+      "sha256": "47db1dadf758baac382a93bcdbaefcd3e7598bdc09c695891a32cf590969604b"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/materials/optical_config.json",
+      "bytes": 8246,
+      "sha256": "b2fdb79de8612bca7121f8f4aee386f3f9b39171c70fae7cff5653230c6ccc12"
+    },
+    {
+      "path": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/03_SCENE_GRAPH/draw_bindings.json",
+      "bytes": 56809,
+      "sha256": "0518a3a179be9801a37256bc4f626e5be4303d438183be51e0652da55af3ebf7"
+    },
+    {
+      "path": "04_GPU_MASKS/NOT_CAPTURED.json",
+      "bytes": 149,
+      "sha256": "31598dc46038cba4687f6c045f529117fa16150d95208bdf166aa6d1acf813f5"
+    },
+    {
+      "path": "06_TRANSITION_CONTRACTS/architecture_contract.json",
+      "bytes": 12649,
+      "sha256": "e3e3a6ece6a86b6bb4ecb93c3a16c8626d4f02c8dd2f4e63dd947d6d8240e8b1"
+    },
+    {
+      "path": "06_TRANSITION_CONTRACTS/architecture_contract.md",
+      "bytes": 1305,
+      "sha256": "9233a5f07090633767dc495ef5b65212fb922ce6100a00b3dfcd5a3a36047e43"
+    },
+    {
+      "path": "06_TRANSITION_CONTRACTS/development_contract.md",
+      "bytes": 1573,
+      "sha256": "e3d8bb226ca923cd0abc4a016fa6caa4b7ea7d34f1c76119ce2af6eece0196c0"
+    },
+    {
+      "path": "06_TRANSITION_CONTRACTS/energy_stream_contract.json",
+      "bytes": 12426,
+      "sha256": "81b97dba323afbdfa0dc92694451999397491edcdf59fc2b8b19d8b737f856e7"
+    },
+    {
+      "path": "06_TRANSITION_CONTRACTS/glyph_source_contract.json",
+      "bytes": 13210,
+      "sha256": "cd3ad40e525c9c06b5e21531387ec767ec5e9034491eceb0d0cea11a5091e336"
+    },
+    {
+      "path": "06_TRANSITION_CONTRACTS/particle_source_contract.json",
+      "bytes": 20133,
+      "sha256": "62a0d88b965422ae118af0e01128ff89a629e6709babf104441d5a7a1c83da74"
+    },
+    {
+      "path": "06_TRANSITION_CONTRACTS/source_code_reuse_map.json",
+      "bytes": 9927,
+      "sha256": "7e11b747e9315217c8f5422b7a71bab673ab0bbd43d12add41fb447d9e3acc38"
+    },
+    {
+      "path": "06_TRANSITION_CONTRACTS/transition_source_contract.json",
+      "bytes": 105248,
+      "sha256": "2e3c430dfa0df607560344214b86306b8382182fc4acf0b67b9c1eb754ff22c5"
+    },
+    {
+      "path": "07_TEST_EVIDENCE/test_report.json",
+      "bytes": 193,
+      "sha256": "e0ae49ec1a4f2cdde84775e89634e1a0a16a3f85120d8eab8ed55334c3f80ea5"
+    },
+    {
+      "path": "08_DELIVERY/FINAL_DELIVERY_REPORT.md",
+      "bytes": 1634,
+      "sha256": "124b05e5fe91616931a73fd97e95de85ff16321dad00f26cdc4237a007c4ef70"
+    }
+  ]
+}

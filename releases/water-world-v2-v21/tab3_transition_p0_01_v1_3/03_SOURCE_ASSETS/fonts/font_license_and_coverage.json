@@ -1,0 +1,35 @@
+{
+  "licenseStandard": "SIL OPEN FONT LICENSE 1.1",
+  "googleFontsCommit": "5026800714d07231937d92eb4cceabf06e05d74e",
+  "fonts": [
+    {
+      "name": "Ma Shan Zheng",
+      "asset": "MaShanZheng-Regular.ttf",
+      "license": "MaShanZheng-OFL.txt",
+      "sha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "licenseSha256": "d7bdb1cee215b689e23c2f95672a6084c790542170648267a55114103d756a08",
+      "coverageRole": "primary"
+    },
+    {
+      "name": "Noto Sans SC",
+      "asset": "NotoSansSC-variable.ttf",
+      "license": "NotoSansSC-OFL.txt",
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "licenseSha256": "1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9",
+      "coverageRole": "per-glyph fallback when Ma Shan Zheng lacks a character"
+    }
+  ],
+  "coverage": {
+    "speciesCount": 15,
+    "characterCount": 34,
+    "primaryMissingGlyphs": [
+      "鮰"
+    ],
+    "fallbackResolvedMissingGlyphs": [
+      "鮰"
+    ],
+    "allSpeciesCovered": true,
+    "contactSheet": "15_species_glyph_previews.png"
+  },
+  "runtimeFontChangeThisPhase": false
+}

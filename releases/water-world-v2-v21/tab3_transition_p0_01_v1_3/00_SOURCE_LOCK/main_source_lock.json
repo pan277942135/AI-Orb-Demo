@@ -1,0 +1,9 @@
+{
+  "repository": "pan277942135/AI-Orb-Demo",
+  "branch": "main",
+  "expectedStartingHeadFromTask": "a0eab481ddcfbb8f99c2a85a7747d22af07cca7f",
+  "observedTaskStartHead": "1a3d7a5e5f56b2bea3aa85d2bb8629a3dd498af4",
+  "packageBuildSourceHead": "d2a455d01e9af89a2acb99f387c9a47181428a67",
+  "packageSourceHeadDiffersFromTaskStart": true,
+  "governance": "MAIN_ONLY_DIRECT_COMMIT_NO_BRANCH_NO_PR_NO_FORCE_PUSH"
+}

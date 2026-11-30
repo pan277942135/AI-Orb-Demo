@@ -1,0 +1,61 @@
+{
+  "drawCount": 4,
+  "assets": [
+    {
+      "drawId": "WW_FISH_01",
+      "passId": "07_FISH",
+      "shaderProgram": "TRANSPARENT",
+      "material": "fish",
+      "meshPath": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_01_v16_mesh.json",
+      "meshSha256": "33c871cf46be69f67e5bc039a4b76d12d32ee39f134dc9158516a9bc87152b15",
+      "texturePath": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_01.png",
+      "textureSha256": "056b55e6f61fb353b8db2fa8631176a4caca330f2f1d5460eba9a7a72d8cc134",
+      "meshSourceOrigin": "CURRENT_MAIN_CHECKOUT",
+      "textureSourceOrigin": "FROZEN_WORK2_INPUT_ARCHIVE",
+      "confidence": "MEDIUM_HIGH",
+      "hypothesisStatus": "GROUND_TRUTH_VERIFIED"
+    },
+    {
+      "drawId": "WW_FISH_02",
+      "passId": "07_FISH",
+      "shaderProgram": "TRANSPARENT",
+      "material": "fish",
+      "meshPath": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_02_v16_mesh.json",
+      "meshSha256": "9871831b649b9fd87daaf0005202661bb6a6637dd00f3ce7445aafef37bc0070",
+      "texturePath": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_02.png",
+      "textureSha256": "565b78326a259484fb78a542cb7c2f0ce8cf831eb080c28b1bf93a469615bbd8",
+      "meshSourceOrigin": "CURRENT_MAIN_CHECKOUT",
+      "textureSourceOrigin": "FROZEN_WORK2_INPUT_ARCHIVE",
+      "confidence": "MEDIUM_HIGH",
+      "hypothesisStatus": "GROUND_TRUTH_VERIFIED"
+    },
+    {
+      "drawId": "WW_FISH_03",
+      "passId": "07_FISH",
+      "shaderProgram": "TRANSPARENT",
+      "material": "fish",
+      "meshPath": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_03_v16_mesh.json",
+      "meshSha256": "1d593499f53e6c97993830d9b73012198bd4d9fb4c741a0cf12b6551e440b5dd",
+      "texturePath": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_03.png",
+      "textureSha256": "c8def6b8d5e66463b903a2fa329f2e1f354067598931233b0e29c966d32ef6d1",
+      "meshSourceOrigin": "CURRENT_MAIN_CHECKOUT",
+      "textureSourceOrigin": "FROZEN_WORK2_INPUT_ARCHIVE",
+      "confidence": "MEDIUM",
+      "hypothesisStatus": "RENDER_HYPOTHESIS_RETAINING_UNKNOWN_GT"
+    },
+    {
+      "drawId": "WW_FISH_04",
+      "passId": "07_FISH",
+      "shaderProgram": "TRANSPARENT",
+      "material": "fish",
+      "meshPath": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_04_v16_mesh.json",
+      "meshSha256": "2c63581c383ae223ee47f826d012bc7ca542023a3fa460eccdea6d0625382d68",
+      "texturePath": "03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/01_REUSED_ASSETS/05_FISH/fish_04.png",
+      "textureSha256": "714a0afa95e6c3d802044bbb745334875bd79640960b35ee40bc4125a2d3b44d",
+      "meshSourceOrigin": "CURRENT_MAIN_CHECKOUT",
+      "textureSourceOrigin": "FROZEN_WORK2_INPUT_ARCHIVE",
+      "confidence": "MEDIUM",
+      "hypothesisStatus": "RENDER_HYPOTHESIS_RETAINING_UNKNOWN_GT"
+    }
+  ]
+}

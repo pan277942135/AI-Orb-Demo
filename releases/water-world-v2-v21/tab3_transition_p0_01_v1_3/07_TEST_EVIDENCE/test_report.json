@@ -1,0 +1,8 @@
+{
+  "status": "PARTIAL",
+  "api36": {
+    "status": "NOT_CAPTURED",
+    "blocker": "No processed hosted API36 capture was supplied; no masks were fabricated."
+  },
+  "maskFabrication": false
+}

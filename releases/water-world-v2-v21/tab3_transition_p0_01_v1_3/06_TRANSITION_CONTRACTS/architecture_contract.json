@@ -1,0 +1,386 @@
+{
+  "schema": "tab3-transition-architecture-contract/1.3",
+  "phase": "PHASE_1_ARCHITECTURE_RESOURCE_FREEZE_ONLY",
+  "runtimeImplementationInThisPhase": false,
+  "resourceVersion": "TAB3_TRANSITION_P0_01_V1_3",
+  "sourceLock": {
+    "mainSourceSha": "d2a455d01e9af89a2acb99f387c9a47181428a67",
+    "taskStartHead": "1a3d7a5e5f56b2bea3aa85d2bb8629a3dd498af4",
+    "highFidelitySha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+    "drawBindingsSha256": "0518a3a179be9801a37256bc4f626e5be4303d438183be51e0652da55af3ebf7",
+    "work2InputEmbeddedDrawBindingsSha256": "d9b2d37e73024e281457a05f510d3f22a393ed2516d6cdf85e535001405173bd",
+    "work2InputBindingMatchesCurrentMain": false,
+    "sourceArchiveSha256": "bd12176a580eda4060c1aa1ff08fc8c2b3c01f1ef4012888b9b9906dd767ecab",
+    "api36Status": "NOT_CAPTURED"
+  },
+  "canvas": {
+    "width": 1254,
+    "height": 1254,
+    "coordinateOrigin": "TOP_LEFT_PNG"
+  },
+  "drawBindingCounts": {
+    "total": 56,
+    "orbCore": 29,
+    "fourFish": 4,
+    "residentSegments": 13,
+    "environment": 10,
+    "equation": "29 + 4 + 13 + 10 = 56"
+  },
+  "renderPassOrder": [
+    "01_BACKGROUND",
+    "02_RESIDENT_BACK",
+    "03_SPHERE_BACK",
+    "04_WATER_INTERIOR",
+    "05_FAR_ECOLOGY",
+    "06_LIGHTING",
+    "07_FISH",
+    "08_NEAR_ECOLOGY",
+    "09_SPHERE_FRONT",
+    "10_RESIDENT_FRONT",
+    "11_FINAL_COMPOSITE"
+  ],
+  "sceneDomains": [
+    {
+      "domain": "EnvironmentKeep",
+      "drawIds": [
+        "background",
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B09"
+      ],
+      "preserveBackgroundBokeh": true,
+      "preserveForegroundBokeh": true,
+      "outerBubbleCount": 9,
+      "baseBackgroundMask": null,
+      "backgroundBokehSource": {
+        "renderer": "WaterWorldStaticRenderer.renderBokehLayer",
+        "layer": "BG",
+        "passId": "01_BACKGROUND",
+        "opticalNode": "bokeh",
+        "drawBinding": false
+      },
+      "foregroundBokehSource": {
+        "renderer": "WaterWorldStaticRenderer.renderBokehLayer",
+        "layer": "FG",
+        "passId": "11_FINAL_COMPOSITE",
+        "opticalNode": "bokeh",
+        "drawBinding": false
+      },
+      "outerBubbleMaskPaths": [
+        "04_GPU_MASKS/environment_keep/B01.png",
+        "04_GPU_MASKS/environment_keep/B02.png",
+        "04_GPU_MASKS/environment_keep/B03.png",
+        "04_GPU_MASKS/environment_keep/B04.png",
+        "04_GPU_MASKS/environment_keep/B05.png",
+        "04_GPU_MASKS/environment_keep/B06.png",
+        "04_GPU_MASKS/environment_keep/B07.png",
+        "04_GPU_MASKS/environment_keep/B08.png",
+        "04_GPU_MASKS/environment_keep/B09.png"
+      ]
+    },
+    {
+      "domain": "OrbCore",
+      "layers": [
+        {
+          "layerId": "GlassBack",
+          "drawIds": [
+            "sphere_back"
+          ],
+          "maskPaths": [
+            "04_GPU_MASKS/orb_core/sphere_back.png"
+          ]
+        },
+        {
+          "layerId": "WaterInterior",
+          "drawIds": [
+            "water"
+          ],
+          "maskPaths": [
+            "04_GPU_MASKS/orb_core/water.png"
+          ]
+        },
+        {
+          "layerId": "CoreVolume3D",
+          "drawIds": [
+            "CoreVolume3D"
+          ],
+          "passId": "04_WATER_INTERIOR",
+          "maskPaths": [
+            "04_GPU_MASKS/orb_core/CoreVolume3D_density.png"
+          ]
+        },
+        {
+          "layerId": "FarEcology",
+          "drawIds": [
+            "far_plant_left_bg",
+            "far_plant_mid_bg",
+            "far_plant_right_bg",
+            "far_rock_left_bg",
+            "far_rock_right_bg"
+          ],
+          "maskPaths": [
+            "04_GPU_MASKS/orb_core/far_plant_left_bg.png",
+            "04_GPU_MASKS/orb_core/far_plant_mid_bg.png",
+            "04_GPU_MASKS/orb_core/far_plant_right_bg.png",
+            "04_GPU_MASKS/orb_core/far_rock_left_bg.png",
+            "04_GPU_MASKS/orb_core/far_rock_right_bg.png"
+          ]
+        },
+        {
+          "layerId": "CausticsLighting",
+          "drawIds": [
+            "underwater_caustics_lighting"
+          ],
+          "maskPaths": [
+            "04_GPU_MASKS/orb_core/underwater_caustics_lighting.png"
+          ]
+        },
+        {
+          "layerId": "NearEcology",
+          "drawIds": [
+            "plant_mid_sprout",
+            "plant_left",
+            "plant_right",
+            "rock_02",
+            "rock_01",
+            "rock_03",
+            "IB01",
+            "IB02",
+            "IB03",
+            "IB04",
+            "IB05",
+            "IB06",
+            "IB07",
+            "IB08",
+            "IB09",
+            "IB10",
+            "IB11",
+            "IB12",
+            "IB13",
+            "IB14"
+          ],
+          "maskPaths": [
+            "04_GPU_MASKS/orb_core/plant_mid_sprout.png",
+            "04_GPU_MASKS/orb_core/plant_left.png",
+            "04_GPU_MASKS/orb_core/plant_right.png",
+            "04_GPU_MASKS/orb_core/rock_02.png",
+            "04_GPU_MASKS/orb_core/rock_01.png",
+            "04_GPU_MASKS/orb_core/rock_03.png",
+            "04_GPU_MASKS/orb_core/IB01.png",
+            "04_GPU_MASKS/orb_core/IB02.png",
+            "04_GPU_MASKS/orb_core/IB03.png",
+            "04_GPU_MASKS/orb_core/IB04.png",
+            "04_GPU_MASKS/orb_core/IB05.png",
+            "04_GPU_MASKS/orb_core/IB06.png",
+            "04_GPU_MASKS/orb_core/IB07.png",
+            "04_GPU_MASKS/orb_core/IB08.png",
+            "04_GPU_MASKS/orb_core/IB09.png",
+            "04_GPU_MASKS/orb_core/IB10.png",
+            "04_GPU_MASKS/orb_core/IB11.png",
+            "04_GPU_MASKS/orb_core/IB12.png",
+            "04_GPU_MASKS/orb_core/IB13.png",
+            "04_GPU_MASKS/orb_core/IB14.png"
+          ]
+        },
+        {
+          "layerId": "GlassFront",
+          "drawIds": [
+            "sphere_front"
+          ],
+          "maskPaths": [
+            "04_GPU_MASKS/orb_core/sphere_front.png"
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "FourFish",
+      "drawIds": [
+        "WW_FISH_01",
+        "WW_FISH_02",
+        "WW_FISH_03",
+        "WW_FISH_04"
+      ],
+      "independentSources": true
+    },
+    {
+      "domain": "FiveResident",
+      "parentCount": 5,
+      "segmentCount": 13,
+      "segments": [
+        {
+          "parentResidentId": "WW_RESIDENT_G01",
+          "parentResidentGroup": "G01",
+          "segmentId": "G01_back_arch",
+          "passId": "02_RESIDENT_BACK",
+          "segmentArcLengthStart": 0.0,
+          "segmentArcLengthEnd": 0.56,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "HYPOTHESIS_DISJOINT_OCCLUDED_GAP_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_G01",
+          "parentResidentGroup": "G01",
+          "segmentId": "G01_back_outer_veil",
+          "passId": "02_RESIDENT_BACK",
+          "segmentArcLengthStart": 0.24,
+          "segmentArcLengthEnd": 0.55,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "PARALLEL_VEIL_CO_PHASED_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_G01",
+          "parentResidentGroup": "G01",
+          "segmentId": "G01_front_lower_sweep",
+          "passId": "10_RESIDENT_FRONT",
+          "segmentArcLengthStart": 0.6,
+          "segmentArcLengthEnd": 0.96,
+          "localUvDirection": -1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "HYPOTHESIS_DISJOINT_OCCLUDED_GAP_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_G02",
+          "parentResidentGroup": "G02",
+          "segmentId": "G02_back_upper_arc",
+          "passId": "02_RESIDENT_BACK",
+          "segmentArcLengthStart": 0.0,
+          "segmentArcLengthEnd": 0.34,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "HYPOTHESIS_PARTIAL_GAP_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_G02",
+          "parentResidentGroup": "G02",
+          "segmentId": "G02_back_upper_hairline",
+          "passId": "02_RESIDENT_BACK",
+          "segmentArcLengthStart": 0.02,
+          "segmentArcLengthEnd": 0.31,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "PARALLEL_HAIRLINE_CO_PHASED_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_G02",
+          "parentResidentGroup": "G02",
+          "segmentId": "G02_back_right_rim",
+          "passId": "02_RESIDENT_BACK",
+          "segmentArcLengthStart": 0.43,
+          "segmentArcLengthEnd": 0.64,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "HYPOTHESIS_PARTIAL_GAP_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_G02",
+          "parentResidentGroup": "G02",
+          "segmentId": "G02_front_right_embrace",
+          "passId": "10_RESIDENT_FRONT",
+          "segmentArcLengthStart": 0.64,
+          "segmentArcLengthEnd": 1.0,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "HYPOTHESIS_PARTIAL_GAP_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_A01",
+          "parentResidentGroup": "A01",
+          "segmentId": "A01_back_upper_left",
+          "passId": "02_RESIDENT_BACK",
+          "segmentArcLengthStart": 0.0,
+          "segmentArcLengthEnd": 0.2863,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "GEOMETRICALLY_CONTIGUOUS_SEAM_0PX"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_A01",
+          "parentResidentGroup": "A01",
+          "segmentId": "A01_front_left_embrace",
+          "passId": "10_RESIDENT_FRONT",
+          "segmentArcLengthStart": 0.2863,
+          "segmentArcLengthEnd": 1.0,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "GEOMETRICALLY_CONTIGUOUS_SEAM_0PX"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_A02",
+          "parentResidentGroup": "A02",
+          "segmentId": "A02_front_lower_strand",
+          "passId": "10_RESIDENT_FRONT",
+          "segmentArcLengthStart": 0.0,
+          "segmentArcLengthEnd": 0.72,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "HYPOTHESIS_OVERLAPPING_LOWER_HALO_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_A02",
+          "parentResidentGroup": "A02",
+          "segmentId": "A02_back_lower_halo",
+          "passId": "02_RESIDENT_BACK",
+          "segmentArcLengthStart": 0.47,
+          "segmentArcLengthEnd": 1.0,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "HYPOTHESIS_OVERLAPPING_LOWER_HALO_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_C01",
+          "parentResidentGroup": "C01",
+          "segmentId": "C01_front_lower_right",
+          "passId": "10_RESIDENT_FRONT",
+          "segmentArcLengthStart": 0.0,
+          "segmentArcLengthEnd": 0.5388,
+          "localUvDirection": 1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "HYPOTHESIS_LOWER_BRIDGE_GAP_260PX_GROUND_TRUTH_UNKNOWN"
+        },
+        {
+          "parentResidentId": "WW_RESIDENT_C01",
+          "parentResidentGroup": "C01",
+          "segmentId": "C01_back_lower_thread",
+          "passId": "02_RESIDENT_BACK",
+          "segmentArcLengthStart": 0.5388,
+          "segmentArcLengthEnd": 1.0,
+          "localUvDirection": -1.0,
+          "localFlowPhaseOffset": 0.0,
+          "continuityStatus": "HYPOTHESIS_LOWER_BRIDGE_GAP_260PX_GROUND_TRUTH_UNKNOWN"
+        }
+      ],
+      "groupUnionsDerivedFromCapturedSegments": true
+    },
+    {
+      "domain": "TransitionOutput",
+      "particleSourceGroups": [
+        "OrbCore",
+        "FourFish",
+        "ResidentSegments"
+      ],
+      "energyStreams": "Phase 2 geometry contract only",
+      "glyph": "selected DemoSpeciesCatalog target"
+    }
+  ],
+  "maskTypeContract": [
+    "SOURCE_ALPHA_MASK",
+    "PROJECTED_COVERAGE_MASK",
+    "SCENE_VISIBLE_MASK",
+    "CONTRIBUTION_MASK"
+  ],
+  "sceneVisiblePolicy": "UNKNOWN until depth-correct isolation is independently evidenced",
+  "particleCount": null,
+  "sourceFiles": {
+    "drawBindingsSha256": "0518a3a179be9801a37256bc4f626e5be4303d438183be51e0652da55af3ebf7",
+    "maskManifest": "NOT_CAPTURED"
+  }
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "asset": "05_FISH/fish_01.png",
+    "source_resolution": [
+      2172,
+      724
+    ],
+    "trim_box_px": [
+      233,
+      50,
+      1913,
+      674
+    ],
+    "trim_resolution": [
+      1680,
+      624
+    ],
+    "alpha_threshold_for_trim": 8,
+    "pad_px": 18,
+    "file_bytes": 1304256
+  },
+  {
+    "asset": "05_FISH/fish_02.png",
+    "source_resolution": [
+      2172,
+      724
+    ],
+    "trim_box_px": [
+      432,
+      129,
+      1733,
+      593
+    ],
+    "trim_resolution": [
+      1301,
+      464
+    ],
+    "alpha_threshold_for_trim": 8,
+    "pad_px": 18,
+    "file_bytes": 816527
+  },
+  {
+    "asset": "05_FISH/fish_03.png",
+    "source_resolution": [
+      2172,
+      724
+    ],
+    "trim_box_px": [
+      580,
+      165,
+      1556,
+      546
+    ],
+    "trim_resolution": [
+      976,
+      381
+    ],
+    "alpha_threshold_for_trim": 8,
+    "pad_px": 18,
+    "file_bytes": 401528
+  },
+  {
+    "asset": "05_FISH/fish_04.png",
+    "source_resolution": [
+      2172,
+      724
+    ],
+    "trim_box_px": [
+      620,
+      178,
+      1532,
+      545
+    ],
+    "trim_resolution": [
+      912,
+      367
+    ],
+    "alpha_threshold_for_trim": 8,
+    "pad_px": 18,
+    "file_bytes": 444549
+  },
+  {
+    "asset": "06_PLANTS/plant_left/plant_left.png",
+    "source_resolution": [
+      1199,
+      1312
+    ],
+    "trim_box_px": [
+      71,
+      55,
+      981,
+      1276
+    ],
+    "trim_resolution": [
+      910,
+      1221
+    ],
+    "alpha_threshold_for_trim": 8,
+    "pad_px": 12,
+    "file_bytes": 1017024
+  },
+  {
+    "asset": "06_PLANTS/plant_right/plant_right.png",
+    "source_resolution": [
+      1024,
+      1536
+    ],
+    "trim_box_px": [
+      228,
+      74,
+      812,
+      1401
+    ],
+    "trim_resolution": [
+      584,
+      1327
+    ],
+    "alpha_threshold_for_trim": 8,
+    "pad_px": 12,
+    "file_bytes": 933938
+  }
+]

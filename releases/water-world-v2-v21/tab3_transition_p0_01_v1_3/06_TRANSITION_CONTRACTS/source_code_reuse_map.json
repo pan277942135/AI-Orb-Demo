@@ -1,0 +1,158 @@
+{
+  "schema": "tab3-transition-source-code-reuse-audit/1.3",
+  "files": [
+    {
+      "path": "app/src/main/java/com/example/orb/scene/OrbFluidVolumeRenderer.kt",
+      "exists": true,
+      "sha256": "177048b189bbfef81c98b6535eea9695c9cb679f2e837194dcaf7360c7f923d3",
+      "existingCapability": "Reuse actual GL_TEXTURE_3D and drawVolumeOnly entry point with 32 spatial Z slices.",
+      "gap": "CORE_DENSITY diagnostic now exports linear accumulated opacity; production mode remains unchanged.",
+      "reuse": "Reuse actual GL_TEXTURE_3D and drawVolumeOnly entry point with 32 spatial Z slices.",
+      "phaseBoundary": "CORE_DENSITY diagnostic now exports linear accumulated opacity; production mode remains unchanged."
+    },
+    {
+      "path": "app/src/main/java/com/example/orb/gl/CoreFluidShaders.kt",
+      "exists": true,
+      "sha256": "d8e75014bba18ed83bbe686837842d9ccf36a41d00935925e3f86e14f1b0cc36",
+      "existingCapability": "Reuse existing raymarch shader and its isolated CoreDiagMode dispatch.",
+      "gap": "Only CORE_DENSITY diagnostic branch changes; production composite branch is untouched.",
+      "reuse": "Reuse existing raymarch shader and its isolated CoreDiagMode dispatch.",
+      "phaseBoundary": "Only CORE_DENSITY diagnostic branch changes; production composite branch is untouched."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/WaterWorldRenderGraph.kt",
+      "exists": true,
+      "sha256": "2ecd08f48980ac7c24551d113b55c12aed908a7f0ce7ff63c0aeb3ad4ce51366",
+      "existingCapability": "Reuse all 11 existing ordered passes and 5 optical nodes.",
+      "gap": "No pass order or ordinary output changes.",
+      "reuse": "Reuse all 11 existing ordered passes and 5 optical nodes.",
+      "phaseBoundary": "No pass order or ordinary output changes."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/WaterWorldStaticRenderer.kt",
+      "exists": true,
+      "sha256": "6779ce64ead15ed505f296cfc2bf11b2ccb5787a3787c4e0d0613653e52b71c3",
+      "existingCapability": "Reuse loaded DrawBindings, production mesh/texture cache, resident, fish, water, glass, caustics and T=0 frame path.",
+      "gap": "New diagnostic capture entry points; ordinary FINAL_SCENE parity captured against parent Main.",
+      "reuse": "Reuse loaded DrawBindings, production mesh/texture cache, resident, fish, water, glass, caustics and T=0 frame path.",
+      "phaseBoundary": "New diagnostic capture entry points; ordinary FINAL_SCENE parity captured against parent Main."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/WaterWorldRenderTargetPool.kt",
+      "exists": true,
+      "sha256": "4f05226ed75f17f3e3339f7877a6881966159d333bfe8963695e70e10aac16e1",
+      "existingCapability": "Reuse pooled render targets and add one lazy R8/RGBA8 diagnostic mask target.",
+      "gap": "No per-object framebuffer allocation; target released with the renderer.",
+      "reuse": "Reuse pooled render targets and add one lazy R8/RGBA8 diagnostic mask target.",
+      "phaseBoundary": "No per-object framebuffer allocation; target released with the renderer."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/WaterWorldSceneBindings.kt",
+      "exists": true,
+      "sha256": "4c45dcf003a0aff840db87a1b0a8477b666c40d555d3b44e76ba71c877232537",
+      "existingCapability": "Reuse frozen scene bindings, optical configuration and source asset paths.",
+      "gap": "No asset reassignment or production material rewrite.",
+      "reuse": "Reuse frozen scene bindings, optical configuration and source asset paths.",
+      "phaseBoundary": "No asset reassignment or production material rewrite."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/WaterWorldDynamicFrameSnapshot.kt",
+      "exists": true,
+      "sha256": "613fb09a7fdc80e06ffd72bacffc5e50b4a725f816ae3cb40f90b75316794e04",
+      "existingCapability": "Reuse immutable dynamic frame; capture requires exact static T=0.",
+      "gap": "No motion parameter or production state changed.",
+      "reuse": "Reuse immutable dynamic frame; capture requires exact static T=0.",
+      "phaseBoundary": "No motion parameter or production state changed."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/WaterWorldMotionEvaluator.kt",
+      "exists": true,
+      "sha256": "8c9e2f813889d839b76b91b92a6fbd3e69f712be0554e2fc81d60824a8dd52cf",
+      "existingCapability": "Reuse evaluator for a deterministic static reference snapshot.",
+      "gap": "No motion rates or loops introduced.",
+      "reuse": "Reuse evaluator for a deterministic static reference snapshot.",
+      "phaseBoundary": "No motion rates or loops introduced."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/WaterWorldResidentContractV1.kt",
+      "exists": true,
+      "sha256": "8e05a971fb3c7a0e6b135dd00600d3efb827c533fb9a11202e36596bf0f3e5d2",
+      "existingCapability": "Reuse all frozen five Resident / thirteen Segment arc-length, UV and phase mappings.",
+      "gap": "No mesh edits, bridging, or interpolation.",
+      "reuse": "Reuse all frozen five Resident / thirteen Segment arc-length, UV and phase mappings.",
+      "phaseBoundary": "No mesh edits, bridging, or interpolation."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/transition/DemoSpeciesCatalog.kt",
+      "exists": true,
+      "sha256": "7e48f514ee0664d5d5eed296a3fae97312d5b912f81a911f26ed16d540b6113e",
+      "existingCapability": "Reuse frozen fifteen species and existing seeded non-repeating random selector.",
+      "gap": "No classifier, database, or species list changes.",
+      "reuse": "Reuse frozen fifteen species and existing seeded non-repeating random selector.",
+      "phaseBoundary": "No classifier, database, or species list changes."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/transition/OrbGlyphTransitionController.kt",
+      "exists": true,
+      "sha256": "f2ff0eb98974679dd8138b5a5a8f5a95eac2148f0585eb4b260bfe4b648a91a5",
+      "existingCapability": "Audit the existing 2300ms MVP state machine and six historical checkpoints.",
+      "gap": "No Phase 2 transition animation implementation or timing assignment to storyboard frames.",
+      "reuse": "Audit the existing 2300ms MVP state machine and six historical checkpoints.",
+      "phaseBoundary": "No Phase 2 transition animation implementation or timing assignment to storyboard frames."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/transition/OrbGlyphTransitionRenderer.kt",
+      "exists": true,
+      "sha256": "e9a21ecee1535cd166da7ebaf7564d116eea82ead75edbb7803defdc735f7853",
+      "existingCapability": "Audit single-source capture, transition status and existing overlay orchestration.",
+      "gap": "No rewrite or new Transition Runtime in Phase 1.",
+      "reuse": "Audit single-source capture, transition status and existing overlay orchestration.",
+      "phaseBoundary": "No rewrite or new Transition Runtime in Phase 1."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/transition/OrbGlyphParticleRenderer.kt",
+      "exists": true,
+      "sha256": "afc5525441c1c9e38e300a5341a3ff100563a331f45fcfa9fb0c8b93a7c29772",
+      "existingCapability": "Audit current particle VBO upload, draw path and source capture lifecycle.",
+      "gap": "No particle rendering or production visual change.",
+      "reuse": "Audit current particle VBO upload, draw path and source capture lifecycle.",
+      "phaseBoundary": "No particle rendering or production visual change."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/transition/OrbGlyphShaders.kt",
+      "exists": true,
+      "sha256": "764c40b04f24d60fc41efb29eae4b73520bc29ab486ecac268ef3db12f42f1a4",
+      "existingCapability": "Audit the existing MVP particle and text-mask shader variants.",
+      "gap": "No new glyph material or replacement shader in this phase.",
+      "reuse": "Audit the existing MVP particle and text-mask shader variants.",
+      "phaseBoundary": "No new glyph material or replacement shader in this phase."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/transition/OrbGlyphParticleData.kt",
+      "exists": true,
+      "sha256": "987790dd574265ff93f63cdc79b63fa97d8e4848e7edd65c91c2a8c2a79da0fa",
+      "existingCapability": "Audit current 4096-particle Vogel-disk source and deterministic target assignment.",
+      "gap": "Count remains a legacy MVP fact; it is not frozen in Phase 1 contracts.",
+      "reuse": "Audit current 4096-particle Vogel-disk source and deterministic target assignment.",
+      "phaseBoundary": "Count remains a legacy MVP fact; it is not frozen in Phase 1 contracts."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/transition/OrbGlyphTextMaskFactory.kt",
+      "exists": true,
+      "sha256": "997ebe7e17306237e5d2c13246ae64f0cd4bebc0ce1852b6339208b81bc2f879",
+      "existingCapability": "Audit existing 1024x256 mask and Android sans-serif-medium.",
+      "gap": "Pack licensed font previews only; existing runtime font remains unchanged in this phase.",
+      "reuse": "Audit existing 1024x256 mask and Android sans-serif-medium.",
+      "phaseBoundary": "Pack licensed font previews only; existing runtime font remains unchanged in this phase."
+    },
+    {
+      "path": "app/src/main/java/com/example/waterworld/transition/OrbGlyphFinalRenderer.kt",
+      "exists": true,
+      "sha256": "392250f737d9ab56a5496bd718f05b1759a03300cb46ad4fa4815cb74bdb76c8",
+      "existingCapability": "Audit the current text-mask composite output and final-state rendering.",
+      "gap": "No new Phase 2 glyph material or shader implementation.",
+      "reuse": "Audit the current text-mask composite output and final-state rendering.",
+      "phaseBoundary": "No new Phase 2 glyph material or shader implementation."
+    }
+  ]
+}

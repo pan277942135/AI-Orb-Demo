@@ -1,0 +1,280 @@
+{
+  "source_master": {
+    "filename": "奇幻水晶球中的水下生态世界.png",
+    "status": "INLINE_REFERENCE_ONLY",
+    "checksum": "OMITTED_BY_USER_REQUEST"
+  },
+  "counts": {
+    "fish": 4,
+    "residents": 5,
+    "plants": 2,
+    "rocks": 3
+  },
+  "assets": {
+    "fish": [
+      {
+        "id": "fish_01",
+        "asset": "05_FISH/fish_01.png",
+        "mask": "10_DEPTH/occlusion_masks/fish_01_alpha.png",
+        "mesh": "05_FISH/meshes/fish_01_mesh.json",
+        "placement_estimate": {
+          "center": [
+            0.69,
+            0.397
+          ],
+          "width_d": 0.205,
+          "facing": "right",
+          "depth_order": 0.52
+        },
+        "texture_size_px": [
+          1680,
+          624
+        ],
+        "orientation": "right-facing"
+      },
+      {
+        "id": "fish_02",
+        "asset": "05_FISH/fish_02.png",
+        "mask": "10_DEPTH/occlusion_masks/fish_02_alpha.png",
+        "mesh": "05_FISH/meshes/fish_02_mesh.json",
+        "placement_estimate": {
+          "center": [
+            0.455,
+            0.448
+          ],
+          "width_d": 0.165,
+          "facing": "right",
+          "depth_order": 0.6
+        },
+        "texture_size_px": [
+          1301,
+          464
+        ],
+        "orientation": "right-facing"
+      },
+      {
+        "id": "fish_03",
+        "asset": "05_FISH/fish_03.png",
+        "mask": "10_DEPTH/occlusion_masks/fish_03_alpha.png",
+        "mesh": "05_FISH/meshes/fish_03_mesh.json",
+        "placement_estimate": {
+          "center": [
+            0.56,
+            0.481
+          ],
+          "width_d": 0.155,
+          "facing": "right",
+          "depth_order": 0.66
+        },
+        "texture_size_px": [
+          976,
+          381
+        ],
+        "orientation": "right-facing"
+      },
+      {
+        "id": "fish_04",
+        "asset": "05_FISH/fish_04.png",
+        "mask": "10_DEPTH/occlusion_masks/fish_04_alpha.png",
+        "mesh": "05_FISH/meshes/fish_04_mesh.json",
+        "placement_estimate": {
+          "center": [
+            0.476,
+            0.535
+          ],
+          "width_d": 0.145,
+          "facing": "right",
+          "depth_order": 0.72
+        },
+        "texture_size_px": [
+          912,
+          367
+        ],
+        "orientation": "right-facing"
+      }
+    ],
+    "residents": [
+      {
+        "id": "G01",
+        "asset": "02_RESIDENT/residents.svg",
+        "color": "#9fe226",
+        "curve_confidence": "estimated"
+      },
+      {
+        "id": "G02",
+        "asset": "02_RESIDENT/residents.svg",
+        "color": "#ffc247",
+        "curve_confidence": "estimated"
+      },
+      {
+        "id": "A01",
+        "asset": "02_RESIDENT/residents.svg",
+        "color": "#37e7ef",
+        "curve_confidence": "estimated"
+      },
+      {
+        "id": "A02",
+        "asset": "02_RESIDENT/residents.svg",
+        "color": "#15d8ed",
+        "curve_confidence": "estimated"
+      },
+      {
+        "id": "C01",
+        "asset": "02_RESIDENT/residents.svg",
+        "color": "#f6bb48",
+        "curve_confidence": "estimated"
+      }
+    ],
+    "plants": [
+      {
+        "id": "plant_left",
+        "asset": "06_PLANTS/plant_left/plant_left.png",
+        "mask": "10_DEPTH/occlusion_masks/plant_left_alpha.png",
+        "placement_estimate": {
+          "anchor": [
+            0.24,
+            0.765
+          ],
+          "scale": [
+            0.34,
+            0.4
+          ],
+          "root_at_v": 1.0
+        },
+        "semantic_geometry": "single RGBA cutout; leaves not separately rigged",
+        "confidence": "LOW"
+      },
+      {
+        "id": "plant_right",
+        "asset": "06_PLANTS/plant_right/plant_right.png",
+        "mask": "10_DEPTH/occlusion_masks/plant_right_alpha.png",
+        "placement_estimate": {
+          "anchor": [
+            0.78,
+            0.765
+          ],
+          "scale": [
+            0.22,
+            0.36
+          ],
+          "root_at_v": 1.0
+        },
+        "semantic_geometry": "single RGBA cutout; leaves not separately rigged",
+        "confidence": "LOW"
+      }
+    ],
+    "rocks": [
+      {
+        "id": "rock_01",
+        "atlas_rect_px": [
+          128,
+          141,
+          727,
+          630
+        ],
+        "atlas_rect_uv": [
+          0.058932,
+          0.194751,
+          0.334715,
+          0.870166
+        ],
+        "crop_rect_px": [
+          120,
+          133,
+          735,
+          638
+        ],
+        "area_px": 226686,
+        "asset": "individual/rock_01.png",
+        "mask": "masks/rock_01_alpha.png",
+        "placement_estimate": {
+          "center": [
+            0.48,
+            0.695
+          ],
+          "scale": [
+            0.18,
+            0.105
+          ],
+          "depth_order": 0.78
+        },
+        "scene_mask": "10_DEPTH/occlusion_masks/rock_01_alpha.png"
+      },
+      {
+        "id": "rock_02",
+        "atlas_rect_px": [
+          960,
+          336,
+          1488,
+          586
+        ],
+        "atlas_rect_uv": [
+          0.441989,
+          0.464088,
+          0.685083,
+          0.809392
+        ],
+        "crop_rect_px": [
+          952,
+          328,
+          1496,
+          594
+        ],
+        "area_px": 105284,
+        "asset": "individual/rock_02.png",
+        "mask": "masks/rock_02_alpha.png",
+        "placement_estimate": {
+          "center": [
+            0.63,
+            0.679
+          ],
+          "scale": [
+            0.15,
+            0.083
+          ],
+          "depth_order": 0.8
+        },
+        "scene_mask": "10_DEPTH/occlusion_masks/rock_02_alpha.png"
+      },
+      {
+        "id": "rock_03",
+        "atlas_rect_px": [
+          1757,
+          373,
+          2014,
+          584
+        ],
+        "atlas_rect_uv": [
+          0.808932,
+          0.515193,
+          0.927256,
+          0.80663
+        ],
+        "crop_rect_px": [
+          1749,
+          365,
+          2022,
+          592
+        ],
+        "area_px": 42159,
+        "asset": "individual/rock_03.png",
+        "mask": "masks/rock_03_alpha.png",
+        "placement_estimate": {
+          "center": [
+            0.57,
+            0.744
+          ],
+          "scale": [
+            0.085,
+            0.06
+          ],
+          "depth_order": 0.82
+        },
+        "scene_mask": "10_DEPTH/occlusion_masks/rock_03_alpha.png"
+      }
+    ]
+  },
+  "geometry": "03_SPHERE/sphere_geometry.json",
+  "scene_graph": "11_MANIFEST/scene_graph.json",
+  "preview": "12_PREVIEW/RECONSTRUCTION_PREVIEW.jpg"
+}
