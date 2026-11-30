@@ -7,6 +7,8 @@ import android.opengl.GLES30
 import android.os.Debug
 import com.example.orb.scene.OrbFluidVolumeRenderer
 import com.example.orb.v3.CoreVolumeLifecycleState
+import com.example.waterworld.transition.OrbGlyphTransitionController
+import com.example.waterworld.transition.OrbGlyphTransitionRenderer
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -114,10 +116,31 @@ internal class WaterWorldStaticRenderer(
     private var glassShellMaskTex = 0
     private var coreVolumeRenderer: OrbFluidVolumeRenderer? = null
     private var coreVolumeCamera: WaterWorldCoreMotionAdapter.AlignedVolumeCamera? = null
+    private val orbGlyphTransitionRenderer = OrbGlyphTransitionRenderer()
     @Volatile private var lastCoreInspection: OrbFluidVolumeRenderer.CoreGpuInspection? = null
     @Volatile private var lastPresentViewport: PresentViewport? = null
     @Volatile private var presentedFrameId: Long = 0L
     @Volatile private var glErrorCount: Int = 0
+
+    internal fun setOrbGlyphTransitionListener(
+        listener: ((OrbGlyphTransitionRenderer.TransitionStatusSnapshot) -> Unit)?
+    ) {
+        orbGlyphTransitionRenderer.setOnStateChangedListener(listener)
+    }
+
+    internal fun submitOrbGlyphTransition(request: OrbGlyphTransitionRenderer.TransitionRequest) {
+        orbGlyphTransitionRenderer.submitRequest(request)
+    }
+
+    internal fun reportOrbGlyphPreGlFailure(
+        code: OrbGlyphTransitionController.TransitionErrorCode,
+        detail: String,
+    ) {
+        orbGlyphTransitionRenderer.reportPreGlFailure(code, detail)
+    }
+
+    internal fun currentOrbGlyphTransitionStatus(): OrbGlyphTransitionRenderer.TransitionStatusSnapshot =
+        orbGlyphTransitionRenderer.statusSnapshot()
 
     internal fun currentPresentViewport(): PresentViewport? = lastPresentViewport
     internal fun currentPresentedFrameId(): Long = presentedFrameId
@@ -617,6 +640,16 @@ internal class WaterWorldStaticRenderer(
             pool.copyColor(pool.diagnostic, pool.finalTarget, "present_diagnostic_${mode.name}")
         }
 
+        val orbGlyphTransitionStatus = if (mode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE) {
+            orbGlyphTransitionRenderer.renderPostFinalIfActive(
+                pool = pool,
+                opt = opt,
+                fullscreenVao = fullscreenVao,
+            )
+        } else {
+            orbGlyphTransitionRenderer.statusSnapshot()
+        }
+
         GLES30.glDepthMask(true)
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
 
@@ -707,6 +740,7 @@ internal class WaterWorldStaticRenderer(
             .put("coreRotationMatOrthoError", coreValidation.maxOrthogonalityError.toDouble())
             .put("core3dGpuInspection", coreInspectionJson)
             .put("fboComplete", passRecords.all { it.fboComplete })
+            .put("orbGlyphTransition", orbGlyphTransitionStatus.toJson())
             .put("passPngSha256", passPngShas)
             .put("opticalPngSha256", opticalPngShas)
     }
@@ -1176,6 +1210,7 @@ internal class WaterWorldStaticRenderer(
     }
 
     fun release() {
+        orbGlyphTransitionRenderer.release()
         for (draw in allDraws) draw.mesh.release()
         allDraws.clear()
         drawsByPass.clear()

@@ -335,4 +335,39 @@ class WaterWorldThirdTabIntegrationTest {
             .put("fboComplete", true)
             .put("passRecords", passRecords)
     }
+
+    @Test
+    fun t09_orbGlyphTriggerButtonLifecycleAndRepeatability() {
+        val controller = Robolectric.buildActivity(WaterWorldPreviewActivity::class.java).create().start().resume()
+        val activity = controller.get()
+        val root = activity.window.decorView
+
+        val triggerBtn = root.findViewWithTag<android.widget.Button>(WaterWorldPreviewActivity.TAG_ORB_GLYPH_TRIGGER)
+        val backBtn = root.findViewWithTag<View>(WaterWorldPreviewActivity.TAG_BACK_BUTTON)
+        assertNotNull("TopBar must expose orb glyph trigger button", triggerBtn)
+        assertEquals(View.VISIBLE, triggerBtn.visibility)
+        assertEquals(View.VISIBLE, backBtn.visibility)
+        assertFalse("Trigger must be disabled while PageState is LOADING", triggerBtn.isEnabled)
+        assertTrue(triggerBtn.text.toString().contains("解体 → 凝字"))
+
+        // Enter READY in FINAL_SCENE -> trigger becomes enabled
+        activity.reportPageState(WaterWorldPreviewActivity.PageState.READY, telemetry = buildCompleteFinalSceneTelemetry())
+        assertTrue("Trigger must be enabled in READY + FINAL_SCENE", triggerBtn.isEnabled)
+
+        // Switching to a diagnostic mode disables trigger; restoring FINAL_SCENE re-enables it
+        activity.selectDiagnosticMode(WaterWorldRenderGraph.DiagnosticMode.OPTICAL_CAUSTICS)
+        assertFalse("Trigger must be disabled outside FINAL_SCENE", triggerBtn.isEnabled)
+        activity.selectDiagnosticMode(WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE)
+        assertTrue("Trigger must re-enable upon restoring FINAL_SCENE", triggerBtn.isEnabled)
+
+        // Trigger selects a species and marks animating while disabling repeat taps during run
+        activity.triggerOrbGlyphTransition(seed = 101L)
+        val firstSpecies = activity.lastSelectedSpecies
+        assertNotNull(firstSpecies)
+        assertTrue(activity.isOrbGlyphAnimating)
+        assertFalse("Trigger must disable while transition is in-flight", triggerBtn.isEnabled)
+        assertTrue(triggerBtn.text.toString().contains(firstSpecies!!.displayNameZh))
+
+        controller.pause().stop().destroy()
+    }
 }

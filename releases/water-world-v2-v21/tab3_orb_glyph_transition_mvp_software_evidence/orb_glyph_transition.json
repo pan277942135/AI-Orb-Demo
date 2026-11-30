@@ -1,0 +1,19 @@
+{
+  "taskId": "TAB3_ORB_DISSOLVE_TO_GLYPH_MVP_V1",
+  "classification": "SOFTWARE_VERIFICATION_ONLY",
+  "hardwareGpuVerified": false,
+  "api36InstrumentationStatus": "NOT_RUN_NO_EMULATOR_OR_ADB",
+  "speciesKey": "snakehead",
+  "displayNameZh": "黑鱼",
+  "particleCount": 4096,
+  "durationMs": 2300,
+  "glyphMaskBox": {"width": 223, "height": 183, "samples": 9160},
+  "keyframes": [
+    {"keyframe":"KF01_ORB_COMPLETE","timeMs":0,"orbErase":0.0000,"particleAlpha":0.0000,"glyphOpacity":0.0000,"particleMorph":0.0000,"sha256":"a3b2abb3acf281f5a98d21c1b45e528d2dffa0014f1be6edc3568ede30af951a"},
+    {"keyframe":"KF02_PARTICLE_RELEASE","timeMs":250,"orbErase":0.0227,"particleAlpha":0.3604,"glyphOpacity":0.0000,"particleMorph":0.0042,"sha256":"efbf4f87ef7c18b7d66b1eafd414a6cbb0ce4792e89a5204d7d93d129c1c4f2e"},
+    {"keyframe":"KF03_ORB_DISSOLVE","timeMs":800,"orbErase":0.9289,"particleAlpha":1.0000,"glyphOpacity":0.0000,"particleMorph":0.2850,"sha256":"eabcaa3d389c0372f1e372d0283fa1a7891f6ee9ca9882cf5beaf64f2d945f9b"},
+    {"keyframe":"KF04_PARTICLE_CONVERGE","timeMs":1300,"orbErase":1.0000,"particleAlpha":1.0000,"glyphOpacity":0.0000,"particleMorph":0.7024,"sha256":"543a26e060c6b92494daa3a1a9a60ee860faa3777d65cbca0d1bafaf83c10704"},
+    {"keyframe":"KF05_GLYPH_FORM","timeMs":1850,"orbErase":1.0000,"particleAlpha":0.9975,"glyphOpacity":0.5973,"particleMorph":0.9936,"sha256":"64d8f9d1208fdd2ef70ab5f8d3f5b7e1be030e71b99df6285dfa1d1d6b487fad"},
+    {"keyframe":"KF06_GLYPH_STABLE","timeMs":2300,"orbErase":1.0000,"particleAlpha":0.0000,"glyphOpacity":1.0000,"particleMorph":1.0000,"sha256":"686c81afa9a7064988d748b761cd626220e17d1df2a4cc0617baf2f1c325db90"}
+  ]
+}

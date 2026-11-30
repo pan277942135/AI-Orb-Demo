@@ -28,6 +28,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.R
+import com.example.waterworld.transition.DemoSpeciesCatalog
+import com.example.waterworld.transition.OrbGlyphTextMaskFactory
+import com.example.waterworld.transition.OrbGlyphTransitionController
+import com.example.waterworld.transition.OrbGlyphTransitionException
+import com.example.waterworld.transition.OrbGlyphTransitionRenderer
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -78,6 +83,7 @@ class WaterWorldPreviewActivity : Activity() {
         const val TAG_RETRY_BUTTON = "water_world_retry_button"
         const val TAG_ACTIVE_MODE_BANNER = "water_world_active_mode_banner"
         const val TAG_BANNER_RESTORE_FINAL = "water_world_banner_restore_final"
+        const val TAG_ORB_GLYPH_TRIGGER = "water_world_orb_glyph_trigger"
         const val REQ_SAVE_EVIDENCE_ZIP = 4202
 
         /**
@@ -173,6 +179,7 @@ class WaterWorldPreviewActivity : Activity() {
     private lateinit var errorMessageView: TextView
     private lateinit var activeModeBanner: LinearLayout
     private lateinit var activeModeText: TextView
+    private lateinit var orbGlyphTriggerButton: Button
     private lateinit var diagnosticsDrawer: WaterWorldDiagnosticsDrawer
     private lateinit var assetRootPath: String
 
@@ -223,11 +230,23 @@ class WaterWorldPreviewActivity : Activity() {
     @Volatile
     private var lastUiTelemetryUpdateNs: Long = 0L
 
+    @Volatile
+    private var orbGlyphTransitionAnimating: Boolean = false
+
+    @Volatile
+    private var lastTriggeredSpecies: DemoSpeciesCatalog.DemoSpecies? = null
+
+    @Volatile
+    private var latestTransitionStatus: OrbGlyphTransitionRenderer.TransitionStatusSnapshot? = null
+
     internal val pageState: PageState get() = currentPageState
     internal val errorDetail: String? get() = lastErrorMessage
     internal val activeDiagnosticMode: WaterWorldRenderGraph.DiagnosticMode get() = currentDiagnosticMode
     internal val isDiagnosticsExpanded: Boolean get() = diagnosticsDrawer.isExpanded
     internal val currentRenderMode: Int get() = surface.renderMode
+    internal val isOrbGlyphAnimating: Boolean get() = orbGlyphTransitionAnimating
+    internal val lastSelectedSpecies: DemoSpeciesCatalog.DemoSpecies? get() = lastTriggeredSpecies
+    internal val orbGlyphTransitionStatus: OrbGlyphTransitionRenderer.TransitionStatusSnapshot? get() = latestTransitionStatus
 
     private data class PreparedScene(
         val root: File,
@@ -315,10 +334,33 @@ class WaterWorldPreviewActivity : Activity() {
         }
         titleStack.addView(titleView)
         titleStack.addView(subtitleView)
+        orbGlyphTriggerButton = Button(this).apply {
+            tag = TAG_ORB_GLYPH_TRIGGER
+            text = getString(R.string.water_world_orb_glyph_trigger)
+            contentDescription = getString(R.string.water_world_orb_glyph_trigger)
+            isAllCaps = false
+            isEnabled = false
+            alpha = 0.5f
+            minHeight = dp(48)
+            minimumHeight = dp(48)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            background = pillBackground(Color.parseColor("#CC0F768C"), Color.parseColor("#9963DCEB"), dp(16))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setOnClickListener { triggerOrbGlyphTransition() }
+        }
         topBar.addView(backButton)
         topBar.addView(
             titleStack,
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        topBar.addView(
+            orbGlyphTriggerButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginStart = dp(8) },
         )
 
         // Banner only visible when user explicitly switches away from FINAL_SCENE inside diagnostics
@@ -698,7 +740,9 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     private fun syncSurfaceRenderMode() {
-        val desired = if (motionRuntime.isPlaying && currentPageState == PageState.READY) {
+        val shouldAnimate = (motionRuntime.isPlaying || orbGlyphTransitionAnimating) &&
+            currentPageState == PageState.READY
+        val desired = if (shouldAnimate) {
             GLSurfaceView.RENDERMODE_CONTINUOUSLY
         } else {
             GLSurfaceView.RENDERMODE_WHEN_DIRTY
@@ -711,6 +755,100 @@ class WaterWorldPreviewActivity : Activity() {
         }
     }
 
+    private fun syncOrbGlyphButtonState() {
+        val enabled = currentPageState == PageState.READY &&
+            currentDiagnosticMode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE &&
+            !orbGlyphTransitionAnimating
+        orbGlyphTriggerButton.isEnabled = enabled
+        orbGlyphTriggerButton.alpha = if (enabled) 1.0f else 0.5f
+        val baseLabel = getString(R.string.water_world_orb_glyph_trigger)
+        val species = lastTriggeredSpecies
+        orbGlyphTriggerButton.text = if (species != null) {
+            "$baseLabel · ${species.displayNameZh}"
+        } else {
+            baseLabel
+        }
+    }
+
+    internal fun triggerOrbGlyphTransition(seed: Long = System.nanoTime()) {
+        if (currentPageState != PageState.READY ||
+            currentDiagnosticMode != WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE ||
+            orbGlyphTransitionAnimating
+        ) {
+            return
+        }
+        val species = DemoSpeciesCatalog.selectNextSpecies(
+            previousClassIndex = lastTriggeredSpecies?.classIndex,
+            seed = seed,
+        )
+        lastTriggeredSpecies = species
+        orbGlyphTransitionAnimating = true
+        syncOrbGlyphButtonState()
+        syncSurfaceRenderMode()
+
+        ioExecutor.execute {
+            if (isActivityDestroyed || isFinishing) return@execute
+            try {
+                val mask = OrbGlyphTextMaskFactory.createMask(species.displayNameZh)
+                if (isActivityDestroyed || isFinishing) {
+                    mask.recycle()
+                    return@execute
+                }
+                val request = OrbGlyphTransitionRenderer.TransitionRequest(
+                    species = species,
+                    glyphMask = mask,
+                    seed = seed,
+                )
+                surface.queueEvent {
+                    preview.requestOrbGlyphTransition(request)
+                }
+                runOnUiThread {
+                    if (!isActivityDestroyed && !isFinishing) {
+                        surface.requestRender()
+                    }
+                }
+            } catch (err: Throwable) {
+                val code = (err as? OrbGlyphTransitionException)?.errorCode
+                    ?: OrbGlyphTransitionController.TransitionErrorCode.GLYPH_MASK_EMPTY
+                val detail = err.message ?: code.name
+                surface.queueEvent {
+                    preview.reportOrbGlyphPreGlFailure(code, detail)
+                }
+                runOnUiThread {
+                    if (!isActivityDestroyed && !isFinishing) {
+                        orbGlyphTransitionAnimating = false
+                        syncOrbGlyphButtonState()
+                        syncSurfaceRenderMode()
+                        Toast.makeText(this, "凝字生成失败: $detail", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun onOrbGlyphTransitionStateChanged(status: OrbGlyphTransitionRenderer.TransitionStatusSnapshot) {
+        latestTransitionStatus = status
+        if (status.state == OrbGlyphTransitionController.TransitionState.COMPLETE ||
+            status.state == OrbGlyphTransitionController.TransitionState.FAILED
+        ) {
+            runOnUiThread {
+                if (!isActivityDestroyed && !isFinishing) {
+                    orbGlyphTransitionAnimating = false
+                    syncOrbGlyphButtonState()
+                    syncSurfaceRenderMode()
+                    surface.requestRender()
+                    if (status.state == OrbGlyphTransitionController.TransitionState.FAILED) {
+                        Toast.makeText(
+                            this,
+                            "凝字过渡失败 (${status.errorCode?.name ?: "ERROR"}): 已恢复场景",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            }
+        }
+    }
+
     internal fun selectDiagnosticMode(mode: WaterWorldRenderGraph.DiagnosticMode) {
         currentDiagnosticMode = mode
         diagnosticsDrawer.updateActiveMode(mode)
@@ -720,6 +858,7 @@ class WaterWorldPreviewActivity : Activity() {
             activeModeText.text = "诊断预览: ${mode.label}"
             activeModeBanner.visibility = View.VISIBLE
         }
+        syncOrbGlyphButtonState()
         surface.queueEvent {
             preview.setDiagnosticMode(mode)
         }
@@ -761,6 +900,8 @@ class WaterWorldPreviewActivity : Activity() {
                 }
             }
             diagnosticsDrawer.updateTelemetry(state, latestTelemetry, lastErrorMessage)
+            syncOrbGlyphButtonState()
+            syncSurfaceRenderMode()
         }
         if (Looper.myLooper() == Looper.getMainLooper()) {
             applyUi.run()
@@ -1221,8 +1362,31 @@ class WaterWorldPreviewActivity : Activity() {
         @Volatile
         private var pendingDynamicCapture: PendingDynamicCaptureRequest? = null
 
+        @Volatile
+        private var pendingOrbGlyphRequest: OrbGlyphTransitionRenderer.TransitionRequest? = null
+
         fun setDiagnosticMode(mode: WaterWorldRenderGraph.DiagnosticMode) {
             activeMode = mode
+        }
+
+        fun requestOrbGlyphTransition(request: OrbGlyphTransitionRenderer.TransitionRequest) {
+            val renderer = engine
+            if (renderer != null) {
+                renderer.submitOrbGlyphTransition(request)
+            } else {
+                pendingOrbGlyphRequest?.glyphMask?.recycle()
+                pendingOrbGlyphRequest = request
+            }
+        }
+
+        fun reportOrbGlyphPreGlFailure(
+            code: OrbGlyphTransitionController.TransitionErrorCode,
+            detail: String,
+        ) {
+            val renderer = engine
+            if (renderer != null) {
+                renderer.reportOrbGlyphPreGlFailure(code, detail)
+            }
         }
 
         fun scheduleFrameSynchronizedCapture(
@@ -1240,6 +1404,8 @@ class WaterWorldPreviewActivity : Activity() {
         }
 
         fun release() {
+            pendingOrbGlyphRequest?.glyphMask?.recycle()
+            pendingOrbGlyphRequest = null
             engine?.release()
             engine = null
             initialized = false
@@ -1304,6 +1470,14 @@ class WaterWorldPreviewActivity : Activity() {
                     engine = null
                     val renderer = WaterWorldStaticRenderer(staged.root, assets)
                     renderer.initialize(staged.scene)
+                    renderer.setOrbGlyphTransitionListener { status ->
+                        onOrbGlyphTransitionStateChanged(status)
+                    }
+                    val deferredGlyphReq = pendingOrbGlyphRequest
+                    if (deferredGlyphReq != null) {
+                        pendingOrbGlyphRequest = null
+                        renderer.submitOrbGlyphTransition(deferredGlyphReq)
+                    }
                     engine = renderer
                     initialized = true
                     initializedGeneration = staged.generation

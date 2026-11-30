@@ -50,8 +50,8 @@ abstract class PrepareTab2PerimeterAssetsTask extends DefaultTask {
     String expectedArchiveSha = expectedArchiveSha256.get()
     String expectedMasterSha = expectedMasterSha256.get()
 
-    String actualArchiveSha = sha256(archive.bytes)
-    String actualMasterSha = sha256(master.bytes)
+    String actualArchiveSha = computeSha256(archive.bytes)
+    String actualMasterSha = computeSha256(master.bytes)
     if (actualArchiveSha != expectedArchiveSha) {
       throw new IllegalStateException("TAB2_V25_RESOURCE_ZIP_SHA_MISMATCH: expected=${expectedArchiveSha} actual=${actualArchiveSha}")
     }
@@ -70,7 +70,7 @@ abstract class PrepareTab2PerimeterAssetsTask extends DefaultTask {
         byte[] bytes = zip.getInputStream(entry).withCloseable { input -> input.bytes }
         Map<String, Object> descriptor = new LinkedHashMap<>()
         descriptor.put("asset_path", "tab2_perimeter/${entryName}")
-        descriptor.put("sha256", sha256(bytes))
+        descriptor.put("sha256", computeSha256(bytes))
         descriptor.put("size_bytes", bytes.length)
 
         if (entryName.endsWith(".png")) {
@@ -119,7 +119,7 @@ abstract class PrepareTab2PerimeterAssetsTask extends DefaultTask {
     manifestFile.setText(JsonOutput.prettyPrint(JsonOutput.toJson(manifest)), "UTF-8")
   }
 
-  private static String sha256(byte[] bytes) {
+  static String computeSha256(byte[] bytes) {
     MessageDigest.getInstance("SHA-256").digest(bytes).collect { byte value ->
       String.format("%02x", value & 0xff)
     }.join()
