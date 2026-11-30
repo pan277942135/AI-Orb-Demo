@@ -3,6 +3,7 @@ package com.example.waterworld
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.opengl.EGL14
 import android.opengl.GLES30
 import android.os.Debug
 import com.example.orb.scene.OrbFluidVolumeRenderer
@@ -117,6 +118,7 @@ internal class WaterWorldStaticRenderer(
     private var coreVolumeRenderer: OrbFluidVolumeRenderer? = null
     private var coreVolumeCamera: WaterWorldCoreMotionAdapter.AlignedVolumeCamera? = null
     private val orbGlyphTransitionRenderer = OrbGlyphTransitionRenderer()
+    private val transitionMaskCapture = TransitionMaskCapture()
     @Volatile private var lastCoreInspection: OrbFluidVolumeRenderer.CoreGpuInspection? = null
     @Volatile private var lastPresentViewport: PresentViewport? = null
     @Volatile private var presentedFrameId: Long = 0L
@@ -141,6 +143,90 @@ internal class WaterWorldStaticRenderer(
 
     internal fun currentOrbGlyphTransitionStatus(): OrbGlyphTransitionRenderer.TransitionStatusSnapshot =
         orbGlyphTransitionRenderer.statusSnapshot()
+
+    internal fun transitionMaskBindings(): List<TransitionMaskBindingKey> =
+        allDraws.map { draw ->
+            TransitionMaskBindingKey(
+                objectId = draw.binding.objectId,
+                passId = draw.binding.passId,
+                materialName = draw.binding.materialName,
+                shaderProgram = draw.binding.shaderProgram,
+                meshPath = draw.binding.meshPath,
+                texturePath = draw.binding.texturePath,
+                textureSha256 = draw.binding.textureSha256,
+                modelMatrix = draw.binding.model.toList(),
+                alphaCutoff = draw.binding.alphaCutoff,
+                sphereClip = draw.binding.sphereClip,
+                hypothesisStatus = draw.binding.hypothesisStatus,
+            )
+        }
+
+    internal fun transitionMaskSnapshot(): WaterWorldDynamicFrameSnapshot =
+        WaterWorldMotionEvaluator.evaluate(
+            profile = motionProfile,
+            timeSeconds = 0.0,
+            frameId = 0L,
+            randomSeed = motionProfile.deterministicSeed,
+            staticReferenceMode = true,
+        )
+
+    internal fun captureTransitionMask(request: TransitionMaskCaptureRequest): TransitionMaskCaptureResult {
+        val pool = checkNotNull(targetPool) { "Mask capture requires initialized render target pool" }
+        val s = checkNotNull(shaders) { "Mask capture requires initialized render graph shaders" }
+        val opt = checkNotNull(opticalConfig) { "Mask capture requires loaded scene optics" }
+        val isCoreVolume = request.objectId == TransitionMaskCapture.CORE_VOLUME_OBJECT_ID
+        val item = if (isCoreVolume) null else {
+            allDraws.singleOrNull { it.binding.objectId == request.objectId }
+                ?: error("Unknown DrawBinding ID: " + request.objectId)
+        }
+        if (item != null) {
+            check(item.binding.passId == request.passId) {
+                "DrawBinding " + request.objectId + " is in " + item.binding.passId.wireId +
+                    ", request=" + request.passId.wireId
+            }
+        } else {
+            check(request.passId == WaterWorldRenderGraph.PassId.WATER_INTERIOR) {
+                "CoreVolume3D belongs to 04_WATER_INTERIOR"
+            }
+        }
+
+        val sourcePath = item?.let { File(root, it.binding.meshPath) }
+        val sourceSha = if (isCoreVolume) coreVolumeSourceSha256() else sourcePath?.let(::sha256File)
+        val sourceTextureSha = item?.binding?.textureSha256
+        if (request.maskType == TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK) {
+            return transitionMaskCapture.unknownVisibility(request, sourceSha, sourceTextureSha)
+        }
+        if (request.maskType == TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK) {
+            require(item?.binding?.texturePath != null) {
+                "SOURCE_ALPHA_MASK unavailable for DrawBinding: " + request.objectId
+            }
+        }
+
+        val target = pool.maskCapture
+        val sourceTextures = listOfNotNull(item?.texture?.takeIf { it > 0 })
+        pool.assertNoFeedback(sourceTextures, target, "transition_mask_" + request.objectId)
+        return try {
+            transitionMaskCapture.capture(
+                request = request,
+                target = target,
+                sourceSha256 = sourceSha,
+                sourceTextureSha256 = sourceTextureSha,
+            ) {
+                when {
+                    isCoreVolume -> drawCoreDensityMask(request, pool)
+                    request.maskType == TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK ->
+                        drawContributionMask(request, checkNotNull(item), s, opt, pool)
+                    request.maskType == TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK &&
+                        request.objectId in SCREEN_SPACE_DRAW_IDS ->
+                        drawScreenSpaceCoverageMask(request.objectId, s, opt)
+                    item?.binding?.materialName == "resident" -> drawResidentCoverageMask(item, s, opt)
+                    else -> drawMeshCoverageMask(request, checkNotNull(item), s, opt, pool)
+                }
+            }
+        } finally {
+            pool.markIdle("maskCapture")
+        }
+    }
 
     internal fun currentPresentViewport(): PresentViewport? = lastPresentViewport
     internal fun currentPresentedFrameId(): Long = presentedFrameId
@@ -745,6 +831,203 @@ internal class WaterWorldStaticRenderer(
             .put("opticalPngSha256", opticalPngShas)
     }
 
+    private fun drawMeshCoverageMask(
+        request: TransitionMaskCaptureRequest,
+        item: DrawItem,
+        s: WaterWorldShaders,
+        opt: WaterWorldSceneBindings.OpticalConfig,
+        pool: WaterWorldRenderTargetPool,
+    ) {
+        val binding = item.binding
+        val program = transitionMaskCapture.meshProgram()
+        program.use()
+        GLES30.glUniform2f(program.uniform("uCanvas"), pool.fullSize.toFloat(), pool.fullSize.toFloat())
+        GLES30.glUniformMatrix4fv(program.uniform("uModel"), 1, false, binding.model, 0)
+        GLES30.glUniform1i(program.uniform("uDeformMode"), 0)
+        GLES30.glUniform4f(program.uniform("uDeformParams"), 0f, 0f, 0f, 0f)
+        GLES30.glUniform4fv(program.uniform("uTint"), 1, binding.tint, 0)
+        GLES30.glUniform1f(program.uniform("uAlphaCutoff"), binding.alphaCutoff)
+        GLES30.glUniform1f(program.uniform("uSphereClip"), if (binding.sphereClip) 1f else 0f)
+        GLES30.glUniform2f(program.uniform("uSphereCenter"), opt.sphereCenterPx[0], opt.sphereCenterPx[1])
+        GLES30.glUniform1f(program.uniform("uSphereInnerRadius"), opt.sphereInnerRadiusPx)
+        val mode = when {
+            request.maskType == TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK -> 0
+            binding.shaderProgram == WaterWorldRenderGraph.ShaderProgramId.PARTICLE_BOKEH -> 2
+            else -> 1
+        }
+        GLES30.glUniform1i(program.uniform("uMaskMode"), mode)
+        GLES30.glUniform1i(
+            program.uniform("uIsOuterDroplet"),
+            if (binding.passId == WaterWorldRenderGraph.PassId.FINAL_COMPOSITE) 1 else 0,
+        )
+        GLES30.glUniform1f(program.uniform("uAlphaScale"), 1f)
+        pool.assertNoFeedback(listOf(item.texture), checkNotNull(targetPool).maskCapture, "mask_" + binding.objectId)
+        bindTex(0, item.texture)
+        GLES30.glUniform1i(program.uniform("uTexture"), 0)
+        item.mesh.draw()
+    }
+
+    private fun drawResidentCoverageMask(
+        item: DrawItem,
+        s: WaterWorldShaders,
+        opt: WaterWorldSceneBindings.OpticalConfig,
+    ) {
+        val binding = item.binding
+        val mapping = checkNotNull(item.residentSegmentMapping)
+        val program = transitionMaskCapture.residentProgram()
+        program.use()
+        GLES30.glUniform2f(program.uniform("uCanvas"), 1254f, 1254f)
+        GLES30.glUniformMatrix4fv(program.uniform("uModel"), 1, false, binding.model, 0)
+        GLES30.glUniform1i(program.uniform("uDeformMode"), 0)
+        GLES30.glUniform4f(program.uniform("uDeformParams"), 0f, 0f, 0f, 0f)
+        GLES30.glUniform4f(
+            program.uniform("uSegmentArcRange"),
+            mapping.segmentArcLengthStart,
+            mapping.segmentArcLengthEnd,
+            mapping.localUvDirection,
+            mapping.localFlowPhaseOffset,
+        )
+        GLES30.glUniformMatrix3fv(
+            program.uniform("uResidentOrbitMat"),
+            1,
+            false,
+            WaterWorldResidentOrbitalMath.IDENTITY_MAT3_READONLY,
+            0,
+        )
+        GLES30.glUniform3f(
+            program.uniform("uCoreCenterPx"),
+            opt.sphereCenterPx[0],
+            opt.sphereCenterPx[1],
+            0f,
+        )
+        GLES30.glUniform1f(program.uniform("uCoreRadiusPx"), opt.sphereInnerRadiusPx)
+        GLES30.glUniform1i(program.uniform("uResidentOrbitEnabled"), 0)
+        GLES30.glUniform4fv(program.uniform("uTint"), 1, binding.tint, 0)
+        GLES30.glUniform1f(program.uniform("uRibbonStyle"), binding.ribbonStyle)
+        item.mesh.draw()
+    }
+
+    private fun drawScreenSpaceCoverageMask(
+        objectId: String,
+        s: WaterWorldShaders,
+        opt: WaterWorldSceneBindings.OpticalConfig,
+    ) {
+        val program = transitionMaskCapture.fullscreenProgram()
+        program.use()
+        GLES30.glUniform2f(program.uniform("uCanvas"), 1254f, 1254f)
+        GLES30.glUniform2f(program.uniform("uSphereCenter"), opt.sphereCenterPx[0], opt.sphereCenterPx[1])
+        GLES30.glUniform1f(program.uniform("uSphereOuterRadius"), opt.sphereOuterRadiusPx)
+        GLES30.glUniform1f(program.uniform("uSphereInnerRadius"), opt.sphereInnerRadiusPx)
+        val kind = when (objectId) {
+            "sphere_back" -> 0
+            "water" -> 1
+            "underwater_caustics_lighting" -> 2
+            "sphere_front" -> 3
+            else -> error("No screen-space mask mapping for " + objectId)
+        }
+        GLES30.glUniform1i(program.uniform("uScreenMaskKind"), kind)
+        drawFullscreenTriangle()
+    }
+
+    private fun drawContributionMask(
+        request: TransitionMaskCaptureRequest,
+        item: DrawItem,
+        s: WaterWorldShaders,
+        opt: WaterWorldSceneBindings.OpticalConfig,
+        pool: WaterWorldRenderTargetPool,
+    ) {
+        when (request.objectId) {
+            "sphere_back", "sphere_front" -> {
+                pool.copyColor(pool.finalTarget, pool.snapshot, "mask_glass_source_" + request.objectId)
+                renderGlassPass(
+                    s = s,
+                    opt = opt,
+                    snapshot = request.snapshot,
+                    snapshotTarget = pool.snapshot,
+                    dst = pool.maskCapture,
+                    passSide = if (request.objectId == "sphere_back") 0 else 1,
+                    diagnosticOnly = true,
+                )
+            }
+            "water" -> {
+                pool.copyColor(pool.finalTarget, pool.snapshot, "mask_water_source")
+                renderWaterPass(
+                    s = s,
+                    opt = opt,
+                    snapshot = request.snapshot,
+                    snapshotTarget = pool.snapshot,
+                    waterbedTex = item.texture,
+                    dst = pool.maskCapture,
+                    diagnosticOnly = true,
+                )
+            }
+            "underwater_caustics_lighting" -> {
+                renderCausticsPass(s, opt, request.snapshot, pool.maskCapture, diagnosticOnly = true)
+            }
+            else -> error("CONTRIBUTION_MASK is unsupported for DrawBinding " + request.objectId)
+        }
+    }
+
+    private fun drawCoreDensityMask(
+        request: TransitionMaskCaptureRequest,
+        pool: WaterWorldRenderTargetPool,
+    ) {
+        require(request.maskType == TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK) {
+            "CoreVolume3D requires CONTRIBUTION_MASK with CORE_DENSITY diagnostics"
+        }
+        val renderer = checkNotNull(coreVolumeRenderer) { "Core 3D renderer is unavailable" }
+        val camera = checkNotNull(coreVolumeCamera) { "Core 3D camera is unavailable" }
+        check(renderer.isVolumeReady) { "Core 3D 32-slice volume is not ready" }
+        pool.copyColor(pool.finalTarget, pool.snapshot, "mask_core_volume_refraction_source")
+        pool.maskCapture.bind()
+        val coreMotion = WaterWorldCoreMotionAdapter.toAIOrbMotionSnapshot(request.snapshot)
+        renderer.drawVolumeOnly(
+            modelMatrix = camera.modelMatrix,
+            invModelMatrix = camera.invModelMatrix,
+            viewMatrix = camera.viewMatrix,
+            projMatrix = camera.projMatrix,
+            cameraPos = camera.cameraPos,
+            refractionTexId = pool.snapshot.texture,
+            fboWidth = pool.fullSize,
+            fboHeight = pool.fullSize,
+            motion = coreMotion,
+            densityScale = request.snapshot.coreState.densityScale,
+            colorShift = request.snapshot.coreState.colorShift,
+            diagMode = OrbFluidVolumeRenderer.CoreDiagMode.CORE_DENSITY,
+        )
+    }
+
+    private fun coreVolumeSourceSha256(): String? {
+        val manager = assetManager ?: return null
+        val digest = MessageDigest.getInstance("SHA-256")
+        for (slice in 0 until 32) {
+            val path = "orb_v3/volume/fluid_color_z%02d.webp".format(slice)
+            digest.update(path.toByteArray(Charsets.UTF_8))
+            manager.open(path).use { input ->
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+
+    private fun sha256File(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+
     private fun drawTransparentEntity(
         s: WaterWorldShaders,
         opt: WaterWorldSceneBindings.OpticalConfig,
@@ -1154,6 +1437,44 @@ internal class WaterWorldStaticRenderer(
 
     fun capture(file: File): String = captureTarget(checkNotNull(targetPool).finalTarget, file)
 
+    internal fun captureStaticParityFrame(directory: File): JSONObject {
+        require(!directory.exists()) { "Parity evidence directory must be new" }
+        check(directory.mkdirs())
+        val snapshot = transitionMaskSnapshot()
+        val telemetry = renderDynamic(
+            snapshot = snapshot,
+            mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
+        )
+        val output = File(directory, "final_scene.png")
+        val renderSha = captureTarget(checkNotNull(targetPool).finalTarget, output)
+        val display = EGL14.eglGetCurrentDisplay()
+        val rendererName = telemetry.optString("glRenderer").lowercase()
+        val vendorName = telemetry.optString("glVendor").lowercase()
+        val gpuIdentity = "$vendorName $rendererName"
+        val isSoftwareGles = listOf("swiftshader", "llvmpipe", "softpipe", "software").any { gpuIdentity.contains(it) }
+        val hardwareVendorIdentified = listOf("adreno", "mali", "nvidia", "amd", "radeon", "intel", "powervr", "apple").any { gpuIdentity.contains(it) }
+        val gpuStatus = when {
+            isSoftwareGles -> "SOFTWARE_GLES"
+            hardwareVendorIdentified -> "HARDWARE_GPU_VERIFIED"
+            else -> "GPU_UNVERIFIED"
+        }
+        telemetry.put("finalScenePngSha256", renderSha)
+        telemetry.put("eglVendor", EGL14.eglQueryString(display, EGL14.EGL_VENDOR).orEmpty())
+        telemetry.put("eglVersion", EGL14.eglQueryString(display, EGL14.EGL_VERSION).orEmpty())
+        telemetry.put("eglExtensions", EGL14.eglQueryString(display, EGL14.EGL_EXTENSIONS).orEmpty())
+        telemetry.put("hardwareGpuVerified", gpuStatus == "HARDWARE_GPU_VERIFIED")
+        telemetry.put("rendererClass", when (gpuStatus) {
+            "SOFTWARE_GLES" -> "ANDROID_EMULATOR_SOFTWARE_GLES"
+            "HARDWARE_GPU_VERIFIED" -> "ANDROID_HARDWARE_GPU"
+            else -> "GPU_UNVERIFIED"
+        })
+        telemetry.put("hardwareGpuVerificationStatus", gpuStatus)
+        telemetry.put("maskCaptureCanvas", JSONArray(listOf(1254, 1254)))
+        telemetry.put("maskCaptureFboFormat", checkNotNull(targetPool).maskCapture.colorFormat.name)
+        File(directory, "gpu_telemetry.json").writeText(telemetry.toString(2))
+        return telemetry
+    }
+
     fun capturePasses(
         directory: File,
         snapshot: WaterWorldDynamicFrameSnapshot? = null,
@@ -1211,6 +1532,7 @@ internal class WaterWorldStaticRenderer(
 
     fun release() {
         orbGlyphTransitionRenderer.release()
+        transitionMaskCapture.release()
         for (draw in allDraws) draw.mesh.release()
         allDraws.clear()
         drawsByPass.clear()
@@ -1248,6 +1570,13 @@ internal class WaterWorldStaticRenderer(
     }
 
     internal companion object {
+        private val SCREEN_SPACE_DRAW_IDS = setOf(
+            "sphere_back",
+            "water",
+            "underwater_caustics_lighting",
+            "sphere_front",
+        )
+
         internal fun coreDiagModeFor(mode: WaterWorldRenderGraph.DiagnosticMode): OrbFluidVolumeRenderer.CoreDiagMode? = when (mode) {
             WaterWorldRenderGraph.DiagnosticMode.CORE_VOLUME_ONLY -> OrbFluidVolumeRenderer.CoreDiagMode.CORE_VOLUME_ONLY_ISOLATED
             WaterWorldRenderGraph.DiagnosticMode.CORE_DENSITY -> OrbFluidVolumeRenderer.CoreDiagMode.CORE_DENSITY

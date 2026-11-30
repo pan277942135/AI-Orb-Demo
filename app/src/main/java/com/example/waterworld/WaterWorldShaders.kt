@@ -457,13 +457,6 @@ internal class WaterWorldShaders {
                 float signedY = vUv.y - waveY;
                 float menLine = exp(-(signedY * signedY) / (uMeniscusThick * uMeniscusThick * 0.35));
 
-                if (uDiagnosticOnly == 1) {
-                    fragColor = vec4(clamp(0.5 + tnx * 0.5, 0.0, 1.0) * edgeSoft,
-                                     clamp(0.5 + tny * 0.5, 0.0, 1.0) * edgeSoft,
-                                     clamp(relDepth * 0.7 + menLine * 0.6, 0.0, 1.0) * edgeSoft, 1.0);
-                    return;
-                }
-
                 vec3 col;
                 if (signedY < 0.0) {
                     float airFrac = clamp(-signedY / 0.10, 0.0, 1.0);
@@ -498,6 +491,13 @@ internal class WaterWorldShaders {
                 vec3 menCol = mix(vec3(0.20, 0.88, 0.96), vec3(1.00, 0.93, 0.52), sunWarmth);
                 col = mix(col, menCol * vec3(0.90 + 0.28 * cau, 0.91 + 0.24 * cau, 0.92 + 0.20 * cau), menLine * 0.88)
                     + mix(vec3(0.08, 0.50, 0.60), vec3(0.68, 0.58, 0.22), sunWarmth) * underRipple * 0.52;
+                if (uDiagnosticOnly == 1) {
+                    // Linear luminance of the actual water shader's color delta from its scene input.
+                    // Keep this diagnostic branch separate from the production color/alpha output.
+                    float contribution = clamp(dot(abs(col - preS), vec3(0.2126, 0.7152, 0.0722)) * edgeSoft, 0.0, 1.0);
+                    fragColor = vec4(contribution, contribution, contribution, 1.0);
+                    return;
+                }
                 fragColor = vec4(col, edgeSoft);
             }
         """.trimIndent()
@@ -685,7 +685,8 @@ internal class WaterWorldShaders {
                     + uBedCausticColor * vec3(0.34, 0.38, 0.26) * cVal * lowerBed * uBedCausticStrength;
                 addCol *= sphereFade;
                 if (uDiagnosticOnly == 1) {
-                    fragColor = vec4(clamp(addCol * 2.2, 0.0, 1.0), 1.0);
+                    float contribution = clamp(dot(max(addCol, vec3(0.0)), vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+                    fragColor = vec4(contribution, contribution, contribution, 1.0);
                 } else {
                     fragColor = vec4(addCol, 1.0);
                 }

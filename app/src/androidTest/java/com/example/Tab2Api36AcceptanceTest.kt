@@ -2,10 +2,8 @@ package com.example
 
 import android.content.ContentValues
 import android.provider.MediaStore
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.createAndroidComposeRule
-import androidx.compose.ui.test.fetchSemanticsNode
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -143,7 +141,7 @@ class Tab2Api36AcceptanceTest {
     )
 
     if (!isBaseline) {
-      captureLayerComparison(device, composeRule, screenshotDir, evidenceRoot)
+      captureLayerComparison(device, screenshotDir, evidenceRoot)
       captureThreeDynamicFrames(device, screenshotDir)
       runStabilityWindow(device, screenshotDir)
     }

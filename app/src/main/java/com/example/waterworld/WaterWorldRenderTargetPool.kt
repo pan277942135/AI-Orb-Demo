@@ -14,7 +14,8 @@ internal class WaterWorldRenderTargetPool(
         val key: String,
         val width: Int,
         val height: Int,
-        val withDepth: Boolean
+        val withDepth: Boolean,
+        val colorFormat: WaterWorldRenderTarget.ColorFormat,
     )
 
     private val targets = linkedMapOf<String, WaterWorldRenderTarget>()
@@ -33,31 +34,75 @@ internal class WaterWorldRenderTargetPool(
     val bloomQuarterA: WaterWorldRenderTarget by lazy { acquireDownsampled("bloomQuarterA", divisor = 4) }
     val bloomQuarterB: WaterWorldRenderTarget by lazy { acquireDownsampled("bloomQuarterB", divisor = 4) }
     val transitionSource: WaterWorldRenderTarget by lazy { acquireFullRes("transitionSource", withDepth = false) }
+    val maskCapture: WaterWorldRenderTarget by lazy { acquireMaskCapture() }
 
-    fun acquireFullRes(key: String, withDepth: Boolean = true): WaterWorldRenderTarget =
-        acquire(key, fullSize, fullSize, withDepth)
+    fun acquireFullRes(
+        key: String,
+        withDepth: Boolean = true,
+        colorFormat: WaterWorldRenderTarget.ColorFormat = WaterWorldRenderTarget.ColorFormat.RGBA8,
+    ): WaterWorldRenderTarget =
+        acquire(key, fullSize, fullSize, withDepth, colorFormat)
 
-    fun acquireDownsampled(key: String, divisor: Int): WaterWorldRenderTarget {
+    fun acquireDownsampled(
+        key: String,
+        divisor: Int,
+        colorFormat: WaterWorldRenderTarget.ColorFormat = WaterWorldRenderTarget.ColorFormat.RGBA8,
+    ): WaterWorldRenderTarget {
         require(divisor >= 1) { "Invalid downsample divisor: $divisor" }
         val w = (fullSize / divisor).coerceAtLeast(1)
-        return acquire(key, w, w, withDepth = false)
+        return acquire(key, w, w, withDepth = false, colorFormat = colorFormat)
     }
 
-    fun acquire(key: String, width: Int, height: Int, withDepth: Boolean): WaterWorldRenderTarget {
+    fun acquire(
+        key: String,
+        width: Int,
+        height: Int,
+        withDepth: Boolean,
+        colorFormat: WaterWorldRenderTarget.ColorFormat = WaterWorldRenderTarget.ColorFormat.RGBA8,
+    ): WaterWorldRenderTarget {
         val existing = targets[key]
         if (existing != null) {
             val spec = checkNotNull(specs[key])
-            check(spec.width == width && spec.height == height && spec.withDepth == withDepth) {
-                "Pooled target '$key' spec mismatch: existing=$spec requested=${width}x${height} depth=$withDepth"
+            check(
+                spec.width == width &&
+                    spec.height == height &&
+                    spec.withDepth == withDepth &&
+                    spec.colorFormat == colorFormat
+            ) {
+                "Pooled target spec mismatch for key '$key'; existing=$spec; requested $width by $height withDepth=$withDepth format=$colorFormat"
             }
             inUse += key
             return existing
         }
-        val created = WaterWorldRenderTarget(size = width, height = height, withDepth = withDepth)
+        val created = WaterWorldRenderTarget(
+            size = width,
+            height = height,
+            withDepth = withDepth,
+            colorFormat = colorFormat,
+        )
         targets[key] = created
-        specs[key] = PooledTargetSpec(key, width, height, withDepth)
+        specs[key] = PooledTargetSpec(key, width, height, withDepth, colorFormat)
         inUse += key
         return created
+    }
+
+    private fun acquireMaskCapture(): WaterWorldRenderTarget {
+        return try {
+            acquireFullRes(
+                key = "maskCapture",
+                withDepth = false,
+                colorFormat = WaterWorldRenderTarget.ColorFormat.R8,
+            )
+        } catch (_: Throwable) {
+            while (GLES30.glGetError() != GLES30.GL_NO_ERROR) {
+                // Drain errors from an unsupported R8 allocation before using the GLES 3 RGBA8 fallback.
+            }
+            acquireFullRes(
+                key = "maskCapture",
+                withDepth = false,
+                colorFormat = WaterWorldRenderTarget.ColorFormat.RGBA8,
+            )
+        }
     }
 
     fun markIdle(key: String) {
@@ -125,7 +170,7 @@ internal class WaterWorldRenderTargetPool(
         var total = 0L
         for (spec in specs.values) {
             val px = spec.width.toLong() * spec.height.toLong()
-            total += px * 4L // GL_RGBA8 color attachment
+            total += px * spec.colorFormat.bytesPerPixel
             if (spec.withDepth) total += px * 4L // GL_DEPTH_COMPONENT24 (32-bit aligned in GPU VRAM)
         }
         return total

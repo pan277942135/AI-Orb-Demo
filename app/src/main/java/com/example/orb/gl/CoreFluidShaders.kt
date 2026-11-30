@@ -988,8 +988,10 @@ void main() {
             clamp(1.0 + uCoreColorShift * 0.22, 0.80, 1.22)
         );
         if (uCoreDiagMode == 2) {
-            // CORE_DENSITY: real 32-slice 3D texture density accumulation
-            fragColor = vec4(debugDensityAcc * 1.95 * uHdrScale, 1.0);
+            // CORE_DENSITY: preserve linear accumulated 32-slice volume opacity for mask readback.
+            // This branch is diagnostic-only; production composite mode and its color remain unchanged.
+            float linearOpacity = clamp(accumAlpha, 0.0, 1.0);
+            fragColor = vec4(linearOpacity, linearOpacity, linearOpacity, 1.0);
             return;
         }
         if (uCoreDiagMode == 3) {

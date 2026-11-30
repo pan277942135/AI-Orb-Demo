@@ -248,6 +248,22 @@ class WaterWorldPreviewActivity : Activity() {
     internal val lastSelectedSpecies: DemoSpeciesCatalog.DemoSpecies? get() = lastTriggeredSpecies
     internal val orbGlyphTransitionStatus: OrbGlyphTransitionRenderer.TransitionStatusSnapshot? get() = latestTransitionStatus
 
+    internal fun transitionMaskBindingsForTest(): List<TransitionMaskBindingKey> =
+        preview.transitionMaskBindings()
+
+    internal fun transitionMaskSnapshotForTest(): WaterWorldDynamicFrameSnapshot =
+        preview.transitionMaskSnapshot()
+
+    internal fun captureTransitionMaskForTest(
+        request: TransitionMaskCaptureRequest,
+        callback: (Result<TransitionMaskCaptureResult>) -> Unit,
+    ) = preview.captureTransitionMask(request, callback)
+
+    internal fun captureStaticParityFrameForTest(
+        directory: File,
+        callback: (Result<JSONObject>) -> Unit,
+    ) = preview.captureStaticParityFrame(directory, callback)
+
     private data class PreparedScene(
         val root: File,
         val scene: WaterWorldSceneBindings.LoadedScene,
@@ -1367,6 +1383,54 @@ class WaterWorldPreviewActivity : Activity() {
 
         fun setDiagnosticMode(mode: WaterWorldRenderGraph.DiagnosticMode) {
             activeMode = mode
+        }
+
+        fun transitionMaskBindings(): List<TransitionMaskBindingKey> =
+            checkNotNull(engine) { "Tab 3 renderer is not initialized" }.transitionMaskBindings()
+
+        fun transitionMaskSnapshot(): WaterWorldDynamicFrameSnapshot =
+            checkNotNull(engine) { "Tab 3 renderer is not initialized" }.transitionMaskSnapshot()
+
+        fun captureTransitionMask(
+            request: TransitionMaskCaptureRequest,
+            callback: (Result<TransitionMaskCaptureResult>) -> Unit,
+        ) {
+            surface.queueEvent {
+                val renderer = engine
+                var result = runCatching {
+                    checkNotNull(renderer) { "Tab 3 renderer is not initialized" }
+                        .captureTransitionMask(request)
+                }
+                if (renderer != null) {
+                    val presentResult = runCatching { renderer.present(width, height) }
+                    if (result.isSuccess && presentResult.isFailure) {
+                        result = Result.failure(requireNotNull(presentResult.exceptionOrNull()))
+                    }
+                }
+                callback(result)
+            }
+            surface.requestRender()
+        }
+
+        fun captureStaticParityFrame(
+            directory: File,
+            callback: (Result<JSONObject>) -> Unit,
+        ) {
+            surface.queueEvent {
+                val renderer = engine
+                var result = runCatching {
+                    checkNotNull(renderer) { "Tab 3 renderer is not initialized" }
+                        .captureStaticParityFrame(directory)
+                }
+                if (renderer != null) {
+                    val presentResult = runCatching { renderer.present(width, height) }
+                    if (result.isSuccess && presentResult.isFailure) {
+                        result = Result.failure(requireNotNull(presentResult.exceptionOrNull()))
+                    }
+                }
+                callback(result)
+            }
+            surface.requestRender()
         }
 
         fun requestOrbGlyphTransition(request: OrbGlyphTransitionRenderer.TransitionRequest) {
