@@ -56,7 +56,7 @@ jobs:
       - name: Compile and assemble exact HEAD
         run: gradle :app:assembleDebug :app:assembleAndroidTest :app:compileReleaseKotlin --no-daemon --console=plain
       - name: Run Water World (Work 1.6 + Work 2 + 3rd Tab) & Orb Robolectric tests and Android lint
-        run: gradle :app:testDebugUnitTest --tests "com.example.WaterWorld*" --tests "com.example.ExistingOrbTabRegressionTest" --tests "com.example.AIOrbIntegrationRobolectricTest" :app:lintDebug --no-daemon --console=plain
+        run: gradle :app:testDebugUnitTest --tests "com.example.WaterWorld*" --tests "com.example.ExistingOrbTabRegressionTest" --tests "com.example.AIOrbIntegrationRobolectricTest" --tests "com.example.waterworld.*" :app:lintDebug --no-daemon --console=plain
       - name: Verify merged Debug manifest, packaged APK internals, record Exact-HEAD SHA256 and bundle Evidence ZIPs
         run: |
           python - <<'PY'
@@ -75,10 +75,13 @@ jobs:
           p = sorted(files)[0]
           work2_apk = Path('app/build/outputs/apk/debug/AI-Orb-Demo-WaterWorld-V2.1-Work2-debug.apk')
           work16_apk = Path('app/build/outputs/apk/debug/AI-Orb-Demo-WaterWorld-V2.1-Work16-debug.apk')
+          orbglyph_apk = Path('app/build/outputs/apk/debug/AI-Orb-Demo-OrbGlyph-P0-debug.apk')
           if p != work2_apk:
               shutil.copy2(p, work2_apk)
           if p != work16_apk:
               shutil.copy2(p, work16_apk)
+          if p != orbglyph_apk:
+              shutil.copy2(p, orbglyph_apk)
 
           with ZipFile(work2_apk) as z:
               names = set(z.namelist())
@@ -97,6 +100,30 @@ jobs:
                   assert req in names, f'Missing in APK: {req}'
               assert len([x for x in names if x.startswith(prefix + '01_REUSED_ASSETS/') and not x.endswith('/')]) == 65
               assert not any('奇幻水晶球中的水下生态世界' in n for n in names), 'Master PNG found in APK'
+              assert not any('鲫鱼凝字六帧分镜' in n for n in names), 'Storyboard master image found in APK'
+              for req in [
+                  'assets/fonts/MaShanZheng-Regular.ttf',
+                  'assets/fonts/MaShanZheng-OFL.txt',
+                  'assets/fonts/NotoSansSC-variable.ttf',
+                  'assets/fonts/NotoSansSC-OFL.txt',
+                  'assets/transition_contracts/particle_source_contract.json',
+                  'assets/transition_contracts/glyph_coverage_matrix.json',
+                  'assets/transition_contracts/energy_stream_contract.json',
+                  'assets/transition_contracts/orb_glyph_runtime_contract_v2.json',
+              ]:
+                  assert req in names, f'Missing OrbGlyph runtime asset in APK: {req}'
+              for rel, expected in [
+                  ('fonts/MaShanZheng-Regular.ttf', '6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb'),
+                  ('fonts/NotoSansSC-variable.ttf', 'a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da'),
+              ]:
+                  assert hashlib.sha256(z.read('assets/' + rel)).hexdigest() == expected, rel
+              v3_manifest = 'assets/orb_v3/manifest/SHA256SUMS'
+              assert v3_manifest in names, 'Orb V3 SHA256 manifest missing from APK'
+              v3_entries = [line.split(None, 1) for line in z.read(v3_manifest).decode().splitlines() if line.strip()]
+              for expected_sha, rel in v3_entries:
+                  member = 'assets/orb_v3/' + rel.strip()
+                  assert member in names, f'Missing Orb V3 asset: {member}'
+                  assert hashlib.sha256(z.read(member)).hexdigest() == expected_sha, member
               with ZipFile('releases/water-world-v2/WATER_WORLD_V2_ASSETS.zip') as source:
                   original = [n for n in source.namelist() if n.startswith('WATER_WORLD_V2/') and not n.endswith('/')]
                   assert len(original) == 65
@@ -111,6 +138,9 @@ jobs:
           )
           Path('app/build/outputs/apk/debug/AI-Orb-Demo-WaterWorld-V2.1-Work16-debug.apk.sha256').write_text(
               f'{apk_sha}  {work16_apk.name}\n'
+          )
+          Path('app/build/outputs/apk/debug/AI-Orb-Demo-OrbGlyph-P0-debug.apk.sha256').write_text(
+              f'{hashlib.sha256(orbglyph_apk.read_bytes()).hexdigest()}  {orbglyph_apk.name}\n'
           )
 
           # Package Work 2 evidence directory (excluding APKs/ZIPs)
@@ -153,14 +183,23 @@ jobs:
               f'{ev_sha}  {ev_zip.name}\n'
           )
 
-          identity = {
+          apk_identity = {
               'head': '${{ github.sha }}',
               'java_version': 21,
-              'apk_file': work2_apk.name,
-              'apk_size': work2_apk.stat().st_size,
-              'apk_sha256': apk_sha,
-              'asset_member_count': 65,
+              'application_id': 'com.aistudio.aiorbdemo.vxkrmq',
+              'variant': 'debug',
+              'apk_file': orbglyph_apk.name,
+              'apk_size': orbglyph_apk.stat().st_size,
+              'apk_sha256': hashlib.sha256(orbglyph_apk.read_bytes()).hexdigest(),
+              'legacy_work2_apk_file': work2_apk.name,
+              'orb_v3_asset_count': len(v3_entries),
+              'water_world_reused_asset_count': 65,
               'master_png_in_apk': False,
+              'storyboard_master_image_in_apk': False,
+              'font_sha256': {
+                  'MaShanZheng-Regular.ttf': '6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb',
+                  'NotoSansSC-variable.ttf': 'a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da',
+              },
               'work2_evidence_zip_file': w2_zip.name,
               'work2_evidence_zip_file_count': w2_count,
               'work2_evidence_zip_sha256': w2_sha,
@@ -168,13 +207,54 @@ jobs:
               'work16_evidence_zip_file_count': ev_count,
               'work16_evidence_zip_sha256': ev_sha,
               'robolectric_tests_are_not_real_android_device': True,
+              'device_visual_evidence': 'PENDING_USER_DEVICE_QA',
               'WORK2_STATUS': 'WORK2_SOFTWARE_CLOSURE_DEVICE_QA_PENDING',
-              'VISUAL_ACCEPTANCE_80': 'PASS_SOFTWARE_REFERENCE',
               'ANDROID_RUNTIME_VERIFIED': 'NOT_RUN',
               'HARDWARE_GPU_VERIFIED': 'NOT_RUN',
           }
-          Path('app/build/outputs/apk/debug/WATER_WORLD_APK_IDENTITY.json').write_text(json.dumps(identity, indent=2) + '\n')
-          print(json.dumps(identity, indent=2))
+          Path('app/build/outputs/apk/debug/WATER_WORLD_APK_IDENTITY.json').write_text(json.dumps(apk_identity, indent=2) + '\n')
+
+          # OrbGlyph Phase 2 evidence: CI reports + frozen runtime contract. Device captures remain device-generated.
+          phase2_root = Path('releases/water-world-v2-v21/tab3_transition_p0_01_v1_3/09_PHASE2_RUNTIME')
+          orb_evidence_zip = Path('app/build/outputs/apk/debug/AI_ORB_GLYPH_P0_EVIDENCE.zip')
+          orb_evidence_files = []
+          for f in sorted(phase2_root.rglob('*')):
+              if f.is_file(): orb_evidence_files.append((f, f'PHASE2_RUNTIME/{f.relative_to(phase2_root).as_posix()}'))
+          for f in [
+              Path('app/build/outputs/apk/debug/AI-Orb-Demo-OrbGlyph-P0-debug.apk.sha256'),
+              Path('app/build/outputs/apk/debug/WATER_WORLD_APK_IDENTITY.json'),
+          ]:
+              if f.is_file(): orb_evidence_files.append((f, f'BUILD_IDENTITY/{f.name}'))
+          for root, prefix in [
+              (Path('app/build/test-results/testDebugUnitTest'), 'UNIT_TEST_XML'),
+              (Path('app/build/reports/tests/testDebugUnitTest'), 'UNIT_TEST_HTML'),
+          ]:
+              if root.is_dir():
+                  for f in sorted(root.rglob('*')):
+                      if f.is_file(): orb_evidence_files.append((f, f'{prefix}/{f.relative_to(root).as_posix()}'))
+          for f in [Path('app/build/reports/lint-results-debug.html')]:
+              if f.is_file(): orb_evidence_files.append((f, f'LINT/{f.name}'))
+          with ZipFile(orb_evidence_zip, 'w', compression=ZIP_DEFLATED, compresslevel=6) as ez:
+              for f, member in orb_evidence_files:
+                  ez.write(f, member)
+          orb_evidence_sha = hashlib.sha256(orb_evidence_zip.read_bytes()).hexdigest()
+          Path('app/build/outputs/apk/debug/AI_ORB_GLYPH_P0_EVIDENCE.zip.sha256').write_text(
+              f'{orb_evidence_sha}  {orb_evidence_zip.name}\n'
+          )
+          orb_evidence_identity = {
+              'head': '${{ github.sha }}',
+              'evidence_zip_file': orb_evidence_zip.name,
+              'evidence_zip_size': orb_evidence_zip.stat().st_size,
+              'evidence_zip_sha256': orb_evidence_sha,
+              'apk_file': orbglyph_apk.name,
+              'apk_sha256': apk_identity['apk_sha256'],
+              'runtime_gpu_captures': 'GENERATED_BY_APP_ON_DEVICE_ONLY',
+              'device_visual_evidence': 'PENDING_USER_DEVICE_QA',
+              'evidence_member_count': len(orb_evidence_files),
+          }
+          Path('app/build/outputs/apk/debug/AI_ORB_GLYPH_P0_EVIDENCE_IDENTITY.json').write_text(json.dumps(orb_evidence_identity, indent=2) + '\n')
+          print(json.dumps(apk_identity, indent=2))
+          print(json.dumps(orb_evidence_identity, indent=2))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -185,6 +265,11 @@ jobs:
             app/build/outputs/apk/debug/AI-Orb-Demo-WaterWorld-V2.1-Work2-debug.apk.sha256
             app/build/outputs/apk/debug/AI-Orb-Demo-WaterWorld-V2.1-Work16-debug.apk
             app/build/outputs/apk/debug/AI-Orb-Demo-WaterWorld-V2.1-Work16-debug.apk.sha256
+            app/build/outputs/apk/debug/AI-Orb-Demo-OrbGlyph-P0-debug.apk
+            app/build/outputs/apk/debug/AI-Orb-Demo-OrbGlyph-P0-debug.apk.sha256
+            app/build/outputs/apk/debug/AI_ORB_GLYPH_P0_EVIDENCE.zip
+            app/build/outputs/apk/debug/AI_ORB_GLYPH_P0_EVIDENCE.zip.sha256
+            app/build/outputs/apk/debug/AI_ORB_GLYPH_P0_EVIDENCE_IDENTITY.json
             app/build/outputs/apk/debug/WATER_WORLD_V2_1_WORK2_EVIDENCE.zip
             app/build/outputs/apk/debug/WATER_WORLD_V2_1_WORK2_EVIDENCE.zip.sha256
             app/build/outputs/apk/debug/WATER_WORLD_V2_1_WORK16_ACCEPTANCE_EVIDENCE.zip

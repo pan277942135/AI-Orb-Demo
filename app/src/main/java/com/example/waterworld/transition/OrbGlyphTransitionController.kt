@@ -6,41 +6,48 @@ internal class OrbGlyphTransitionException(
     cause: Throwable? = null,
 ) : RuntimeException(message, cause)
 
-/**
- * Deterministic 2300ms state machine & curve evaluator for Tab 3 Orb-dissolve -> Chinese glyph formation.
- *
- * Driven strictly by `System.nanoTime()` and isolated from the Water World motion clock.
- */
+/** KF01–KF06 timeline. Preparation time is deliberately excluded from the 3200ms animation clock. */
 internal class OrbGlyphTransitionController(
     val durationMs: Long = DEFAULT_DURATION_MS,
-    val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
+    val timeoutMs: Long = DEFAULT_WATCHDOG_MS,
+    val prepareTimeoutMs: Long = DEFAULT_PREPARE_TIMEOUT_MS,
 ) {
     enum class TransitionState {
         IDLE,
-        CAPTURE_PENDING,
+        PREPARING,
+        CAPTURING_SOURCES,
         RUNNING,
+        RECOVERING,
         COMPLETE,
         FAILED,
+        CANCELLED,
     }
 
     enum class TransitionErrorCode {
         SOURCE_CAPTURE_FAILED,
+        SOURCE_REGISTRY_INVALID,
+        SOURCE_MASK_EMPTY,
         GLYPH_MASK_EMPTY,
+        FONT_ASSET_MISSING,
         SHADER_COMPILE_FAILED,
         SHADER_LINK_FAILED,
         FBO_FEEDBACK,
+        FBO_INCOMPLETE,
         GL_ERROR,
         PARTICLE_BUFFER_FAILED,
         TRANSITION_TIMEOUT,
+        CONTEXT_LOST,
+        RESOURCE_RELEASE_FAILED,
+        CANCELLED_BY_RETRIGGER,
     }
 
     enum class KeyframeId(val timeMs: Long) {
-        ORB_COMPLETE(0L),
-        PARTICLE_RELEASE(250L),
-        ORB_DISSOLVE(800L),
-        PARTICLE_CONVERGE(1300L),
-        GLYPH_FORM(1850L),
-        GLYPH_STABLE(2300L),
+        KF01(0L),
+        KF02(320L),
+        KF03(960L),
+        KF04(1760L),
+        KF05(2560L),
+        KF06(3200L),
     }
 
     data class FrameParams(
@@ -53,104 +60,110 @@ internal class OrbGlyphTransitionController(
         val particleAlpha: Float,
         val glyphOpacity: Float,
         val particleMorph: Float,
+        val glyphSkeletonProgress: Float,
+        val glyphFillProgress: Float,
         val nearestKeyframe: KeyframeId,
     )
 
-    @Volatile
-    var state: TransitionState = TransitionState.IDLE
+    @Volatile var state: TransitionState = TransitionState.IDLE
+        private set
+    @Volatile var currentSpecies: DemoSpeciesCatalog.DemoSpecies? = null
+        private set
+    @Volatile var lastErrorCode: TransitionErrorCode? = null
+        private set
+    @Volatile var lastErrorMessage: String? = null
         private set
 
-    @Volatile
-    var currentSpecies: DemoSpeciesCatalog.DemoSpecies? = null
-        private set
-
-    @Volatile
-    var lastErrorCode: TransitionErrorCode? = null
-        private set
-
-    @Volatile
-    var lastErrorMessage: String? = null
-        private set
-
-    private var pendingStartNs: Long = 0L
+    private var preparationStartNs: Long = 0L
     private var runStartNs: Long = 0L
 
     val isAnimating: Boolean
-        get() = state == TransitionState.CAPTURE_PENDING || state == TransitionState.RUNNING
+        get() = state == TransitionState.PREPARING || state == TransitionState.CAPTURING_SOURCES ||
+            state == TransitionState.RUNNING || state == TransitionState.RECOVERING
 
     val isOverlayActive: Boolean
         get() = state == TransitionState.RUNNING || state == TransitionState.COMPLETE
 
-    fun beginCapturePending(species: DemoSpeciesCatalog.DemoSpecies, nowNs: Long = System.nanoTime()) {
+    fun beginPreparing(species: DemoSpeciesCatalog.DemoSpecies, nowNs: Long = System.nanoTime()) {
         currentSpecies = species
         lastErrorCode = null
         lastErrorMessage = null
-        pendingStartNs = nowNs
+        preparationStartNs = nowNs
         runStartNs = 0L
-        state = TransitionState.CAPTURE_PENDING
+        state = TransitionState.PREPARING
     }
 
+    fun beginCapturingSources(nowNs: Long = System.nanoTime()) {
+        check(state == TransitionState.PREPARING || state == TransitionState.CAPTURING_SOURCES)
+        if (preparationExpired(nowNs)) {
+            fail(TransitionErrorCode.TRANSITION_TIMEOUT, "SOURCE_PREPARE_TIMEOUT:${prepareTimeoutMs}ms")
+        } else {
+            state = TransitionState.CAPTURING_SOURCES
+        }
+    }
+
+    fun preparationExpired(nowNs: Long = System.nanoTime()): Boolean =
+        preparationStartNs > 0L && nowNs - preparationStartNs > prepareTimeoutMs * 1_000_000L
+
     fun startRunning(nowNs: Long = System.nanoTime()) {
+        check(state == TransitionState.PREPARING || state == TransitionState.CAPTURING_SOURCES) {
+            "Cannot start animation from $state"
+        }
+        check(!preparationExpired(nowNs)) { "SOURCE_PREPARE_TIMEOUT:${prepareTimeoutMs}ms" }
         runStartNs = nowNs
         state = TransitionState.RUNNING
     }
 
-    fun update(nowNs: Long = System.nanoTime()): FrameParams {
-        return when (state) {
-            TransitionState.IDLE -> zeroFrame(TransitionState.IDLE)
-            TransitionState.FAILED -> zeroFrame(TransitionState.FAILED)
-            TransitionState.CAPTURE_PENDING -> {
-                val pendingElapsedMs = ((nowNs - pendingStartNs).coerceAtLeast(0L)) / 1_000_000f
-                if (pendingElapsedMs > timeoutMs.toFloat()) {
-                    fail(
-                        TransitionErrorCode.TRANSITION_TIMEOUT,
-                        "TRANSITION_TIMEOUT: capture pending exceeded ${timeoutMs}ms",
-                    )
-                    zeroFrame(TransitionState.FAILED)
-                } else {
-                    zeroFrame(TransitionState.CAPTURE_PENDING)
-                }
-            }
-            TransitionState.RUNNING -> {
-                val elapsedMs = ((nowNs - runStartNs).coerceAtLeast(0L)) / 1_000_000f
-                if (elapsedMs > timeoutMs.toFloat()) {
-                    fail(
-                        TransitionErrorCode.TRANSITION_TIMEOUT,
-                        "TRANSITION_TIMEOUT: transition elapsed ${elapsedMs}ms > ${timeoutMs}ms",
-                    )
-                    zeroFrame(TransitionState.FAILED)
-                } else if (elapsedMs >= durationMs.toFloat()) {
-                    state = TransitionState.COMPLETE
-                    evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.COMPLETE)
-                } else {
-                    evaluateAtElapsedMs(elapsedMs, durationMs, TransitionState.RUNNING)
-                }
-            }
-            TransitionState.COMPLETE -> evaluateAtElapsedMs(
-                elapsedMs = durationMs.toFloat(),
-                durationMs = durationMs,
-                state = TransitionState.COMPLETE,
-            )
+    fun update(nowNs: Long = System.nanoTime()): FrameParams = when (state) {
+        TransitionState.IDLE, TransitionState.FAILED, TransitionState.CANCELLED, TransitionState.RECOVERING -> zeroFrame(state)
+        TransitionState.PREPARING, TransitionState.CAPTURING_SOURCES -> {
+            if (preparationExpired(nowNs)) {
+                fail(TransitionErrorCode.TRANSITION_TIMEOUT, "SOURCE_PREPARE_TIMEOUT:${prepareTimeoutMs}ms")
+                zeroFrame(TransitionState.RECOVERING)
+            } else zeroFrame(state)
         }
+        TransitionState.RUNNING -> {
+            val elapsedMs = ((nowNs - runStartNs).coerceAtLeast(0L)) / 1_000_000f
+            if (elapsedMs > timeoutMs.toFloat()) {
+                fail(TransitionErrorCode.TRANSITION_TIMEOUT, "ANIMATION_WATCHDOG:${elapsedMs}ms>${timeoutMs}ms")
+                zeroFrame(TransitionState.RECOVERING)
+            } else if (elapsedMs >= durationMs.toFloat()) {
+                state = TransitionState.COMPLETE
+                evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.COMPLETE)
+            } else evaluateAtElapsedMs(elapsedMs, durationMs, TransitionState.RUNNING)
+        }
+        TransitionState.COMPLETE -> evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.COMPLETE)
     }
 
     fun fail(code: TransitionErrorCode, detail: String) {
         lastErrorCode = code
         lastErrorMessage = detail
-        state = TransitionState.FAILED
+        state = TransitionState.RECOVERING
+    }
+
+    fun finishRecovery() {
+        if (state == TransitionState.RECOVERING) state = TransitionState.FAILED
+    }
+
+    fun cancel(detail: String = "TRANSITION_CANCELLED") {
+        lastErrorCode = TransitionErrorCode.CANCELLED_BY_RETRIGGER
+        lastErrorMessage = detail
+        state = TransitionState.CANCELLED
     }
 
     fun resetToIdle() {
         state = TransitionState.IDLE
+        currentSpecies = null
         lastErrorCode = null
         lastErrorMessage = null
-        pendingStartNs = 0L
+        preparationStartNs = 0L
         runStartNs = 0L
     }
 
     companion object {
-        const val DEFAULT_DURATION_MS = 2300L
-        const val DEFAULT_TIMEOUT_MS = 10_000L
+        const val DEFAULT_DURATION_MS = 3200L
+        const val DEFAULT_PREPARE_TIMEOUT_MS = 30_000L
+        const val DEFAULT_WATCHDOG_MS = 8_000L
 
         fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
             if (edge1 <= edge0) return if (x >= edge1) 1f else 0f
@@ -163,30 +176,33 @@ internal class OrbGlyphTransitionController(
             durationMs: Long = DEFAULT_DURATION_MS,
             state: TransitionState = if (elapsedMs >= durationMs) TransitionState.COMPLETE else TransitionState.RUNNING,
         ): FrameParams {
-            val clampedMs = elapsedMs.coerceIn(0f, durationMs.toFloat())
-            val p = (clampedMs / durationMs.toFloat()).coerceIn(0f, 1f)
-            val orbErase = smoothstep(0.08f, 0.40f, p)
-            val particleIn = smoothstep(0.06f, 0.18f, p)
-            val particleOut = 1f - smoothstep(0.80f, 0.95f, p)
+            val clamped = elapsedMs.coerceIn(0f, durationMs.toFloat())
+            val progress = (clamped / durationMs.toFloat()).coerceIn(0f, 1f)
+            val orbErase = smoothstep(KeyframeId.KF02.timeMs.toFloat(), KeyframeId.KF03.timeMs.toFloat(), clamped)
+            val particleIn = smoothstep(KeyframeId.KF02.timeMs.toFloat(), 500f, clamped)
+            val particleOut = 1f - smoothstep(2860f, KeyframeId.KF06.timeMs.toFloat(), clamped)
             val particleAlpha = (particleIn * particleOut).coerceIn(0f, 1f)
-            val glyphOpacity = smoothstep(0.68f, 0.90f, p)
-            val particleMorph = smoothstep(0.08f, 0.84f, p)
-            val nearest = KeyframeId.entries.minBy { kotlin.math.abs(it.timeMs - clampedMs) }
+            val skeleton = smoothstep(KeyframeId.KF03.timeMs.toFloat(), KeyframeId.KF04.timeMs.toFloat(), clamped)
+            val fill = smoothstep(KeyframeId.KF04.timeMs.toFloat(), KeyframeId.KF05.timeMs.toFloat(), clamped)
+            val glyphOpacity = smoothstep(KeyframeId.KF05.timeMs.toFloat(), 3000f, clamped)
+            val nearest = KeyframeId.entries.minBy { kotlin.math.abs(it.timeMs - clamped) }
             return FrameParams(
                 state = state,
-                elapsedMs = clampedMs,
-                progress = p,
+                elapsedMs = clamped,
+                progress = progress,
                 orbErase = orbErase,
                 particleIn = particleIn,
                 particleOut = particleOut,
                 particleAlpha = particleAlpha,
                 glyphOpacity = glyphOpacity,
-                particleMorph = particleMorph,
+                particleMorph = skeleton,
+                glyphSkeletonProgress = skeleton,
+                glyphFillProgress = fill,
                 nearestKeyframe = nearest,
             )
         }
 
-        private fun zeroFrame(state: TransitionState): FrameParams = FrameParams(
+        private fun zeroFrame(state: TransitionState) = FrameParams(
             state = state,
             elapsedMs = 0f,
             progress = 0f,
@@ -196,7 +212,9 @@ internal class OrbGlyphTransitionController(
             particleAlpha = 0f,
             glyphOpacity = 0f,
             particleMorph = 0f,
-            nearestKeyframe = KeyframeId.ORB_COMPLETE,
+            glyphSkeletonProgress = 0f,
+            glyphFillProgress = 0f,
+            nearestKeyframe = KeyframeId.KF01,
         )
     }
 }

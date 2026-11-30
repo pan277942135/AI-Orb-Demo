@@ -12,6 +12,7 @@ internal class OrbGlyphFinalRenderer {
 
     private var program: WaterWorldProgram? = null
     private var glyphTextureId: Int = 0
+    private var sdfTextureId: Int = 0
     private var texWidth: Int = 0
     private var texHeight: Int = 0
 
@@ -42,6 +43,27 @@ internal class OrbGlyphFinalRenderer {
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
             GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, mask.bitmap, 0)
+            if (sdfTextureId != 0) {
+                GLES30.glDeleteTextures(1, intArrayOf(sdfTextureId), 0)
+                sdfTextureId = 0
+            }
+            val sdfIds = IntArray(1)
+            GLES30.glGenTextures(1, sdfIds, 0)
+            sdfTextureId = sdfIds[0]
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, sdfTextureId)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+            val oldPack = IntArray(1)
+            GLES30.glGetIntegerv(GLES30.GL_UNPACK_ALIGNMENT, oldPack, 0)
+            GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
+            GLES30.glTexImage2D(
+                GLES30.GL_TEXTURE_2D, 0, GLES30.GL_R8, mask.width, mask.height, 0,
+                GLES30.GL_RED, GLES30.GL_UNSIGNED_BYTE,
+                java.nio.ByteBuffer.allocateDirect(mask.glyphSdf.size).put(mask.glyphSdf).apply { position(0) },
+            )
+            GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, oldPack[0])
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
             OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphFinalRenderer.uploadGlyphMask")
         } finally {
@@ -66,20 +88,19 @@ internal class OrbGlyphFinalRenderer {
             targetRect.right,
             targetRect.bottom,
         )
-        GLES30.glUniform2f(
-            prog.uniform("uTexelStep"),
-            1f / texWidth.coerceAtLeast(1).toFloat(),
-            1f / texHeight.coerceAtLeast(1).toFloat(),
-        )
         GLES30.glUniform1f(prog.uniform("uGlyphOpacity"), glyphOpacity.coerceIn(0f, 1f))
 
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, glyphTextureId)
         GLES30.glUniform1i(prog.uniform("uGlyphTex"), 0)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, sdfTextureId)
+        GLES30.glUniform1i(prog.uniform("uSdfTex"), 1)
 
         GLES30.glBindVertexArray(fullscreenVao)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         GLES30.glBindVertexArray(0)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
     }
 
     fun release() {
@@ -88,6 +109,10 @@ internal class OrbGlyphFinalRenderer {
         if (glyphTextureId != 0) {
             GLES30.glDeleteTextures(1, intArrayOf(glyphTextureId), 0)
             glyphTextureId = 0
+        }
+        if (sdfTextureId != 0) {
+            GLES30.glDeleteTextures(1, intArrayOf(sdfTextureId), 0)
+            sdfTextureId = 0
         }
         texWidth = 0
         texHeight = 0

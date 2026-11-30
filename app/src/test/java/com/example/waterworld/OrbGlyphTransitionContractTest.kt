@@ -3,27 +3,23 @@ package com.example.waterworld
 import com.example.waterworld.transition.DemoSpeciesCatalog
 import com.example.waterworld.transition.OrbGlyphParticleData
 import com.example.waterworld.transition.OrbGlyphShaders
-import com.example.waterworld.transition.OrbGlyphTextMaskFactory
 import com.example.waterworld.transition.OrbGlyphTransitionController
-import com.example.waterworld.transition.OrbGlyphTransitionException
+import com.example.waterworld.transition.TransitionMaskBounds
+import com.example.waterworld.transition.TransitionSourceCategory
+import com.example.waterworld.transition.TransitionSourceGroup
+import com.example.waterworld.transition.TransitionSourceGroupSpec
+import com.example.waterworld.transition.TransitionParticleBufferData
+import com.example.waterworld.transition.TransitionSourceRegistry
+import com.example.waterworld.transition.TransitionRuntimeContract
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import java.io.File
-import kotlin.math.hypot
 import kotlin.random.Random
 
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class OrbGlyphTransitionContractTest {
 
     private fun resolveWorkspaceRoot(): File {
@@ -48,250 +44,263 @@ class OrbGlyphTransitionContractTest {
         }
     }
 
+    private fun makeGroup(index: Int, coverage: Long = index.toLong() + 1L): TransitionSourceGroup {
+        val id = "orb_core:test_$index"
+        return TransitionSourceGroup(
+            spec = TransitionSourceGroupSpec(
+                particleGroupId = id,
+                sourceObjectId = "test_$index",
+                deterministicSeed = 1000L + index,
+                category = TransitionSourceCategory.ORB_CORE,
+            ),
+            sourcePoints = floatArrayOf(
+                100f + index, 120f, 0.2f, 0.8f,
+                110f + index, 130f, 0.4f, 0.6f,
+            ),
+            coveragePixelCount = coverage,
+            bounds = TransitionMaskBounds(99 + index, 119, 111 + index, 131),
+            sourceTransform = List(16) { position -> if (position % 5 == 0) 1f else 0f },
+            sourceTextureSha256 = null,
+            sourceColor = floatArrayOf(0.2f, 0.5f, 0.8f),
+            maskType = "PROJECTED_COVERAGE_MASK",
+        )
+    }
+
     @Test
     fun t01_speciesCatalogContainsExact15ChineseFishEntries() {
         val expected = listOf(
-            Triple(0, "bighead_carp", "鳙鱼"),
-            Triple(1, "black_carp", "青鱼"),
-            Triple(2, "catfish", "鲶鱼"),
-            Triple(3, "channel_catfish", "叉尾鮰"),
-            Triple(4, "chinese_perch", "鳜鱼"),
-            Triple(5, "crucian_carp", "鲫鱼"),
-            Triple(6, "culter", "翘嘴鱼"),
-            Triple(7, "grass_carp", "草鱼"),
-            Triple(8, "redfin_culter", "红梢"),
-            Triple(9, "silver_carp", "白鲢"),
-            Triple(10, "snakehead", "黑鱼"),
-            Triple(11, "striped_bass", "鲈鱼"),
-            Triple(12, "tilapia", "罗非鱼"),
-            Triple(13, "white_amur_bream", "鳊鱼"),
+            Triple(0, "bighead_carp", "鳙鱼"), Triple(1, "black_carp", "青鱼"),
+            Triple(2, "catfish", "鲶鱼"), Triple(3, "channel_catfish", "叉尾鮰"),
+            Triple(4, "chinese_perch", "鳜鱼"), Triple(5, "crucian_carp", "鲫鱼"),
+            Triple(6, "culter", "翘嘴鱼"), Triple(7, "grass_carp", "草鱼"),
+            Triple(8, "redfin_culter", "红梢"), Triple(9, "silver_carp", "白鲢"),
+            Triple(10, "snakehead", "黑鱼"), Triple(11, "striped_bass", "鲈鱼"),
+            Triple(12, "tilapia", "罗非鱼"), Triple(13, "white_amur_bream", "鳊鱼"),
             Triple(14, "yellow_catfish", "黄骨鱼"),
         )
         assertEquals(15, DemoSpeciesCatalog.SPECIES.size)
-        for ((idx, key, zh) in expected) {
-            val sp = DemoSpeciesCatalog.byIndex(idx)
-            assertEquals(idx, sp.classIndex)
-            assertEquals(key, sp.speciesKey)
-            assertEquals(zh, sp.displayNameZh)
-            assertTrue(sp.displayNameZh.isNotBlank())
+        expected.forEachIndexed { index, (classIndex, speciesKey, displayName) ->
+            val species = DemoSpeciesCatalog.byIndex(index)
+            assertEquals(classIndex, species.classIndex)
+            assertEquals(speciesKey, species.speciesKey)
+            assertEquals(displayName, species.displayNameZh)
         }
     }
 
     @Test
     fun t02_speciesSelectionIsSeedDeterministicAndNeverRepeatsPrevious() {
-        val a = DemoSpeciesCatalog.selectNextSpecies(previousClassIndex = 4, seed = 12345L)
-        val b = DemoSpeciesCatalog.selectNextSpecies(previousClassIndex = 4, seed = 12345L)
-        assertEquals(a, b)
-
-        var prev: Int? = null
-        val rng = Random(99L)
+        assertEquals(
+            DemoSpeciesCatalog.selectNextSpecies(previousClassIndex = 4, seed = 12345L),
+            DemoSpeciesCatalog.selectNextSpecies(previousClassIndex = 4, seed = 12345L),
+        )
+        var previous: Int? = null
+        val random = Random(99L)
         repeat(60) {
-            val next = DemoSpeciesCatalog.selectNextSpecies(previousClassIndex = prev, random = rng)
-            if (prev != null) {
-                assertNotEquals("Consecutive selection must not repeat classIndex=$prev", prev, next.classIndex)
-            }
-            prev = next.classIndex
+            val next = DemoSpeciesCatalog.selectNextSpecies(previousClassIndex = previous, random = random)
+            if (previous != null) assertNotEquals(previous, next.classIndex)
+            previous = next.classIndex
         }
     }
 
     @Test
-    fun t03_glyphTextMaskFactoryRejectsBlankAndProducesValidMaskAndSamples() {
-        try {
-            OrbGlyphTextMaskFactory.createMask("   ")
-            fail("Expected GLYPH_MASK_EMPTY for blank string")
-        } catch (expected: OrbGlyphTransitionException) {
-            assertEquals(OrbGlyphTransitionController.TransitionErrorCode.GLYPH_MASK_EMPTY, expected.errorCode)
-        }
+    fun t04_sourceMaskAnalyzerAndMaxUnionAreDeterministic() {
+        val mask = byteArrayOf(0, 16, 0, 0, 64, 128.toByte(), 255.toByte(), 0, 0, 0, 32, 0, 0, 0, 0, 0)
+        val first = TransitionSourceRegistry.analyzeMask(mask, 4, 4, seed = 73L, maxSamples = 2)
+        val second = TransitionSourceRegistry.analyzeMask(mask, 4, 4, seed = 73L, maxSamples = 2)
+        assertEquals(5L, first.nonzeroPixelCount)
+        assertEquals(2L, first.coveragePixelCount)
+        assertArrayEquals(first.samplePoints, second.samplePoints, 0f)
+        assertEquals(2, first.sampleCount)
+        assertEquals(0, first.bounds.left)
+        assertEquals(2, first.bounds.right)
 
-        val mask = OrbGlyphTextMaskFactory.createMask("黑鱼")
-        try {
-            assertTrue(mask.width in 25..OrbGlyphTextMaskFactory.CANVAS_WIDTH)
-            assertTrue(mask.height in 25..OrbGlyphTextMaskFactory.CANVAS_HEIGHT)
-            assertTrue(mask.aspectRatio > 0f)
-            assertTrue("Expected positive glyph stroke samples", mask.sampleCount > 100)
-            assertEquals(0, mask.targetSamples.size % 2)
-            for (i in mask.targetSamples.indices) {
-                val coord = mask.targetSamples[i]
-                assertTrue("Normalized UV must be in [0,1], got $coord", coord in 0f..1f)
-            }
-        } finally {
-            mask.recycle()
-        }
+        val union = byteArrayOf(10, 200.toByte(), 0, 255.toByte())
+        TransitionSourceRegistry.maxUnion(union, byteArrayOf(11, 10, 4, 254.toByte()))
+        assertArrayEquals(byteArrayOf(11, 200.toByte(), 4, 255.toByte()), union)
     }
 
     @Test
-    fun t04_particleBufferBuilds4096VogelDiskAndStratifiedSeedTargets() {
-        val samples = FloatArray(512 * 2) { idx ->
-            if (idx % 2 == 0) ((idx / 2) % 32) / 31f else ((idx / 2) / 32) / 15f
+    fun t05_liveDrawBindingAuditCloses56BindingsAnd38SourceGroups() {
+        val root = resolveWorkspaceRoot()
+        val sceneFile = File(root, "releases/water-world-v2-v21/work1_5_scene_assembly/WATER_WORLD_V2_1/03_SCENE_GRAPH/draw_bindings.json")
+        val drawIds = Regex("\\\"draw_id\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
+            .findAll(sceneFile.readText()).map { it.groupValues[1] }.toList()
+        val bindings = drawIds.map { objectId ->
+            TransitionMaskBindingKey(
+                objectId = objectId,
+                passId = WaterWorldRenderGraph.PassId.BACKGROUND,
+                materialName = "plant",
+                shaderProgram = WaterWorldRenderGraph.ShaderProgramId.OPAQUE,
+                meshPath = "test_mesh.json",
+                texturePath = null,
+                textureSha256 = null,
+                modelMatrix = List(16) { index -> if (index % 5 == 0) 1f else 0f },
+                alphaCutoff = 0f,
+                sphereClip = false,
+                hypothesisStatus = "TEST_BINDING_IDENTITY_ONLY",
+                sourceColor = listOf(0.2f, 0.5f, 0.8f, 1f),
+            )
         }
-        val dataA = OrbGlyphParticleData.build(
-            targetSamples = samples,
-            glyphAspectRatio = 0.42f,
-            sphereCenterX = 626.47575f,
-            sphereCenterY = 596.34413f,
-            sphereRadiusPx = 422.29866f,
-            canvasSize = 1254f,
-            seed = 777L,
-        )
-        val dataB = OrbGlyphParticleData.build(
-            targetSamples = samples,
-            glyphAspectRatio = 0.42f,
-            sphereCenterX = 626.47575f,
-            sphereCenterY = 596.34413f,
-            sphereRadiusPx = 422.29866f,
-            canvasSize = 1254f,
-            seed = 777L,
-        )
-        val dataC = OrbGlyphParticleData.build(
-            targetSamples = samples,
-            glyphAspectRatio = 0.42f,
-            sphereCenterX = 626.47575f,
-            sphereCenterY = 596.34413f,
-            sphereRadiusPx = 422.29866f,
-            canvasSize = 1254f,
-            seed = 888L,
-        )
+        val contractPath = File(root, "app/src/main/assets/transition_contracts/particle_source_contract.json")
+        val groupRows = Regex(
+            """\{\s*"particleGroupId"\s*:\s*"([^"]+)"\s*,\s*"sourceObjectId"\s*:\s*"([^"]+)"[\s\S]*?"deterministicSeed"\s*:\s*(\d+)""",
+        ).findAll(contractPath.readText()).map { match ->
+            val groupId = match.groupValues[1]
+            val sourceId = match.groupValues[2]
+            val category = when {
+                groupId.startsWith("orb_core:") -> TransitionSourceCategory.ORB_CORE
+                groupId.startsWith("four_fish:") -> TransitionSourceCategory.FISH
+                groupId.startsWith("resident:") -> TransitionSourceCategory.RESIDENT
+                else -> error("Unexpected source group $groupId")
+            }
+            val ids = if (category == TransitionSourceCategory.RESIDENT) {
+                drawIds.filter { it.startsWith("${sourceId}_") }.sorted()
+            } else listOf(sourceId)
+            TransitionSourceGroupSpec(
+                particleGroupId = groupId,
+                sourceObjectId = sourceId,
+                deterministicSeed = match.groupValues[3].toLong(),
+                category = category,
+                sourceObjectIds = ids,
+            )
+        }.toList()
+        TransitionRuntimeContract.audit(groupRows, bindings)
+        assertEquals(56, bindings.size)
+        assertEquals(38, groupRows.size)
+        assertEquals(29, groupRows.count { it.category == TransitionSourceCategory.ORB_CORE })
+        assertEquals(4, groupRows.count { it.category == TransitionSourceCategory.FISH })
+        assertEquals(5, groupRows.count { it.category == TransitionSourceCategory.RESIDENT })
+        assertEquals(13, groupRows.filter { it.category == TransitionSourceCategory.RESIDENT }.sumOf { it.sourceObjectIds.size })
+        assertEquals(10, TransitionRuntimeContract.environmentKeepIds(bindings).size)
+    }
 
-        assertEquals(4096, dataA.particleCount)
-        assertEquals(4096 * 5, dataA.vertexFloats.size)
-        assertEquals(20, OrbGlyphParticleData.STRIDE_BYTES)
+    @Test
+    fun t06_particleBudgetAllocationAnd38BezierStreamsAreSeedStable() {
+        val groups = List(TransitionSourceRegistry.PARTICLE_GROUP_COUNT) { makeGroup(it) }
+        val stroke = FloatArray(240 * 2) { index -> if (index % 2 == 0) (index / 2 % 40) / 39f else (index / 2 / 40) / 5f }
+        val fill = FloatArray(640 * 2) { index -> if (index % 2 == 0) (index / 2 % 40) / 39f else (index / 2 / 40) / 15f }
+        val rect = OrbGlyphParticleData.computeTargetRect(626.5f, 596.3f, 422.3f, 1254f, 0.42f)
+        val dataA = TransitionSourceRegistry.buildParticleBuffer(groups, stroke, fill, 777L, targetRect = rect)
+        val dataB = TransitionSourceRegistry.buildParticleBuffer(groups, stroke, fill, 777L, targetRect = rect)
+        val dataC = TransitionSourceRegistry.buildParticleBuffer(groups, stroke, fill, 888L, targetRect = rect)
+
+        assertEquals(32768, dataA.particleCount)
+        assertEquals(32768, dataA.vertexFloats.size / TransitionParticleBufferData.FLOATS_PER_PARTICLE)
+        assertEquals(38, dataA.particleCountByGroup.size)
+        assertEquals(38, dataA.streams.size)
+        assertTrue(dataA.particleCountByGroup.values.all { it >= 32 })
+        assertEquals(32768, dataA.particleCountByGroup.values.sum())
+        assertEquals(38, dataA.streams.map { it.sourceGroupId }.distinct().size)
+        assertEquals(38, dataA.streams.map { it.deterministicSeed }.distinct().size)
         assertArrayEquals(dataA.vertexFloats, dataB.vertexFloats, 0f)
-        assertFalse(
-            "Different seeds must change target assignment",
-            dataA.vertexFloats.contentEquals(dataC.vertexFloats),
-        )
-
-        val maxAllowedR = 422.29866f * 0.88f + 0.01f
-        for (i in 0 until 4096) {
-            val base = i * 5
-            val sx = dataA.vertexFloats[base]
-            val sy = dataA.vertexFloats[base + 1]
-            val tu = dataA.vertexFloats[base + 2]
-            val tv = dataA.vertexFloats[base + 3]
-            val sd = dataA.vertexFloats[base + 4]
-            val dist = hypot(sx - 626.47575f, sy - 596.34413f)
-            assertTrue("Vogel disk point must lie inside sphereRadius * 0.88 ($dist)", dist <= maxAllowedR)
-            assertTrue(tu in 0f..1f)
-            assertTrue(tv in 0f..1f)
-            assertTrue(sd in 0f..1f)
-        }
+        assertFalse(dataA.vertexFloats.contentEquals(dataC.vertexFloats))
+        assertFalse(dataA.streams.map { it.controlPointAX to it.controlPointAY } == dataA.streams.map { 0f to 0f })
+        assertTrue(dataA.vertexFloats.take(TransitionParticleBufferData.FLOATS_PER_PARTICLE * 4).all { it.isFinite() })
     }
 
     @Test
-    fun t05_targetRectFitsInsideSphereAndIsCenteredAtSphereCenter() {
-        val wideRect = OrbGlyphParticleData.computeTargetRect(
-            sphereCenterX = 626.5f,
-            sphereCenterY = 596.3f,
-            sphereRadiusPx = 422.3f,
-            canvasSize = 1254f,
-            glyphAspectRatio = 0.28f,
-        )
-        assertEquals(626.5f, wideRect.centerX, 1e-3f)
-        assertEquals(596.3f, wideRect.centerY, 1e-3f)
-        assertTrue(wideRect.width <= 422.3f * 2f * 0.86f + 0.01f)
-        assertTrue(wideRect.height <= 422.3f * 2f * 0.52f + 0.01f)
-
-        val tallRect = OrbGlyphParticleData.computeTargetRect(
-            sphereCenterX = 626.5f,
-            sphereCenterY = 596.3f,
-            sphereRadiusPx = 422.3f,
-            canvasSize = 1254f,
-            glyphAspectRatio = 0.90f,
-        )
-        assertEquals(422.3f * 2f * 0.52f, tallRect.height, 0.05f)
-        assertEquals(0.90f, tallRect.height / tallRect.width, 1e-3f)
+    fun t07_targetRectFitsInsideSphereAndIsCenteredAtSphereCenter() {
+        val wide = OrbGlyphParticleData.computeTargetRect(626.5f, 596.3f, 422.3f, 1254f, 0.28f)
+        assertEquals(626.5f, wide.centerX, 1e-3f)
+        assertEquals(596.3f, wide.centerY, 1e-3f)
+        assertTrue(wide.width <= 422.3f * 2f * 0.86f + 0.01f)
+        assertTrue(wide.height <= 422.3f * 2f * 0.52f + 0.01f)
+        val tall = OrbGlyphParticleData.computeTargetRect(626.5f, 596.3f, 422.3f, 1254f, 0.90f)
+        assertEquals(422.3f * 2f * 0.52f, tall.height, 0.05f)
+        assertEquals(0.90f, tall.height / tall.width, 1e-3f)
     }
 
     @Test
-    fun t06_controllerTimingCurvesAndStateMachineLifecycle() {
+    fun t08_sixKeyframeTimelineAndPreparationLifecycleMatchV2Contract() {
+        assertEquals(listOf(0L, 320L, 960L, 1760L, 2560L, 3200L), OrbGlyphTransitionController.KeyframeId.entries.map { it.timeMs })
+        assertEquals(30_000L, OrbGlyphTransitionController.DEFAULT_PREPARE_TIMEOUT_MS)
+        assertEquals(8_000L, OrbGlyphTransitionController.DEFAULT_WATCHDOG_MS)
         val kf01 = OrbGlyphTransitionController.evaluateAtElapsedMs(0f)
-        val kf02 = OrbGlyphTransitionController.evaluateAtElapsedMs(250f)
-        val kf03 = OrbGlyphTransitionController.evaluateAtElapsedMs(800f)
-        val kf04 = OrbGlyphTransitionController.evaluateAtElapsedMs(1300f)
-        val kf05 = OrbGlyphTransitionController.evaluateAtElapsedMs(1850f)
-        val kf06 = OrbGlyphTransitionController.evaluateAtElapsedMs(2300f)
-
+        val kf02 = OrbGlyphTransitionController.evaluateAtElapsedMs(400f)
+        val kf03 = OrbGlyphTransitionController.evaluateAtElapsedMs(960f)
+        val kf04 = OrbGlyphTransitionController.evaluateAtElapsedMs(1760f)
+        val kf05 = OrbGlyphTransitionController.evaluateAtElapsedMs(2990f)
+        val kf06 = OrbGlyphTransitionController.evaluateAtElapsedMs(3200f)
         assertEquals(0f, kf01.orbErase, 1e-4f)
-        assertEquals(0f, kf01.particleIn, 1e-4f)
         assertEquals(0f, kf01.glyphOpacity, 1e-4f)
-        assertEquals(0f, kf01.particleMorph, 1e-4f)
-
-        assertTrue(kf02.particleIn > 0f && kf02.particleMorph > 0f)
-        assertEquals(0f, kf02.glyphOpacity, 1e-4f)
-
-        assertTrue(kf03.orbErase > 0.9f)
-        assertEquals(1f, kf03.particleIn, 1e-4f)
-
-        assertEquals(1f, kf04.orbErase, 1e-4f)
-        assertTrue(kf04.particleMorph > 0.5f && kf04.particleMorph < 0.9f)
-
-        assertTrue(kf05.glyphOpacity > 0.5f)
-        assertTrue(kf05.particleOut < 1f)
-
-        assertEquals(1f, kf06.orbErase, 1e-4f)
-        assertEquals(0f, kf06.particleOut, 1e-4f)
+        assertTrue(kf02.particleIn > 0f)
+        assertTrue(kf03.orbErase > 0.99f)
+        assertEquals(1f, kf04.glyphSkeletonProgress, 1e-4f)
+        assertTrue(kf04.glyphFillProgress < 0.01f)
+        assertTrue(kf05.glyphOpacity > 0.9f)
         assertEquals(1f, kf06.glyphOpacity, 1e-4f)
-        assertEquals(1f, kf06.particleMorph, 1e-4f)
+        assertEquals(1f, kf06.glyphFillProgress, 1e-4f)
 
-        // State machine flow: IDLE -> CAPTURE_PENDING -> RUNNING -> COMPLETE -> repeat
-        val ctrl = OrbGlyphTransitionController()
-        assertEquals(OrbGlyphTransitionController.TransitionState.IDLE, ctrl.state)
-        val sp1 = DemoSpeciesCatalog.byIndex(10)
-        ctrl.beginCapturePending(sp1, nowNs = 1_000_000_000L)
-        assertEquals(OrbGlyphTransitionController.TransitionState.CAPTURE_PENDING, ctrl.state)
-        assertTrue(ctrl.isAnimating)
-
-        ctrl.startRunning(nowNs = 1_010_000_000L)
-        val mid = ctrl.update(nowNs = 1_010_000_000L + 1_150_000_000L)
-        assertEquals(OrbGlyphTransitionController.TransitionState.RUNNING, mid.state)
-        assertTrue(ctrl.isAnimating)
-
-        val done = ctrl.update(nowNs = 1_010_000_000L + 2_350_000_000L)
-        assertEquals(OrbGlyphTransitionController.TransitionState.COMPLETE, done.state)
-        assertFalse(ctrl.isAnimating)
-        assertTrue(ctrl.isOverlayActive)
+        val controller = OrbGlyphTransitionController()
+        controller.beginPreparing(DemoSpeciesCatalog.byIndex(10), nowNs = 1_000_000_000L)
+        assertEquals(OrbGlyphTransitionController.TransitionState.PREPARING, controller.state)
+        controller.beginCapturingSources(nowNs = 2_000_000_000L)
+        assertEquals(OrbGlyphTransitionController.TransitionState.CAPTURING_SOURCES, controller.state)
+        controller.startRunning(nowNs = 3_000_000_000L)
+        assertEquals(OrbGlyphTransitionController.TransitionState.RUNNING, controller.update(nowNs = 3_500_000_000L).state)
+        assertEquals(OrbGlyphTransitionController.TransitionState.COMPLETE, controller.update(nowNs = 6_200_000_000L).state)
+        assertTrue(controller.isOverlayActive)
     }
 
     @Test
-    fun t07_controllerErrorCodesAndTimeoutRecovery() {
-        assertEquals(8, OrbGlyphTransitionController.TransitionErrorCode.entries.size)
-        val ctrl = OrbGlyphTransitionController()
-        ctrl.beginCapturePending(DemoSpeciesCatalog.byIndex(0), nowNs = 1_000_000_000L)
-        ctrl.startRunning(nowNs = 1_000_000_000L)
-        val timedOut = ctrl.update(nowNs = 1_000_000_000L + 15_000_000_000L)
-        assertEquals(OrbGlyphTransitionController.TransitionState.FAILED, timedOut.state)
-        assertEquals(OrbGlyphTransitionController.TransitionErrorCode.TRANSITION_TIMEOUT, ctrl.lastErrorCode)
-        assertFalse(ctrl.isAnimating)
-        assertFalse(ctrl.isOverlayActive)
+    fun t09_timeoutAndRecoveryStatesAreExplicitAndRetriggerable() {
+        val controller = OrbGlyphTransitionController()
+        controller.beginPreparing(DemoSpeciesCatalog.byIndex(0), nowNs = 1_000_000_000L)
+        val preparationTimeout = controller.update(nowNs = 31_001_000_000L)
+        assertEquals(OrbGlyphTransitionController.TransitionState.RECOVERING, controller.state)
+        assertEquals(OrbGlyphTransitionController.TransitionState.RECOVERING, preparationTimeout.state)
+        assertEquals(OrbGlyphTransitionController.TransitionErrorCode.TRANSITION_TIMEOUT, controller.lastErrorCode)
+        controller.finishRecovery()
+        assertEquals(OrbGlyphTransitionController.TransitionState.FAILED, controller.state)
 
-        // Can recover cleanly on next trigger
-        ctrl.beginCapturePending(DemoSpeciesCatalog.byIndex(1), nowNs = 20_000_000_000L)
-        assertEquals(OrbGlyphTransitionController.TransitionState.CAPTURE_PENDING, ctrl.state)
-        assertEquals(null, ctrl.lastErrorCode)
+        controller.beginPreparing(DemoSpeciesCatalog.byIndex(1), nowNs = 40_000_000_000L)
+        controller.startRunning(nowNs = 41_000_000_000L)
+        controller.update(nowNs = 49_001_000_000L)
+        assertEquals(OrbGlyphTransitionController.TransitionState.RECOVERING, controller.state)
+        controller.finishRecovery()
+        assertEquals(OrbGlyphTransitionController.TransitionState.FAILED, controller.state)
+        controller.beginPreparing(DemoSpeciesCatalog.byIndex(2), nowNs = 50_000_000_000L)
+        assertEquals(OrbGlyphTransitionController.TransitionState.PREPARING, controller.state)
+        assertEquals(null, controller.lastErrorCode)
+
+        controller.fail(OrbGlyphTransitionController.TransitionErrorCode.CONTEXT_LOST, "GL_CONTEXT_RECREATED_DURING_TRANSITION")
+        assertEquals(OrbGlyphTransitionController.TransitionState.RECOVERING, controller.state)
+        controller.finishRecovery()
+        assertEquals(OrbGlyphTransitionController.TransitionState.FAILED, controller.state)
+        assertEquals(OrbGlyphTransitionController.TransitionErrorCode.CONTEXT_LOST, controller.lastErrorCode)
+
+        controller.beginPreparing(DemoSpeciesCatalog.byIndex(3), nowNs = 60_000_000_000L)
+        controller.startRunning(nowNs = 61_000_000_000L)
+        controller.cancel("CANCELLED_BY_RETRIGGER")
+        assertEquals(OrbGlyphTransitionController.TransitionState.CANCELLED, controller.state)
+        assertEquals(OrbGlyphTransitionController.TransitionErrorCode.CANCELLED_BY_RETRIGGER, controller.lastErrorCode)
     }
 
     @Test
-    fun t08_transitionShadersHaveZeroUnusedUniformsAndNoForbiddenCalls() {
+    fun t10_transitionShadersHaveNoDeadUniformsOrForbiddenTransitionReads() {
         val programs = listOf(
             "backgroundRestore" to (WaterWorldShaders.FULLSCREEN_VERTEX to OrbGlyphShaders.BACKGROUND_RESTORE_FRAGMENT),
             "particle" to (OrbGlyphShaders.PARTICLE_VERTEX to OrbGlyphShaders.PARTICLE_FRAGMENT),
+            "energyStream" to (OrbGlyphShaders.ENERGY_STREAM_VERTEX to OrbGlyphShaders.ENERGY_STREAM_FRAGMENT),
             "finalGlyph" to (WaterWorldShaders.FULLSCREEN_VERTEX to OrbGlyphShaders.FINAL_GLYPH_FRAGMENT),
         )
         for ((name, pair) in programs) {
             assertTrue(pair.first.startsWith("#version 300 es"))
             assertTrue(pair.second.startsWith("#version 300 es"))
             val combined = HashMap<String, Int>()
-            parseDeclaredAndReadUniforms(pair.first).forEach { (u, c) -> combined[u] = (combined[u] ?: 0) + c }
-            parseDeclaredAndReadUniforms(pair.second).forEach { (u, c) -> combined[u] = (combined[u] ?: 0) + c }
+            parseDeclaredAndReadUniforms(pair.first).forEach { (uniform, count) -> combined[uniform] = (combined[uniform] ?: 0) + count }
+            parseDeclaredAndReadUniforms(pair.second).forEach { (uniform, count) -> combined[uniform] = (combined[uniform] ?: 0) + count }
             val unused = combined.filterValues { it == 0 }.keys
-            assertTrue("Transition shader '$name' has dead uniform(s): $unused", unused.isEmpty())
+            assertTrue("Transition shader '$name' has dead uniforms: $unused", unused.isEmpty())
         }
-
         val root = resolveWorkspaceRoot()
-        val transitionDir = File(root, "app/src/main/java/com/example/waterworld/transition")
-        val allSources = transitionDir.listFiles()?.joinToString("\n") { it.readText() }.orEmpty()
-        assertFalse("Transition code must never call glReadPixels at runtime", allSources.contains("glReadPixels"))
-        assertFalse("Transition code must never use PixelCopy at runtime", allSources.contains("PixelCopy"))
-        assertFalse("Transition code must never touch WaterWorldMotionTimeline", allSources.contains("WaterWorldMotionTimeline"))
+        val sourceDir = File(root, "app/src/main/java/com/example/waterworld/transition")
+        val allSources = sourceDir.listFiles()?.joinToString("\n") { it.readText() }.orEmpty()
+        assertFalse(allSources.contains("glReadPixels"))
+        assertFalse(allSources.contains("PixelCopy"))
+        assertFalse(allSources.contains("WaterWorldMotionTimeline"))
+        assertFalse(allSources.contains("Vogel"))
+        assertFalse(File(sourceDir, "OrbGlyphParticleData.kt").readText().contains("4096"))
+        assertTrue(allSources.contains("GL_TRIANGLE_STRIP"))
     }
 }

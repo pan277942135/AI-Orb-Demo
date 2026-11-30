@@ -4,94 +4,154 @@ import android.opengl.GLES30
 import com.example.waterworld.WaterWorldProgram
 import com.example.waterworld.WaterWorldShaders
 
-/**
- * Dedicated GLSL ES 3.0 shaders for the Tab 3 Post-Final Transition Overlay:
- *  1. Background Restore (erases Orb smoothly by radial exterior background sampling)
- *  2. 4096-Particle Morph (`GL_POINTS` along perpendicular Bezier-like sine arc)
- *  3. Final Chinese Species Glyph + Soft Cyan-White Outer Glow
- *
- * Every declared uniform is actively read in shader executable code to satisfy strict driver checks.
- */
+/** GLES 3 transition programs for mask-driven dissolve, 38 Bézier flows, and layered Chinese glyphs. */
 internal object OrbGlyphShaders {
-
     val BACKGROUND_RESTORE_FRAGMENT = """#version 300 es
         precision highp float;
         in vec2 vUv;
-        uniform sampler2D uSourceTex;
-        uniform vec2 uCanvas;
-        uniform vec2 uSphereCenter;
-        uniform float uSphereRadius;
+        uniform sampler2D uEnvironmentTex;
+        uniform sampler2D uDissolveMask;
         uniform float uEraseProgress;
         out vec4 fragColor;
         void main() {
-            if (uEraseProgress <= 0.001) discard;
-            vec2 px = vUv * uCanvas;
-            vec2 delta = px - uSphereCenter;
-            float radius = length(delta);
-            vec3 cTL = texture(uSourceTex, vec2(0.05, 0.95)).rgb;
-            vec3 cTR = texture(uSourceTex, vec2(0.95, 0.95)).rgb;
-            vec3 cBL = texture(uSourceTex, vec2(0.05, 0.05)).rgb;
-            vec3 cBR = texture(uSourceTex, vec2(0.95, 0.05)).rgb;
-            vec3 cornerOcean = mix(mix(cTL, cTR, vUv.x), mix(cBL, cBR, vUv.x), vUv.y);
-            float radialNorm = clamp(radius / max(uSphereRadius, 1.0), 0.0, 1.0);
-            vec3 restored = cornerOcean * mix(0.88, 1.04, radialNorm * radialNorm);
-            float edgeMask = 1.0 - smoothstep(uSphereRadius - 12.0, uSphereRadius + 10.0, radius);
-            float alpha = clamp(uEraseProgress * edgeMask, 0.0, 1.0);
+            float sourceCoverage = texture(uDissolveMask, vUv).r;
+            float objectCoverage = smoothstep(0.008, 0.18, sourceCoverage);
+            float alpha = clamp(objectCoverage * uEraseProgress, 0.0, 1.0);
             if (alpha <= 0.001) discard;
-            fragColor = vec4(restored, alpha);
+            vec3 environment = texture(uEnvironmentTex, vec2(vUv.x, 1.0 - vUv.y)).rgb;
+            fragColor = vec4(environment, alpha);
         }
     """.trimIndent()
 
     val PARTICLE_VERTEX = """#version 300 es
         precision highp float;
         layout(location = 0) in vec2 aSourcePosition;
-        layout(location = 1) in vec2 aTargetUv;
-        layout(location = 2) in float aSeed;
+        layout(location = 1) in vec2 aStrokeUv;
+        layout(location = 2) in vec2 aFillUv;
+        layout(location = 3) in vec2 aControlA;
+        layout(location = 4) in vec2 aControlB;
+        layout(location = 5) in vec4 aTimingWidth;
+        layout(location = 6) in vec4 aMaterial;
+        layout(location = 7) in vec2 aVolume;
         uniform vec2 uCanvas;
         uniform vec4 uTargetRect;
-        uniform float uMorph;
+        uniform float uElapsedMs;
+        uniform float uGlyphFillProgress;
         uniform float uPointAlpha;
-        out vec2 vSourceUv;
+        out vec3 vColor;
         out float vAlpha;
         out float vSeed;
-        out float vMorph;
+        out float vDensity;
+        out float vArrival;
+        vec2 cubicBezier(vec2 p0, vec2 p1, vec2 p2, vec2 p3, float t) {
+            float u = 1.0 - t;
+            return u*u*u*p0 + 3.0*u*u*t*p1 + 3.0*u*t*t*p2 + t*t*t*p3;
+        }
         void main() {
-            vec2 targetPx = mix(uTargetRect.xy, uTargetRect.zw, aTargetUv);
-            vec2 delta = targetPx - aSourcePosition;
-            float deltaLen = length(delta);
-            vec2 dir = (deltaLen > 0.001) ? (delta / deltaLen) : vec2(1.0, 0.0);
-            vec2 perp = vec2(-dir.y, dir.x);
-            float arcSign = (aSeed < 0.5) ? -1.0 : 1.0;
-            float arcAmp = sin(uMorph * 3.14159265) * (18.0 + 46.0 * fract(aSeed * 7.13)) * arcSign;
-            vec2 posPx = mix(aSourcePosition, targetPx, uMorph) + perp * arcAmp;
+            vec2 targetUv = mix(aStrokeUv, aFillUv, clamp(uGlyphFillProgress, 0.0, 1.0));
+            vec2 targetPx = mix(uTargetRect.xy, uTargetRect.zw, targetUv);
+            float travel = clamp((uElapsedMs - aTimingWidth.y) / max(aTimingWidth.z, 1.0), 0.0, 1.0);
+            vec2 posPx = cubicBezier(aSourcePosition, aControlA, aControlB, targetPx, travel);
+            vec2 direction = targetPx - aSourcePosition;
+            vec2 tangent = direction / max(length(direction), 0.001);
+            vec2 normal = vec2(-tangent.y, tangent.x);
+            float zWobble = sin(aVolume.x * 6.2831853 + aTimingWidth.x * 17.0) * aVolume.y * 2.5;
+            float arc = sin(travel * 3.14159265) * (2.0 + 8.0 * fract(aTimingWidth.x * 7.13));
+            posPx += normal * (arc + zWobble);
             gl_Position = vec4(posPx.x / uCanvas.x * 2.0 - 1.0, 1.0 - posPx.y / uCanvas.y * 2.0, 0.0, 1.0);
-            gl_PointSize = mix(3.6, 2.0, uMorph);
-            vSourceUv = aSourcePosition / uCanvas;
-            vAlpha = uPointAlpha;
-            vSeed = aSeed;
-            vMorph = uMorph;
+            gl_PointSize = clamp(2.1 + aTimingWidth.w + aVolume.y * 1.8, 2.0, 7.0);
+            float released = smoothstep(aTimingWidth.y, aTimingWidth.y + 90.0, uElapsedMs);
+            float terminalFade = 1.0 - smoothstep(2910.0, 3200.0, uElapsedMs);
+            vAlpha = released * terminalFade * aMaterial.x * uPointAlpha;
+            vColor = aMaterial.yzw;
+            vSeed = aTimingWidth.x;
+            vDensity = aVolume.y;
+            vArrival = travel;
         }
     """.trimIndent()
 
     val PARTICLE_FRAGMENT = """#version 300 es
         precision highp float;
-        in vec2 vSourceUv;
+        in vec3 vColor;
         in float vAlpha;
         in float vSeed;
-        in float vMorph;
-        uniform sampler2D uSourceTex;
+        in float vDensity;
+        in float vArrival;
         out vec4 fragColor;
         void main() {
             if (vAlpha <= 0.001) discard;
             vec2 pc = gl_PointCoord * 2.0 - 1.0;
-            float r2 = dot(pc, pc);
-            if (r2 > 1.0) discard;
-            float soft = exp(-r2 * 2.6);
-            vec3 srcCol = texture(uSourceTex, vec2(vSourceUv.x, 1.0 - vSourceUv.y)).rgb;
-            vec3 col = mix(srcCol * 1.25 + vec3(0.05, 0.14, 0.18), vec3(0.84, 0.97, 1.0), vMorph * 0.65);
-            float alpha = clamp(soft * vAlpha * (0.78 + 0.22 * fract(vSeed * 13.7)), 0.0, 1.0);
+            float radiusSquared = dot(pc, pc);
+            if (radiusSquared > 1.0) discard;
+            float glow = exp(-radiusSquared * 2.8);
+            vec3 arrivalColor = mix(vColor, vec3(0.54, 0.91, 0.87), vArrival * 0.45);
+            vec3 depthColor = mix(vec3(0.16, 0.48, 0.70), vec3(0.88, 0.68, 0.28), fract(vSeed * 11.3));
+            vec3 color = mix(arrivalColor, depthColor, vDensity * 0.24);
+            float alpha = clamp(glow * vAlpha * (0.84 + 0.16 * fract(vSeed * 17.1)), 0.0, 1.0);
+            fragColor = vec4(color * (1.0 + vDensity * 0.5), alpha);
+        }
+    """.trimIndent()
+
+    val ENERGY_STREAM_VERTEX = """#version 300 es
+        precision highp float;
+        layout(location = 0) in vec2 aPath;
+        uniform vec2 uCanvas;
+        uniform vec2 uSource;
+        uniform vec2 uControlA;
+        uniform vec2 uControlB;
+        uniform vec4 uTargetRect;
+        uniform vec4 uTargetGlyphRange;
+        uniform float uFlowWidth;
+        uniform float uElapsedMs;
+        uniform float uReleaseStartMs;
+        uniform float uTravelDurationMs;
+        out float vPathT;
+        out float vFlowFront;
+        out float vSide;
+        out float vFlowFade;
+        vec2 bezier(vec2 p0, vec2 p1, vec2 p2, vec2 p3, float t) {
+            float u = 1.0 - t;
+            return u*u*u*p0 + 3.0*u*u*t*p1 + 3.0*u*t*t*p2 + t*t*t*p3;
+        }
+        void main() {
+            float t = aPath.x;
+            vec2 targetUv = (uTargetGlyphRange.xy + uTargetGlyphRange.zw) * 0.5;
+            vec2 target = mix(uTargetRect.xy, uTargetRect.zw, targetUv);
+            vec2 pos = bezier(uSource, uControlA, uControlB, target, t);
+            float before = max(0.0, t - 0.001);
+            float after = min(1.0, t + 0.001);
+            vec2 direction = bezier(uSource, uControlA, uControlB, target, after) -
+                bezier(uSource, uControlA, uControlB, target, before);
+            vec2 tangent = direction / max(length(direction), 0.001);
+            vec2 normal = vec2(-tangent.y, tangent.x);
+            float wave = sin(t * 18.8495559 + uReleaseStartMs * 0.003) * 0.42 + 1.0;
+            pos += normal * aPath.y * uFlowWidth * wave;
+            gl_Position = vec4(pos.x / uCanvas.x * 2.0 - 1.0, 1.0 - pos.y / uCanvas.y * 2.0, 0.0, 1.0);
+            vPathT = t;
+            vFlowFront = clamp((uElapsedMs - uReleaseStartMs) / max(uTravelDurationMs, 1.0), 0.0, 1.2);
+            vSide = aPath.y;
+            vFlowFade = smoothstep(uReleaseStartMs, uReleaseStartMs + 120.0, uElapsedMs) *
+                (1.0 - smoothstep(1860.0, 2260.0, uElapsedMs));
+        }
+    """.trimIndent()
+
+    val ENERGY_STREAM_FRAGMENT = """#version 300 es
+        precision highp float;
+        in float vPathT;
+        in float vFlowFront;
+        in float vSide;
+        in float vFlowFade;
+        uniform vec3 uSourceColor;
+        uniform float uFlowOpacity;
+        out vec4 fragColor;
+        void main() {
+            float behindFront = smoothstep(vPathT - 0.045, vPathT + 0.015, vFlowFront);
+            float front = exp(-abs(vPathT - vFlowFront) * 36.0);
+            float edge = 1.0 - smoothstep(0.62, 1.0, abs(vSide));
+            float alpha = behindFront * (0.15 + front * 0.72) * edge * uFlowOpacity * vFlowFade;
             if (alpha <= 0.002) discard;
-            fragColor = vec4(col, alpha);
+            vec3 color = mix(uSourceColor, vec3(0.82, 0.98, 0.87), front * 0.32);
+            fragColor = vec4(color * (0.85 + front * 0.9), alpha);
         }
     """.trimIndent()
 
@@ -99,9 +159,9 @@ internal object OrbGlyphShaders {
         precision highp float;
         in vec2 vUv;
         uniform sampler2D uGlyphTex;
+        uniform sampler2D uSdfTex;
         uniform vec2 uCanvas;
         uniform vec4 uTargetRect;
-        uniform vec2 uTexelStep;
         uniform float uGlyphOpacity;
         out vec4 fragColor;
         void main() {
@@ -110,44 +170,45 @@ internal object OrbGlyphShaders {
             vec2 rectSize = max(uTargetRect.zw - uTargetRect.xy, vec2(1.0));
             vec2 uv = (px - uTargetRect.xy) / rectSize;
             if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
-            float centerA = texture(uGlyphTex, uv).a;
-            float g1 = texture(uGlyphTex, clamp(uv + vec2(uTexelStep.x * 2.5, 0.0), 0.0, 1.0)).a;
-            float g2 = texture(uGlyphTex, clamp(uv - vec2(uTexelStep.x * 2.5, 0.0), 0.0, 1.0)).a;
-            float g3 = texture(uGlyphTex, clamp(uv + vec2(0.0, uTexelStep.y * 2.5), 0.0, 1.0)).a;
-            float g4 = texture(uGlyphTex, clamp(uv - vec2(0.0, uTexelStep.y * 2.5), 0.0, 1.0)).a;
-            float glowA = clamp((g1 + g2 + g3 + g4) * 0.25, 0.0, 1.0);
-            float combinedA = clamp(max(centerA, glowA * 0.55) * uGlyphOpacity, 0.0, 1.0);
-            if (combinedA <= 0.002) discard;
-            vec3 glowColor = vec3(0.42, 0.90, 1.0);
-            vec3 coreColor = vec3(0.95, 0.99, 1.0);
-            vec3 rgb = mix(glowColor, coreColor, smoothstep(0.25, 0.85, centerA));
-            fragColor = vec4(rgb, combinedA);
+            float alphaMask = texture(uGlyphTex, uv).a;
+            float signedDistance = (texture(uSdfTex, uv).r - 0.5) * 32.0;
+            float edgeAA = max(fwidth(signedDistance), 0.7);
+            float fill = smoothstep(-edgeAA, edgeAA, signedDistance) * alphaMask;
+            if (fill <= 0.002) discard;
+            float innerCrystal = smoothstep(0.4, 3.0, signedDistance);
+            float whiteRefraction = (1.0 - smoothstep(0.2, 2.2, abs(signedDistance - 1.2))) * 0.78;
+            float goldEdge = (1.0 - smoothstep(1.0, 2.4, abs(signedDistance - 2.3))) * 0.66;
+            float verticalLight = 0.5 + 0.5 * cos((uv.y * 2.0 - 1.0) * 2.4 + uv.x * 3.1);
+            vec3 ink = vec3(0.018, 0.105, 0.135);
+            vec3 crystalDeep = vec3(0.035, 0.39, 0.46);
+            vec3 crystalLight = vec3(0.19, 0.76, 0.78);
+            vec3 crystal = mix(crystalDeep, crystalLight, verticalLight * 0.72 + uv.x * 0.12);
+            vec3 color = mix(ink, crystal, innerCrystal);
+            color = mix(color, vec3(0.83, 0.96, 0.93), clamp(whiteRefraction, 0.0, 1.0));
+            color = mix(color, vec3(0.88, 0.58, 0.20), clamp(goldEdge, 0.0, 0.72));
+            float alpha = clamp(fill * uGlyphOpacity, 0.0, 1.0);
+            fragColor = vec4(color, alpha);
         }
     """.trimIndent()
 
-    fun compileProgram(
-        vertexSource: String = WaterWorldShaders.FULLSCREEN_VERTEX,
-        fragmentSource: String,
-    ): WaterWorldProgram {
+    fun compileProgram(vertexSource: String = WaterWorldShaders.FULLSCREEN_VERTEX, fragmentSource: String): WaterWorldProgram {
         try {
             return WaterWorldProgram(vertexSource, fragmentSource)
-        } catch (err: Throwable) {
-            val msg = err.message.orEmpty()
-            val code = if (msg.contains("link", ignoreCase = true)) {
+        } catch (error: Throwable) {
+            val message = error.message.orEmpty()
+            val code = if (message.contains("link", ignoreCase = true)) {
                 OrbGlyphTransitionController.TransitionErrorCode.SHADER_LINK_FAILED
-            } else {
-                OrbGlyphTransitionController.TransitionErrorCode.SHADER_COMPILE_FAILED
-            }
-            throw OrbGlyphTransitionException(code, "${code.name}: $msg", err)
+            } else OrbGlyphTransitionController.TransitionErrorCode.SHADER_COMPILE_FAILED
+            throw OrbGlyphTransitionException(code, "${code.name}: $message", error)
         }
     }
 
     fun checkGlErrorOrThrow(passName: String) {
-        val err = GLES30.glGetError()
-        if (err != GLES30.GL_NO_ERROR) {
+        val error = GLES30.glGetError()
+        if (error != GLES30.GL_NO_ERROR) {
             throw OrbGlyphTransitionException(
                 OrbGlyphTransitionController.TransitionErrorCode.GL_ERROR,
-                "GL_ERROR in $passName: 0x${err.toString(16)}",
+                "GL_ERROR in $passName: 0x${error.toString(16)}",
             )
         }
     }

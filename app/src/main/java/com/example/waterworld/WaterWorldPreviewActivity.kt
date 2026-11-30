@@ -33,6 +33,7 @@ import com.example.waterworld.transition.OrbGlyphTextMaskFactory
 import com.example.waterworld.transition.OrbGlyphTransitionController
 import com.example.waterworld.transition.OrbGlyphTransitionException
 import com.example.waterworld.transition.OrbGlyphTransitionRenderer
+import com.example.waterworld.transition.OrbGlyphEvidenceExporter
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -41,6 +42,7 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.zip.ZipEntry
@@ -84,7 +86,9 @@ class WaterWorldPreviewActivity : Activity() {
         const val TAG_ACTIVE_MODE_BANNER = "water_world_active_mode_banner"
         const val TAG_BANNER_RESTORE_FINAL = "water_world_banner_restore_final"
         const val TAG_ORB_GLYPH_TRIGGER = "water_world_orb_glyph_trigger"
+        const val TAG_ORB_GLYPH_EVIDENCE_EXPORT = "water_world_orb_glyph_evidence_export"
         const val REQ_SAVE_EVIDENCE_ZIP = 4202
+        const val REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP = 4203
 
         /**
          * Builds a zero-permission Android Storage Access Framework (SAF) intent to save the
@@ -180,6 +184,7 @@ class WaterWorldPreviewActivity : Activity() {
     private lateinit var activeModeBanner: LinearLayout
     private lateinit var activeModeText: TextView
     private lateinit var orbGlyphTriggerButton: Button
+    private lateinit var orbGlyphEvidenceExportButton: Button
     private lateinit var diagnosticsDrawer: WaterWorldDiagnosticsDrawer
     private lateinit var assetRootPath: String
 
@@ -212,6 +217,9 @@ class WaterWorldPreviewActivity : Activity() {
     private var latestEvidenceZipFile: File? = null
 
     @Volatile
+    private var latestOrbGlyphEvidenceZipFile: File? = null
+
+    @Volatile
     private var resourceStagingMs: Double = Double.NaN
 
     @Volatile
@@ -238,6 +246,9 @@ class WaterWorldPreviewActivity : Activity() {
 
     @Volatile
     private var latestTransitionStatus: OrbGlyphTransitionRenderer.TransitionStatusSnapshot? = null
+
+    @Volatile
+    private var activeOrbGlyphTransitionId: String? = null
 
     internal val pageState: PageState get() = currentPageState
     internal val errorDetail: String? get() = lastErrorMessage
@@ -367,6 +378,22 @@ class WaterWorldPreviewActivity : Activity() {
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setOnClickListener { triggerOrbGlyphTransition() }
         }
+        orbGlyphEvidenceExportButton = Button(this).apply {
+            tag = TAG_ORB_GLYPH_EVIDENCE_EXPORT
+            text = getString(R.string.water_world_orb_glyph_evidence_export)
+            contentDescription = text
+            isAllCaps = false
+            isEnabled = false
+            alpha = 0.5f
+            minHeight = dp(44)
+            minimumHeight = dp(44)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            background = pillBackground(Color.parseColor("#CC0E7A5A"), Color.parseColor("#9963DCEB"), dp(16))
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            setOnClickListener { launchSaveOrbGlyphEvidenceZipSaf() }
+        }
         topBar.addView(backButton)
         topBar.addView(
             titleStack,
@@ -419,6 +446,13 @@ class WaterWorldPreviewActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { topMargin = dp(8) }
+        )
+        topHeaderContainer.addView(
+            orbGlyphEvidenceExportButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(6) },
         )
 
         rootFrame.addView(
@@ -774,8 +808,7 @@ class WaterWorldPreviewActivity : Activity() {
 
     private fun syncOrbGlyphButtonState() {
         val enabled = currentPageState == PageState.READY &&
-            currentDiagnosticMode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE &&
-            !orbGlyphTransitionAnimating
+            currentDiagnosticMode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
         orbGlyphTriggerButton.isEnabled = enabled
         orbGlyphTriggerButton.alpha = if (enabled) 1.0f else 0.5f
         val baseLabel = getString(R.string.water_world_orb_glyph_trigger)
@@ -785,12 +818,14 @@ class WaterWorldPreviewActivity : Activity() {
         } else {
             baseLabel
         }
+        val hasEvidence = latestOrbGlyphEvidenceZipFile?.isFile == true
+        orbGlyphEvidenceExportButton.isEnabled = hasEvidence
+        orbGlyphEvidenceExportButton.alpha = if (hasEvidence) 1.0f else 0.5f
     }
 
     internal fun triggerOrbGlyphTransition(seed: Long = System.nanoTime()) {
         if (currentPageState != PageState.READY ||
-            currentDiagnosticMode != WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE ||
-            orbGlyphTransitionAnimating
+            currentDiagnosticMode != WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
         ) {
             return
         }
@@ -799,6 +834,10 @@ class WaterWorldPreviewActivity : Activity() {
             seed = seed,
         )
         lastTriggeredSpecies = species
+        val transitionId = "orb_glyph_${System.currentTimeMillis()}_${UUID.randomUUID()}"
+        activeOrbGlyphTransitionId = transitionId
+        val evidenceRoot = getExternalFilesDir("orb_glyph") ?: File(filesDir, "orb_glyph")
+        val evidenceDirectory = File(evidenceRoot, transitionId)
         orbGlyphTransitionAnimating = true
         syncOrbGlyphButtonState()
         syncSurfaceRenderMode()
@@ -806,7 +845,7 @@ class WaterWorldPreviewActivity : Activity() {
         ioExecutor.execute {
             if (isActivityDestroyed || isFinishing) return@execute
             try {
-                val mask = OrbGlyphTextMaskFactory.createMask(species.displayNameZh)
+                val mask = OrbGlyphTextMaskFactory.createMask(species.displayNameZh, assets)
                 if (isActivityDestroyed || isFinishing) {
                     mask.recycle()
                     return@execute
@@ -815,6 +854,8 @@ class WaterWorldPreviewActivity : Activity() {
                     species = species,
                     glyphMask = mask,
                     seed = seed,
+                    evidenceDirectory = evidenceDirectory,
+                    transitionId = transitionId,
                 )
                 surface.queueEvent {
                     preview.requestOrbGlyphTransition(request)
@@ -828,11 +869,9 @@ class WaterWorldPreviewActivity : Activity() {
                 val code = (err as? OrbGlyphTransitionException)?.errorCode
                     ?: OrbGlyphTransitionController.TransitionErrorCode.GLYPH_MASK_EMPTY
                 val detail = err.message ?: code.name
-                surface.queueEvent {
-                    preview.reportOrbGlyphPreGlFailure(code, detail)
-                }
+                writeOrbGlyphPreGlFailure(evidenceDirectory, transitionId, species, seed, code, detail)
                 runOnUiThread {
-                    if (!isActivityDestroyed && !isFinishing) {
+                    if (!isActivityDestroyed && !isFinishing && activeOrbGlyphTransitionId == transitionId) {
                         orbGlyphTransitionAnimating = false
                         syncOrbGlyphButtonState()
                         syncSurfaceRenderMode()
@@ -844,16 +883,24 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     private fun onOrbGlyphTransitionStateChanged(status: OrbGlyphTransitionRenderer.TransitionStatusSnapshot) {
-        latestTransitionStatus = status
-        if (status.state == OrbGlyphTransitionController.TransitionState.COMPLETE ||
-            status.state == OrbGlyphTransitionController.TransitionState.FAILED
-        ) {
+        val isCurrentTransition = status.transitionId != null && status.transitionId == activeOrbGlyphTransitionId
+        if (isCurrentTransition) latestTransitionStatus = status
+        val isTerminal = status.state == OrbGlyphTransitionController.TransitionState.COMPLETE ||
+            status.state == OrbGlyphTransitionController.TransitionState.FAILED ||
+            status.state == OrbGlyphTransitionController.TransitionState.CANCELLED
+        if (isTerminal) {
+            val evidencePath = status.evidenceDirectory
+            if (!evidencePath.isNullOrBlank()) {
+                scheduleOrbGlyphEvidenceZip(File(evidencePath), status.transitionId)
+            }
+        }
+        if (isCurrentTransition && isTerminal) {
             runOnUiThread {
-                if (!isActivityDestroyed && !isFinishing) {
+                if (!isActivityDestroyed && !isFinishing && status.transitionId == activeOrbGlyphTransitionId) {
                     orbGlyphTransitionAnimating = false
                     syncOrbGlyphButtonState()
                     syncSurfaceRenderMode()
-                    surface.requestRender()
+                    if (status.state != OrbGlyphTransitionController.TransitionState.CANCELLED) surface.requestRender()
                     if (status.state == OrbGlyphTransitionController.TransitionState.FAILED) {
                         Toast.makeText(
                             this,
@@ -863,6 +910,81 @@ class WaterWorldPreviewActivity : Activity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun scheduleOrbGlyphEvidenceZip(directory: File, transitionId: String?) {
+        val task = Runnable {
+            runCatching { OrbGlyphEvidenceExporter.createZip(directory) }
+                .onSuccess { zip ->
+                    if (transitionId == activeOrbGlyphTransitionId) {
+                        latestOrbGlyphEvidenceZipFile = zip
+                        runOnUiThread {
+                            if (!isActivityDestroyed && !isFinishing && transitionId == activeOrbGlyphTransitionId) {
+                                syncOrbGlyphButtonState()
+                            }
+                        }
+                    }
+                }
+                .onFailure { failure ->
+                    android.util.Log.e("WaterWorldPreview", "OrbGlyph Evidence ZIP generation failed", failure)
+                }
+        }
+        try {
+            ioExecutor.execute(task)
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            Thread(task, "OrbGlyphEvidenceZipFallback").apply { isDaemon = true }.start()
+        }
+    }
+
+    private fun writeOrbGlyphPreGlFailure(
+        directory: File,
+        transitionId: String,
+        species: DemoSpeciesCatalog.DemoSpecies,
+        seed: Long,
+        code: OrbGlyphTransitionController.TransitionErrorCode,
+        detail: String,
+    ) {
+        runCatching {
+            check(directory.mkdirs() || directory.isDirectory)
+            File(directory, "transition_runtime_log_${transitionId}.json").writeText(
+                JSONObject()
+                    .put("schemaVersion", 2)
+                    .put("taskId", "AI_ORB_GLYPH_P0_FULL_TRANSITION_CLOSURE_V2")
+                    .put("transitionId", transitionId)
+                    .put("terminalState", "FAILED")
+                    .put("speciesKey", species.speciesKey)
+                    .put("displayNameZh", species.displayNameZh)
+                    .put("seed", seed)
+                    .put("errorCode", code.name)
+                    .put("errorMessage", detail)
+                    .put("frames", JSONArray())
+                    .toString(2) + "\n"
+            )
+            File(directory, "DEVICE_VISUAL_EVIDENCE_PENDING.md")
+                .writeText("Physical-device visual evidence is pending user review.\n")
+            val zip = OrbGlyphEvidenceExporter.createZip(directory)
+            if (activeOrbGlyphTransitionId == transitionId) latestOrbGlyphEvidenceZipFile = zip
+            runOnUiThread {
+                if (!isActivityDestroyed && !isFinishing && activeOrbGlyphTransitionId == transitionId) syncOrbGlyphButtonState()
+            }
+        }.onFailure { failure ->
+            android.util.Log.e("WaterWorldPreview", "OrbGlyph pre-GL evidence packaging failed", failure)
+        }
+    }
+
+    internal fun launchSaveOrbGlyphEvidenceZipSaf() {
+        val zipFile = latestOrbGlyphEvidenceZipFile
+        if (zipFile == null || !zipFile.isFile) {
+            Toast.makeText(this, "请先完成一次 OrbGlyph 过渡并生成 Evidence ZIP。", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = buildCreateEvidenceZipIntent("AI-Orb-Demo-OrbGlyph-P0-${System.currentTimeMillis()}-Evidence.zip")
+        runCatching {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP)
+        }.onFailure { err ->
+            Toast.makeText(this, "无法打开系统文件选择器: ${err.message ?: err.javaClass.simpleName}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -1199,9 +1321,12 @@ class WaterWorldPreviewActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQ_SAVE_EVIDENCE_ZIP && resultCode == RESULT_OK) {
+        if ((requestCode == REQ_SAVE_EVIDENCE_ZIP || requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) && resultCode == RESULT_OK) {
             val uri: Uri = data?.data ?: return
-            val zipFile = latestEvidenceZipFile ?: return
+            val zipFile = if (requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) {
+                latestOrbGlyphEvidenceZipFile
+            } else latestEvidenceZipFile
+            if (zipFile == null || !zipFile.isFile) return
             runCatching {
                 contentResolver.openOutputStream(uri)?.use { out ->
                     FileInputStream(zipFile).use { it.copyTo(out) }

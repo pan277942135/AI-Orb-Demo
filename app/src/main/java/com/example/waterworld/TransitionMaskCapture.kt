@@ -25,6 +25,7 @@ internal data class TransitionMaskBindingKey(
     val alphaCutoff: Float,
     val sphereClip: Boolean,
     val hypothesisStatus: String,
+    val sourceColor: List<Float>,
 )
 
 internal data class TransitionMaskCaptureRequest(
@@ -95,6 +96,8 @@ internal data class TransitionMaskCaptureResult(
     val fboComplete: Boolean?,
     val glError: String?,
     val detail: String?,
+    /** Kept only while building the one-time source cache, then released by the caller. */
+    val maskPixelsTopLeft: ByteArray? = null,
 ) {
     fun toJson(): JSONObject {
         val histogram = alphaHistogram?.let { values ->
@@ -465,6 +468,7 @@ internal class TransitionMaskCapture {
             true,
             "GL_NO_ERROR",
             null,
+            pixels,
         )
         } finally {
             state.restore()

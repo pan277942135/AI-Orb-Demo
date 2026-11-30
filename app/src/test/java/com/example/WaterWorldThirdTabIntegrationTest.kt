@@ -360,13 +360,21 @@ class WaterWorldThirdTabIntegrationTest {
         activity.selectDiagnosticMode(WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE)
         assertTrue("Trigger must re-enable upon restoring FINAL_SCENE", triggerBtn.isEnabled)
 
-        // Trigger selects a species and marks animating while disabling repeat taps during run
+        // Trigger selects a species and keeps the control available for a clean KF01 restart.
         activity.triggerOrbGlyphTransition(seed = 101L)
         val firstSpecies = activity.lastSelectedSpecies
         assertNotNull(firstSpecies)
         assertTrue(activity.isOrbGlyphAnimating)
-        assertFalse("Trigger must disable while transition is in-flight", triggerBtn.isEnabled)
+        assertTrue("Trigger must remain available while a transition is in-flight", triggerBtn.isEnabled)
         assertTrue(triggerBtn.text.toString().contains(firstSpecies!!.displayNameZh))
+
+        activity.triggerOrbGlyphTransition(seed = 102L)
+        val secondSpecies = activity.lastSelectedSpecies
+        assertNotNull(secondSpecies)
+        assertTrue("Retrigger must select a different species", firstSpecies.classIndex != secondSpecies!!.classIndex)
+        assertTrue("Retrigger must keep the transition active", activity.isOrbGlyphAnimating)
+        assertTrue("Trigger must remain available after retrigger", triggerBtn.isEnabled)
+        assertTrue(triggerBtn.text.toString().contains(secondSpecies.displayNameZh))
 
         controller.pause().stop().destroy()
     }

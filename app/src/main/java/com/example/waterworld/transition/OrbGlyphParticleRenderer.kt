@@ -5,20 +5,14 @@ import com.example.waterworld.WaterWorldProgram
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * Static-VAO/VBO GLES 3.0 particle renderer (`GL_POINTS`, N=4096, 20-byte stride).
- *
- * Allocates and uploads vertex data ONCE per transition via [uploadParticles]; never calls
- * `glBufferData` per frame.
- */
+/** Static VAO/VBO for the mask-sampled, per-source 32768 particle population. */
 internal class OrbGlyphParticleRenderer {
-
     private var program: WaterWorldProgram? = null
-    private var vaoId: Int = 0
-    private var vboId: Int = 0
-    private var particleCount: Int = 0
-    private var bufferCapacityBytes: Int = 0
-    private var uploadCount: Int = 0
+    private var vaoId = 0
+    private var vboId = 0
+    private var particleCount = 0
+    private var bufferCapacityBytes = 0
+    private var uploadCount = 0
 
     val currentUploadCount: Int get() = uploadCount
     val hasUploadedBuffer: Boolean get() = vaoId != 0 && vboId != 0 && particleCount > 0
@@ -43,97 +37,79 @@ internal class OrbGlyphParticleRenderer {
         if (vaoId == 0 || vboId == 0) {
             throw OrbGlyphTransitionException(
                 OrbGlyphTransitionController.TransitionErrorCode.PARTICLE_BUFFER_FAILED,
-                "PARTICLE_BUFFER_FAILED: failed to allocate VAO/VBO",
+                "PARTICLE_BUFFER_FAILED: VAO/VBO allocation failed",
             )
         }
     }
 
-    fun uploadParticles(data: OrbGlyphParticleData.ParticleBufferData) {
+    fun uploadParticles(data: TransitionParticleBufferData) {
         ensureInitialized()
         try {
-            val floats = data.vertexFloats
-            val byteSize = floats.size * 4
-            val nativeBuffer = ByteBuffer.allocateDirect(byteSize)
-                .order(ByteOrder.nativeOrder())
-                .asFloatBuffer()
-            nativeBuffer.put(floats)
-            nativeBuffer.position(0)
-
+            val byteSize = data.vertexFloats.size * 4
+            val buffer = ByteBuffer.allocateDirect(byteSize).order(ByteOrder.nativeOrder()).asFloatBuffer()
+            buffer.put(data.vertexFloats).position(0)
             GLES30.glBindVertexArray(vaoId)
             GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vboId)
             if (bufferCapacityBytes != byteSize) {
-                GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, byteSize, nativeBuffer, GLES30.GL_STATIC_DRAW)
+                GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, byteSize, buffer, GLES30.GL_STATIC_DRAW)
                 bufferCapacityBytes = byteSize
             } else {
-                GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, byteSize, nativeBuffer)
+                GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, byteSize, buffer)
             }
-
-            val stride = OrbGlyphParticleData.STRIDE_BYTES
-            GLES30.glEnableVertexAttribArray(0)
-            GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, stride, 0)
-            GLES30.glEnableVertexAttribArray(1)
-            GLES30.glVertexAttribPointer(1, 2, GLES30.GL_FLOAT, false, stride, 2 * 4)
-            GLES30.glEnableVertexAttribArray(2)
-            GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, stride, 4 * 4)
-
+            val stride = TransitionParticleBufferData.STRIDE_BYTES
+            attribute(0, 2, stride, 0)
+            attribute(1, 2, stride, 2 * 4)
+            attribute(2, 2, stride, 4 * 4)
+            attribute(3, 2, stride, 6 * 4)
+            attribute(4, 2, stride, 8 * 4)
+            attribute(5, 4, stride, 10 * 4)
+            attribute(6, 4, stride, 14 * 4)
+            attribute(7, 2, stride, 18 * 4)
             GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
             GLES30.glBindVertexArray(0)
-
             particleCount = data.particleCount
             uploadCount++
             OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphParticleRenderer.uploadParticles")
-        } catch (err: OrbGlyphTransitionException) {
-            throw err
-        } catch (err: Throwable) {
+        } catch (error: OrbGlyphTransitionException) {
+            throw error
+        } catch (error: Throwable) {
             throw OrbGlyphTransitionException(
                 OrbGlyphTransitionController.TransitionErrorCode.PARTICLE_BUFFER_FAILED,
-                "PARTICLE_BUFFER_FAILED: ${err.message ?: err.javaClass.simpleName}",
-                err,
+                "PARTICLE_BUFFER_FAILED: ${error.message ?: error.javaClass.simpleName}",
+                error,
             )
         }
     }
 
+    private fun attribute(location: Int, components: Int, stride: Int, byteOffset: Int) {
+        GLES30.glEnableVertexAttribArray(location)
+        GLES30.glVertexAttribPointer(location, components, GLES30.GL_FLOAT, false, stride, byteOffset)
+    }
+
     fun draw(
-        sourceTextureId: Int,
         canvasSize: Float,
         targetRect: OrbGlyphParticleData.TargetRect,
-        morph: Float,
+        elapsedMs: Float,
+        glyphFillProgress: Float,
         pointAlpha: Float,
     ) {
         if (pointAlpha <= 0.001f || !hasUploadedBuffer) return
-        val prog = checkNotNull(program) { "Particle program not initialized" }
-        prog.use()
-        GLES30.glUniform2f(prog.uniform("uCanvas"), canvasSize, canvasSize)
-        GLES30.glUniform4f(
-            prog.uniform("uTargetRect"),
-            targetRect.left,
-            targetRect.top,
-            targetRect.right,
-            targetRect.bottom,
-        )
-        GLES30.glUniform1f(prog.uniform("uMorph"), morph.coerceIn(0f, 1f))
-        GLES30.glUniform1f(prog.uniform("uPointAlpha"), pointAlpha.coerceIn(0f, 1f))
-
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, sourceTextureId)
-        GLES30.glUniform1i(prog.uniform("uSourceTex"), 0)
-
+        val shader = checkNotNull(program)
+        shader.use()
+        GLES30.glUniform2f(shader.uniform("uCanvas"), canvasSize, canvasSize)
+        GLES30.glUniform4f(shader.uniform("uTargetRect"), targetRect.left, targetRect.top, targetRect.right, targetRect.bottom)
+        GLES30.glUniform1f(shader.uniform("uElapsedMs"), elapsedMs)
+        GLES30.glUniform1f(shader.uniform("uGlyphFillProgress"), glyphFillProgress.coerceIn(0f, 1f))
+        GLES30.glUniform1f(shader.uniform("uPointAlpha"), pointAlpha.coerceIn(0f, 1f))
         GLES30.glBindVertexArray(vaoId)
         GLES30.glDrawArrays(GLES30.GL_POINTS, 0, particleCount)
         GLES30.glBindVertexArray(0)
     }
 
     fun release() {
-        program?.release()
-        program = null
-        if (vboId != 0) {
-            GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0)
-            vboId = 0
-        }
-        if (vaoId != 0) {
-            GLES30.glDeleteVertexArrays(1, intArrayOf(vaoId), 0)
-            vaoId = 0
-        }
+        program?.release(); program = null
+        if (vboId != 0) { GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0); vboId = 0 }
+        if (vaoId != 0) { GLES30.glDeleteVertexArrays(1, intArrayOf(vaoId), 0); vaoId = 0 }
         particleCount = 0
         bufferCapacityBytes = 0
     }

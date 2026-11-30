@@ -1,0 +1,66 @@
+{
+  "schema": "ai-orb-glyph-runtime-contract/2.0",
+  "taskId": "AI_ORB_GLYPH_P0_FULL_TRANSITION_CLOSURE_V2",
+  "runtimeSourceRegistry": "LIVE_WATER_WORLD_DRAW_BINDINGS",
+  "expectedDrawBindings": 56,
+  "sourcePartition": {
+    "orbCoreBindingMasks": 29,
+    "fishBindings": 4,
+    "fishMasksPerBinding": ["SOURCE_ALPHA_MASK", "PROJECTED_COVERAGE_MASK"],
+    "fishMaskCount": 8,
+    "residentSegments": 13,
+    "residentGroups": 5,
+    "residentUnion": "PER_PIXEL_MAX",
+    "environmentKeep": ["background", "B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09"],
+    "coreVolume": {
+      "objectId": "CoreVolume3D",
+      "texture": "GL_TEXTURE_3D",
+      "dimensions": [256, 256, 32],
+      "capture": "GPU_DENSITY_SPATIAL_Z_SLICES",
+      "sliceCount": 32,
+      "particleGroup": "orb_core:water"
+    },
+    "regularGpuMaskCount": 50,
+    "totalGpuSourceCountIncludingCoreVolumeSlices": 82,
+    "sceneVisible": "UNKNOWN"
+  },
+  "capture": {
+    "when": "ONCE_PER_SCENE_BINDING_FINGERPRINT_RESOURCE_VERSION_AND_GL_CONTEXT_GENERATION",
+    "pooledFullResolutionMaskTargets": 1,
+    "pooledCoreVolumeSliceTargets": 1,
+    "perFrameReadback": false,
+    "cacheKeyFields": ["sceneGeneration", "liveBindingFingerprintSha256", "resourceVersion", "glContextGeneration"]
+  },
+  "particles": {
+    "groupCount": 38,
+    "initialBudget": 32768,
+    "minimumPerGroup": 32,
+    "remainingAllocation": "PROPORTIONAL_TO_CAPTURED_COVERAGE_PIXEL_COUNT_WITH_LARGEST_REMAINDER",
+    "sourcePoints": "DETERMINISTIC_RESERVOIR_SAMPLES_FROM_CAPTURED_MASKS",
+    "syntheticDiskSource": false
+  },
+  "energyStreams": {
+    "count": 38,
+    "independentPerParticleGroup": true,
+    "geometry": "CUBIC_BEZIER_RIBBON_TRIANGLE_STRIPS_AND_MASK_SAMPLED_PARTICLES",
+    "independentFields": ["seed", "path", "releaseStartMs", "travelDurationMs", "width", "opacity", "sourceColor", "targetGlyphRange"]
+  },
+  "glyph": {
+    "alphaMask": true,
+    "signedDistanceField": true,
+    "skeletonSamples": true,
+    "fillSamples": true,
+    "fonts": ["MaShanZheng-Regular.ttf", "NotoSansSC-variable.ttf"],
+    "fontAssetSha256": {
+      "MaShanZheng-Regular.ttf": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "NotoSansSC-variable.ttf": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
+    },
+    "characterFontOverride": {"鮰": "NotoSansSC-variable.ttf"},
+    "materialLayers": ["L1_INK", "L2_CRYSTAL", "L3_WHITE_REFRACTION", "L4_THIN_GOLD"]
+  },
+  "timelineMs": [0, 320, 960, 1760, 2560, 3200],
+  "states": ["IDLE", "PREPARING", "CAPTURING_SOURCES", "RUNNING", "RECOVERING", "COMPLETE", "FAILED", "CANCELLED"],
+  "prepareTimeoutMs": 30000,
+  "animationWatchdogMs": 8000,
+  "deviceVisualEvidence": "PENDING_USER_DEVICE_QA"
+}

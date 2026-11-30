@@ -69,8 +69,19 @@ android {
     includeInApk = false
     includeInBundle = true
   }
-  sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/waterWorldAssets").get().asFile)
-  sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/tab2PerimeterAssets").get().asFile)
+  sourceSets.getByName("main").assets.setSrcDirs(listOf(
+    layout.buildDirectory.dir("generated/orbRuntimeAssets").get().asFile,
+    layout.buildDirectory.dir("generated/waterWorldAssets").get().asFile,
+    layout.buildDirectory.dir("generated/tab2PerimeterAssets").get().asFile,
+  ))
+}
+
+// Keep the frozen six-frame storyboard in source control while excluding it from APK runtime assets.
+val prepareOrbGlyphAssets = tasks.register<Sync>("prepareOrbGlyphAssets") {
+  from("src/main/assets") {
+    exclude("Water World：鲫鱼凝字六帧分镜.png")
+  }
+  into(layout.buildDirectory.dir("generated/orbRuntimeAssets"))
 }
 
 // Assemble debug assets from the byte-frozen V2 archive and the checked-in
@@ -140,6 +151,12 @@ tasks.matching {
     it.name == "preBuild" ||
     it.name.startsWith("test")
 }.configureEach { dependsOn(prepareTab2PerimeterAssets) }
+tasks.matching {
+  (it.name.startsWith("merge") && it.name.endsWith("Assets")) ||
+    it.name.contains("lint", ignoreCase = true) ||
+    it.name == "preBuild" ||
+    it.name.startsWith("test")
+}.configureEach { dependsOn(prepareOrbGlyphAssets) }
 
 // Configure the Secrets Gradle Plugin to use .env and .env.example files
 // to match the convention used in Web projects.

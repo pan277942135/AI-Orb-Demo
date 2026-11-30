@@ -60,6 +60,7 @@
     <string name="water_world_restore_final_scene">恢复完整场景 (FINAL_SCENE)</string>
     <string name="water_world_export_button">Export 11 Passes + Screen</string>
     <string name="water_world_orb_glyph_trigger">解体 → 凝字</string>
+    <string name="water_world_orb_glyph_evidence_export">导出 OrbGlyph Evidence ZIP</string>
     <string name="task_header_title">渔获识别</string>
     <string name="task_status_understanding">正在识别鱼种</string>
     <string name="cd_task_back">返回 AI Orb</string>
