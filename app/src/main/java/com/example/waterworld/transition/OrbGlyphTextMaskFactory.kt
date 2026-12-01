@@ -9,6 +9,8 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import org.json.JSONObject
 import java.security.MessageDigest
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -35,6 +37,7 @@ internal object OrbGlyphTextMaskFactory {
         val glyphStrokeWidth: Float,
         val glyphFontMapping: Map<String, String>,
         val glyphFontSha256: Map<String, String>,
+        val glyphCodepoints: Map<String, String>,
         val glyphCoverageStatus: String,
     ) {
         /** Backward-compatible target name; particles use the actual glyph fill samples. */
@@ -53,11 +56,21 @@ internal object OrbGlyphTextMaskFactory {
         }
         val fontForCharacter = loadGlyphFontMapping(assets)
         val fontCache = HashMap<String, Typeface>()
+        val fontBytes = HashMap<String, ByteArray>()
+        val expectedFontHashes = loadExpectedFontHashes(assets)
         fun typefaceFor(character: String): Typeface {
             val fontName = fontForCharacter[character]
                 ?: throw glyphError("No frozen glyph font mapping for '$character'")
             return fontCache.getOrPut(fontName) {
                 Typeface.createFromAsset(assets, "fonts/$fontName")
+            }
+        }
+        fun bytesFor(fontName: String): ByteArray = fontBytes.getOrPut(fontName) {
+            assets.open("fonts/$fontName").use { it.readBytes() }.also { bytes ->
+                val actual = sha256(bytes)
+                val expected = expectedFontHashes[fontName]
+                    ?: throw glyphError("FONT_SHA_MISSING:$fontName")
+                if (actual != expected) throw glyphError("FONT_SHA_MISMATCH:$fontName:$actual!=$expected")
             }
         }
 
@@ -67,13 +80,25 @@ internal object OrbGlyphTextMaskFactory {
             canvasBitmap.eraseColor(Color.TRANSPARENT)
             val glyphPaints = cleanText.map { character ->
                 val charText = character.toString()
+                val fontName = fontForCharacter[charText]
+                    ?: throw glyphError("No frozen glyph font mapping for '$charText'")
+                val codepoint = character.code
+                if (!fontContainsCodepoint(bytesFor(fontName), codepoint)) {
+                    throw glyphError("GLYPH_NOT_IN_FROZEN_FONT:$charText:U+${codepoint.toString(16).uppercase()}:$fontName")
+                }
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = Color.WHITE
                     isAntiAlias = true
                     style = Paint.Style.FILL
                     typeface = typefaceFor(charText)
                     textSize = MAX_TEXT_SIZE_PX
+                    if (!hasGlyph(charText)) {
+                        throw glyphError("ANDROID_GLYPH_COVERAGE_FAILED:$charText:U+${codepoint.toString(16).uppercase()}:$fontName")
+                    }
                 }
+            }
+            if (glyphPaints.indices.any { glyphPaints[it].measureText(cleanText[it].toString()) <= 0f }) {
+                throw glyphError("FONT_MEASURED_EMPTY_GLYPH:$cleanText")
             }
             val textWidth = glyphPaints.indices.sumOf { index ->
                 glyphPaints[index].measureText(cleanText[index].toString()).toDouble()
@@ -125,7 +150,7 @@ internal object OrbGlyphTextMaskFactory {
             for (index in croppedPixels.indices) alpha[index] = ((croppedPixels[index] ushr 24) and 0xff).toByte()
             val sdfData = buildSignedDistanceField(alpha, outWidth, outHeight)
             val fillSamples = sampleAlpha(alpha, outWidth, outHeight, ALPHA_SAMPLE_THRESHOLD)
-            val skeletonSamples = sampleSkeleton(sdfData.distances, alpha, outWidth, outHeight)
+            val skeletonSamples = sampleSkeleton(alpha, outWidth, outHeight)
             if (fillSamples.isEmpty() || skeletonSamples.isEmpty()) {
                 throw glyphError("SDF or contour sampling was empty for '$cleanText'")
             }
@@ -135,11 +160,21 @@ internal object OrbGlyphTextMaskFactory {
                 sdfData.distances[yPx * outWidth + xPx].coerceAtLeast(0f)
             }.average().toFloat()
             val mapping = cleanText.associate { char -> char.toString() to fontForCharacter.getValue(char.toString()) }
-            val fontHashes = mapping.values.distinct().associateWith { fontName ->
-                val bytes = assets.open("fonts/$fontName").use { it.readBytes() }
-                MessageDigest.getInstance("SHA-256").digest(bytes)
-                    .joinToString("") { "%02x".format(it.toInt() and 0xff) }
-            }
+            val fontHashes = mapping.values.distinct().associateWith { fontName -> sha256(bytesFor(fontName)) }
+            val codepoints = cleanText.associate { char -> char.toString() to "U+${char.code.toString(16).uppercase()}" }
+            val coverageStatus = validateGlyphOutput(
+                cleanText = cleanText,
+                alpha = alpha,
+                sdf = sdfData.encoded,
+                skeleton = skeletonSamples,
+                fill = fillSamples,
+                bounds = Rect(cropLeft, cropTop, cropRight + 1, cropBottom + 1),
+                width = outWidth,
+                height = outHeight,
+                mapping = mapping,
+                fontHashes = fontHashes,
+                expectedHashes = expectedFontHashes,
+            )
             val result = GlyphMask(
                 bitmap = croppedBitmap,
                 width = outWidth,
@@ -153,7 +188,8 @@ internal object OrbGlyphTextMaskFactory {
                 glyphStrokeWidth = (avgRadius * 2f).coerceAtLeast(1f),
                 glyphFontMapping = mapping,
                 glyphFontSha256 = fontHashes,
-                glyphCoverageStatus = "FULL",
+                glyphCodepoints = codepoints,
+                glyphCoverageStatus = coverageStatus,
             )
             croppedBitmap = null
             return result
@@ -189,6 +225,66 @@ internal object OrbGlyphTextMaskFactory {
         }
         require(result["鮰"] == "NotoSansSC-variable.ttf") { "Frozen font coverage must route 鮰 to Noto Sans SC" }
         return result
+    }
+
+    fun loadExpectedFontHashes(assets: AssetManager): Map<String, String> {
+        val json = assets.open("transition_contracts/orb_glyph_runtime_contract_v2.json").bufferedReader().use { it.readText() }
+        val hashes = JSONObject(json).getJSONObject("glyph").getJSONObject("fontAssetSha256")
+        return buildMap {
+            hashes.keys().forEach { key -> put(key, hashes.getString(key)) }
+        }
+    }
+
+    /** Zhang-Suen two-subiteration thinning preserves 8-connected strokes, endpoints and junction topology. */
+    internal fun topologySkeletonForTest(alpha: ByteArray, width: Int, height: Int, threshold: Int = ALPHA_SAMPLE_THRESHOLD): BooleanArray =
+        thinBinaryMask(alpha, width, height, threshold)
+
+    private fun thinBinaryMask(alpha: ByteArray, width: Int, height: Int, threshold: Int): BooleanArray {
+        require(width >= 3 && height >= 3 && alpha.size == width * height)
+        val foreground = BooleanArray(alpha.size) { (alpha[it].toInt() and 0xff) >= threshold }
+        val remove = IntArray(alpha.size)
+        var changed: Boolean
+        var iterations = 0
+        do {
+            changed = false
+            for (subIteration in 0..1) {
+                var removeCount = 0
+                for (y in 1 until height - 1) for (x in 1 until width - 1) {
+                    val index = y * width + x
+                    if (!foreground[index]) continue
+                    val p2 = foreground[index - width]
+                    val p3 = foreground[index - width + 1]
+                    val p4 = foreground[index + 1]
+                    val p5 = foreground[index + width + 1]
+                    val p6 = foreground[index + width]
+                    val p7 = foreground[index + width - 1]
+                    val p8 = foreground[index - 1]
+                    val p9 = foreground[index - width - 1]
+                    val neighborCount =
+                        (if (p2) 1 else 0) + (if (p3) 1 else 0) + (if (p4) 1 else 0) + (if (p5) 1 else 0) +
+                            (if (p6) 1 else 0) + (if (p7) 1 else 0) + (if (p8) 1 else 0) + (if (p9) 1 else 0)
+                    if (neighborCount !in 2..6) continue
+                    val transitions = (if (!p2 && p3) 1 else 0) + (if (!p3 && p4) 1 else 0) +
+                        (if (!p4 && p5) 1 else 0) + (if (!p5 && p6) 1 else 0) +
+                        (if (!p6 && p7) 1 else 0) + (if (!p7 && p8) 1 else 0) +
+                        (if (!p8 && p9) 1 else 0) + (if (!p9 && p2) 1 else 0)
+                    if (transitions != 1) continue
+                    val condition = if (subIteration == 0) {
+                        !(p2 && p4 && p6) && !(p4 && p6 && p8)
+                    } else {
+                        !(p2 && p4 && p8) && !(p2 && p6 && p8)
+                    }
+                    if (condition) remove[removeCount++] = index
+                }
+                if (removeCount > 0) {
+                    changed = true
+                    for (i in 0 until removeCount) foreground[remove[i]] = false
+                }
+            }
+            iterations++
+        } while (changed && iterations <= maxOf(width, height))
+        check(iterations <= maxOf(width, height) + 1) { "SKELETON_THINNING_DID_NOT_CONVERGE" }
+        return foreground
     }
 
     private data class SignedDistanceField(val distances: FloatArray, val encoded: ByteArray)
@@ -248,33 +344,152 @@ internal object OrbGlyphTextMaskFactory {
         return samples.toFloatArray()
     }
 
-    private fun sampleSkeleton(distances: FloatArray, alpha: ByteArray, width: Int, height: Int): FloatArray {
-        val candidates = ArrayList<Pair<Int, Float>>()
-        for (y in 1 until height - 1) for (x in 1 until width - 1) {
-            val index = y * width + x
-            if ((alpha[index].toInt() and 0xff) < ALPHA_SAMPLE_THRESHOLD) continue
-            val d = distances[index]
-            if (d <= 0f) continue
-            val ridge = d >= distances[index - 1] && d >= distances[index + 1] &&
-                d >= distances[index - width] && d >= distances[index + width]
-            if (ridge) candidates += index to d
-        }
-        if (candidates.isEmpty()) {
-            for (index in distances.indices) if (distances[index] > 0f) candidates += index to distances[index]
-        }
+    private fun sampleSkeleton(alpha: ByteArray, width: Int, height: Int): FloatArray {
+        val skeleton = thinBinaryMask(alpha, width, height, ALPHA_SAMPLE_THRESHOLD)
+        val candidates = skeleton.indices.filter { skeleton[it] }
+        check(candidates.isNotEmpty()) { "Topology-preserving skeleton is empty" }
         val limit = 6000
         val selected = if (candidates.size <= limit) candidates else {
-            candidates.sortedByDescending { it.second }.take(limit).sortedBy { it.first }
+            List(limit) { index -> candidates[index * (candidates.size - 1) / (limit - 1)] }
         }
         val result = FloatArray(selected.size * 2)
-        selected.forEachIndexed { i, pair ->
-            val x = pair.first % width
-            val y = pair.first / width
+        selected.forEachIndexed { i, pixelIndex ->
+            val x = pixelIndex % width
+            val y = pixelIndex / width
             result[i * 2] = (x + 0.5f) / width
             result[i * 2 + 1] = (y + 0.5f) / height
         }
         return result
     }
+
+    private fun validateGlyphOutput(
+        cleanText: String,
+        alpha: ByteArray,
+        sdf: ByteArray,
+        skeleton: FloatArray,
+        fill: FloatArray,
+        bounds: Rect,
+        width: Int,
+        height: Int,
+        mapping: Map<String, String>,
+        fontHashes: Map<String, String>,
+        expectedHashes: Map<String, String>,
+    ): String {
+        check(width > 0 && height > 0 && bounds.width() > 0 && bounds.height() > 0) { "GLYPH_BOUNDS_INVALID:$cleanText" }
+        check(alpha.size == width * height && alpha.any { (it.toInt() and 0xff) >= ALPHA_SAMPLE_THRESHOLD }) {
+            "GLYPH_ALPHA_MASK_EMPTY:$cleanText"
+        }
+        check(sdf.size == alpha.size && sdf.any { it.toInt() != 0 }) { "GLYPH_SDF_INVALID:$cleanText" }
+        check(skeleton.isNotEmpty() && skeleton.size % 2 == 0 && fill.isNotEmpty() && fill.size % 2 == 0) {
+            "GLYPH_SAMPLE_SET_EMPTY:$cleanText"
+        }
+        check(mapping.keys == cleanText.map(Char::toString).toSet()) { "GLYPH_FONT_MAPPING_INCOMPLETE:$cleanText" }
+        check(fontHashes.all { (font, hash) -> expectedHashes[font] == hash }) { "GLYPH_FONT_SHA_MISMATCH:$cleanText" }
+        fun checkSamples(samples: FloatArray, mustBeInk: Boolean, label: String) {
+            for (i in samples.indices step 2) {
+                val u = samples[i]
+                val v = samples[i + 1]
+                check(u.isFinite() && v.isFinite() && u in 0f..1f && v in 0f..1f) { "GLYPH_SAMPLE_BOUNDS:$label:$i" }
+                if (mustBeInk) {
+                    val x = (u * width).toInt().coerceIn(0, width - 1)
+                    val y = (v * height).toInt().coerceIn(0, height - 1)
+                    check((alpha[y * width + x].toInt() and 0xff) >= ALPHA_SAMPLE_THRESHOLD) {
+                        "GLYPH_SKELETON_OFF_STROKE:$label:$i"
+                    }
+                }
+            }
+        }
+        checkSamples(skeleton, mustBeInk = true, label = cleanText)
+        checkSamples(fill, mustBeInk = true, label = cleanText)
+        return if (mapping.size == cleanText.toSet().size && fontHashes.isNotEmpty()) "FULL" else "PARTIAL"
+    }
+
+    private fun fontContainsCodepoint(bytes: ByteArray, codepoint: Int): Boolean {
+        val data = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN)
+        if (bytes.size < 12) return false
+        val tableCount = data.getShort(4).toInt() and 0xffff
+        var cmapOffset = -1
+        for (i in 0 until tableCount) {
+            val record = 12 + i * 16
+            if (record + 16 > bytes.size) return false
+            val tag = String(bytes, record, 4, Charsets.US_ASCII)
+            if (tag == "cmap") {
+                cmapOffset = data.getInt(record + 8)
+                break
+            }
+        }
+        if (cmapOffset < 0 || cmapOffset + 4 > bytes.size) return false
+        val subtableCount = data.getShort(cmapOffset + 2).toInt() and 0xffff
+        val subtables = ArrayList<Int>()
+        for (i in 0 until subtableCount) {
+            val record = cmapOffset + 4 + i * 8
+            if (record + 8 > bytes.size) return false
+            val relative = data.getInt(record + 4)
+            val offset = cmapOffset + relative
+            if (offset + 2 <= bytes.size) subtables += offset
+        }
+        for (offset in subtables) {
+            when (data.getShort(offset).toInt() and 0xffff) {
+                12 -> if (fontContainsFormat12(data, offset, codepoint)) return true
+                4 -> if (codepoint <= 0xffff && fontContainsFormat4(data, offset, codepoint)) return true
+            }
+        }
+        return false
+    }
+
+    private fun fontContainsFormat12(data: ByteBuffer, offset: Int, codepoint: Int): Boolean {
+        if (offset + 16 > data.limit()) return false
+        val length = data.getInt(offset + 4).toLong() and 0xffffffffL
+        val groupCount = data.getInt(offset + 12).toLong() and 0xffffffffL
+        if (offset.toLong() + length > data.limit() || groupCount > 1_000_000) return false
+        var low = 0L
+        var high = groupCount - 1
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            val row = offset + 16 + mid.toInt() * 12
+            val start = data.getInt(row).toLong() and 0xffffffffL
+            val end = data.getInt(row + 4).toLong() and 0xffffffffL
+            when {
+                codepoint.toLong() < start -> high = mid - 1
+                codepoint.toLong() > end -> low = mid + 1
+                else -> return data.getInt(row + 8) != 0
+            }
+        }
+        return false
+    }
+
+    private fun fontContainsFormat4(data: ByteBuffer, offset: Int, codepoint: Int): Boolean {
+        if (offset + 14 > data.limit()) return false
+        val length = data.getShort(offset + 2).toInt() and 0xffff
+        val segCount = (data.getShort(offset + 6).toInt() and 0xffff) / 2
+        if (segCount <= 0 || offset + length > data.limit()) return false
+        val endStart = offset + 14
+        val startStart = endStart + segCount * 2 + 2
+        val deltaStart = startStart + segCount * 2
+        val rangeStart = deltaStart + segCount * 2
+        for (segment in 0 until segCount) {
+            val endCode = data.getShort(endStart + segment * 2).toInt() and 0xffff
+            if (codepoint > endCode) continue
+            val startCode = data.getShort(startStart + segment * 2).toInt() and 0xffff
+            if (codepoint < startCode) return false
+            val delta = data.getShort(deltaStart + segment * 2).toInt()
+            val rangeOffsetAddress = rangeStart + segment * 2
+            val rangeOffset = data.getShort(rangeOffsetAddress).toInt() and 0xffff
+            val glyph = if (rangeOffset == 0) {
+                (codepoint + delta) and 0xffff
+            } else {
+                val glyphAddress = rangeOffsetAddress + rangeOffset + (codepoint - startCode) * 2
+                if (glyphAddress + 2 > offset + length) return false
+                val raw = data.getShort(glyphAddress).toInt() and 0xffff
+                if (raw == 0) 0 else (raw + delta) and 0xffff
+            }
+            return glyph != 0
+        }
+        return false
+    }
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
     private fun glyphError(message: String) = OrbGlyphTransitionException(
         OrbGlyphTransitionController.TransitionErrorCode.GLYPH_MASK_EMPTY,

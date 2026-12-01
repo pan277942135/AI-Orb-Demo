@@ -97,6 +97,22 @@ class WaterWorldMotionTimeline(
         }
     }
 
+    /** Restores a paused/playing checkpoint after a transition temporarily freezes the scene at T=0. */
+    @Synchronized
+    fun restoreCheckpoint(timeSeconds: Double, playing: Boolean, staticReferenceMode: Boolean, nowNanos: Long) {
+        require(timeSeconds.isFinite() && timeSeconds >= 0.0)
+        _globalTimeSeconds = timeSeconds
+        _frameId = (_globalTimeSeconds * 60.0).toLong()
+        _staticReferenceMode = staticReferenceMode
+        _state = when {
+            staticReferenceMode -> PlaybackState.PAUSED
+            playing && timeSeconds > 0.0 -> PlaybackState.RESUMED
+            playing -> PlaybackState.PLAYING
+            else -> PlaybackState.PAUSED
+        }
+        lastWallClockNanos = if (playing && !staticReferenceMode) nowNanos else -1L
+    }
+
     /**
      * Advances the timeline using a monotonic wall-clock timestamp in nanoseconds (e.g. System.nanoTime
      * or Choreographer frameTimeNanos). First tick after play/resume anchors the clock with dt=0

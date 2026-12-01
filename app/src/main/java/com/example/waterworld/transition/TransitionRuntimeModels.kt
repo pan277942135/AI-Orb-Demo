@@ -66,6 +66,7 @@ internal data class TransitionSourceGroup(
     val maskType: String,
     val segmentIds: List<String> = emptyList(),
     val volumeSliceCounts: IntArray = IntArray(0),
+    val objectSources: List<TransitionSourceObject> = emptyList(),
 ) {
     val sampleCount: Int get() = sourcePoints.size / POINT_FLOATS
     val centerX: Float get() = bounds.centerX
@@ -75,6 +76,48 @@ internal data class TransitionSourceGroup(
         const val POINT_FLOATS = 4 // x, y, normalized z, density
     }
 }
+
+/** Source sample set retained below the 38 frozen groups so particles keep 46-object/volume lineage. */
+internal data class TransitionSourceObject(
+    val sourceObjectId: String,
+    val sourceCategory: TransitionSourceCategory,
+    val sourceGroupId: String,
+    val sourceSegmentId: String?,
+    val sourceMaskIds: List<String>,
+    val maskType: String,
+    val sourcePoints: FloatArray,
+    val coveragePixelCount: Long,
+    val bounds: TransitionMaskBounds,
+    val sourceTransform: List<Float>,
+    val sourceTextureSha256: String?,
+    val deterministicSeed: Long,
+    val sliceIndex: Int? = null,
+) {
+    val sampleCount: Int get() = sourcePoints.size / TransitionSourceGroup.POINT_FLOATS
+}
+
+internal data class TransitionObjectDissolve(
+    val sourceObjectId: String,
+    val sourceGroupId: String,
+    val objectIndex: Int,
+    val releaseStartMs: Float,
+    val dissolveDurationMs: Float,
+)
+
+internal data class TransitionParticleLineage(
+    val sourceObjectId: String,
+    val sourceGroupId: String,
+    val sourceSegmentId: String?,
+    val sourceMaskId: String,
+    val sourceSampleIndex: Int,
+    val sourceSampleCount: Int,
+    val sourceX: Float,
+    val sourceY: Float,
+    val sourceZ: Float,
+    val targetGlyphX: Float,
+    val targetGlyphY: Float,
+    val deterministicSeed: Long,
+)
 
 internal data class TransitionEnergyStream(
     val streamId: String,
@@ -104,6 +147,8 @@ internal data class TransitionParticleBufferData(
     val streams: List<TransitionEnergyStream>,
     val seed: Long,
     val targetRect: OrbGlyphParticleData.TargetRect,
+    val particleLineage: List<TransitionParticleLineage> = emptyList(),
+    val objectDissolves: List<TransitionObjectDissolve> = emptyList(),
 ) {
     init {
         require(particleCount > 0)
@@ -111,6 +156,8 @@ internal data class TransitionParticleBufferData(
         require(particleCountByGroup.values.sum() == particleCount)
         require(particleCountByGroup.values.all { it >= TransitionSourceRegistry.MIN_PARTICLES_PER_GROUP })
         require(streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT)
+        require(particleLineage.isEmpty() || particleLineage.size == particleCount)
+        require(objectDissolves.isEmpty() || objectDissolves.size == 46)
     }
 
     companion object {
@@ -244,6 +291,10 @@ internal object TransitionSourceRegistry {
         val counts = allocateParticleCounts(groups, budget)
         val floats = FloatArray(budget * TransitionParticleBufferData.FLOATS_PER_PARTICLE)
         val streams = ArrayList<TransitionEnergyStream>(groups.size)
+        val lineage = ArrayList<TransitionParticleLineage>(budget)
+        val objectDissolves = ArrayList<TransitionObjectDissolve>(46)
+        val hasSourceObjectLineage = groups.all { it.objectSources.isNotEmpty() }
+        val ownerIndexById = LinkedHashMap<String, Int>()
         val sortedStroke = sortSampleIndices(strokeSamples)
         val sortedFill = sortSampleIndices(fillSamples)
         val totalGroups = groups.size
@@ -295,40 +346,95 @@ internal object TransitionSourceRegistry {
                 sourceColor = group.sourceColor.copyOf(3),
             )
             streams += stream
-            val pointCount = group.sampleCount
-            repeat(count) { localIndex ->
-                val srcIndex = rng.nextInt(pointCount) * TransitionSourceGroup.POINT_FLOATS
-                val sourceX = group.sourcePoints[srcIndex]
-                val sourceY = group.sourcePoints[srcIndex + 1]
-                val sourceZ = group.sourcePoints[srcIndex + 2]
-                val density = group.sourcePoints[srcIndex + 3]
-                val strokeSample = strokeIndices[rng.nextInt(strokeIndices.size)] * 2
-                val fillSample = fillIndices[rng.nextInt(fillIndices.size)] * 2
-                val seedValue = rng.nextFloat()
-                val controlJitter = (rng.nextFloat() - 0.5f) * width * 15f
-                val offset = (particleBase + localIndex) * TransitionParticleBufferData.FLOATS_PER_PARTICLE
-                floats[offset] = sourceX
-                floats[offset + 1] = sourceY
-                floats[offset + 2] = strokeSamples[strokeSample]
-                floats[offset + 3] = strokeSamples[strokeSample + 1]
-                floats[offset + 4] = fillSamples[fillSample]
-                floats[offset + 5] = fillSamples[fillSample + 1]
-                floats[offset + 6] = cax + normalX * controlJitter
-                floats[offset + 7] = cay + normalY * controlJitter
-                floats[offset + 8] = cbx + normalX * controlJitter * 0.5f
-                floats[offset + 9] = cby + normalY * controlJitter * 0.5f
-                floats[offset + 10] = seedValue
-                floats[offset + 11] = releaseMs.toFloat()
-                floats[offset + 12] = travelMs
-                floats[offset + 13] = width
-                floats[offset + 14] = opacity
-                floats[offset + 15] = group.sourceColor[0]
-                floats[offset + 16] = group.sourceColor[1]
-                floats[offset + 17] = group.sourceColor[2]
-                floats[offset + 18] = sourceZ
-                floats[offset + 19] = density
+            val objectSources = if (group.objectSources.isNotEmpty()) group.objectSources else listOf(
+                TransitionSourceObject(
+                    sourceObjectId = group.spec.sourceObjectId,
+                    sourceCategory = group.spec.category,
+                    sourceGroupId = group.spec.particleGroupId,
+                    sourceSegmentId = null,
+                    sourceMaskIds = listOf(group.spec.particleGroupId),
+                    maskType = group.maskType,
+                    sourcePoints = group.sourcePoints,
+                    coveragePixelCount = group.coveragePixelCount,
+                    bounds = group.bounds,
+                    sourceTransform = group.sourceTransform,
+                    sourceTextureSha256 = group.sourceTextureSha256,
+                    deterministicSeed = group.spec.deterministicSeed,
+                )
+            )
+            val subCounts = allocateObjectParticleCounts(objectSources, count)
+            var groupParticleOffset = 0
+            objectSources.forEachIndexed { sourceIndex, source ->
+                require(source.sampleCount > 0) { "No sample lineage for ${source.sourceObjectId}/${source.sourceMaskIds}" }
+                if (hasSourceObjectLineage && source.sourceCategory != TransitionSourceCategory.CORE_VOLUME) {
+                    val objectIndex = ownerIndexById.getOrPut(source.sourceObjectId) { ownerIndexById.size }
+                    objectDissolves += TransitionObjectDissolve(
+                        sourceObjectId = source.sourceObjectId,
+                        sourceGroupId = source.sourceGroupId,
+                        objectIndex = objectIndex,
+                        releaseStartMs = releaseMs.toFloat(),
+                        dissolveDurationMs = 420f,
+                    )
+                }
+                val objectRng = Random(group.spec.deterministicSeed xor seed xor (sourceIndex.toLong() * -7046029254386353131L))
+                repeat(subCounts[sourceIndex]) {
+                    val sourceSampleIndex = objectRng.nextInt(source.sampleCount)
+                    val srcIndex = sourceSampleIndex * TransitionSourceGroup.POINT_FLOATS
+                    val sourceX = source.sourcePoints[srcIndex]
+                    val sourceY = source.sourcePoints[srcIndex + 1]
+                    val sourceZ = source.sourcePoints[srcIndex + 2]
+                    val density = source.sourcePoints[srcIndex + 3]
+                    val strokeSample = strokeIndices[objectRng.nextInt(strokeIndices.size)] * 2
+                    val fillSample = fillIndices[objectRng.nextInt(fillIndices.size)] * 2
+                    val seedValue = objectRng.nextFloat()
+                    val controlJitter = (objectRng.nextFloat() - 0.5f) * width * 15f
+                    val particleOffset = (particleBase + groupParticleOffset++) * TransitionParticleBufferData.FLOATS_PER_PARTICLE
+                    floats[particleOffset] = sourceX
+                    floats[particleOffset + 1] = sourceY
+                    floats[particleOffset + 2] = strokeSamples[strokeSample]
+                    floats[particleOffset + 3] = strokeSamples[strokeSample + 1]
+                    floats[particleOffset + 4] = fillSamples[fillSample]
+                    floats[particleOffset + 5] = fillSamples[fillSample + 1]
+                    floats[particleOffset + 6] = cax + normalX * controlJitter
+                    floats[particleOffset + 7] = cay + normalY * controlJitter
+                    floats[particleOffset + 8] = cbx + normalX * controlJitter * 0.5f
+                    floats[particleOffset + 9] = cby + normalY * controlJitter * 0.5f
+                    floats[particleOffset + 10] = seedValue
+                    floats[particleOffset + 11] = releaseMs.toFloat()
+                    floats[particleOffset + 12] = travelMs
+                    floats[particleOffset + 13] = width
+                    floats[particleOffset + 14] = opacity
+                    floats[particleOffset + 15] = group.sourceColor[0]
+                    floats[particleOffset + 16] = group.sourceColor[1]
+                    floats[particleOffset + 17] = group.sourceColor[2]
+                    floats[particleOffset + 18] = sourceZ
+                    floats[particleOffset + 19] = density
+                    val fillX = fillSamples[fillSample]
+                    val fillY = fillSamples[fillSample + 1]
+                    lineage += TransitionParticleLineage(
+                        sourceObjectId = source.sourceObjectId,
+                        sourceGroupId = source.sourceGroupId,
+                        sourceSegmentId = source.sourceSegmentId,
+                        sourceMaskId = source.sourceMaskIds.firstOrNull() ?: group.spec.particleGroupId,
+                        sourceSampleIndex = sourceSampleIndex,
+                        sourceSampleCount = source.sampleCount,
+                        sourceX = sourceX,
+                        sourceY = sourceY,
+                        sourceZ = sourceZ,
+                        targetGlyphX = targetRect.left + fillX * targetRect.width,
+                        targetGlyphY = targetRect.top + fillY * targetRect.height,
+                        deterministicSeed = source.deterministicSeed,
+                    )
+                }
             }
+            check(groupParticleOffset == count) { "SOURCE_GROUP_PARTICLE_COUNT_MISMATCH:${group.spec.particleGroupId}" }
             particleBase += count
+        }
+        check(lineage.size == budget) { "SOURCE_LINEAGE_COUNT_MISMATCH:${lineage.size}/$budget" }
+        if (hasSourceObjectLineage) {
+            check(objectDissolves.size == 46 && ownerIndexById.size == 46) {
+                "DISSOLVE_OBJECT_COUNT_MISMATCH:${objectDissolves.size}/${ownerIndexById.size}"
+            }
         }
         return TransitionParticleBufferData(
             vertexFloats = floats,
@@ -337,12 +443,32 @@ internal object TransitionSourceRegistry {
             streams = streams,
             seed = seed,
             targetRect = targetRect,
+            particleLineage = lineage,
+            objectDissolves = if (hasSourceObjectLineage) objectDissolves else emptyList(),
         )
     }
 
     private fun sortSampleIndices(samples: FloatArray): IntArray {
         val n = samples.size / 2
         return (0 until n).sortedWith(compareBy<Int> { samples[it * 2] }.thenBy { samples[it * 2 + 1] }.thenBy { it }).toIntArray()
+    }
+
+    private fun allocateObjectParticleCounts(sources: List<TransitionSourceObject>, total: Int): IntArray {
+        require(sources.isNotEmpty() && total >= sources.size)
+        val remaining = total - sources.size
+        val weights = sources.map { max(1L, it.coveragePixelCount) }
+        val weightSum = weights.sum().toDouble()
+        val exact = weights.map { remaining * it / weightSum }
+        val counts = IntArray(sources.size) { 1 + floor(exact[it]).toInt() }
+        var left = total - counts.sum()
+        exact.indices.sortedByDescending { exact[it] - floor(exact[it]) }.forEach { index ->
+            if (left > 0) {
+                counts[index]++
+                left--
+            }
+        }
+        check(counts.sum() == total && counts.all { it > 0 })
+        return counts
     }
 
     private fun partitionIndices(sorted: IntArray, groupIndex: Int, groupCount: Int): IntArray {

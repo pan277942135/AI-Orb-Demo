@@ -21,10 +21,18 @@ internal class OrbGlyphTransitionController(
         COMPLETE,
         FAILED,
         CANCELLED,
+        CONTEXT_LOST,
     }
 
     enum class TransitionErrorCode {
         SOURCE_CAPTURE_FAILED,
+        SOURCE_CAPTURE_TIMEOUT,
+        GPU_READBACK_FAILED,
+        SOURCE_PROCESSING_FAILED,
+        SOURCE_CACHE_INVALID,
+        SNAPSHOT_IDENTITY_MISMATCH,
+        CAPTURE_CANCELLED,
+        EVIDENCE_WRITE_FAILED,
         SOURCE_REGISTRY_INVALID,
         SOURCE_MASK_EMPTY,
         GLYPH_MASK_EMPTY,
@@ -76,6 +84,8 @@ internal class OrbGlyphTransitionController(
 
     private var preparationStartNs: Long = 0L
     private var runStartNs: Long = 0L
+    private var pausedAtNs: Long = 0L
+    private var pausedFrame: FrameParams? = null
 
     val isAnimating: Boolean
         get() = state == TransitionState.PREPARING || state == TransitionState.CAPTURING_SOURCES ||
@@ -84,12 +94,23 @@ internal class OrbGlyphTransitionController(
     val isOverlayActive: Boolean
         get() = state == TransitionState.RUNNING || state == TransitionState.COMPLETE
 
+    val preparationDeadlineNs: Long
+        get() = if (preparationStartNs <= 0L) 0L else preparationStartNs + prepareTimeoutMs * 1_000_000L
+
+    fun preparationElapsedMs(nowNs: Long = System.nanoTime()): Long =
+        if (preparationStartNs <= 0L) 0L else ((nowNs - preparationStartNs).coerceAtLeast(0L) / 1_000_000L)
+
+    fun preparationRemainingMs(nowNs: Long = System.nanoTime()): Long =
+        (prepareTimeoutMs - preparationElapsedMs(nowNs)).coerceAtLeast(0L)
+
     fun beginPreparing(species: DemoSpeciesCatalog.DemoSpecies, nowNs: Long = System.nanoTime()) {
         currentSpecies = species
         lastErrorCode = null
         lastErrorMessage = null
         preparationStartNs = nowNs
         runStartNs = 0L
+        pausedAtNs = 0L
+        pausedFrame = null
         state = TransitionState.PREPARING
     }
 
@@ -114,8 +135,11 @@ internal class OrbGlyphTransitionController(
         state = TransitionState.RUNNING
     }
 
-    fun update(nowNs: Long = System.nanoTime()): FrameParams = when (state) {
-        TransitionState.IDLE, TransitionState.FAILED, TransitionState.CANCELLED, TransitionState.RECOVERING -> zeroFrame(state)
+    fun update(nowNs: Long = System.nanoTime()): FrameParams {
+        if (pausedAtNs > 0L) return pausedFrame ?: zeroFrame(state)
+        return when (state) {
+        TransitionState.IDLE, TransitionState.FAILED, TransitionState.CANCELLED,
+        TransitionState.CONTEXT_LOST, TransitionState.RECOVERING -> zeroFrame(state)
         TransitionState.PREPARING, TransitionState.CAPTURING_SOURCES -> {
             if (preparationExpired(nowNs)) {
                 fail(TransitionErrorCode.TRANSITION_TIMEOUT, "SOURCE_PREPARE_TIMEOUT:${prepareTimeoutMs}ms")
@@ -133,6 +157,25 @@ internal class OrbGlyphTransitionController(
             } else evaluateAtElapsedMs(elapsedMs, durationMs, TransitionState.RUNNING)
         }
         TransitionState.COMPLETE -> evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.COMPLETE)
+        }
+    }
+
+    @Synchronized
+    fun pauseClock(nowNs: Long = System.nanoTime()) {
+        if (pausedAtNs > 0L || !isAnimating) return
+        pausedFrame = update(nowNs)
+        pausedAtNs = nowNs
+    }
+
+    @Synchronized
+    fun resumeClock(nowNs: Long = System.nanoTime()): Long {
+        if (pausedAtNs <= 0L) return 0L
+        val pausedDuration = (nowNs - pausedAtNs).coerceAtLeast(0L)
+        if (preparationStartNs > 0L) preparationStartNs += pausedDuration
+        if (runStartNs > 0L) runStartNs += pausedDuration
+        pausedAtNs = 0L
+        pausedFrame = null
+        return pausedDuration
     }
 
     fun fail(code: TransitionErrorCode, detail: String) {
@@ -149,6 +192,16 @@ internal class OrbGlyphTransitionController(
         lastErrorCode = TransitionErrorCode.CANCELLED_BY_RETRIGGER
         lastErrorMessage = detail
         state = TransitionState.CANCELLED
+        pausedAtNs = 0L
+        pausedFrame = null
+    }
+
+    fun markContextLost(detail: String = "GL_CONTEXT_RECREATED_DURING_TRANSITION") {
+        lastErrorCode = TransitionErrorCode.CONTEXT_LOST
+        lastErrorMessage = detail
+        state = TransitionState.CONTEXT_LOST
+        pausedAtNs = 0L
+        pausedFrame = null
     }
 
     fun resetToIdle() {
@@ -158,6 +211,8 @@ internal class OrbGlyphTransitionController(
         lastErrorMessage = null
         preparationStartNs = 0L
         runStartNs = 0L
+        pausedAtNs = 0L
+        pausedFrame = null
     }
 
     companion object {

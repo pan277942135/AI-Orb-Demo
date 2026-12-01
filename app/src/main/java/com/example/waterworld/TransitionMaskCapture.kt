@@ -39,6 +39,8 @@ internal data class TransitionMaskCaptureRequest(
     val expectedWidth: Int = 1254,
     val expectedHeight: Int = 1254,
     val sliceIndex: Int? = null,
+    val snapshotFingerprint: String? = null,
+    val transitionId: String? = null,
 ) {
     enum class MaskType {
         SOURCE_ALPHA_MASK,
@@ -51,6 +53,7 @@ internal data class TransitionMaskCaptureRequest(
 
     init {
         require(objectId.isNotBlank() && captureId.isNotBlank())
+        require(transitionId == null || transitionId.isNotBlank())
         require(threshold.isFinite() && threshold in 0f..1f)
         require(expectedWidth > 0 && expectedHeight > 0)
         if (maskType == MaskType.CORE_VOLUME_DENSITY_SLICE) {
@@ -98,6 +101,10 @@ internal data class TransitionMaskCaptureResult(
     val detail: String?,
     /** Kept only while building the one-time source cache, then released by the caller. */
     val maskPixelsTopLeft: ByteArray? = null,
+    /** Raw GL-thread readback; converted, analyzed and written off-thread for R1 capture jobs. */
+    val rawReadbackBottomUp: ByteArray? = null,
+    val readbackChannels: Int? = null,
+    val transitionId: String? = null,
 ) {
     fun toJson(): JSONObject {
         val histogram = alphaHistogram?.let { values ->
@@ -105,6 +112,7 @@ internal data class TransitionMaskCaptureResult(
         } ?: JSONObject.NULL
         return JSONObject()
             .put("captureId", captureId)
+            .put("transitionId", transitionId ?: JSONObject.NULL)
             .put("objectId", objectId)
             .put("passId", passId)
             .put("maskType", maskType)
@@ -353,6 +361,7 @@ internal class TransitionMaskCapture {
         target: WaterWorldRenderTarget,
         sourceSha256: String?,
         sourceTextureSha256: String?,
+        deferEvidenceProcessing: Boolean = false,
         drawMask: () -> Unit,
     ): TransitionMaskCaptureResult {
         require(request.maskType != TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK)
@@ -400,15 +409,65 @@ internal class TransitionMaskCapture {
         val bottomUp = ByteArray(readBuffer.capacity())
         readBuffer.position(0)
         readBuffer.get(bottomUp)
+        val readback = TransitionMaskCaptureResult(
+            captureId = request.captureId,
+            objectId = request.objectId,
+            passId = request.passId.wireId,
+            maskType = request.maskType.name,
+            status = "READBACK_COMPLETE",
+            visibilityStatus = "READBACK_COMPLETE",
+            outputPath = request.outputPath.absolutePath,
+            width = target.size,
+            height = target.height,
+            threshold = request.threshold,
+            confidence = "PENDING_CPU_PROCESSING",
+            sourceSha256 = sourceSha256,
+            sourceTextureSha256 = sourceTextureSha256,
+            renderSha256 = null,
+            alphaHistogram = null,
+            nonzeroPixelCount = 0L,
+            coveragePixelCount = 0L,
+            coordinateOrigin = "PNG_TOP_LEFT",
+            readbackOrigin = "OPENGL_BOTTOM_LEFT_ROWS_FLIPPED",
+            colorFormat = target.colorFormat.name,
+            channelCount = channels,
+            channelSemantic = if (channels == 1) "R8_LINEAR_INTENSITY" else "RGBA8_LINEAR_LUMINANCE_REC709",
+            alphaSemantic = if (channels == 1) "NO_ALPHA_CHANNEL" else "GLSL_ALPHA_ONE_CLEAR_ZERO_NOT_ENCODED",
+            maskEncoding = "PNG_GRAY8_LINEAR_INTENSITY_0_255",
+            fboComplete = true,
+            glError = "GL_NO_ERROR",
+            detail = null,
+            rawReadbackBottomUp = bottomUp,
+            readbackChannels = channels,
+            transitionId = request.transitionId,
+        )
+        return if (deferEvidenceProcessing) readback else processReadback(request, readback)
+        } finally {
+            state.restore()
+        }
+    }
+
+    /** CPU-only half of a capture job. Call from a worker after GL readback has returned. */
+    fun processReadback(
+        request: TransitionMaskCaptureRequest,
+        readback: TransitionMaskCaptureResult,
+        ensureActive: () -> Unit = {},
+    ): TransitionMaskCaptureResult {
+        ensureActive()
+        require(readback.captureId == request.captureId)
+        require(readback.transitionId == request.transitionId) { "CAPTURE_CANCELLED:transition-id-mismatch:${request.captureId}" }
+        require(readback.status == "READBACK_COMPLETE")
+        val bottomUp = checkNotNull(readback.rawReadbackBottomUp) { "GPU_READBACK_BUFFER_MISSING:${request.captureId}" }
+        val channels = checkNotNull(readback.readbackChannels)
         val isGlassContribution = request.maskType == TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK &&
             request.objectId in GLASS_OBJECT_IDS
         val pixels = if (channels == 1) {
-            TransitionMaskPixelDecoder.r8ToTopLeftGray(bottomUp, target.size, target.height)
+            TransitionMaskPixelDecoder.r8ToTopLeftGray(bottomUp, readback.width, readback.height)
         } else {
             TransitionMaskPixelDecoder.rgba8ToTopLeftGray(
                 bottomUpRgba = bottomUp,
-                width = target.size,
-                height = target.height,
+                width = readback.width,
+                height = readback.height,
                 requireReplicatedRgb = isGlassContribution,
             )
         }
@@ -416,23 +475,28 @@ internal class TransitionMaskCapture {
         var nonzero = 0L
         var covered = 0L
         val thresholdByte = (request.threshold * 255f).toInt().coerceIn(0, 255)
-        pixels.forEach { byte ->
+        pixels.forEachIndexed { index, byte ->
+            if ((index and 0x3fff) == 0) ensureActive()
             val value = byte.toInt() and 0xFF
             histogram[value]++
             if (value > 0) nonzero++
             if (value > 0 && value >= thresholdByte) covered++
         }
 
+        ensureActive()
         request.outputPath.parentFile?.mkdirs()
-        writeGrayscalePng(request.outputPath, target.size, target.height, pixels)
+        try {
+            writeGrayscalePng(request.outputPath, readback.width, readback.height, pixels)
+            ensureActive()
+        } catch (error: Throwable) {
+            request.outputPath.delete()
+            throw error
+        }
         val renderSha = sha256(request.outputPath)
-        return TransitionMaskCaptureResult(
-            request.captureId,
-            request.objectId,
-            request.passId.wireId,
-            request.maskType.name,
-            "CAPTURED",
-            when (request.maskType) {
+        ensureActive()
+        return readback.copy(
+            status = "CAPTURED",
+            visibilityStatus = when (request.maskType) {
                 TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK -> "SOURCE_ALPHA_PROJECTED_TO_SCREEN"
                 TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK -> "PROJECTED_COVERAGE_ONLY"
                 TransitionMaskCaptureRequest.MaskType.RESIDENT_SEGMENT_MASK -> "RESIDENT_SEGMENT_INDEPENDENT_PROJECTED_COVERAGE"
@@ -440,11 +504,8 @@ internal class TransitionMaskCapture {
                 TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK -> "SHADER_CONTRIBUTION_INTENSITY"
                 TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK -> "UNKNOWN"
             },
-            request.outputPath.absolutePath,
-            target.size,
-            target.height,
-            request.threshold,
-            when (request.maskType) {
+            outputPath = request.outputPath.absolutePath,
+            confidence = when (request.maskType) {
                 TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK,
                 TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK,
                 TransitionMaskCaptureRequest.MaskType.RESIDENT_SEGMENT_MASK -> "HIGH"
@@ -452,27 +513,15 @@ internal class TransitionMaskCapture {
                 TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK -> "MEDIUM"
                 TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK -> "UNKNOWN"
             },
-            sourceSha256,
-            sourceTextureSha256,
-            renderSha,
-            histogram,
-            nonzero,
-            covered,
-            "PNG_TOP_LEFT",
-            "OPENGL_BOTTOM_LEFT_ROWS_FLIPPED",
-            target.colorFormat.name,
-            channels,
-            if (channels == 1) "R8_LINEAR_INTENSITY" else "RGBA8_LINEAR_LUMINANCE_REC709",
-            if (channels == 1) "NO_ALPHA_CHANNEL" else "GLSL_ALPHA_ONE_CLEAR_ZERO_NOT_ENCODED",
-            "PNG_GRAY8_LINEAR_INTENSITY_0_255",
-            true,
-            "GL_NO_ERROR",
-            null,
-            pixels,
+            renderSha256 = renderSha,
+            alphaHistogram = histogram,
+            nonzeroPixelCount = nonzero,
+            coveragePixelCount = covered,
+            maskPixelsTopLeft = pixels,
+            rawReadbackBottomUp = null,
+            readbackChannels = channels,
+            transitionId = request.transitionId,
         )
-        } finally {
-            state.restore()
-        }
     }
 
     fun unknownVisibility(
@@ -508,7 +557,7 @@ internal class TransitionMaskCapture {
             null,
             null,
             "Depth-correct occlusion isolation was not captured; no visibility mask was fabricated.",
-        )
+        ).copy(transitionId = request.transitionId)
 
     fun release() {
         meshMaskProgram?.release()

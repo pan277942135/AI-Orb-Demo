@@ -13,6 +13,7 @@ import com.example.waterworld.transition.OrbGlyphTransitionRenderer
 import com.example.waterworld.transition.TransitionRuntimeContract
 import com.example.waterworld.transition.TransitionSourceCaptureCoordinator
 import com.example.waterworld.transition.TransitionSourceCaptureBundle
+import com.example.waterworld.transition.TransitionSceneSnapshot
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -154,6 +155,10 @@ internal class WaterWorldStaticRenderer(
     internal fun currentOrbGlyphTransitionStatus(): OrbGlyphTransitionRenderer.TransitionStatusSnapshot =
         orbGlyphTransitionRenderer.statusSnapshot()
 
+    internal fun pauseTransitionClock() = orbGlyphTransitionRenderer.pauseClock()
+
+    internal fun resumeTransitionClock() = orbGlyphTransitionRenderer.resumeClock()
+
     internal fun transitionMaskBindings(): List<TransitionMaskBindingKey> =
         allDraws.map { draw ->
             TransitionMaskBindingKey(
@@ -181,39 +186,82 @@ internal class WaterWorldStaticRenderer(
             staticReferenceMode = true,
         )
 
-    internal fun captureTransitionSourceRegistry(evidenceDirectory: File): TransitionSourceCaptureBundle {
+    internal fun lockTransitionSceneSnapshot(
+        transitionId: String,
+        frame: WaterWorldDynamicFrameSnapshot,
+        presentedFrameId: Long,
+    ): TransitionSceneSnapshot {
+        val opt = checkNotNull(opticalConfig)
+        return TransitionSceneSnapshot.create(
+            transitionId = transitionId,
+            sceneGeneration = sceneGeneration,
+            glContextGeneration = glContextGeneration,
+            presentedFrameId = presentedFrameId,
+            frame = frame,
+            bindings = transitionMaskBindings(),
+            sphereCenterPx = opt.sphereCenterPx,
+            sphereRadiusPx = opt.sphereOuterRadiusPx,
+            canvasSize = checkNotNull(targetPool).fullSize,
+        )
+    }
+
+    internal fun captureTransitionSourceRegistry(
+        evidenceDirectory: File,
+        sceneSnapshot: TransitionSceneSnapshot,
+        capture: (TransitionMaskCaptureRequest) -> TransitionMaskCaptureResult,
+        remainingDeadlineMs: () -> Long,
+        ensureActive: () -> Unit,
+    ): TransitionSourceCaptureBundle {
+        ensureActive()
         val bindings = transitionMaskBindings()
         val particles = requireNotNull(assetManager) { "Transition source capture requires the application AssetManager" }
             .open("transition_contracts/particle_source_contract.json").bufferedReader().use { it.readText() }
         val sourceContractSha = sha256Text(particles)
         val specs = TransitionRuntimeContract.loadParticleGroups(particles, bindings)
-        val bindingFingerprint = sha256Text(bindings.sortedBy { it.objectId }.joinToString("\n") { binding ->
-            listOf(
-                binding.objectId, binding.passId.wireId, binding.materialName, binding.meshPath,
-                binding.textureSha256.orEmpty(), binding.modelMatrix.joinToString(","),
-            ).joinToString("|")
-        })
-        val key = sha256Text("scene=$sceneGeneration|bindings=$bindingFingerprint|resource=water-world-v2-1|source_contract=$sourceContractSha|gl=$glContextGeneration")
+        val bindingFingerprint = TransitionSceneSnapshot.bindingFingerprint(bindings)
+        check(sceneSnapshot.sceneGeneration == sceneGeneration && sceneSnapshot.glContextGeneration == glContextGeneration)
+        check(sceneSnapshot.bindingFingerprint == bindingFingerprint) { "SOURCE_CACHE_INVALID:live binding fingerprint changed" }
+        val key = sha256Text(
+            "scene=$sceneGeneration|bindings=$bindingFingerprint|resource=${sceneSnapshot.resourceVersion}" +
+                "|source_contract=$sourceContractSha|snapshot=${sceneSnapshot.snapshotFingerprint}|gl=$glContextGeneration"
+        )
         val cached = sourceRegistryCache
         if (cached != null && sourceRegistryCacheKey == key) {
+            ensureActive()
             sourceRegistryCacheDirectory?.let { copySourceCaptureArtifacts(it, evidenceDirectory) }
-            writeSourceCacheIdentity(evidenceDirectory, key, bindingFingerprint, sourceContractSha)
-            return cached
+            writeSourceCacheIdentity(evidenceDirectory, key, bindingFingerprint, sourceContractSha, cacheHit = true)
+            File(evidenceDirectory, "transition_capture_progress.json").writeText(JSONObject()
+                .put("schemaVersion", 1)
+                .put("totalCaptureCount", 82)
+                .put("completedCaptureCount", 82)
+                .put("failedCaptureCount", 0)
+                .put("currentCaptureIndex", 82)
+                .put("currentStatus", "CACHE_HIT")
+                .put("captureProgress", 1.0)
+                .put("cacheHit", true)
+                .put("pendingProcessingCount", 0)
+                .toString(2) + "\n")
+            val now = System.nanoTime()
+            return cached.copy(captureStartNs = now, captureEndNs = now, cacheHit = true)
         }
         val opt = checkNotNull(opticalConfig)
         val bundle = TransitionSourceCaptureCoordinator.capture(
             bindings = bindings,
             specs = specs,
-            snapshot = transitionMaskSnapshot(),
+            snapshot = sceneSnapshot.frame,
+            snapshotFingerprint = sceneSnapshot.snapshotFingerprint,
             outputDirectory = evidenceDirectory,
-            sphereCenterPx = opt.sphereCenterPx,
+            sphereCenterPx = sceneSnapshot.sphereCenterPx.toFloatArray(),
             sphereInnerRadiusPx = opt.sphereInnerRadiusPx,
-            capture = ::captureTransitionMask,
+            capture = capture,
+            transitionId = sceneSnapshot.transitionId,
+            remainingDeadlineMs = remainingDeadlineMs,
+            ensureActive = ensureActive,
         )
         sourceRegistryCacheKey = key
         sourceRegistryCache = bundle
         sourceRegistryCacheDirectory = evidenceDirectory
-        writeSourceCacheIdentity(evidenceDirectory, key, bindingFingerprint, sourceContractSha)
+        writeSourceCacheIdentity(evidenceDirectory, key, bindingFingerprint, sourceContractSha, cacheHit = false)
         return bundle
     }
 
@@ -238,6 +286,7 @@ internal class WaterWorldStaticRenderer(
         val rootNames = setOf(
             "transition_source_registry.json", "transition_mask_capture_manifest.json",
             "core_volume_mapping.json", "resident_union_manifest.json",
+            "transition_source_object_manifest.json", "transition_capture_progress.json",
         )
         source.walkTopDown().filter { it.isFile }.forEach { file ->
             val relative = file.relativeTo(source)
@@ -257,6 +306,7 @@ internal class WaterWorldStaticRenderer(
         cacheKey: String,
         bindingFingerprint: String,
         sourceContractSha: String,
+        cacheHit: Boolean,
     ) {
         File(directory, "transition_source_cache_identity.json").writeText(
             JSONObject()
@@ -266,6 +316,7 @@ internal class WaterWorldStaticRenderer(
                 .put("sourceContractSha256", sourceContractSha)
                 .put("resourceVersion", "water-world-v2-1")
                 .put("glContextGeneration", glContextGeneration)
+                .put("cacheHit", cacheHit)
                 .put("captureMode", "ONE_TIME_PER_SCENE_BINDINGS_RESOURCE_AND_GL_CONTEXT")
                 .toString(2) + "\n"
         )
@@ -274,7 +325,10 @@ internal class WaterWorldStaticRenderer(
     private fun sha256Text(value: String): String = java.security.MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
-    internal fun captureTransitionMask(request: TransitionMaskCaptureRequest): TransitionMaskCaptureResult {
+    internal fun captureTransitionMask(
+        request: TransitionMaskCaptureRequest,
+        deferEvidenceProcessing: Boolean = false,
+    ): TransitionMaskCaptureResult {
         val pool = checkNotNull(targetPool) { "Mask capture requires initialized render target pool" }
         val s = checkNotNull(shaders) { "Mask capture requires initialized render graph shaders" }
         val opt = checkNotNull(opticalConfig) { "Mask capture requires loaded scene optics" }
@@ -317,6 +371,7 @@ internal class WaterWorldStaticRenderer(
                 target = target,
                 sourceSha256 = sourceSha,
                 sourceTextureSha256 = sourceTextureSha,
+                deferEvidenceProcessing = deferEvidenceProcessing,
             ) {
                 when {
                     isCoreVolume && isCoreVolumeSlice -> drawCoreDensitySlice(request)
@@ -889,8 +944,16 @@ internal class WaterWorldStaticRenderer(
                 opt = opt,
                 fullscreenVao = fullscreenVao,
                 frameSnapshot = snapshot,
-                sourceRegistryProvider = ::captureTransitionSourceRegistry,
-                environmentCapture = ::captureEnvironmentSnapshot,
+                presentedFrameId = presentedFrameId,
+                sceneSnapshotFactory = ::lockTransitionSceneSnapshot,
+                sourceRegistryProvider = { directory, sceneSnapshot, capture, remainingDeadlineMs, ensureActive ->
+                    captureTransitionSourceRegistry(directory, sceneSnapshot, capture, remainingDeadlineMs, ensureActive)
+                },
+                captureOnGlThread = { request -> captureTransitionMask(request, deferEvidenceProcessing = true) },
+                environmentCapture = { sceneSnapshot ->
+                    captureEnvironmentSnapshot(sceneSnapshot.frame)
+                    sceneSnapshot.snapshotFingerprint
+                },
             )
         } else {
             orbGlyphTransitionRenderer.statusSnapshot()

@@ -250,6 +250,16 @@ class WaterWorldPreviewActivity : Activity() {
     @Volatile
     private var activeOrbGlyphTransitionId: String? = null
 
+    private data class OrbGlyphPlaybackCheckpoint(
+        val timeSeconds: Double,
+        val wasPlaying: Boolean,
+        val wasStaticReferenceMode: Boolean,
+        val speedScale: Float,
+    )
+
+    @Volatile private var transitionFrozenSnapshot: WaterWorldDynamicFrameSnapshot? = null
+    private var transitionPlaybackCheckpoint: OrbGlyphPlaybackCheckpoint? = null
+
     internal val pageState: PageState get() = currentPageState
     internal val errorDetail: String? get() = lastErrorMessage
     internal val activeDiagnosticMode: WaterWorldRenderGraph.DiagnosticMode get() = currentDiagnosticMode
@@ -836,6 +846,16 @@ class WaterWorldPreviewActivity : Activity() {
         lastTriggeredSpecies = species
         val transitionId = "orb_glyph_${System.currentTimeMillis()}_${UUID.randomUUID()}"
         activeOrbGlyphTransitionId = transitionId
+        if (transitionPlaybackCheckpoint == null) {
+            transitionPlaybackCheckpoint = OrbGlyphPlaybackCheckpoint(
+                timeSeconds = motionRuntime.currentTimeSeconds,
+                wasPlaying = motionRuntime.isPlaying,
+                wasStaticReferenceMode = motionRuntime.staticReferenceMode,
+                speedScale = motionRuntime.speedScale,
+            )
+            motionRuntime.pause()
+            transitionFrozenSnapshot = motionRuntime.setStaticReferenceMode(true)
+        }
         val evidenceRoot = getExternalFilesDir("orb_glyph") ?: File(filesDir, "orb_glyph")
         val evidenceDirectory = File(evidenceRoot, transitionId)
         orbGlyphTransitionAnimating = true
@@ -872,6 +892,7 @@ class WaterWorldPreviewActivity : Activity() {
                 writeOrbGlyphPreGlFailure(evidenceDirectory, transitionId, species, seed, code, detail)
                 runOnUiThread {
                     if (!isActivityDestroyed && !isFinishing && activeOrbGlyphTransitionId == transitionId) {
+                        restoreTransitionPlayback()
                         orbGlyphTransitionAnimating = false
                         syncOrbGlyphButtonState()
                         syncSurfaceRenderMode()
@@ -887,7 +908,8 @@ class WaterWorldPreviewActivity : Activity() {
         if (isCurrentTransition) latestTransitionStatus = status
         val isTerminal = status.state == OrbGlyphTransitionController.TransitionState.COMPLETE ||
             status.state == OrbGlyphTransitionController.TransitionState.FAILED ||
-            status.state == OrbGlyphTransitionController.TransitionState.CANCELLED
+            status.state == OrbGlyphTransitionController.TransitionState.CANCELLED ||
+            status.state == OrbGlyphTransitionController.TransitionState.CONTEXT_LOST
         if (isTerminal) {
             val evidencePath = status.evidenceDirectory
             if (!evidencePath.isNullOrBlank()) {
@@ -897,11 +919,16 @@ class WaterWorldPreviewActivity : Activity() {
         if (isCurrentTransition && isTerminal) {
             runOnUiThread {
                 if (!isActivityDestroyed && !isFinishing && status.transitionId == activeOrbGlyphTransitionId) {
+                    restoreTransitionPlayback()
                     orbGlyphTransitionAnimating = false
                     syncOrbGlyphButtonState()
                     syncSurfaceRenderMode()
-                    if (status.state != OrbGlyphTransitionController.TransitionState.CANCELLED) surface.requestRender()
-                    if (status.state == OrbGlyphTransitionController.TransitionState.FAILED) {
+                    if (status.state != OrbGlyphTransitionController.TransitionState.CANCELLED &&
+                        status.state != OrbGlyphTransitionController.TransitionState.CONTEXT_LOST
+                    ) surface.requestRender()
+                    if (status.state == OrbGlyphTransitionController.TransitionState.FAILED ||
+                        status.state == OrbGlyphTransitionController.TransitionState.CONTEXT_LOST
+                    ) {
                         Toast.makeText(
                             this,
                             "凝字过渡失败 (${status.errorCode?.name ?: "ERROR"}): 已恢复场景",
@@ -911,6 +938,20 @@ class WaterWorldPreviewActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun restoreTransitionPlayback() {
+        val checkpoint = transitionPlaybackCheckpoint ?: return
+        motionRuntime.restoreAfterTransition(
+            timeSeconds = checkpoint.timeSeconds,
+            wasPlaying = checkpoint.wasPlaying,
+            wasStaticReferenceMode = checkpoint.wasStaticReferenceMode,
+            previousSpeedScale = checkpoint.speedScale,
+            nowNanos = System.nanoTime(),
+        )
+        transitionPlaybackCheckpoint = null
+        transitionFrozenSnapshot = null
+        diagnosticsDrawer.updateMotionStatus(motionRuntime)
     }
 
     private fun scheduleOrbGlyphEvidenceZip(directory: File, transitionId: String?) {
@@ -1428,6 +1469,7 @@ class WaterWorldPreviewActivity : Activity() {
 
     override fun onPause() {
         motionRuntime.onActivityPause()
+        surface.queueEvent { preview.pauseTransitionClock() }
         surface.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
         surface.onPause()
         super.onPause()
@@ -1437,6 +1479,7 @@ class WaterWorldPreviewActivity : Activity() {
         super.onResume()
         surface.onResume()
         motionRuntime.onActivityResume(System.nanoTime())
+        surface.queueEvent { preview.resumeTransitionClock() }
         syncSurfaceRenderMode()
         if (currentPageState == PageState.READY) {
             surface.requestRender()
@@ -1579,6 +1622,14 @@ class WaterWorldPreviewActivity : Activity() {
             if (renderer != null) {
                 renderer.reportOrbGlyphPreGlFailure(code, detail)
             }
+        }
+
+        fun pauseTransitionClock() {
+            engine?.pauseTransitionClock()
+        }
+
+        fun resumeTransitionClock() {
+            engine?.resumeTransitionClock()
         }
 
         fun scheduleFrameSynchronizedCapture(
@@ -1755,7 +1806,7 @@ class WaterWorldPreviewActivity : Activity() {
 
             try {
                 val nowNs = System.nanoTime()
-                val snapshot = motionRuntime.stepFrame(nowNs)
+                val snapshot = transitionFrozenSnapshot ?: motionRuntime.stepFrame(nowNs)
                 val modeToRender = activeMode
                 val telemetry = renderer.renderDynamic(snapshot = snapshot, mode = modeToRender)
                 val passCount = telemetry.optInt("passCount", 0)

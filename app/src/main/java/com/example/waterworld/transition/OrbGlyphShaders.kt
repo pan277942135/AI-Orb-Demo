@@ -11,12 +11,18 @@ internal object OrbGlyphShaders {
         in vec2 vUv;
         uniform sampler2D uEnvironmentTex;
         uniform sampler2D uDissolveMask;
-        uniform float uEraseProgress;
+        uniform float uObjectProgress[46];
+        uniform int uObjectCount;
         out vec4 fragColor;
         void main() {
-            float sourceCoverage = texture(uDissolveMask, vUv).r;
+            vec2 ownership = texture(uDissolveMask, vUv).rg;
+            int objectIndex = int(floor(ownership.r * 255.0 + 0.5)) - 1;
+            float sourceCoverage = ownership.g;
             float objectCoverage = smoothstep(0.008, 0.18, sourceCoverage);
-            float alpha = clamp(objectCoverage * uEraseProgress, 0.0, 1.0);
+            float alpha = 0.0;
+            if (objectIndex >= 0 && objectIndex < uObjectCount) {
+                alpha = clamp(objectCoverage * uObjectProgress[objectIndex], 0.0, 1.0);
+            }
             if (alpha <= 0.001) discard;
             vec3 environment = texture(uEnvironmentTex, vec2(vUv.x, 1.0 - vUv.y)).rgb;
             fragColor = vec4(environment, alpha);
@@ -60,7 +66,7 @@ internal object OrbGlyphShaders {
             posPx += normal * (arc + zWobble);
             gl_Position = vec4(posPx.x / uCanvas.x * 2.0 - 1.0, 1.0 - posPx.y / uCanvas.y * 2.0, 0.0, 1.0);
             gl_PointSize = clamp(2.1 + aTimingWidth.w + aVolume.y * 1.8, 2.0, 7.0);
-            float released = smoothstep(aTimingWidth.y, aTimingWidth.y + 90.0, uElapsedMs);
+            float released = smoothstep(aTimingWidth.y, aTimingWidth.y + 420.0, uElapsedMs);
             float terminalFade = 1.0 - smoothstep(2910.0, 3200.0, uElapsedMs);
             vAlpha = released * terminalFade * aMaterial.x * uPointAlpha;
             vColor = aMaterial.yzw;

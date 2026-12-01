@@ -117,4 +117,12 @@ internal class OrbGlyphFinalRenderer {
         texWidth = 0
         texHeight = 0
     }
+
+    fun abandonContext() {
+        program = null
+        glyphTextureId = 0
+        sdfTextureId = 0
+        texWidth = 0
+        texHeight = 0
+    }
 }

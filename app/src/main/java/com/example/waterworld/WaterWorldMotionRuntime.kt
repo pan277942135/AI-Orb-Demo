@@ -119,6 +119,28 @@ class WaterWorldMotionRuntime(
         return snap
     }
 
+    /** Restores the user's playback checkpoint after the transition's frozen T=0 capture. */
+    @Synchronized
+    fun restoreAfterTransition(
+        timeSeconds: Double,
+        wasPlaying: Boolean,
+        wasStaticReferenceMode: Boolean,
+        previousSpeedScale: Float,
+        nowNanos: Long = System.nanoTime(),
+    ): WaterWorldDynamicFrameSnapshot {
+        timeline.setSpeedScale(previousSpeedScale)
+        timeline.restoreCheckpoint(timeSeconds, wasPlaying, wasStaticReferenceMode, nowNanos)
+        val snap = WaterWorldMotionEvaluator.evaluate(
+            profile = profile,
+            timeSeconds = if (wasStaticReferenceMode) 0.0 else timeSeconds,
+            frameId = timeline.frameId,
+            randomSeed = timeline.deterministicSeed,
+            staticReferenceMode = wasStaticReferenceMode,
+        )
+        _latestSnapshot = snap
+        return snap
+    }
+
     @Synchronized
     fun onActivityPause() {
         resumeAfterActivityPause = timeline.isPlaying

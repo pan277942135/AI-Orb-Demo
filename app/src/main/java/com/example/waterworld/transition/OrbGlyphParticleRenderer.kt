@@ -113,4 +113,12 @@ internal class OrbGlyphParticleRenderer {
         particleCount = 0
         bufferCapacityBytes = 0
     }
+
+    fun abandonContext() {
+        program = null
+        vaoId = 0
+        vboId = 0
+        particleCount = 0
+        bufferCapacityBytes = 0
+    }
 }

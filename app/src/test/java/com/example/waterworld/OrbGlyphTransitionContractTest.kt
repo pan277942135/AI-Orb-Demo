@@ -11,6 +11,9 @@ import com.example.waterworld.transition.TransitionSourceGroupSpec
 import com.example.waterworld.transition.TransitionParticleBufferData
 import com.example.waterworld.transition.TransitionSourceRegistry
 import com.example.waterworld.transition.TransitionRuntimeContract
+import com.example.waterworld.transition.TransitionSourceObject
+import com.example.waterworld.transition.TransitionSceneSnapshot
+import com.example.waterworld.transition.TransitionGlCaptureBridge
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +21,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.FutureTask
 import kotlin.random.Random
 
 class OrbGlyphTransitionContractTest {
@@ -64,6 +68,83 @@ class OrbGlyphTransitionContractTest {
             sourceColor = floatArrayOf(0.2f, 0.5f, 0.8f),
             maskType = "PROJECTED_COVERAGE_MASK",
         )
+    }
+
+    private fun makeLineageGroups(): List<TransitionSourceGroup> {
+        val segmentCounts = listOf(3, 2, 3, 2, 3)
+        var segmentIndex = 0
+        return List(TransitionSourceRegistry.PARTICLE_GROUP_COUNT) { index ->
+            val base = makeGroup(index, if (index == 0) 100_000L else index.toLong() + 10L)
+            val category = when {
+                index < 29 -> TransitionSourceCategory.ORB_CORE
+                index < 33 -> TransitionSourceCategory.FISH
+                else -> TransitionSourceCategory.RESIDENT
+            }
+            val groupId = when (category) {
+                TransitionSourceCategory.ORB_CORE -> if (index == 0) "orb_core:water" else "orb_core:$index"
+                TransitionSourceCategory.FISH -> "four_fish:${index - 29}"
+                TransitionSourceCategory.RESIDENT -> "resident:${index - 33}"
+                else -> error("Unexpected test source category")
+            }
+            val objectId = when (category) {
+                TransitionSourceCategory.ORB_CORE -> if (index == 0) "water" else "orb_$index"
+                TransitionSourceCategory.FISH -> "fish_${index - 29}"
+                TransitionSourceCategory.RESIDENT -> "resident_${index - 33}"
+                else -> error("Unexpected test source category")
+            }
+            val ids = if (category == TransitionSourceCategory.RESIDENT) {
+                List(segmentCounts[index - 33]) { "${objectId}_segment_${it + 1}" }.also { segmentIndex += it.size }
+            } else listOf(objectId)
+            val spec = base.spec.copy(
+                particleGroupId = groupId,
+                sourceObjectId = objectId,
+                category = category,
+                sourceObjectIds = ids,
+            )
+            val sources = ids.mapIndexed { sourceIndex, sourceId ->
+                val point = floatArrayOf(150f + index + sourceIndex, 250f + sourceIndex, 0.5f, 1f)
+                TransitionSourceObject(
+                    sourceObjectId = sourceId,
+                    sourceCategory = category,
+                    sourceGroupId = groupId,
+                    sourceSegmentId = sourceId.takeIf { category == TransitionSourceCategory.RESIDENT },
+                    sourceMaskIds = if (category == TransitionSourceCategory.FISH) listOf("$sourceId-alpha", "$sourceId-coverage") else listOf("$sourceId-mask"),
+                    maskType = if (category == TransitionSourceCategory.FISH) "SOURCE_ALPHA_MASK+PROJECTED_COVERAGE_MASK" else "R8_MASK",
+                    sourcePoints = point,
+                    coveragePixelCount = 100L + sourceIndex,
+                    bounds = TransitionMaskBounds(point[0].toInt(), point[1].toInt(), point[0].toInt(), point[1].toInt()),
+                    sourceTransform = base.sourceTransform,
+                    sourceTextureSha256 = null,
+                    deterministicSeed = base.spec.deterministicSeed + sourceIndex,
+                )
+            }.toMutableList()
+            if (index == 0) repeat(32) { slice ->
+                val z = (slice + 0.5f) / 32f
+                val point = floatArrayOf(400f + slice, 420f + slice, z, 0.8f)
+                sources += TransitionSourceObject(
+                    sourceObjectId = "CoreVolume3D",
+                    sourceCategory = TransitionSourceCategory.CORE_VOLUME,
+                    sourceGroupId = groupId,
+                    sourceSegmentId = null,
+                    sourceMaskIds = listOf("core_volume_z${slice.toString().padStart(2, '0')}"),
+                    maskType = "CORE_VOLUME_DENSITY_SLICE",
+                    sourcePoints = point,
+                    coveragePixelCount = 100L,
+                    bounds = TransitionMaskBounds(point[0].toInt(), point[1].toInt(), point[0].toInt(), point[1].toInt()),
+                    sourceTransform = base.sourceTransform,
+                    sourceTextureSha256 = null,
+                    deterministicSeed = base.spec.deterministicSeed + slice,
+                    sliceIndex = slice,
+                )
+            }
+            base.copy(spec = spec, objectSources = sources)
+        }.also { require(segmentIndex == 13) }
+    }
+
+    private fun awaitPending(bridge: TransitionGlCaptureBridge, count: Int) {
+        val deadline = System.nanoTime() + 2_000_000_000L
+        while (bridge.pendingCount < count && System.nanoTime() < deadline) Thread.yield()
+        assertEquals(count, bridge.pendingCount)
     }
 
     @Test
@@ -199,6 +280,198 @@ class OrbGlyphTransitionContractTest {
     }
 
     @Test
+    fun r1_particleLineageRetains46Sources13SegmentsAnd32CoreVolumeZSlices() {
+        val groups = makeLineageGroups()
+        val samples = FloatArray(400 * 2) { index ->
+            if (index % 2 == 0) (index / 2 % 20) / 19f else (index / 2 / 20) / 19f
+        }
+        val rect = OrbGlyphParticleData.computeTargetRect(626f, 627f, 400f, 1254f, 0.5f)
+        val first = TransitionSourceRegistry.buildParticleBuffer(groups, samples, samples, 91L, targetRect = rect)
+        val second = TransitionSourceRegistry.buildParticleBuffer(groups, samples, samples, 91L, targetRect = rect)
+        assertEquals(32768, first.particleCount)
+        assertEquals(38, first.particleCountByGroup.size)
+        assertTrue(first.particleCountByGroup.values.all { it >= 32 })
+        assertEquals(38, first.streams.size)
+        assertEquals(46, first.objectDissolves.size)
+        assertEquals(46, first.objectDissolves.map { it.sourceObjectId }.distinct().size)
+        assertEquals(32768, first.particleLineage.size)
+        assertTrue(first.particleLineage.all { it.sourceGroupId in first.particleCountByGroup.keys })
+        assertTrue(first.particleLineage.all { it.sourceSampleIndex >= 0 && it.sourceMaskId.isNotBlank() })
+        assertArrayEquals(first.vertexFloats, second.vertexFloats, 0f)
+        assertEquals(first.particleLineage, second.particleLineage)
+        val coreVolumeParticles = first.particleLineage.filter { it.sourceObjectId == "CoreVolume3D" }
+        assertTrue(coreVolumeParticles.isNotEmpty())
+        assertTrue(coreVolumeParticles.all { it.sourceGroupId == "orb_core:water" && it.sourceZ in 0f..1f })
+        assertEquals(32, coreVolumeParticles.map { it.sourceMaskId }.distinct().size)
+        assertEquals(13, first.particleLineage.mapNotNull { it.sourceSegmentId }.distinct().size)
+    }
+
+    @Test
+    fun r1_sceneSnapshotFingerprintIncludesSceneContextAndBindingIdentity() {
+        val profile = WaterWorldMotionProfile.defaultProfile()
+        val frame = WaterWorldDynamicFrameSnapshot.staticZero(profile)
+        val bindings = (0 until 56).map { index ->
+            TransitionMaskBindingKey(
+                objectId = "binding_$index",
+                passId = WaterWorldRenderGraph.PassId.BACKGROUND,
+                materialName = "test",
+                shaderProgram = WaterWorldRenderGraph.ShaderProgramId.OPAQUE,
+                meshPath = "mesh_$index.json",
+                texturePath = null,
+                textureSha256 = null,
+                modelMatrix = List(16) { position -> if (position % 5 == 0) 1f else 0f },
+                alphaCutoff = 0f,
+                sphereClip = false,
+                hypothesisStatus = "TEST_IDENTITY",
+                sourceColor = listOf(1f, 1f, 1f, 1f),
+            )
+        }
+        val snapshot = TransitionSceneSnapshot.create("t1", 1L, 4L, 10L, frame, bindings, floatArrayOf(627f, 627f), 422f, 1254)
+        val same = TransitionSceneSnapshot.create("t2", 1L, 4L, 10L, frame, bindings, floatArrayOf(627f, 627f), 422f, 1254)
+        val laterPresentation = TransitionSceneSnapshot.create("t2", 1L, 4L, 20L, frame.copy(frameId = 99L), bindings, floatArrayOf(627f, 627f), 422f, 1254)
+        val otherScene = TransitionSceneSnapshot.create("t3", 2L, 4L, 12L, frame, bindings, floatArrayOf(627f, 627f), 422f, 1254)
+        val otherContext = TransitionSceneSnapshot.create("t4", 1L, 5L, 13L, frame, bindings, floatArrayOf(627f, 627f), 422f, 1254)
+        val otherBindings = bindings.toMutableList().also { list -> list[0] = list[0].copy(materialName = "changed") }
+        val otherBindingSet = TransitionSceneSnapshot.create("t5", 1L, 4L, 14L, frame, otherBindings, floatArrayOf(627f, 627f), 422f, 1254)
+        assertEquals(snapshot.snapshotFingerprint, same.snapshotFingerprint)
+        assertEquals(snapshot.snapshotFingerprint, laterPresentation.snapshotFingerprint)
+        assertEquals(snapshot.bindingFingerprint, same.bindingFingerprint)
+        assertEquals(snapshot.snapshotFingerprint, otherScene.snapshotFingerprint)
+        assertEquals(snapshot.snapshotFingerprint, otherContext.snapshotFingerprint)
+        assertNotEquals(snapshot.sceneGeneration, otherScene.sceneGeneration)
+        assertNotEquals(snapshot.glContextGeneration, otherContext.glContextGeneration)
+        assertNotEquals(snapshot.bindingFingerprint, otherBindingSet.bindingFingerprint)
+        assertEquals(56, snapshot.bindingTransforms.size)
+    }
+
+    @Test
+    fun r1_captureBridgeServicesAtMostOneGpuReadbackPerFrame() {
+        val fingerprint = "frozen-snapshot"
+        val bridge = TransitionGlCaptureBridge("t", System.nanoTime() + 5_000_000_000L, fingerprint)
+        fun request(id: String) = TransitionMaskCaptureRequest(
+            objectId = id,
+            passId = WaterWorldRenderGraph.PassId.BACKGROUND,
+            snapshot = WaterWorldDynamicFrameSnapshot.staticZero(),
+            maskType = TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK,
+            threshold = 0f,
+            outputPath = File("/tmp/$id.png"),
+            captureId = id,
+            snapshotFingerprint = fingerprint,
+            transitionId = "t",
+        )
+        assertTrue(bridge.remainingDeadlineMs > 0L)
+        val first = FutureTask { bridge.capture(request("capture-1")) }
+        val second = FutureTask { bridge.capture(request("capture-2")) }
+        Thread(first).start()
+        Thread(second).start()
+        awaitPending(bridge, 2)
+        val capturedIds = mutableListOf<String>()
+        fun serviceOne(): Boolean = bridge.serviceOne { captureRequest ->
+            capturedIds += captureRequest.captureId
+            TransitionMaskCaptureResult(
+                captureId = captureRequest.captureId,
+                objectId = captureRequest.objectId,
+                passId = captureRequest.passId.wireId,
+                maskType = captureRequest.maskType.name,
+                status = "READBACK_COMPLETE",
+                visibilityStatus = "READBACK_COMPLETE",
+                outputPath = captureRequest.outputPath.absolutePath,
+                width = captureRequest.expectedWidth,
+                height = captureRequest.expectedHeight,
+                threshold = 0f,
+                confidence = "PENDING_CPU_PROCESSING",
+                sourceSha256 = null,
+                sourceTextureSha256 = null,
+                renderSha256 = null,
+                alphaHistogram = null,
+                nonzeroPixelCount = 0,
+                coveragePixelCount = 0,
+                coordinateOrigin = "PNG_TOP_LEFT",
+                readbackOrigin = "OPENGL_BOTTOM_LEFT_ROWS_FLIPPED",
+                colorFormat = "R8",
+                channelCount = 1,
+                channelSemantic = "R8",
+                alphaSemantic = "NONE",
+                maskEncoding = "GRAY8",
+                fboComplete = true,
+                glError = "GL_NO_ERROR",
+                detail = null,
+                rawReadbackBottomUp = byteArrayOf(0),
+                readbackChannels = 1,
+                transitionId = captureRequest.transitionId,
+            )
+        }
+        assertTrue(serviceOne())
+        assertEquals(1, capturedIds.size)
+        assertEquals(1, bridge.pendingCount)
+        assertTrue(serviceOne())
+        assertEquals(2, capturedIds.size)
+        assertEquals("capture-1", first.get().captureId)
+        assertEquals("capture-2", second.get().captureId)
+        assertFalse(serviceOne())
+    }
+
+    @Test
+    fun r1_cancelledCpuProcessingStopsBeforeWritingCaptureArtifact() {
+        val directory = File(System.getProperty("java.io.tmpdir"), "orb-glyph-cancel-${System.nanoTime()}")
+        assertTrue(directory.mkdirs())
+        val output = File(directory, "cancelled.png")
+        val snapshotFingerprint = "frozen-snapshot"
+        val request = TransitionMaskCaptureRequest(
+            objectId = "orb_01",
+            passId = WaterWorldRenderGraph.PassId.BACKGROUND,
+            snapshot = WaterWorldDynamicFrameSnapshot.staticZero(),
+            maskType = TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK,
+            threshold = 0f,
+            outputPath = output,
+            captureId = "cancelled-capture",
+            snapshotFingerprint = snapshotFingerprint,
+            transitionId = "transition-test",
+        )
+        val readback = TransitionMaskCaptureResult(
+            captureId = request.captureId,
+            objectId = request.objectId,
+            passId = request.passId.wireId,
+            maskType = request.maskType.name,
+            status = "READBACK_COMPLETE",
+            visibilityStatus = "READBACK_COMPLETE",
+            outputPath = output.absolutePath,
+            width = request.expectedWidth,
+            height = request.expectedHeight,
+            threshold = 0f,
+            confidence = "PENDING_CPU_PROCESSING",
+            sourceSha256 = null,
+            sourceTextureSha256 = null,
+            renderSha256 = null,
+            alphaHistogram = null,
+            nonzeroPixelCount = 0L,
+            coveragePixelCount = 0L,
+            coordinateOrigin = "PNG_TOP_LEFT",
+            readbackOrigin = "OPENGL_BOTTOM_LEFT_ROWS_FLIPPED",
+            colorFormat = "R8",
+            channelCount = 1,
+            channelSemantic = "R8_LINEAR_INTENSITY",
+            alphaSemantic = "NONE",
+            maskEncoding = "PNG_GRAY8_LINEAR_INTENSITY_0_255",
+            fboComplete = true,
+            glError = "GL_NO_ERROR",
+            detail = null,
+            rawReadbackBottomUp = byteArrayOf(0),
+            readbackChannels = 1,
+            transitionId = request.transitionId,
+        )
+        try {
+            TransitionMaskCapture().processReadback(request, readback) { error("CAPTURE_CANCELLED:test") }
+            throw AssertionError("Expected cancelled capture processing")
+        } catch (expected: IllegalStateException) {
+            assertEquals("CAPTURE_CANCELLED:test", expected.message)
+        } finally {
+            directory.deleteRecursively()
+        }
+        assertFalse(output.exists())
+    }
+
+    @Test
     fun t07_targetRectFitsInsideSphereAndIsCenteredAtSphereCenter() {
         val wide = OrbGlyphParticleData.computeTargetRect(626.5f, 596.3f, 422.3f, 1254f, 0.28f)
         assertEquals(626.5f, wide.centerX, 1e-3f)
@@ -274,6 +547,22 @@ class OrbGlyphTransitionContractTest {
         controller.cancel("CANCELLED_BY_RETRIGGER")
         assertEquals(OrbGlyphTransitionController.TransitionState.CANCELLED, controller.state)
         assertEquals(OrbGlyphTransitionController.TransitionErrorCode.CANCELLED_BY_RETRIGGER, controller.lastErrorCode)
+    }
+
+    @Test
+    fun r1_pauseResumeExcludesActivityPauseFromPreparationAndAnimationDeadlines() {
+        val controller = OrbGlyphTransitionController()
+        controller.beginPreparing(DemoSpeciesCatalog.byIndex(0), nowNs = 1_000_000_000L)
+        controller.pauseClock(nowNs = 2_000_000_000L)
+        assertEquals(1_000L, controller.preparationElapsedMs(nowNs = 2_000_000_000L))
+        assertEquals(38_000_000_000L, controller.resumeClock(nowNs = 40_000_000_000L))
+        assertFalse(controller.preparationExpired(nowNs = 40_001_000_000L))
+        controller.startRunning(nowNs = 41_000_000_000L)
+        controller.pauseClock(nowNs = 42_000_000_000L)
+        assertEquals(58_000_000_000L, controller.resumeClock(nowNs = 100_000_000_000L))
+        val resumed = controller.update(nowNs = 101_000_000_000L)
+        assertEquals(OrbGlyphTransitionController.TransitionState.RUNNING, resumed.state)
+        assertEquals(2000f, resumed.elapsedMs, 0.01f)
     }
 
     @Test

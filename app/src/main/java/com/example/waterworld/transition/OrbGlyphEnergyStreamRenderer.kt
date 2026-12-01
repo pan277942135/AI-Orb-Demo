@@ -99,5 +99,13 @@ internal class OrbGlyphEnergyStreamRenderer {
         uploadedVertices = 0
     }
 
+    fun abandonContext() {
+        program = null
+        vboId = 0
+        vaoId = 0
+        streams = emptyList()
+        uploadedVertices = 0
+    }
+
     companion object { private const val STRIP_SEGMENTS = 32 }
 }
