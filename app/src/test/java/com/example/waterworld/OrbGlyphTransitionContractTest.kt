@@ -568,7 +568,7 @@ class OrbGlyphTransitionContractTest {
     @Test
     fun t10_transitionShadersHaveNoDeadUniformsOrForbiddenTransitionReads() {
         val programs = listOf(
-            "backgroundRestore" to (WaterWorldShaders.FULLSCREEN_VERTEX to OrbGlyphShaders.BACKGROUND_RESTORE_FRAGMENT),
+            "objectDissolveStencil" to (WaterWorldShaders.FULLSCREEN_VERTEX to OrbGlyphShaders.OBJECT_DISSOLVE_STENCIL_FRAGMENT),
             "particle" to (OrbGlyphShaders.PARTICLE_VERTEX to OrbGlyphShaders.PARTICLE_FRAGMENT),
             "energyStream" to (OrbGlyphShaders.ENERGY_STREAM_VERTEX to OrbGlyphShaders.ENERGY_STREAM_FRAGMENT),
             "finalGlyph" to (WaterWorldShaders.FULLSCREEN_VERTEX to OrbGlyphShaders.FINAL_GLYPH_FRAGMENT),

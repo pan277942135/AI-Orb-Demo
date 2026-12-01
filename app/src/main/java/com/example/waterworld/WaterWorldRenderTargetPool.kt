@@ -16,6 +16,7 @@ internal class WaterWorldRenderTargetPool(
         val height: Int,
         val withDepth: Boolean,
         val colorFormat: WaterWorldRenderTarget.ColorFormat,
+        val withStencil: Boolean,
     )
 
     private val targets = linkedMapOf<String, WaterWorldRenderTarget>()
@@ -25,7 +26,7 @@ internal class WaterWorldRenderTargetPool(
     val allocatedCount: Int get() = targets.size
     val activeKeys: Set<String> get() = inUse.toSet()
 
-    val scene: WaterWorldRenderTarget by lazy { acquireFullRes("scene", withDepth = true) }
+    val scene: WaterWorldRenderTarget by lazy { acquireFullRes("scene", withDepth = true, withStencil = true) }
     val snapshot: WaterWorldRenderTarget by lazy { acquireFullRes("snapshot", withDepth = false) }
     val finalTarget: WaterWorldRenderTarget by lazy { acquireFullRes("finalTarget", withDepth = false) }
     val diagnostic: WaterWorldRenderTarget by lazy { acquireFullRes("diagnostic", withDepth = false) }
@@ -44,8 +45,9 @@ internal class WaterWorldRenderTargetPool(
         key: String,
         withDepth: Boolean = true,
         colorFormat: WaterWorldRenderTarget.ColorFormat = WaterWorldRenderTarget.ColorFormat.RGBA8,
+        withStencil: Boolean = false,
     ): WaterWorldRenderTarget =
-        acquire(key, fullSize, fullSize, withDepth, colorFormat)
+        acquire(key, fullSize, fullSize, withDepth, colorFormat, withStencil)
 
     fun acquireDownsampled(
         key: String,
@@ -63,7 +65,9 @@ internal class WaterWorldRenderTargetPool(
         height: Int,
         withDepth: Boolean,
         colorFormat: WaterWorldRenderTarget.ColorFormat = WaterWorldRenderTarget.ColorFormat.RGBA8,
+        withStencil: Boolean = false,
     ): WaterWorldRenderTarget {
+        require(!withStencil || withDepth) { "Stencil targets must also have a depth attachment" }
         val existing = targets[key]
         if (existing != null) {
             val spec = checkNotNull(specs[key])
@@ -71,7 +75,8 @@ internal class WaterWorldRenderTargetPool(
                 spec.width == width &&
                     spec.height == height &&
                     spec.withDepth == withDepth &&
-                    spec.colorFormat == colorFormat
+                    spec.colorFormat == colorFormat &&
+                    spec.withStencil == withStencil
             ) {
                 "Pooled target spec mismatch for key '$key'; existing=$spec; requested $width by $height withDepth=$withDepth format=$colorFormat"
             }
@@ -83,9 +88,10 @@ internal class WaterWorldRenderTargetPool(
             height = height,
             withDepth = withDepth,
             colorFormat = colorFormat,
+            withStencil = withStencil,
         )
         targets[key] = created
-        specs[key] = PooledTargetSpec(key, width, height, withDepth, colorFormat)
+        specs[key] = PooledTargetSpec(key, width, height, withDepth, colorFormat, withStencil)
         inUse += key
         return created
     }

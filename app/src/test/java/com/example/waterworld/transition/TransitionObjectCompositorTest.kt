@@ -1,0 +1,114 @@
+package com.example.waterworld.transition
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TransitionObjectCompositorTest {
+    private val environment = TransitionCompositeColor(0.02f, 0.03f, 0.08f, 1f)
+
+    private fun layer(
+        id: String,
+        order: Int,
+        color: TransitionCompositeColor,
+        progress: Float,
+        seed: Long,
+    ) = TransitionCompositeLayer(
+        sourceObjectId = id,
+        renderOrder = order,
+        depth = if (id == "front") 0.2f else 0.7f,
+        depthTest = true,
+        depthWrite = true,
+        blendMode = TransitionCompositeBlend.OPAQUE_COVERAGE,
+        premultipliedColor = color,
+        sourceCoverage = 255,
+        dissolveProgress = progress,
+        deterministicSeed = seed,
+    )
+
+    @Test
+    fun frontDissolveRevealsBackObjectBeforeEnvironment() {
+        val back = layer("back", 1, TransitionCompositeColor(0.05f, 0.8f, 0.12f, 1f), 0f, 9L)
+        val front = layer("front", 2, TransitionCompositeColor(0.9f, 0.08f, 0.04f, 1f), 0f, 13L)
+        val visible = TransitionObjectCompositor.compositePixel(environment, listOf(back, front), 4, 7)
+        assertTrue(visible.red > visible.green)
+
+        val partialPixels = (0 until 128).map { x ->
+            TransitionObjectCompositor.compositePixel(
+                environment,
+                listOf(back, front.copy(dissolveProgress = 0.5f)),
+                x,
+                7,
+            )
+        }
+        assertTrue(partialPixels.any { it.red > it.green })
+        assertTrue(partialPixels.any { it.green > it.red })
+
+        val revealed = TransitionObjectCompositor.compositePixel(
+            environment,
+            listOf(back, front.copy(dissolveProgress = 1f)),
+            4,
+            7,
+        )
+        assertTrue(revealed.green > revealed.red)
+        assertEquals(0.8f, revealed.green, 0.002f)
+    }
+
+    @Test
+    fun overlappingMasksAndEqualCoverageDoNotSelectAnOwner() {
+        val first = byteArrayOf(0, 128.toByte(), 255.toByte())
+        val second = byteArrayOf(0, 128.toByte(), 255.toByte())
+        val result = TransitionObjectCompositor.validateIndependentCoverage(mapOf("A" to first, "B" to second))
+        assertEquals(2, result.uniqueObjectIdCount)
+        assertEquals(2, result.overlapPixelCount)
+        assertEquals(2, result.maxOverlapLayersPerPixel)
+        assertEquals(0, result.lostCoveragePixelCount)
+    }
+
+    @Test
+    fun premultipliedAlphaAndCoverageEdgesRemainExplicit() {
+        val source = TransitionCompositeLayer(
+            sourceObjectId = "transparent-front",
+            renderOrder = 1,
+            depth = 0.2f,
+            depthTest = true,
+            depthWrite = false,
+            blendMode = TransitionCompositeBlend.PREMULTIPLIED_ALPHA,
+            premultipliedColor = TransitionCompositeColor(0.25f, 0f, 0f, 0.5f),
+            sourceCoverage = 128,
+            dissolveProgress = 0f,
+            deterministicSeed = 3L,
+        )
+        val result = TransitionObjectCompositor.compositePixel(environment, listOf(source), 1, 1)
+        assertTrue(result.red > environment.red)
+        assertTrue(result.red < 0.25f)
+        assertTrue(result.alpha <= 1f)
+        val empty = TransitionObjectCompositor.compositePixel(
+            environment,
+            listOf(source.copy(sourceCoverage = 0)),
+            1,
+            1,
+        )
+        assertEquals(environment, empty)
+    }
+
+    @Test
+    fun gpuStencilPrepassAndSoftwareReferenceUseTheSameRetainedPixelDirection() {
+        val seed = 0x51a7L
+        assertFalse(TransitionObjectCompositor.isDissolved(0f, 17, 23, seed, 255))
+        assertTrue(TransitionObjectCompositor.isDissolved(1f, 17, 23, seed, 255))
+        assertTrue(OrbGlyphObjectDissolveRenderer.retainsStencilValue(1))
+        assertFalse(OrbGlyphObjectDissolveRenderer.retainsStencilValue(0))
+
+        val shader = OrbGlyphShaders.OBJECT_DISSOLVE_STENCIL_FRAGMENT
+        assertTrue(shader.contains("if (randomValue < clamp(uProgress"))
+        val rendererPath = "app/src/main/java/com/example/waterworld/transition/OrbGlyphObjectDissolveRenderer.kt"
+        val rendererSource = listOf(java.io.File("."), java.io.File(".."), java.io.File("/workspace/AI-Orb-Demo"))
+            .map { java.io.File(it, rendererPath) }
+            .firstOrNull { it.isFile }
+            ?.readText()
+            ?: error("Dissolve renderer source not found")
+        assertTrue(rendererSource.contains("glStencilFunc(GLES30.GL_EQUAL, RETAINED_STENCIL_VALUE"))
+    }
+}

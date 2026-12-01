@@ -8,6 +8,7 @@ internal class WaterWorldRenderTarget(
     val height: Int = size,
     val withDepth: Boolean = true,
     val colorFormat: ColorFormat = ColorFormat.RGBA8,
+    val withStencil: Boolean = false,
 ) {
     enum class ColorFormat(
         val internalFormat: Int,
@@ -51,10 +52,15 @@ internal class WaterWorldRenderTarget(
             )
             if (withDepth) {
                 GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, depth)
-                GLES30.glRenderbufferStorage(GLES30.GL_RENDERBUFFER, GLES30.GL_DEPTH_COMPONENT24, size, height)
+                GLES30.glRenderbufferStorage(
+                    GLES30.GL_RENDERBUFFER,
+                    if (withStencil) GLES30.GL_DEPTH24_STENCIL8 else GLES30.GL_DEPTH_COMPONENT24,
+                    size,
+                    height,
+                )
                 GLES30.glFramebufferRenderbuffer(
                     GLES30.GL_FRAMEBUFFER,
-                    GLES30.GL_DEPTH_ATTACHMENT,
+                    if (withStencil) GLES30.GL_DEPTH_STENCIL_ATTACHMENT else GLES30.GL_DEPTH_ATTACHMENT,
                     GLES30.GL_RENDERBUFFER,
                     depth
                 )

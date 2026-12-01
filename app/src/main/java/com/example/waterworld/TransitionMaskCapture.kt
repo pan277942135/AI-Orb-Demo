@@ -26,6 +26,9 @@ internal data class TransitionMaskBindingKey(
     val sphereClip: Boolean,
     val hypothesisStatus: String,
     val sourceColor: List<Float>,
+    val depthTest: Boolean = true,
+    val depthWrite: Boolean = false,
+    val blendMode: String = "ALPHA",
 )
 
 internal data class TransitionMaskCaptureRequest(

@@ -174,6 +174,9 @@ internal class WaterWorldStaticRenderer(
                 sphereClip = draw.binding.sphereClip,
                 hypothesisStatus = draw.binding.hypothesisStatus,
                 sourceColor = draw.binding.tint.toList(),
+                depthTest = draw.binding.depthTest,
+                depthWrite = draw.binding.depthWrite,
+                blendMode = draw.binding.blendMode.name,
             )
         }
 
@@ -287,6 +290,8 @@ internal class WaterWorldStaticRenderer(
             "transition_source_registry.json", "transition_mask_capture_manifest.json",
             "core_volume_mapping.json", "resident_union_manifest.json",
             "transition_source_object_manifest.json", "transition_capture_progress.json",
+            "object_mask_layer_manifest.json", "object_mask_atlas_manifest.json",
+            "object_composite_validation.json",
         )
         source.walkTopDown().filter { it.isFile }.forEach { file ->
             val relative = file.relativeTo(source)
@@ -600,7 +605,7 @@ internal class WaterWorldStaticRenderer(
         pool.scene.bind()
         GLES30.glDepthMask(true)
         GLES30.glClearColor(0f, 0f, 0f, 1f)
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT or GLES30.GL_STENCIL_BUFFER_BIT)
 
         for (stage in renderGraph.stages) {
             val stageStartNs = System.nanoTime()
@@ -637,9 +642,11 @@ internal class WaterWorldStaticRenderer(
                     GLES30.glUniform1f(s.opaque.uniform("uSphereBackdropRadius"), backdropMaskRadius)
                     GLES30.glUniform1i(s.opaque.uniform("uTexture"), 0)
                     for (item in stageDraws) {
-                        GLES30.glUniformMatrix4fv(s.opaque.uniform("uModel"), 1, false, item.binding.model, 0)
-                        bindTex(0, item.texture)
-                        item.mesh.draw()
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, item.binding.objectId, fullscreenVao) {
+                            GLES30.glUniformMatrix4fv(s.opaque.uniform("uModel"), 1, false, item.binding.model, 0)
+                            bindTex(0, item.texture)
+                            item.mesh.draw()
+                        }
                         drawCount++
                     }
                     drawCount += renderBokehLayer(s, opt, snapshot, "BG", pool.scene)
@@ -664,6 +671,7 @@ internal class WaterWorldStaticRenderer(
                     )
                     GLES30.glUniform1f(s.residentRibbon.uniform("uCoreRadiusPx"), opt.sphereInnerRadiusPx)
                     for (item in stageDraws) {
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, item.binding.objectId, fullscreenVao) {
                         val rState = item.residentGroupKey?.let { snapshot.residentStates[it] }
                         val segMap = item.residentSegmentMapping
                             ?: WaterWorldResidentContractV1.mappingForSegment(item.binding.objectId)
@@ -713,6 +721,7 @@ internal class WaterWorldStaticRenderer(
                         GLES30.glUniform1f(s.residentRibbon.uniform("uEmission"), item.binding.emission)
                         GLES30.glUniform1f(s.residentRibbon.uniform("uRibbonStyle"), item.binding.ribbonStyle)
                         item.mesh.draw()
+                        }
                         drawCount++
                     }
                 }
@@ -720,7 +729,9 @@ internal class WaterWorldStaticRenderer(
                 WaterWorldRenderGraph.PassId.SPHERE_BACK -> {
                     if (!environmentOnlyCapture) {
                         pool.copyColor(pool.scene, pool.snapshot, "pass03_pre_glass_back")
-                        renderGlassPass(s, opt, snapshot, pool.snapshot, pool.scene, passSide = 0, diagnosticOnly = false)
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "sphere_back", fullscreenVao) {
+                            renderGlassPass(s, opt, snapshot, pool.snapshot, pool.scene, passSide = 0, diagnosticOnly = false)
+                        }
                         drawCount = 1
                         opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.GLASS_REFRACTION.wireId
                     }
@@ -730,7 +741,9 @@ internal class WaterWorldStaticRenderer(
                     if (!environmentOnlyCapture) {
                     pool.copyColor(pool.scene, pool.snapshot, "pass04_pre_water")
                     val waterbedTex = stageDraws.firstOrNull()?.texture ?: whiteTexture
-                    renderWaterPass(s, opt, snapshot, pool.snapshot, waterbedTex, pool.scene, diagnosticOnly = false)
+                    orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "water", fullscreenVao) {
+                        renderWaterPass(s, opt, snapshot, pool.snapshot, waterbedTex, pool.scene, diagnosticOnly = false)
+                    }
                     drawCount = 1
                     opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.WATER_NORMAL_DISTORTION.wireId
 
@@ -746,21 +759,23 @@ internal class WaterWorldStaticRenderer(
                         if (coreVol.isVolumeReady) {
                             pool.copyColor(pool.scene, pool.snapshot, "pass04_pre_core_3d_volume")
                             val orbMotion = WaterWorldCoreMotionAdapter.toAIOrbMotionSnapshot(snapshot)
-                            pool.scene.bind()
-                            lastCoreInspection = coreVol.drawVolumeOnly(
-                                modelMatrix = coreCam.modelMatrix,
-                                invModelMatrix = coreCam.invModelMatrix,
-                                viewMatrix = coreCam.viewMatrix,
-                                projMatrix = coreCam.projMatrix,
-                                cameraPos = coreCam.cameraPos,
-                                refractionTexId = pool.snapshot.texture,
-                                fboWidth = pool.fullSize,
-                                fboHeight = pool.fullSize,
-                                motion = orbMotion,
-                                densityScale = snapshot.coreState.densityScale,
-                                colorShift = snapshot.coreState.colorShift,
-                                diagMode = OrbFluidVolumeRenderer.CoreDiagMode.PRODUCTION_COMPOSITE,
-                            )
+                            orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "water", fullscreenVao) {
+                                pool.scene.bind()
+                                lastCoreInspection = coreVol.drawVolumeOnly(
+                                    modelMatrix = coreCam.modelMatrix,
+                                    invModelMatrix = coreCam.invModelMatrix,
+                                    viewMatrix = coreCam.viewMatrix,
+                                    projMatrix = coreCam.projMatrix,
+                                    cameraPos = coreCam.cameraPos,
+                                    refractionTexId = pool.snapshot.texture,
+                                    fboWidth = pool.fullSize,
+                                    fboHeight = pool.fullSize,
+                                    motion = orbMotion,
+                                    densityScale = snapshot.coreState.densityScale,
+                                    colorShift = snapshot.coreState.colorShift,
+                                    diagMode = OrbFluidVolumeRenderer.CoreDiagMode.PRODUCTION_COMPOSITE,
+                                )
+                            }
                             drawCount += 1
 
                             val requestedCoreDiag = coreDiagModeFor(mode)
@@ -812,13 +827,15 @@ internal class WaterWorldStaticRenderer(
                     for (item in stageDraws) {
                         val b = item.binding
                         GLES30.glDepthMask(b.depthWrite)
-                        if (b.shaderProgram == WaterWorldRenderGraph.ShaderProgramId.PARTICLE_BOKEH) {
-                            drawParticleQuad(s, opt, snapshot, item, canvasW, canvasH, isOuterDroplet = false)
-                        } else {
-                            drawTransparentEntity(
-                                s, opt, snapshot, item, canvasW, canvasH,
-                                farHaze = if (stage.passId == WaterWorldRenderGraph.PassId.FAR_ECOLOGY) 0.45f else 0f
-                            )
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, b.objectId, fullscreenVao) {
+                            if (b.shaderProgram == WaterWorldRenderGraph.ShaderProgramId.PARTICLE_BOKEH) {
+                                drawParticleQuad(s, opt, snapshot, item, canvasW, canvasH, isOuterDroplet = false)
+                            } else {
+                                drawTransparentEntity(
+                                    s, opt, snapshot, item, canvasW, canvasH,
+                                    farHaze = if (stage.passId == WaterWorldRenderGraph.PassId.FAR_ECOLOGY) 0.45f else 0f
+                                )
+                            }
                         }
                         drawCount++
                     }
@@ -826,7 +843,9 @@ internal class WaterWorldStaticRenderer(
 
                 WaterWorldRenderGraph.PassId.LIGHTING -> {
                     if (!environmentOnlyCapture) {
-                        renderCausticsPass(s, opt, snapshot, pool.scene, diagnosticOnly = false)
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "underwater_caustics_lighting", fullscreenVao) {
+                            renderCausticsPass(s, opt, snapshot, pool.scene, diagnosticOnly = false)
+                        }
                         drawCount = 1
                         opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.CAUSTICS.wireId
                         if (capturePassDir != null || mode == WaterWorldRenderGraph.DiagnosticMode.OPTICAL_CAUSTICS) {
@@ -847,7 +866,9 @@ internal class WaterWorldStaticRenderer(
                 WaterWorldRenderGraph.PassId.SPHERE_FRONT -> {
                     if (!environmentOnlyCapture) {
                         pool.copyColor(pool.scene, pool.snapshot, "pass09_pre_glass_front")
-                        renderGlassPass(s, opt, snapshot, pool.snapshot, pool.scene, passSide = 1, diagnosticOnly = false)
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "sphere_front", fullscreenVao) {
+                            renderGlassPass(s, opt, snapshot, pool.snapshot, pool.scene, passSide = 1, diagnosticOnly = false)
+                        }
                         drawCount = 1
                         opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.GLASS_REFRACTION.wireId
                         if (capturePassDir != null || mode == WaterWorldRenderGraph.DiagnosticMode.OPTICAL_GLASS_REFRACTION) {

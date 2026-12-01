@@ -88,7 +88,7 @@ internal class OrbGlyphTransitionRenderer {
 
     val controller = OrbGlyphTransitionController()
 
-    private val backgroundRenderer = OrbGlyphBackgroundRestoreRenderer()
+    private val objectDissolveRenderer = OrbGlyphObjectDissolveRenderer()
     private val particleRenderer = OrbGlyphParticleRenderer()
     private val energyStreamRenderer = OrbGlyphEnergyStreamRenderer()
     private val finalGlyphRenderer = OrbGlyphFinalRenderer()
@@ -127,6 +127,32 @@ internal class OrbGlyphTransitionRenderer {
     }
 
     fun pauseClock(nowNs: Long = System.nanoTime()) = controller.pauseClock(nowNs)
+
+    /** Runs one original scene draw with its own current object dissolve track, when the transition is active. */
+    fun drawSceneObject(
+        target: com.example.waterworld.WaterWorldRenderTarget,
+        sourceObjectId: String,
+        fullscreenVao: Int,
+        block: () -> Unit,
+    ) {
+        val particleData = activeParticleData
+        if (particleData == null || controller.state !in setOf(
+                OrbGlyphTransitionController.TransitionState.RUNNING,
+                OrbGlyphTransitionController.TransitionState.COMPLETE,
+            )
+        ) {
+            block()
+            return
+        }
+        objectDissolveRenderer.drawObject(
+            target = target,
+            sourceObjectId = sourceObjectId,
+            elapsedMs = controller.update().elapsedMs,
+            dissolves = particleData.objectDissolves,
+            fullscreenVao = fullscreenVao,
+            block = block,
+        )
+    }
 
     fun resumeClock(nowNs: Long = System.nanoTime()) {
         val pausedDurationNs = controller.resumeClock(nowNs)
@@ -416,17 +442,12 @@ internal class OrbGlyphTransitionRenderer {
                 "ENVIRONMENT_FBO_INCOMPLETE:0x${envStatus.toString(16)}"
             }
 
-            check(sources.dissolveObjectIds.size == 46 &&
-                sources.dissolveObjectIndexMask.size == TransitionSourceRegistry.CANVAS_SIZE * TransitionSourceRegistry.CANVAS_SIZE &&
-                sources.dissolveObjectCoverageMask.size == sources.dissolveObjectIndexMask.size
-            ) { "SOURCE_REGISTRY_INVALID:46-object dissolve identity map missing" }
-            backgroundRenderer.uploadObjectMask(
-                sources.dissolveObjectIndexMask,
-                sources.dissolveObjectCoverageMask,
-                TransitionSourceRegistry.CANVAS_SIZE,
-                TransitionSourceRegistry.CANVAS_SIZE,
-                sources.dissolveObjectIds.size,
-            )
+            check(sources.dissolveObjectIds.size == 46 && sources.objectMaskAtlas.layers.size == 46) {
+                "SOURCE_REGISTRY_INVALID:46 independent object mask layers missing"
+            }
+            val maxTextureSize = objectDissolveRenderer.uploadAtlas(sources.objectMaskAtlas)
+            writeJson(request.evidenceDirectory, "object_mask_atlas_manifest.json",
+                sources.objectMaskAtlas.atlasManifestJson(actualGlMaxTextureSize = maxTextureSize))
             val particleData = OrbGlyphParticleData.build(
                 sourceGroups = sources.groups,
                 glyphMask = request.glyphMask,
@@ -481,14 +502,6 @@ internal class OrbGlyphTransitionRenderer {
                 GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
             )
 
-            if (frame.elapsedMs > 0.001f) {
-                backgroundRenderer.draw(
-                    environment,
-                    fullscreenVao,
-                    frame.elapsedMs,
-                    checkNotNull(activeParticleData).objectDissolves,
-                )
-            }
             if (frame.particleAlpha > 0.001f) {
                 energyStreamRenderer.draw(
                     canvasSize = pool.fullSize.toFloat(),
@@ -532,6 +545,7 @@ internal class OrbGlyphTransitionRenderer {
                 ).toDouble())
             }
         }
+        writeObjectDissolveRuntimeManifest(frame.elapsedMs, frame.state.name)
         val energyProgress = JSONObject().apply {
             activeParticleData?.streams?.forEach { stream ->
                 put(stream.streamId, OrbGlyphTransitionController.smoothstep(
@@ -773,13 +787,22 @@ internal class OrbGlyphTransitionRenderer {
         val byGroup = linkedMapOf<String, Int>()
         val byMask = linkedMapOf<String, Int>()
         val particleRanges = linkedMapOf<String, IntRange>()
+        val dissolveIds = data.objectDissolves.map { it.sourceObjectId }.toSet()
+        val validSourceMaskIds = activeSourceBundle?.groups
+            ?.flatMap { group -> group.objectSources.flatMap { it.sourceMaskIds } }
+            ?.toSet()
+            .orEmpty()
         val file = File(directory, "particle_lineage_runtime_manifest.json")
         file.bufferedWriter().use { writer ->
             writer.append("{\"schemaVersion\":1,\"particleCount\":${data.particleLineage.size},\"particles\":[")
             data.particleLineage.forEachIndexed { index, particle ->
                 if (particle.sourceObjectId.isBlank() || particle.sourceGroupId.isBlank() ||
                     particle.sourceMaskId.isBlank() || particle.sourceSampleIndex !in 0 until particle.sourceSampleCount ||
+                    (particle.sourceObjectId !in dissolveIds &&
+                        particle.sourceObjectId != TransitionSourceCaptureCoordinator.CORE_VOLUME_OBJECT_ID) ||
+                    particle.sourceMaskId !in validSourceMaskIds ||
                     (particle.sourceObjectId == TransitionSourceCaptureCoordinator.CORE_VOLUME_OBJECT_ID && particle.sourceZ !in 0f..1f) ||
+                    (particle.sourceSliceIndex != null && particle.sourceSliceIndex !in 0..31) ||
                     !particle.sourceX.isFinite() || !particle.sourceY.isFinite() || !particle.sourceZ.isFinite() ||
                     !particle.targetGlyphX.isFinite() || !particle.targetGlyphY.isFinite()
                 ) invalid++
@@ -797,6 +820,7 @@ internal class OrbGlyphTransitionRenderer {
                     .put("sourceMaskId", particle.sourceMaskId)
                     .put("sourceSampleIndex", particle.sourceSampleIndex)
                     .put("sourceSampleCount", particle.sourceSampleCount)
+                    .put("sourceSliceIndex", particle.sourceSliceIndex ?: JSONObject.NULL)
                     .put("source", JSONArray(listOf(particle.sourceX, particle.sourceY, particle.sourceZ)))
                     .put("targetGlyph", JSONArray(listOf(particle.targetGlyphX, particle.targetGlyphY)))
                     .put("deterministicSeed", particle.deterministicSeed)
@@ -807,21 +831,25 @@ internal class OrbGlyphTransitionRenderer {
         check(invalid == 0 && data.particleLineage.size == data.particleCount) {
             "SOURCE_LINEAGE_VALIDATION_FAILED:$invalid/${data.particleCount}"
         }
-        val dissolveRows = JSONArray()
-        data.objectDissolves.forEach { dissolve ->
-            dissolveRows.put(JSONObject()
-                .put("sourceObjectId", dissolve.sourceObjectId)
-                .put("sourceGroupId", dissolve.sourceGroupId)
-                .put("objectIndex", dissolve.objectIndex)
-                .put("releaseStartMs", dissolve.releaseStartMs.toDouble())
-                .put("dissolveDurationMs", dissolve.dissolveDurationMs.toDouble()))
-        }
-        writeJson(directory, "object_dissolve_runtime_manifest.json", JSONObject()
-            .put("objectCount", data.objectDissolves.size)
-            .put("progressSource", "ASSOCIATED_ENERGY_STREAM_RELEASE_START_AND_DISSOLVE_DURATION")
-            .put("objects", dissolveRows))
+        val emptyDissolveObjects = dissolveIds.count { (byObject[it] ?: 0) == 0 }
+        val residentSegments = data.objectDissolves.count { it.sourceSegmentId != null }
+        val coreVolumeSlices = data.particleLineage.mapNotNull { it.sourceSliceIndex }.distinct().size
+        val particleStatus = invalid == 0 && data.particleCount == TransitionSourceRegistry.INITIAL_PARTICLE_BUDGET &&
+            data.particleLineage.size == data.particleCount && data.objectDissolves.size == 46 &&
+            dissolveIds.size == 46 && emptyDissolveObjects == 0 && residentSegments == 13 &&
+            coreVolumeSlices == 32 && data.streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT
         writeJson(directory, "particle_lineage_validation.json", JSONObject()
-            .put("expectedParticleCount", data.particleCount)
+            .put("expectedDissolveObjectCount", 46)
+            .put("actualDissolveObjectCount", data.objectDissolves.size)
+            .put("uniqueDissolveObjectCount", dissolveIds.size)
+            .put("expectedParticleBudget", TransitionSourceRegistry.INITIAL_PARTICLE_BUDGET)
+            .put("allocatedParticleCount", data.particleCount)
+            .put("particlesWithoutSource", invalid)
+            .put("emptyObjectParticleCount", emptyDissolveObjects)
+            .put("residentSegmentCount", residentSegments)
+            .put("coreVolumeSliceCount", coreVolumeSlices)
+            .put("energyStreamCount", data.streams.size)
+            .put("particleSourceStatus", if (particleStatus) "PASS" else "FAIL")
             .put("actualParticleCount", data.particleLineage.size)
             .put("invalidParticleCount", invalid)
             .put("sourceObjectCount", byObject.size)
@@ -839,6 +867,43 @@ internal class OrbGlyphTransitionRenderer {
             .put("particlesByGroup", JSONObject().apply { byGroup.forEach { (key, value) -> put(key, value) } })
             .put("particlesByMask", JSONObject().apply { byMask.forEach { (key, value) -> put(key, value) } })
             .put("sourceCoverageStatus", if (data.objectDissolves.size == 46 && byObject.isNotEmpty()) "ALL_RECORDED" else "INCOMPLETE"))
+        check(particleStatus) { "PARTICLE_LINEAGE_CLOSURE_FAILED:invalid=$invalid:empty=$emptyDissolveObjects:segments=$residentSegments:slices=$coreVolumeSlices" }
+    }
+
+    private fun writeObjectDissolveRuntimeManifest(elapsedMs: Float, terminalState: String) {
+        val request = activeRequest ?: return
+        val data = activeParticleData ?: return
+        val layers = activeSourceBundle?.objectMaskAtlas?.layersByObjectId.orEmpty()
+        val rows = JSONArray()
+        data.objectDissolves.forEach { dissolve ->
+            val layer = layers[dissolve.sourceObjectId]
+            rows.put(JSONObject()
+                .put("sourceObjectId", dissolve.sourceObjectId)
+                .put("sourceGroupId", dissolve.sourceGroupId)
+                .put("sourceSegmentId", dissolve.sourceSegmentId ?: JSONObject.NULL)
+                .put("sourceMaskId", dissolve.sourceMaskId)
+                .put("releaseStartMs", dissolve.releaseStartMs.toDouble())
+                .put("dissolveDurationMs", dissolve.dissolveDurationMs.toDouble())
+                .put("progress", OrbGlyphTransitionController.smoothstep(
+                    dissolve.releaseStartMs,
+                    dissolve.releaseStartMs + dissolve.dissolveDurationMs,
+                    elapsedMs,
+                ).toDouble())
+                .put("terminalState", terminalState)
+                .put("renderOrder", dissolve.renderOrder)
+                .put("depthSemantics", JSONObject()
+                    .put("depthTest", dissolve.depthTest)
+                    .put("depthWrite", dissolve.depthWrite)
+                    .put("blendMode", dissolve.blendMode))
+                .put("atlasPage", layer?.atlasPage ?: JSONObject.NULL)
+                .put("atlasRect", layer?.let { JSONArray(listOf(it.atlasRect.x, it.atlasRect.y, it.atlasRect.width, it.atlasRect.height)) } ?: JSONObject.NULL))
+        }
+        writeJson(request.evidenceDirectory, "object_dissolve_runtime_manifest.json", JSONObject()
+            .put("schemaVersion", 1)
+            .put("objectCount", data.objectDissolves.size)
+            .put("progressSource", "INDEPENDENT_OBJECT_DISSOLVE_TRACK")
+            .put("elapsedMs", elapsedMs.toDouble())
+            .put("objects", rows))
     }
 
     private fun finalizeTransitionEvidence(
@@ -1347,7 +1412,7 @@ internal class OrbGlyphTransitionRenderer {
         activeMask?.takeIf { it !== pendingMask }?.recycle()
         pendingRequest = null
         candidateSceneFrame = null
-        backgroundRenderer.abandonContext()
+        objectDissolveRenderer.abandonContext()
         particleRenderer.abandonContext()
         energyStreamRenderer.abandonContext()
         finalGlyphRenderer.abandonContext()
@@ -1382,7 +1447,7 @@ internal class OrbGlyphTransitionRenderer {
             activeSceneSnapshot = null
         }
         candidateSceneFrame = null
-        backgroundRenderer.release()
+        objectDissolveRenderer.release()
         particleRenderer.release()
         energyStreamRenderer.release()
         finalGlyphRenderer.release()

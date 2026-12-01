@@ -92,6 +92,10 @@ internal data class TransitionSourceObject(
     val sourceTextureSha256: String?,
     val deterministicSeed: Long,
     val sliceIndex: Int? = null,
+    val renderOrder: Int = 0,
+    val depthTest: Boolean = true,
+    val depthWrite: Boolean = false,
+    val blendMode: String = "ALPHA",
 ) {
     val sampleCount: Int get() = sourcePoints.size / TransitionSourceGroup.POINT_FLOATS
 }
@@ -99,7 +103,13 @@ internal data class TransitionSourceObject(
 internal data class TransitionObjectDissolve(
     val sourceObjectId: String,
     val sourceGroupId: String,
+    val sourceMaskId: String,
+    val sourceSegmentId: String?,
     val objectIndex: Int,
+    val renderOrder: Int,
+    val depthTest: Boolean,
+    val depthWrite: Boolean,
+    val blendMode: String,
     val releaseStartMs: Float,
     val dissolveDurationMs: Float,
 )
@@ -117,6 +127,7 @@ internal data class TransitionParticleLineage(
     val targetGlyphX: Float,
     val targetGlyphY: Float,
     val deterministicSeed: Long,
+    val sourceSliceIndex: Int? = null,
 )
 
 internal data class TransitionEnergyStream(
@@ -294,7 +305,7 @@ internal object TransitionSourceRegistry {
         val lineage = ArrayList<TransitionParticleLineage>(budget)
         val objectDissolves = ArrayList<TransitionObjectDissolve>(46)
         val hasSourceObjectLineage = groups.all { it.objectSources.isNotEmpty() }
-        val ownerIndexById = LinkedHashMap<String, Int>()
+        val dissolveIndexById = LinkedHashMap<String, Int>()
         val sortedStroke = sortSampleIndices(strokeSamples)
         val sortedFill = sortSampleIndices(fillSamples)
         val totalGroups = groups.size
@@ -366,12 +377,21 @@ internal object TransitionSourceRegistry {
             var groupParticleOffset = 0
             objectSources.forEachIndexed { sourceIndex, source ->
                 require(source.sampleCount > 0) { "No sample lineage for ${source.sourceObjectId}/${source.sourceMaskIds}" }
+                require(source.sourceMaskIds.isNotEmpty() && source.sourceMaskIds.all(String::isNotBlank)) {
+                    "Missing source mask identity for ${source.sourceObjectId}"
+                }
                 if (hasSourceObjectLineage && source.sourceCategory != TransitionSourceCategory.CORE_VOLUME) {
-                    val objectIndex = ownerIndexById.getOrPut(source.sourceObjectId) { ownerIndexById.size }
+                    val objectIndex = dissolveIndexById.getOrPut(source.sourceObjectId) { dissolveIndexById.size }
                     objectDissolves += TransitionObjectDissolve(
                         sourceObjectId = source.sourceObjectId,
                         sourceGroupId = source.sourceGroupId,
+                        sourceMaskId = source.sourceMaskIds.first(),
+                        sourceSegmentId = source.sourceSegmentId,
                         objectIndex = objectIndex,
+                        renderOrder = source.renderOrder,
+                        depthTest = source.depthTest,
+                        depthWrite = source.depthWrite,
+                        blendMode = source.blendMode,
                         releaseStartMs = releaseMs.toFloat(),
                         dissolveDurationMs = 420f,
                     )
@@ -415,7 +435,7 @@ internal object TransitionSourceRegistry {
                         sourceObjectId = source.sourceObjectId,
                         sourceGroupId = source.sourceGroupId,
                         sourceSegmentId = source.sourceSegmentId,
-                        sourceMaskId = source.sourceMaskIds.firstOrNull() ?: group.spec.particleGroupId,
+                        sourceMaskId = source.sourceMaskIds.first(),
                         sourceSampleIndex = sourceSampleIndex,
                         sourceSampleCount = source.sampleCount,
                         sourceX = sourceX,
@@ -424,6 +444,7 @@ internal object TransitionSourceRegistry {
                         targetGlyphX = targetRect.left + fillX * targetRect.width,
                         targetGlyphY = targetRect.top + fillY * targetRect.height,
                         deterministicSeed = source.deterministicSeed,
+                        sourceSliceIndex = source.sliceIndex,
                     )
                 }
             }
@@ -432,8 +453,8 @@ internal object TransitionSourceRegistry {
         }
         check(lineage.size == budget) { "SOURCE_LINEAGE_COUNT_MISMATCH:${lineage.size}/$budget" }
         if (hasSourceObjectLineage) {
-            check(objectDissolves.size == 46 && ownerIndexById.size == 46) {
-                "DISSOLVE_OBJECT_COUNT_MISMATCH:${objectDissolves.size}/${ownerIndexById.size}"
+            check(objectDissolves.size == 46 && dissolveIndexById.size == 46) {
+                "DISSOLVE_OBJECT_COUNT_MISMATCH:${objectDissolves.size}/${dissolveIndexById.size}"
             }
         }
         return TransitionParticleBufferData(

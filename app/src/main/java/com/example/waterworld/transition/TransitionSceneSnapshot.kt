@@ -72,6 +72,9 @@ internal data class TransitionSceneSnapshot(
                     binding.sphereClip,
                     binding.hypothesisStatus,
                     binding.sourceColor.joinToString(","),
+                    binding.depthTest,
+                    binding.depthWrite,
+                    binding.blendMode,
                 ).joinToString("|")
             }
         )

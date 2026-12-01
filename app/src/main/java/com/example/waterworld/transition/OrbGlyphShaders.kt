@@ -6,26 +6,39 @@ import com.example.waterworld.WaterWorldShaders
 
 /** GLES 3 transition programs for mask-driven dissolve, 38 Bézier flows, and layered Chinese glyphs. */
 internal object OrbGlyphShaders {
-    val BACKGROUND_RESTORE_FRAGMENT = """#version 300 es
+    val OBJECT_DISSOLVE_STENCIL_FRAGMENT = """#version 300 es
         precision highp float;
-        in vec2 vUv;
-        uniform sampler2D uEnvironmentTex;
-        uniform sampler2D uDissolveMask;
-        uniform float uObjectProgress[46];
-        uniform int uObjectCount;
+        precision highp int;
+        uniform sampler2D uMaskAtlas;
+        uniform vec2 uCanvasSize;
+        uniform vec2 uAtlasSize;
+        uniform vec4 uSourceBounds;
+        uniform vec4 uAtlasRect;
+        uniform float uProgress;
+        uniform uint uSeed;
         out vec4 fragColor;
+        uint stableHash(uvec2 pixel, uint seed) {
+            uint value = pixel.x * 0x9e3779b9u + pixel.y * 0x85ebca6bu + seed;
+            value ^= value >> 16;
+            value *= 0x85ebca6bu;
+            value ^= value >> 13;
+            value *= 0xc2b2ae35u;
+            value ^= value >> 16;
+            return value;
+        }
         void main() {
-            vec2 ownership = texture(uDissolveMask, vUv).rg;
-            int objectIndex = int(floor(ownership.r * 255.0 + 0.5)) - 1;
-            float sourceCoverage = ownership.g;
-            float objectCoverage = smoothstep(0.008, 0.18, sourceCoverage);
-            float alpha = 0.0;
-            if (objectIndex >= 0 && objectIndex < uObjectCount) {
-                alpha = clamp(objectCoverage * uObjectProgress[objectIndex], 0.0, 1.0);
-            }
-            if (alpha <= 0.001) discard;
-            vec3 environment = texture(uEnvironmentTex, vec2(vUv.x, 1.0 - vUv.y)).rgb;
-            fragColor = vec4(environment, alpha);
+            vec2 canvasPixel = vec2(floor(gl_FragCoord.x), floor(uCanvasSize.y - gl_FragCoord.y));
+            if (canvasPixel.x < uSourceBounds.x || canvasPixel.y < uSourceBounds.y ||
+                canvasPixel.x >= uSourceBounds.z || canvasPixel.y >= uSourceBounds.w) discard;
+            vec2 localPixel = canvasPixel - uSourceBounds.xy;
+            vec2 atlasUv = (uAtlasRect.xy + localPixel + vec2(0.5)) / uAtlasSize;
+            float coverage = texture(uMaskAtlas, atlasUv).r;
+            if (coverage <= 0.0) discard;
+            uvec2 pixel = uvec2(canvasPixel);
+            float randomValue = float(stableHash(pixel, uSeed) >> 8) * (1.0 / 16777216.0);
+            // The stencil prepass writes RETAINED_STENCIL_VALUE only for pixels that survive dissolve.
+            if (randomValue < clamp(uProgress, 0.0, 1.0)) discard;
+            fragColor = vec4(0.0);
         }
     """.trimIndent()
 
