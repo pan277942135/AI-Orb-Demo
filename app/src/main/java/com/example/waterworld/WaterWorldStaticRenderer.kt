@@ -14,11 +14,16 @@ import com.example.waterworld.transition.TransitionRuntimeContract
 import com.example.waterworld.transition.TransitionSourceCaptureCoordinator
 import com.example.waterworld.transition.TransitionSourceCaptureBundle
 import com.example.waterworld.transition.TransitionSceneSnapshot
+import com.example.waterworld.transition.TransitionPboReadbackQueue
+import com.example.waterworld.transition.TransitionMaskCapturePipeline
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.cos
 import kotlin.math.sin
@@ -124,12 +129,17 @@ internal class WaterWorldStaticRenderer(
     private var coreVolumeCamera: WaterWorldCoreMotionAdapter.AlignedVolumeCamera? = null
     private val orbGlyphTransitionRenderer = OrbGlyphTransitionRenderer()
     private val transitionMaskCapture = TransitionMaskCapture()
+    private val transitionPboReadbackQueue = TransitionPboReadbackQueue()
+    private val transitionArtifactCopyExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "OrbGlyphSourceEvidenceCopy").apply { isDaemon = true }
+    }
     private var environmentOnlyCapture = false
     private var sceneGeneration = 0L
     private var glContextGeneration = 0L
     private var sourceRegistryCacheKey: String? = null
     private var sourceRegistryCache: TransitionSourceCaptureBundle? = null
     private var sourceRegistryCacheDirectory: File? = null
+    private var transitionT0SceneFingerprint: String? = null
     @Volatile private var lastCoreInspection: OrbFluidVolumeRenderer.CoreGpuInspection? = null
     @Volatile private var lastPresentViewport: PresentViewport? = null
     @Volatile private var presentedFrameId: Long = 0L
@@ -141,8 +151,18 @@ internal class WaterWorldStaticRenderer(
         orbGlyphTransitionRenderer.setOnStateChangedListener(listener)
     }
 
+    internal fun setOrbGlyphPrewarmStateChangedListener(
+        listener: ((OrbGlyphTransitionRenderer.PrewarmStatusSnapshot) -> Unit)?,
+    ) {
+        orbGlyphTransitionRenderer.setOnPrewarmStateChangedListener(listener)
+    }
+
     internal fun submitOrbGlyphTransition(request: OrbGlyphTransitionRenderer.TransitionRequest) {
         orbGlyphTransitionRenderer.submitRequest(request)
+    }
+
+    internal fun cancelOrbGlyphTransition(transitionId: String, detail: String) {
+        orbGlyphTransitionRenderer.cancelAttempt(transitionId, detail)
     }
 
     internal fun reportOrbGlyphPreGlFailure(
@@ -189,10 +209,27 @@ internal class WaterWorldStaticRenderer(
             staticReferenceMode = true,
         )
 
+    /** Renders deterministic T=0 into an off-screen source target without freezing live playback. */
+    internal fun startTransitionPrewarm(prewarmId: String, evidenceDirectory: File): WaterWorldDynamicFrameSnapshot {
+        require(prewarmId.isNotBlank())
+        val snapshot = transitionMaskSnapshot()
+        val prewarmScene = lockTransitionSceneSnapshot(prewarmId, snapshot, presentedFrameId = null)
+        val pool = checkNotNull(targetPool)
+        renderDynamic(
+            snapshot = snapshot,
+            mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
+            includeTransitionOverlay = false,
+            outputTarget = pool.transitionT0SceneSource,
+        )
+        transitionT0SceneFingerprint = prewarmScene.snapshotFingerprint
+        orbGlyphTransitionRenderer.requestPrewarm(prewarmId, evidenceDirectory, prewarmScene)
+        return snapshot
+    }
+
     internal fun lockTransitionSceneSnapshot(
         transitionId: String,
         frame: WaterWorldDynamicFrameSnapshot,
-        presentedFrameId: Long,
+        presentedFrameId: Long?,
     ): TransitionSceneSnapshot {
         val opt = checkNotNull(opticalConfig)
         return TransitionSceneSnapshot.create(
@@ -231,35 +268,85 @@ internal class WaterWorldStaticRenderer(
         val cached = sourceRegistryCache
         if (cached != null && sourceRegistryCacheKey == key) {
             ensureActive()
-            sourceRegistryCacheDirectory?.let { copySourceCaptureArtifacts(it, evidenceDirectory) }
-            writeSourceCacheIdentity(evidenceDirectory, key, bindingFingerprint, sourceContractSha, cacheHit = true)
-            File(evidenceDirectory, "transition_capture_progress.json").writeText(JSONObject()
-                .put("schemaVersion", 1)
-                .put("totalCaptureCount", 82)
-                .put("completedCaptureCount", 82)
-                .put("failedCaptureCount", 0)
-                .put("currentCaptureIndex", 82)
-                .put("currentStatus", "CACHE_HIT")
-                .put("captureProgress", 1.0)
-                .put("cacheHit", true)
-                .put("pendingProcessingCount", 0)
-                .toString(2) + "\n")
+            val copyDone = CountDownLatch(1)
+            val copyError = AtomicReference<Throwable?>()
+            val copyTask = Runnable {
+                try {
+                    val maskEvidence = cached.maskEvidenceWriter?.finish()
+                    if (maskEvidence != null && !maskEvidence.isComplete) {
+                        copyError.compareAndSet(null, IllegalStateException(
+                            "MASK_EVIDENCE_INCOMPLETE:${maskEvidence.completeCount}/${maskEvidence.expectedCount}:failed=${maskEvidence.failedCount}"
+                        ))
+                    }
+                    sourceRegistryCacheDirectory?.let { copySourceCaptureArtifacts(it, evidenceDirectory) }
+                    writeSourceCacheIdentity(evidenceDirectory, key, bindingFingerprint, sourceContractSha, cacheHit = true)
+                    File(evidenceDirectory, "prewarm_cache_manifest.json").writeText(JSONObject()
+                        .put("status", "CACHE_HIT")
+                        .put("transitionId", sceneSnapshot.transitionId)
+                        .put("sourceContractSha256", sourceContractSha)
+                        .put("snapshotFingerprint", sceneSnapshot.snapshotFingerprint)
+                        .put("presentedFrameId", sceneSnapshot.presentedFrameId ?: JSONObject.NULL)
+                        .put("prewarmSourceDirectory", sourceRegistryCacheDirectory?.name ?: JSONObject.NULL)
+                        .toString(2) + "\n")
+                    File(evidenceDirectory, "transition_capture_progress.json").writeText(JSONObject()
+                        .put("schemaVersion", 1)
+                        .put("totalCaptureCount", 82)
+                        .put("completedCaptureCount", 82)
+                        .put("failedCaptureCount", 0)
+                        .put("currentCaptureIndex", 82)
+                        .put("currentStatus", "CACHE_HIT")
+                        .put("captureProgress", 1.0)
+                        .put("cacheHit", true)
+                        .put("pendingProcessingCount", 0)
+                        .toString(2) + "\n")
+                } catch (error: Throwable) {
+                    copyError.set(error)
+                } finally {
+                    copyDone.countDown()
+                }
+            }
+            runCatching { transitionArtifactCopyExecutor.execute(copyTask) }
+                .onFailure { error -> copyError.set(error); copyDone.countDown() }
             val now = System.nanoTime()
-            return cached.copy(captureStartNs = now, captureEndNs = now, cacheHit = true)
+            return cached.copy(
+                captureStartNs = now,
+                captureEndNs = now,
+                cacheHit = true,
+                sourceArtifactCopyDone = copyDone,
+                sourceArtifactCopyError = copyError,
+            )
         }
         val opt = checkNotNull(opticalConfig)
-        val bundle = TransitionSourceCaptureCoordinator.capture(
+        val capturePlan = TransitionSourceCaptureCoordinator.planCaptureRequests(
             bindings = bindings,
             specs = specs,
             snapshot = sceneSnapshot.frame,
             snapshotFingerprint = sceneSnapshot.snapshotFingerprint,
             outputDirectory = evidenceDirectory,
-            sphereCenterPx = sceneSnapshot.sphereCenterPx.toFloatArray(),
-            sphereInnerRadiusPx = opt.sphereInnerRadiusPx,
-            capture = capture,
             transitionId = sceneSnapshot.transitionId,
-            remainingDeadlineMs = remainingDeadlineMs,
-            ensureActive = ensureActive,
+        )
+        val pipeline = TransitionMaskCapturePipeline(capturePlan, capture)
+        val capturedBundle = try {
+            TransitionSourceCaptureCoordinator.capture(
+                bindings = bindings,
+                specs = specs,
+                sourceContractSha256 = sourceContractSha,
+                snapshot = sceneSnapshot.frame,
+                snapshotFingerprint = sceneSnapshot.snapshotFingerprint,
+                outputDirectory = evidenceDirectory,
+                sphereCenterPx = sceneSnapshot.sphereCenterPx.toFloatArray(),
+                sphereInnerRadiusPx = opt.sphereInnerRadiusPx,
+                capture = pipeline::capture,
+                transitionId = sceneSnapshot.transitionId,
+                remainingDeadlineMs = remainingDeadlineMs,
+                ensureActive = ensureActive,
+            )
+        } finally {
+            pipeline.close()
+        }
+        val bundle = capturedBundle.copy(
+            gpuReadbackMetrics = transitionPboReadbackQueue.metricsJson(),
+            maxCapturePipelineOutstanding = pipeline.maximumOutstandingObserved,
         )
         sourceRegistryCacheKey = key
         sourceRegistryCache = bundle
@@ -291,7 +378,8 @@ internal class WaterWorldStaticRenderer(
             "core_volume_mapping.json", "resident_union_manifest.json",
             "transition_source_object_manifest.json", "transition_capture_progress.json",
             "object_mask_layer_manifest.json", "object_mask_atlas_manifest.json",
-            "object_composite_validation.json",
+            "object_composite_validation.json", "prewarm_runtime_manifest.json", "prewarm_cache_manifest.json",
+            "transition_mask_evidence_manifest.json",
         )
         source.walkTopDown().filter { it.isFile }.forEach { file ->
             val relative = file.relativeTo(source)
@@ -335,6 +423,17 @@ internal class WaterWorldStaticRenderer(
         deferEvidenceProcessing: Boolean = false,
     ): TransitionMaskCaptureResult {
         val pool = checkNotNull(targetPool) { "Mask capture requires initialized render target pool" }
+        if (request.maskType == TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK &&
+            transitionT0SceneFingerprint != request.snapshotFingerprint
+        ) {
+            renderDynamic(
+                request.snapshot,
+                WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
+                includeTransitionOverlay = false,
+                outputTarget = pool.transitionT0SceneSource,
+            )
+            transitionT0SceneFingerprint = request.snapshotFingerprint
+        }
         val s = checkNotNull(shaders) { "Mask capture requires initialized render graph shaders" }
         val opt = checkNotNull(opticalConfig) { "Mask capture requires loaded scene optics" }
         val isCoreVolume = request.objectId == TransitionMaskCapture.CORE_VOLUME_OBJECT_ID
@@ -377,6 +476,7 @@ internal class WaterWorldStaticRenderer(
                 sourceSha256 = sourceSha,
                 sourceTextureSha256 = sourceTextureSha,
                 deferEvidenceProcessing = deferEvidenceProcessing,
+                pboReadbackQueue = if (deferEvidenceProcessing) transitionPboReadbackQueue else null,
             ) {
                 when {
                     isCoreVolume && isCoreVolumeSlice -> drawCoreDensitySlice(request)
@@ -452,6 +552,7 @@ internal class WaterWorldStaticRenderer(
     }
 
     internal fun handleCoreContextLost() {
+        transitionPboReadbackQueue.abandonContext()
         orbGlyphTransitionRenderer.handleContextLost()
         coreVolumeRenderer?.handleContextLost()
     }
@@ -584,11 +685,19 @@ internal class WaterWorldStaticRenderer(
     fun renderDynamic(
         snapshot: WaterWorldDynamicFrameSnapshot,
         mode: WaterWorldRenderGraph.DiagnosticMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
-        capturePassDir: File? = null
+        capturePassDir: File? = null,
+        includeTransitionOverlay: Boolean = true,
+        outputTarget: WaterWorldRenderTarget? = null,
     ): JSONObject {
-        val cpuStartNs = System.nanoTime()
+        val frameClockNs = System.nanoTime()
+        val transitionFrameParams = orbGlyphTransitionRenderer.frameParamsForSceneDraw(frameClockNs)
+        val cpuStartNs = frameClockNs
         val s = checkNotNull(shaders) { "Renderer not initialized" }
         val pool = checkNotNull(targetPool) { "Target pool not initialized" }
+        val finalOutputTarget = outputTarget ?: pool.finalTarget
+        require(finalOutputTarget.size == pool.fullSize && finalOutputTarget.height == pool.fullSize) {
+            "Final output target must match the square scene canvas"
+        }
         val opt = checkNotNull(opticalConfig) { "Optical config not initialized" }
         val cache = checkNotNull(textureCache) { "Texture cache not initialized" }
         require(snapshot.globalTimeSeconds >= 0.0 && snapshot.globalTimeSeconds.isFinite())
@@ -642,7 +751,7 @@ internal class WaterWorldStaticRenderer(
                     GLES30.glUniform1f(s.opaque.uniform("uSphereBackdropRadius"), backdropMaskRadius)
                     GLES30.glUniform1i(s.opaque.uniform("uTexture"), 0)
                     for (item in stageDraws) {
-                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, item.binding.objectId, fullscreenVao) {
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, item.binding.objectId, fullscreenVao, transitionFrameParams) {
                             GLES30.glUniformMatrix4fv(s.opaque.uniform("uModel"), 1, false, item.binding.model, 0)
                             bindTex(0, item.texture)
                             item.mesh.draw()
@@ -671,7 +780,7 @@ internal class WaterWorldStaticRenderer(
                     )
                     GLES30.glUniform1f(s.residentRibbon.uniform("uCoreRadiusPx"), opt.sphereInnerRadiusPx)
                     for (item in stageDraws) {
-                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, item.binding.objectId, fullscreenVao) {
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, item.binding.objectId, fullscreenVao, transitionFrameParams) {
                         val rState = item.residentGroupKey?.let { snapshot.residentStates[it] }
                         val segMap = item.residentSegmentMapping
                             ?: WaterWorldResidentContractV1.mappingForSegment(item.binding.objectId)
@@ -729,7 +838,7 @@ internal class WaterWorldStaticRenderer(
                 WaterWorldRenderGraph.PassId.SPHERE_BACK -> {
                     if (!environmentOnlyCapture) {
                         pool.copyColor(pool.scene, pool.snapshot, "pass03_pre_glass_back")
-                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "sphere_back", fullscreenVao) {
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "sphere_back", fullscreenVao, transitionFrameParams) {
                             renderGlassPass(s, opt, snapshot, pool.snapshot, pool.scene, passSide = 0, diagnosticOnly = false)
                         }
                         drawCount = 1
@@ -741,7 +850,7 @@ internal class WaterWorldStaticRenderer(
                     if (!environmentOnlyCapture) {
                     pool.copyColor(pool.scene, pool.snapshot, "pass04_pre_water")
                     val waterbedTex = stageDraws.firstOrNull()?.texture ?: whiteTexture
-                    orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "water", fullscreenVao) {
+                    orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "water", fullscreenVao, transitionFrameParams) {
                         renderWaterPass(s, opt, snapshot, pool.snapshot, waterbedTex, pool.scene, diagnosticOnly = false)
                     }
                     drawCount = 1
@@ -759,7 +868,7 @@ internal class WaterWorldStaticRenderer(
                         if (coreVol.isVolumeReady) {
                             pool.copyColor(pool.scene, pool.snapshot, "pass04_pre_core_3d_volume")
                             val orbMotion = WaterWorldCoreMotionAdapter.toAIOrbMotionSnapshot(snapshot)
-                            orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "water", fullscreenVao) {
+                            orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "water", fullscreenVao, transitionFrameParams) {
                                 pool.scene.bind()
                                 lastCoreInspection = coreVol.drawVolumeOnly(
                                     modelMatrix = coreCam.modelMatrix,
@@ -827,7 +936,7 @@ internal class WaterWorldStaticRenderer(
                     for (item in stageDraws) {
                         val b = item.binding
                         GLES30.glDepthMask(b.depthWrite)
-                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, b.objectId, fullscreenVao) {
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, b.objectId, fullscreenVao, transitionFrameParams) {
                             if (b.shaderProgram == WaterWorldRenderGraph.ShaderProgramId.PARTICLE_BOKEH) {
                                 drawParticleQuad(s, opt, snapshot, item, canvasW, canvasH, isOuterDroplet = false)
                             } else {
@@ -843,7 +952,7 @@ internal class WaterWorldStaticRenderer(
 
                 WaterWorldRenderGraph.PassId.LIGHTING -> {
                     if (!environmentOnlyCapture) {
-                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "underwater_caustics_lighting", fullscreenVao) {
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "underwater_caustics_lighting", fullscreenVao, transitionFrameParams) {
                             renderCausticsPass(s, opt, snapshot, pool.scene, diagnosticOnly = false)
                         }
                         drawCount = 1
@@ -866,7 +975,7 @@ internal class WaterWorldStaticRenderer(
                 WaterWorldRenderGraph.PassId.SPHERE_FRONT -> {
                     if (!environmentOnlyCapture) {
                         pool.copyColor(pool.scene, pool.snapshot, "pass09_pre_glass_front")
-                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "sphere_front", fullscreenVao) {
+                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "sphere_front", fullscreenVao, transitionFrameParams) {
                             renderGlassPass(s, opt, snapshot, pool.snapshot, pool.scene, passSide = 1, diagnosticOnly = false)
                         }
                         drawCount = 1
@@ -884,7 +993,7 @@ internal class WaterWorldStaticRenderer(
                 }
 
                 WaterWorldRenderGraph.PassId.FINAL_COMPOSITE -> {
-                    runBloomChain(s, opt, snapshot, pool, diagnosticOnly = false)
+                    runBloomChain(s, opt, snapshot, pool, diagnosticOnly = false, outputTarget = finalOutputTarget)
                     opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.BLOOM.wireId
                     if (capturePassDir != null || mode == WaterWorldRenderGraph.DiagnosticMode.OPTICAL_BLOOM) {
                         runBloomChain(s, opt, snapshot, pool, diagnosticOnly = true)
@@ -895,8 +1004,8 @@ internal class WaterWorldStaticRenderer(
                             )
                         }
                     }
-                    drawCount += renderBokehLayer(s, opt, snapshot, "FG", pool.finalTarget)
-                    pool.finalTarget.bind()
+                    drawCount += renderBokehLayer(s, opt, snapshot, "FG", finalOutputTarget)
+                    finalOutputTarget.bind()
                     GLES30.glDisable(GLES30.GL_DEPTH_TEST)
                     GLES30.glDepthMask(false)
                     GLES30.glEnable(GLES30.GL_BLEND)
@@ -936,7 +1045,7 @@ internal class WaterWorldStaticRenderer(
             )
 
             val currentTarget = if (stage.passId == WaterWorldRenderGraph.PassId.FINAL_COMPOSITE) {
-                pool.finalTarget
+                finalOutputTarget
             } else {
                 pool.scene
             }
@@ -959,7 +1068,9 @@ internal class WaterWorldStaticRenderer(
             pool.copyColor(pool.diagnostic, pool.finalTarget, "present_diagnostic_${mode.name}")
         }
 
-        val orbGlyphTransitionStatus = if (mode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE && !environmentOnlyCapture) {
+        val orbGlyphTransitionStatus = if (includeTransitionOverlay &&
+            mode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE && !environmentOnlyCapture
+        ) {
             orbGlyphTransitionRenderer.renderPostFinalIfActive(
                 pool = pool,
                 opt = opt,
@@ -971,10 +1082,12 @@ internal class WaterWorldStaticRenderer(
                     captureTransitionSourceRegistry(directory, sceneSnapshot, capture, remainingDeadlineMs, ensureActive)
                 },
                 captureOnGlThread = { request -> captureTransitionMask(request, deferEvidenceProcessing = true) },
+                pollReadbacks = transitionPboReadbackQueue::poll,
                 environmentCapture = { sceneSnapshot ->
                     captureEnvironmentSnapshot(sceneSnapshot.frame)
                     sceneSnapshot.snapshotFingerprint
                 },
+                nowNs = frameClockNs,
             )
         } else {
             orbGlyphTransitionRenderer.statusSnapshot()
@@ -1185,7 +1298,7 @@ internal class WaterWorldStaticRenderer(
     ) {
         when (request.objectId) {
             "sphere_back", "sphere_front" -> {
-                pool.copyColor(pool.finalTarget, pool.snapshot, "mask_glass_source_" + request.objectId)
+                pool.copyColor(pool.transitionT0SceneSource, pool.snapshot, "mask_glass_t0_source_" + request.objectId)
                 renderGlassPass(
                     s = s,
                     opt = opt,
@@ -1197,7 +1310,7 @@ internal class WaterWorldStaticRenderer(
                 )
             }
             "water" -> {
-                pool.copyColor(pool.finalTarget, pool.snapshot, "mask_water_source")
+                pool.copyColor(pool.transitionT0SceneSource, pool.snapshot, "mask_water_t0_source")
                 renderWaterPass(
                     s = s,
                     opt = opt,
@@ -1225,7 +1338,7 @@ internal class WaterWorldStaticRenderer(
         val renderer = checkNotNull(coreVolumeRenderer) { "Core 3D renderer is unavailable" }
         val camera = checkNotNull(coreVolumeCamera) { "Core 3D camera is unavailable" }
         check(renderer.isVolumeReady) { "Core 3D 32-slice volume is not ready" }
-        pool.copyColor(pool.finalTarget, pool.snapshot, "mask_core_volume_refraction_source")
+        pool.copyColor(pool.transitionT0SceneSource, pool.snapshot, "mask_core_volume_t0_refraction_source")
         pool.maskCapture.bind()
         val coreMotion = WaterWorldCoreMotionAdapter.toAIOrbMotionSnapshot(request.snapshot)
         renderer.drawVolumeOnly(
@@ -1550,7 +1663,8 @@ internal class WaterWorldStaticRenderer(
         opt: WaterWorldSceneBindings.OpticalConfig,
         snapshot: WaterWorldDynamicFrameSnapshot,
         pool: WaterWorldRenderTargetPool,
-        diagnosticOnly: Boolean
+        diagnosticOnly: Boolean,
+        outputTarget: WaterWorldRenderTarget = pool.finalTarget,
     ) {
         GLES30.glDisable(GLES30.GL_DEPTH_TEST)
         GLES30.glDepthMask(false)
@@ -1571,7 +1685,7 @@ internal class WaterWorldStaticRenderer(
         blurPass(s, pool.bloomQuarterA, pool.bloomQuarterB, horizontal = true)
         blurPass(s, pool.bloomQuarterB, pool.bloomQuarterA, horizontal = false)
 
-        val outTarget = if (diagnosticOnly) pool.diagnostic else pool.finalTarget
+        val outTarget = if (diagnosticOnly) pool.diagnostic else outputTarget
         check(outTarget.texture != pool.scene.texture) { "FBO feedback in Bloom composite" }
         outTarget.bind()
         s.bloomComposite.use()
@@ -1792,6 +1906,8 @@ internal class WaterWorldStaticRenderer(
     }
 
     fun release() {
+        transitionPboReadbackQueue.release()
+        transitionArtifactCopyExecutor.shutdown()
         orbGlyphTransitionRenderer.release()
         transitionMaskCapture.release()
         for (draw in allDraws) draw.mesh.release()

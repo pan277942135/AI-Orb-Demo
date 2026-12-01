@@ -106,13 +106,33 @@ class WaterWorldWork2StaticFidelityTest {
     @Test
     fun `03_fbo_pool_gpu_memory_accounting_is_accurate`() {
         val bytes = WaterWorldRenderTargetPool.plannedFboMemoryBytes(1254)
-        // 4 full RGBA8 (1254*1254*4*4) + 1 32-bit aligned Depth24 (1254*1254*4) + 2 half (627*627*4*2) + 2 quarter (313*313*4*2)
-        val expected = (1254L * 1254L * 4L * 4L) +
+        // 5 full RGBA8 including the dedicated T0 scene source + 1 32-bit aligned Depth24 + 2 half + 2 quarter targets.
+        val expected = (1254L * 1254L * 4L * 5L) +
             (1254L * 1254L * 4L) +
             (627L * 627L * 4L * 2L) +
             (313L * 313L * 4L * 2L)
         assertEquals(expected, bytes)
-        assertTrue("Expected ~35MB FBO footprint", bytes in 30_000_000L..40_000_000L)
+        assertTrue("Expected ~42MB FBO footprint", bytes in 40_000_000L..44_000_000L)
+    }
+
+    @Test
+    fun `03b_t0_prewarm_routes_final_composite_to_its_dedicated_target`() {
+        val source = File(repoRoot(), "app/src/main/java/com/example/waterworld/WaterWorldStaticRenderer.kt").readText()
+        val prewarmStart = source.indexOf("internal fun startTransitionPrewarm")
+        val prewarmEnd = source.indexOf("internal fun lockTransitionSceneSnapshot", prewarmStart)
+        assertTrue(prewarmStart >= 0 && prewarmEnd > prewarmStart)
+        val prewarm = source.substring(prewarmStart, prewarmEnd)
+        assertTrue(prewarm.contains("outputTarget = pool.transitionT0SceneSource"))
+        assertFalse(prewarm.contains("pool.finalTarget"))
+        assertFalse(prewarm.contains("copyColor("))
+
+        val renderStart = source.indexOf("fun renderDynamic(", prewarmEnd)
+        val renderEnd = source.indexOf("\n    private fun", renderStart)
+        assertTrue(renderStart >= 0 && renderEnd > renderStart)
+        val render = source.substring(renderStart, renderEnd)
+        assertTrue(render.contains("val finalOutputTarget = outputTarget ?: pool.finalTarget"))
+        assertTrue(render.contains("outputTarget = finalOutputTarget"))
+        assertTrue(render.contains("renderBokehLayer(s, opt, snapshot, \"FG\", finalOutputTarget)"))
     }
 
     @Test

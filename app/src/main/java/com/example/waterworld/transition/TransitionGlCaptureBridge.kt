@@ -21,6 +21,7 @@ internal class TransitionGlCaptureBridge(
     }
 
     private val pending = ConcurrentLinkedQueue<Job>()
+    private val inFlight = java.util.concurrent.ConcurrentHashMap<String, Job>()
     private val completed = AtomicInteger()
     @Volatile private var deadlineNs: Long = deadlineNs
     @Volatile private var cancelled = false
@@ -28,7 +29,7 @@ internal class TransitionGlCaptureBridge(
     @Volatile private var currentRequest: TransitionMaskCaptureRequest? = null
 
     val completedCount: Int get() = completed.get()
-    val pendingCount: Int get() = pending.size
+    val pendingCount: Int get() = pending.size + inFlight.size
     val currentCaptureId: String? get() = currentRequest?.captureId
     val currentSourceObjectId: String? get() = currentRequest?.objectId
     val currentCaptureType: String? get() = currentRequest?.maskType?.name
@@ -47,9 +48,18 @@ internal class TransitionGlCaptureBridge(
         check(System.nanoTime() < deadlineNs) { "SOURCE_CAPTURE_TIMEOUT:${request.captureId}" }
         val job = Job(request)
         pending.add(job)
-        while (!cancelled && System.nanoTime() < deadlineNs) {
-            val remaining = deadlineNs - System.nanoTime()
-            if (job.ready.await(minOf(remaining, TimeUnit.MILLISECONDS.toNanos(100)), TimeUnit.NANOSECONDS)) break
+        try {
+            while (!cancelled && System.nanoTime() < deadlineNs) {
+                val remaining = deadlineNs - System.nanoTime()
+                if (job.ready.await(minOf(remaining, TimeUnit.MILLISECONDS.toNanos(100)), TimeUnit.NANOSECONDS)) break
+            }
+        } catch (interrupted: InterruptedException) {
+            pending.remove(job)
+            inFlight.remove(request.captureId)
+            job.failure.set(IllegalStateException("CAPTURE_CANCELLED:readback-wait-interrupted:${request.captureId}", interrupted))
+            job.ready.countDown()
+            Thread.currentThread().interrupt()
+            throw IllegalStateException("CAPTURE_CANCELLED:readback-wait-interrupted:${request.captureId}", interrupted)
         }
         if (cancelled) error(cancelReason)
         if (job.ready.count > 0L) error("SOURCE_CAPTURE_TIMEOUT:${request.captureId}")
@@ -62,14 +72,39 @@ internal class TransitionGlCaptureBridge(
         if (pausedDurationNs > 0L) deadlineNs += pausedDurationNs
     }
 
-    /** Call once from a rendered GL frame. This intentionally processes no more than one job. */
-    fun serviceOne(captureOnGlThread: (TransitionMaskCaptureRequest) -> TransitionMaskCaptureResult): Boolean {
-        if (cancelled || System.nanoTime() >= deadlineNs) return false
-        val job = pending.poll() ?: return false
+    /** Poll old fences, then submit at most one new mask from the rendered GL frame. */
+    fun serviceOne(
+        captureOnGlThread: (TransitionMaskCaptureRequest) -> TransitionMaskCaptureResult,
+        pollReadbacks: () -> List<TransitionPboReadbackQueue.Completion> = { emptyList() },
+    ): Boolean {
+        // Cancelling wakes CPU waiters immediately, but GL owns the PBOs. Continue polling old
+        // fences so signaled slots are unmapped and recycled without submitting new captures.
+        if (cancelled) return pollReadbacks().isNotEmpty()
+        var didWork = false
+        for (completion in pollReadbacks()) {
+            val job = inFlight.remove(completion.captureId) ?: continue
+            currentRequest = null
+            completion.result.fold(
+                onSuccess = { result ->
+                    try {
+                        validateResult(job, result)
+                        job.result.set(result)
+                        completed.incrementAndGet()
+                    } catch (error: Throwable) {
+                        job.failure.set(error)
+                    }
+                },
+                onFailure = job.failure::set,
+            )
+            job.ready.countDown()
+            didWork = true
+        }
+        if (System.nanoTime() >= deadlineNs || inFlight.size >= TransitionPboReadbackQueue.MAX_IN_FLIGHT) return didWork
+        val job = pending.poll() ?: return didWork
         if (cancelled || System.nanoTime() >= deadlineNs) {
             job.failure.set(IllegalStateException(if (cancelled) cancelReason else "SOURCE_CAPTURE_TIMEOUT:${job.request.captureId}"))
             job.ready.countDown()
-            return false
+            return didWork
         }
         currentRequest = job.request
         try {
@@ -79,18 +114,39 @@ internal class TransitionGlCaptureBridge(
             val result = captureOnGlThread(job.request)
             check(result.captureId == job.request.captureId) { "GPU_READBACK_FAILED:capture-id-mismatch" }
             check(result.transitionId == transitionId) { "CAPTURE_CANCELLED:readback-transition-id-mismatch:${job.request.captureId}" }
-            check(result.status == "READBACK_COMPLETE" && result.fboComplete == true && result.glError == "GL_NO_ERROR") {
-                "GPU_READBACK_FAILED:${result.detail ?: result.status}:${result.glError}"
+            if (result.status == "READBACK_PENDING" && result.readbackMode == "PBO_FENCE") {
+                check(result.fboComplete == true && result.glError == "GL_NO_ERROR") {
+                    "GPU_READBACK_FAILED:${result.detail ?: result.status}:${result.glError}"
+                }
+                inFlight[job.request.captureId] = job
+                if (cancelled && inFlight.remove(job.request.captureId) != null) {
+                    job.failure.set(IllegalStateException(cancelReason))
+                    job.ready.countDown()
+                    currentRequest = null
+                }
+            } else {
+                validateResult(job, result)
+                job.result.set(result)
+                completed.incrementAndGet()
+                currentRequest = null
+                job.ready.countDown()
             }
-            job.result.set(result)
-            completed.incrementAndGet()
         } catch (error: Throwable) {
-            job.failure.set(error)
-        } finally {
             currentRequest = null
+            job.failure.set(error)
             job.ready.countDown()
         }
         return true
+    }
+
+    private fun validateResult(job: Job, result: TransitionMaskCaptureResult) {
+        check(result.captureId == job.request.captureId) { "GPU_READBACK_FAILED:capture-id-mismatch" }
+        check(result.transitionId == transitionId) {
+            "CAPTURE_CANCELLED:readback-transition-id-mismatch:${job.request.captureId}"
+        }
+        check(result.status == "READBACK_COMPLETE" && result.fboComplete == true && result.glError == "GL_NO_ERROR") {
+            "GPU_READBACK_FAILED:${result.detail ?: result.status}:${result.glError}"
+        }
     }
 
     fun cancel(reason: String = "CAPTURE_CANCELLED") {
@@ -101,5 +157,11 @@ internal class TransitionGlCaptureBridge(
             job.failure.set(IllegalStateException(reason))
             job.ready.countDown()
         }
+        inFlight.values.forEach { job ->
+            job.failure.set(IllegalStateException(reason))
+            job.ready.countDown()
+        }
+        inFlight.clear()
+        currentRequest = null
     }
 }

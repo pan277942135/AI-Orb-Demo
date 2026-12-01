@@ -16,7 +16,8 @@ internal data class TransitionSceneSnapshot(
     val resourceVersion: String,
     val bindingFingerprint: String,
     val snapshotFingerprint: String,
-    val presentedFrameId: Long,
+    /** Null only while T=0 is being prewarmed before it has been shown to the user. */
+    val presentedFrameId: Long?,
     val frame: WaterWorldDynamicFrameSnapshot,
     val bindingTransforms: Map<String, List<Float>>,
     val sphereCenterPx: List<Float>,
@@ -26,7 +27,7 @@ internal data class TransitionSceneSnapshot(
     init {
         require(transitionId.isNotBlank())
         require(frame.staticReferenceMode && frame.globalTimeSeconds == 0.0)
-        require(presentedFrameId > 0L)
+        require(presentedFrameId == null || presentedFrameId > 0L)
         require(bindingTransforms.size == 56)
         require(sphereCenterPx.size == 2 && sphereRadiusPx > 0f && canvasSize > 0)
     }
@@ -38,7 +39,7 @@ internal data class TransitionSceneSnapshot(
         .put("resourceVersion", resourceVersion)
         .put("bindingFingerprint", bindingFingerprint)
         .put("snapshotFingerprint", snapshotFingerprint)
-        .put("presentedFrameId", presentedFrameId)
+        .put("presentedFrameId", presentedFrameId ?: JSONObject.NULL)
         .put("timeSeconds", frame.globalTimeSeconds)
         .put("staticReferenceMode", frame.staticReferenceMode)
         .put("frameId", frame.frameId)
@@ -83,7 +84,7 @@ internal data class TransitionSceneSnapshot(
             transitionId: String,
             sceneGeneration: Long,
             glContextGeneration: Long,
-            presentedFrameId: Long,
+            presentedFrameId: Long?,
             frame: WaterWorldDynamicFrameSnapshot,
             bindings: List<TransitionMaskBindingKey>,
             sphereCenterPx: FloatArray,

@@ -13,6 +13,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicReference
 
 internal data class TransitionResidentUnion(
     val residentId: String,
@@ -35,6 +37,12 @@ internal data class TransitionSourceCaptureBundle(
     val captureEndNs: Long,
     val dissolveObjectIds: List<String> = emptyList(),
     val objectMaskAtlas: TransitionObjectMaskAtlas,
+    val sourceContractSha256: String = "",
+    val gpuReadbackMetrics: JSONObject? = null,
+    val maxCapturePipelineOutstanding: Int = 0,
+    val maskEvidenceWriter: TransitionMaskEvidenceWriter? = null,
+    val sourceArtifactCopyDone: CountDownLatch? = null,
+    val sourceArtifactCopyError: AtomicReference<Throwable?>? = null,
     val cacheHit: Boolean = false,
 ) {
     /** The mask records already include the 32 spatial CoreVolume slices. */
@@ -119,9 +127,86 @@ internal object TransitionSourceCaptureCoordinator {
     private const val WIDTH = TransitionSourceRegistry.CANVAS_SIZE
     private const val PIXELS = WIDTH * WIDTH
 
+    fun planCaptureRequests(
+        bindings: List<TransitionMaskBindingKey>,
+        specs: List<TransitionSourceGroupSpec>,
+        snapshot: WaterWorldDynamicFrameSnapshot,
+        snapshotFingerprint: String,
+        outputDirectory: File,
+        transitionId: String,
+    ): List<TransitionMaskCaptureRequest> {
+        val byId = bindings.associateBy { it.objectId }
+        val maskDirectory = File(outputDirectory, "source_masks")
+        val requests = ArrayList<TransitionMaskCaptureRequest>(82)
+        fun add(
+            binding: TransitionMaskBindingKey?,
+            objectId: String,
+            passId: WaterWorldRenderGraph.PassId,
+            type: TransitionMaskCaptureRequest.MaskType,
+            captureId: String,
+            outputName: String,
+            width: Int = WIDTH,
+            height: Int = WIDTH,
+            slice: Int? = null,
+        ) {
+            requests += TransitionMaskCaptureRequest(
+                objectId = objectId,
+                passId = passId,
+                snapshot = snapshot,
+                maskType = type,
+                threshold = 0f,
+                outputPath = File(maskDirectory, outputName),
+                captureId = captureId,
+                expectedWidth = width,
+                expectedHeight = height,
+                sliceIndex = slice,
+                snapshotFingerprint = snapshotFingerprint,
+                transitionId = transitionId,
+            )
+            if (binding == null && type != TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE) {
+                error("Missing live DrawBinding for $objectId")
+            }
+        }
+        specs.forEach { spec ->
+            when (spec.category) {
+                TransitionSourceCategory.ORB_CORE -> {
+                    val binding = checkNotNull(byId[spec.sourceObjectId])
+                    val type = if (spec.sourceObjectId in contributionIds) {
+                        TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK
+                    } else TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK
+                    add(binding, binding.objectId, binding.passId, type, "source-${binding.objectId}-$type",
+                        "${binding.objectId}__${type.name.lowercase()}.png")
+                }
+                TransitionSourceCategory.FISH -> {
+                    val binding = checkNotNull(byId[spec.sourceObjectId])
+                    add(binding, binding.objectId, binding.passId, TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK,
+                        "source-${binding.objectId}-alpha", "${binding.objectId}__source_alpha.png")
+                    add(binding, binding.objectId, binding.passId, TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK,
+                        "source-${binding.objectId}-coverage", "${binding.objectId}__render_coverage.png")
+                }
+                TransitionSourceCategory.RESIDENT -> spec.sourceObjectIds.forEach { segmentId ->
+                    val binding = checkNotNull(byId[segmentId])
+                    add(binding, segmentId, binding.passId, TransitionMaskCaptureRequest.MaskType.RESIDENT_SEGMENT_MASK,
+                        "segment-$segmentId", "${segmentId}__resident_segment.png")
+                }
+                TransitionSourceCategory.ENVIRONMENT, TransitionSourceCategory.CORE_VOLUME ->
+                    error("Environment/CoreVolume cannot be a particle-group source")
+            }
+        }
+        repeat(32) { sliceIndex ->
+            val captureId = "core-volume-z${sliceIndex.toString().padStart(2, '0')}"
+            add(null, CORE_VOLUME_OBJECT_ID, WaterWorldRenderGraph.PassId.WATER_INTERIOR,
+                TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE,
+                captureId, "core_volume_z${sliceIndex.toString().padStart(2, '0')}.png", 256, 256, sliceIndex)
+        }
+        check(requests.size == 82) { "CAPTURE_PLAN_COUNT_MISMATCH:${requests.size}" }
+        return requests
+    }
+
     fun capture(
         bindings: List<TransitionMaskBindingKey>,
         specs: List<TransitionSourceGroupSpec>,
+        sourceContractSha256: String = "",
         snapshot: WaterWorldDynamicFrameSnapshot,
         snapshotFingerprint: String? = null,
         outputDirectory: File,
@@ -139,6 +224,7 @@ internal object TransitionSourceCaptureCoordinator {
         val started = System.nanoTime()
         val maskDirectory = File(outputDirectory, "source_masks")
         check(maskDirectory.mkdirs() || maskDirectory.isDirectory)
+        val maskEvidenceWriter = TransitionMaskEvidenceWriter(outputDirectory)
         val byId = bindings.associateBy { it.objectId }
         val records = ArrayList<JSONObject>(82)
         val sourceGroups = ArrayList<TransitionSourceGroup>(38)
@@ -251,15 +337,18 @@ internal object TransitionSourceCaptureCoordinator {
                 writeCaptureProgress(outputDirectory, records, current, null, remainingDeadlineMs())
                 ensureActive()
                 val result = if (readback.status == "READBACK_COMPLETE") {
-                    TransitionMaskCapture().processReadback(request, readback, ensureActive)
+                    TransitionMaskCapture().processReadbackToMemory(request, readback, ensureActive)
                 } else readback
                 ensureActive()
                 check(result.status == "CAPTURED" && result.fboComplete == true && result.glError == "GL_NO_ERROR") {
                     "SOURCE_MASK_CAPTURE_FAILED:$captureId:${result.detail ?: result.status}:${result.glError}"
                 }
                 val bytes = checkNotNull(result.maskPixelsTopLeft) { "SOURCE_MASK_PIXELS_MISSING:$captureId" }
-                check(bytes.size == width * height && file.isFile && file.length() > 0L) {
-                    "SOURCE_MASK_FILE_INVALID:$captureId"
+                check(bytes.size == width * height) { "SOURCE_MASK_PIXELS_INVALID:$captureId" }
+                val evidencePngStatus = if (result.status == "CAPTURED") {
+                    maskEvidenceWriter.enqueue(request, result)
+                } else {
+                    "NOT_APPLICABLE"
                 }
                 val finishedAtEpochMs = System.currentTimeMillis()
                 lifecycle.put(JSONObject().put("status", "COMPLETE").put("atEpochMs", finishedAtEpochMs))
@@ -275,7 +364,10 @@ internal object TransitionSourceCaptureCoordinator {
                     .put("startedAtEpochMs", startedAtEpochMs)
                     .put("finishedAtEpochMs", finishedAtEpochMs)
                     .put("durationMs", finishedAtEpochMs - startedAtEpochMs)
-                    .put("resultSha256", result.renderSha256 ?: JSONObject.NULL)
+                    .put("resultSha256", result.rawMaskSha256 ?: JSONObject.NULL)
+                    .put("rawMaskSha256", result.rawMaskSha256 ?: JSONObject.NULL)
+                    .put("pngSha256", JSONObject.NULL)
+                    .put("evidencePngStatus", evidencePngStatus)
                     .put("sourceTransform", binding?.modelMatrix?.let(::floatJson) ?: JSONObject.NULL)
                     .put("meshPath", binding?.meshPath ?: "CORE_VOLUME_3D")
                     .put("sourceTexturePath", binding?.texturePath ?: JSONObject.NULL)
@@ -685,6 +777,8 @@ internal object TransitionSourceCaptureCoordinator {
             captureEndNs = ended,
             dissolveObjectIds = dissolveObjectIds,
             objectMaskAtlas = maskAtlas,
+            sourceContractSha256 = sourceContractSha256,
+            maskEvidenceWriter = maskEvidenceWriter,
         )
     }
 

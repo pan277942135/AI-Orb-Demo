@@ -12,7 +12,7 @@
 | **Color Type / Space** | `RGB` (untagged sRGB display space; `sRGB` chunk absent, `iCCP` chunk absent) |
 | **Alpha Channel** | `false` (opaque RGB) |
 | **SHA-256** | `910d15313b39ee2afa277356c46290e2cb7739b80a60e9ab4efaa14a29d74122` |
-| **QA Mirror Check** | `app/src/main/res/drawable/ref_master_qa_only.png` (identical SHA-256 `910d1531...`) |
+| **QA Mirror Check** | `docs/v3/reference/reference_master_qa_only.png` (identical SHA-256 `910d1531...`; kept out of the APK) |
 
 ## 2. Observed Pixel Content Summary (Direct Inspection)
 

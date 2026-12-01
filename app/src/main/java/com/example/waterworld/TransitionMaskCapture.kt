@@ -12,6 +12,7 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
+import com.example.waterworld.transition.TransitionPboReadbackQueue
 
 internal data class TransitionMaskBindingKey(
     val objectId: String,
@@ -108,6 +109,9 @@ internal data class TransitionMaskCaptureResult(
     val rawReadbackBottomUp: ByteArray? = null,
     val readbackChannels: Int? = null,
     val transitionId: String? = null,
+    val readbackMode: String? = null,
+    val rawMaskSha256: String? = null,
+    val pngSha256: String? = null,
 ) {
     fun toJson(): JSONObject {
         val histogram = alphaHistogram?.let { values ->
@@ -116,6 +120,9 @@ internal data class TransitionMaskCaptureResult(
         return JSONObject()
             .put("captureId", captureId)
             .put("transitionId", transitionId ?: JSONObject.NULL)
+            .put("readbackMode", readbackMode ?: JSONObject.NULL)
+            .put("rawMaskSha256", rawMaskSha256 ?: JSONObject.NULL)
+            .put("pngSha256", pngSha256 ?: JSONObject.NULL)
             .put("objectId", objectId)
             .put("passId", passId)
             .put("maskType", maskType)
@@ -365,6 +372,7 @@ internal class TransitionMaskCapture {
         sourceSha256: String?,
         sourceTextureSha256: String?,
         deferEvidenceProcessing: Boolean = false,
+        pboReadbackQueue: TransitionPboReadbackQueue? = null,
         drawMask: () -> Unit,
     ): TransitionMaskCaptureResult {
         require(request.maskType != TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK)
@@ -400,6 +408,51 @@ internal class TransitionMaskCapture {
         GLES30.glGetIntegerv(GLES30.GL_PACK_ALIGNMENT, oldPackAlignment, 0)
         GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 1)
         GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+        if (deferEvidenceProcessing && pboReadbackQueue != null) {
+            val submitted = pboReadbackQueue.submit(
+                request = request,
+                width = target.size,
+                height = target.height,
+                channels = channels,
+                format = format,
+                sourceSha256 = sourceSha256,
+                sourceTextureSha256 = sourceTextureSha256,
+            )
+            check(submitted) { "GPU_READBACK_QUEUE_FULL:${request.captureId}" }
+            check(oldPackAlignment[0] > 0) { "Invalid GL_PACK_ALIGNMENT=${oldPackAlignment[0]}" }
+            return TransitionMaskCaptureResult(
+                captureId = request.captureId,
+                objectId = request.objectId,
+                passId = request.passId.wireId,
+                maskType = request.maskType.name,
+                status = "READBACK_PENDING",
+                visibilityStatus = "READBACK_PENDING",
+                outputPath = request.outputPath.absolutePath,
+                width = target.size,
+                height = target.height,
+                threshold = request.threshold,
+                confidence = "GPU_FENCE_PENDING",
+                sourceSha256 = sourceSha256,
+                sourceTextureSha256 = sourceTextureSha256,
+                renderSha256 = null,
+                alphaHistogram = null,
+                nonzeroPixelCount = 0L,
+                coveragePixelCount = 0L,
+                coordinateOrigin = "PNG_TOP_LEFT",
+                readbackOrigin = "OPENGL_BOTTOM_LEFT_ROWS_FLIPPED",
+                colorFormat = target.colorFormat.name,
+                channelCount = channels,
+                channelSemantic = if (channels == 1) "R8_LINEAR_INTENSITY" else "RGBA8_LINEAR_LUMINANCE_REC709",
+                alphaSemantic = if (channels == 1) "NO_ALPHA_CHANNEL" else "GLSL_ALPHA_ONE_CLEAR_ZERO_NOT_ENCODED",
+                maskEncoding = "PNG_GRAY8_LINEAR_INTENSITY_0_255",
+                fboComplete = true,
+                glError = "GL_NO_ERROR",
+                detail = null,
+                readbackChannels = channels,
+                transitionId = request.transitionId,
+                readbackMode = "PBO_FENCE",
+            )
+        }
         val readBuffer = ByteBuffer.allocateDirect(target.size * target.height * channels)
             .order(ByteOrder.nativeOrder())
         GLES30.glReadPixels(0, 0, target.size, target.height, format, GLES30.GL_UNSIGNED_BYTE, readBuffer)
@@ -443,6 +496,7 @@ internal class TransitionMaskCapture {
             rawReadbackBottomUp = bottomUp,
             readbackChannels = channels,
             transitionId = request.transitionId,
+            readbackMode = "DIRECT",
         )
         return if (deferEvidenceProcessing) readback else processReadback(request, readback)
         } finally {
@@ -452,6 +506,17 @@ internal class TransitionMaskCapture {
 
     /** CPU-only half of a capture job. Call from a worker after GL readback has returned. */
     fun processReadback(
+        request: TransitionMaskCaptureRequest,
+        readback: TransitionMaskCaptureResult,
+        ensureActive: () -> Unit = {},
+    ): TransitionMaskCaptureResult = writeMaskEvidencePng(
+        request,
+        processReadbackToMemory(request, readback, ensureActive),
+        ensureActive,
+    )
+
+    /** CPU-only processing; the returned original 0..255 mask is ready for runtime use. */
+    fun processReadbackToMemory(
         request: TransitionMaskCaptureRequest,
         readback: TransitionMaskCaptureResult,
         ensureActive: () -> Unit = {},
@@ -486,17 +551,6 @@ internal class TransitionMaskCapture {
             if (value > 0 && value >= thresholdByte) covered++
         }
 
-        ensureActive()
-        request.outputPath.parentFile?.mkdirs()
-        try {
-            writeGrayscalePng(request.outputPath, readback.width, readback.height, pixels)
-            ensureActive()
-        } catch (error: Throwable) {
-            request.outputPath.delete()
-            throw error
-        }
-        val renderSha = sha256(request.outputPath)
-        ensureActive()
         return readback.copy(
             status = "CAPTURED",
             visibilityStatus = when (request.maskType) {
@@ -516,7 +570,7 @@ internal class TransitionMaskCapture {
                 TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK -> "MEDIUM"
                 TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK -> "UNKNOWN"
             },
-            renderSha256 = renderSha,
+            renderSha256 = null,
             alphaHistogram = histogram,
             nonzeroPixelCount = nonzero,
             coveragePixelCount = covered,
@@ -524,6 +578,36 @@ internal class TransitionMaskCapture {
             rawReadbackBottomUp = null,
             readbackChannels = channels,
             transitionId = request.transitionId,
+            rawMaskSha256 = sha256(pixels),
+            pngSha256 = null,
+        )
+    }
+
+    /** Evidence-only PNG encoding and file hashing; runtime masks already exist in memory. */
+    fun writeMaskEvidencePng(
+        request: TransitionMaskCaptureRequest,
+        memoryResult: TransitionMaskCaptureResult,
+        ensureActive: () -> Unit = {},
+    ): TransitionMaskCaptureResult {
+        ensureActive()
+        require(memoryResult.captureId == request.captureId)
+        require(memoryResult.status == "CAPTURED")
+        val pixels = checkNotNull(memoryResult.maskPixelsTopLeft) { "MASK_MEMORY_BUFFER_MISSING:${request.captureId}" }
+        check(pixels.size == memoryResult.width * memoryResult.height)
+        request.outputPath.parentFile?.mkdirs()
+        try {
+            writeGrayscalePng(request.outputPath, memoryResult.width, memoryResult.height, pixels)
+            ensureActive()
+        } catch (error: Throwable) {
+            request.outputPath.delete()
+            throw error
+        }
+        val pngSha = sha256(request.outputPath)
+        ensureActive()
+        return memoryResult.copy(
+            outputPath = request.outputPath.absolutePath,
+            renderSha256 = pngSha,
+            pngSha256 = pngSha,
         )
     }
 
@@ -624,6 +708,9 @@ internal class TransitionMaskCapture {
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
 
     companion object {
         const val CANVAS_SIZE = 1254

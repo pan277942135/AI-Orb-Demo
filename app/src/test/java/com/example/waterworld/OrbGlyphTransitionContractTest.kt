@@ -366,7 +366,7 @@ class OrbGlyphTransitionContractTest {
         Thread(second).start()
         awaitPending(bridge, 2)
         val capturedIds = mutableListOf<String>()
-        fun serviceOne(): Boolean = bridge.serviceOne { captureRequest ->
+        fun serviceOne(): Boolean = bridge.serviceOne(captureOnGlThread = { captureRequest ->
             capturedIds += captureRequest.captureId
             TransitionMaskCaptureResult(
                 captureId = captureRequest.captureId,
@@ -400,7 +400,7 @@ class OrbGlyphTransitionContractTest {
                 readbackChannels = 1,
                 transitionId = captureRequest.transitionId,
             )
-        }
+        })
         assertTrue(serviceOne())
         assertEquals(1, capturedIds.size)
         assertEquals(1, bridge.pendingCount)
@@ -409,6 +409,13 @@ class OrbGlyphTransitionContractTest {
         assertEquals("capture-1", first.get().captureId)
         assertEquals("capture-2", second.get().captureId)
         assertFalse(serviceOne())
+        bridge.cancel("CAPTURE_CANCELLED:test")
+        var cancelledReadbacksPolled = false
+        assertFalse(bridge.serviceOne(
+            captureOnGlThread = { error("Cancelled capture must not submit new GPU work") },
+            pollReadbacks = { cancelledReadbacksPolled = true; emptyList() },
+        ))
+        assertTrue(cancelledReadbacksPolled)
     }
 
     @Test
@@ -585,7 +592,9 @@ class OrbGlyphTransitionContractTest {
         val root = resolveWorkspaceRoot()
         val sourceDir = File(root, "app/src/main/java/com/example/waterworld/transition")
         val allSources = sourceDir.listFiles()?.joinToString("\n") { it.readText() }.orEmpty()
-        assertFalse(allSources.contains("glReadPixels"))
+        val pboSource = File(sourceDir, "TransitionPboReadbackQueue.kt").readText()
+        assertTrue("The bounded PBO reader owns GPU readPixels calls", pboSource.contains("GLES30.glReadPixels"))
+        assertEquals(1, Regex("GLES30\\.glReadPixels").findAll(allSources).count())
         assertFalse(allSources.contains("PixelCopy"))
         assertFalse(allSources.contains("WaterWorldMotionTimeline"))
         assertFalse(allSources.contains("Vogel"))

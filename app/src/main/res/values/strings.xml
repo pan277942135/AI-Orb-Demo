@@ -43,8 +43,8 @@
     <string name="qa_isolate_core">Isolate Core Rotation</string>
     <string name="qa_motion_overlay">Motion Telemetry Overlay</string>
     <string name="qa_render_mode_label">GPU Diagnostic Render Mode</string>
-    <string name="qa_reference_only_badge">QA · REFERENCE_ONLY (STATIC MASTER)</string>
-    <string name="cd_reference_master">High-fidelity static reference master image</string>
+    <string name="qa_reference_only_badge">QA · REFERENCE_ONLY (MASTER NOT PACKAGED)</string>
+    <string name="cd_reference_master">Master reference image is stored outside the APK.</string>
     <string name="tab_ai_orb">AI Orb</string>
     <string name="tab_task_perimeter">照片水光</string>
     <string name="tab_water_world">水下世界</string>

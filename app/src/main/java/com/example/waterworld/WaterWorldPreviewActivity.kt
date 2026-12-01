@@ -34,6 +34,8 @@ import com.example.waterworld.transition.OrbGlyphTransitionController
 import com.example.waterworld.transition.OrbGlyphTransitionException
 import com.example.waterworld.transition.OrbGlyphTransitionRenderer
 import com.example.waterworld.transition.OrbGlyphEvidenceExporter
+import com.example.waterworld.transition.TransitionAttemptJournal
+import com.example.waterworld.transition.TransitionAttemptJournalEntry
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -45,6 +47,10 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.microedition.khronos.egl.EGLConfig
@@ -218,6 +224,8 @@ class WaterWorldPreviewActivity : Activity() {
 
     @Volatile
     private var latestOrbGlyphEvidenceZipFile: File? = null
+    @Volatile private var pendingOrbGlyphEvidenceZipFile: File? = null
+    @Volatile private var orbGlyphEvidenceExportInFlight = false
 
     @Volatile
     private var resourceStagingMs: Double = Double.NaN
@@ -227,8 +235,23 @@ class WaterWorldPreviewActivity : Activity() {
 
     private var activityCreateNs: Long = 0L
 
-    private val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+    private val assetStagingExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "WaterWorldAssetStaging").apply { isDaemon = true }
+    }
+    private val transitionPreparationExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "TransitionPreparation").apply { isDaemon = true }
+    }
+    private val evidencePackagingExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "EvidencePackaging").apply { isDaemon = true }
+    }
+    private val attemptJournalExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "TransitionAttemptJournal").apply { isDaemon = true }
+    }
+    private data class PendingAttemptJournalWrite(val file: File, val entry: TransitionAttemptJournalEntry)
+    private val pendingAttemptJournalWrite = AtomicReference<PendingAttemptJournalWrite?>(null)
+    private val attemptJournalDrainScheduled = AtomicBoolean(false)
+    private val attemptWatchdogExecutor = Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread(runnable, "TransitionAttemptWatchdog").apply { isDaemon = true }
     }
 
     @Volatile
@@ -249,6 +272,22 @@ class WaterWorldPreviewActivity : Activity() {
 
     @Volatile
     private var activeOrbGlyphTransitionId: String? = null
+
+    @Volatile private var transitionPrewarmStatus: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot? = null
+    @Volatile private var transitionPrewarmSnapshot: WaterWorldDynamicFrameSnapshot? = null
+    @Volatile private var pendingOrbGlyphTransitionRequest: OrbGlyphTransitionRenderer.TransitionRequest? = null
+    @Volatile private var activeAttemptStartedNs: Long = 0L
+    @Volatile private var lastAttemptStartedNs: Long = 0L
+    @Volatile private var activeAttemptEvidenceDirectory: File? = null
+    @Volatile private var historicalAttemptEvidenceDirectory: File? = null
+    @Volatile private var activeAttemptStage: String = "IDLE"
+    @Volatile private var lastTransitionHeartbeatNs: Long = 0L
+    @Volatile private var watchdogFailureReported: Boolean = false
+    @Volatile private var watchdogTimeoutReported: Boolean = false
+    @Volatile private var activeAttemptSeed: Long = 0L
+    @Volatile private var activeAttemptSpeciesKey: String = ""
+    private var attemptWatchdog: ScheduledFuture<*>? = null
+    @Volatile private var lastJournaledCaptureCount = -1
 
     private data class OrbGlyphPlaybackCheckpoint(
         val timeSeconds: Double,
@@ -614,6 +653,7 @@ class WaterWorldPreviewActivity : Activity() {
         }
 
         setContentView(rootFrame)
+        inspectInterruptedOrbGlyphAttempt()
 
         // Pre-validate packaged frozen Water World resources immediately so missing/corrupt APK
         // assets surface RESOURCE_FAILED instead of a silent black screen; then extract & parse
@@ -664,7 +704,7 @@ class WaterWorldPreviewActivity : Activity() {
         val gen = ++preparationGeneration
         val stageStartNs = System.nanoTime()
         preparedScene = null
-        ioExecutor.execute {
+        assetStagingExecutor.execute {
             if (isActivityDestroyed || isFinishing || gen != preparationGeneration) return@execute
             val root = File(cacheDir, "water_world_v2_1")
             val marker = File(root, ".stage_stamp")
@@ -829,16 +869,39 @@ class WaterWorldPreviewActivity : Activity() {
             baseLabel
         }
         val hasEvidence = latestOrbGlyphEvidenceZipFile?.isFile == true
-        orbGlyphEvidenceExportButton.isEnabled = hasEvidence
-        orbGlyphEvidenceExportButton.alpha = if (hasEvidence) 1.0f else 0.5f
+        val hasCurrentAttempt = activeAttemptEvidenceDirectory?.isDirectory == true ||
+            historicalAttemptEvidenceDirectory?.isDirectory == true
+        orbGlyphEvidenceExportButton.isEnabled = hasEvidence || hasCurrentAttempt
+        orbGlyphEvidenceExportButton.alpha = if (hasEvidence || hasCurrentAttempt) 1.0f else 0.5f
+        val prewarm = transitionPrewarmStatus
+        val prewarmCount = prewarm?.completedCaptureCount ?: 0
+        val selectedSpeciesLabel = species?.displayNameZh?.let { "$it · " }.orEmpty()
+        val triggerLabel = when {
+            orbGlyphTransitionAnimating && latestTransitionStatus?.state in setOf(
+                OrbGlyphTransitionController.TransitionState.PREPARING,
+                OrbGlyphTransitionController.TransitionState.CAPTURING_SOURCES,
+            ) -> "$baseLabel · ${selectedSpeciesLabel}${latestTransitionStatus?.completedCaptureCount ?: prewarmCount}/82"
+            orbGlyphTransitionAnimating && pendingOrbGlyphTransitionRequest != null -> "$baseLabel · ${selectedSpeciesLabel}等待预热 $prewarmCount/82"
+            prewarm?.state != "READY" -> "$baseLabel · ${selectedSpeciesLabel}预热 $prewarmCount/82"
+            else -> if (species != null) "$baseLabel · ${species.displayNameZh}" else baseLabel
+        }
+        orbGlyphTriggerButton.text = triggerLabel
+        orbGlyphTriggerButton.contentDescription = triggerLabel
+        val canStart = currentPageState == PageState.READY &&
+            currentDiagnosticMode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE &&
+            !orbGlyphTransitionAnimating && activeAttemptStartedNs == 0L
+        orbGlyphTriggerButton.isEnabled = canStart
+        orbGlyphTriggerButton.alpha = if (canStart) 1.0f else 0.5f
     }
 
     internal fun triggerOrbGlyphTransition(seed: Long = System.nanoTime()) {
         if (currentPageState != PageState.READY ||
-            currentDiagnosticMode != WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
+            currentDiagnosticMode != WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE ||
+            orbGlyphTransitionAnimating || pendingOrbGlyphTransitionRequest != null || activeAttemptStartedNs > 0L
         ) {
             return
         }
+        val attemptStartedNs = System.nanoTime()
         val species = DemoSpeciesCatalog.selectNextSpecies(
             previousClassIndex = lastTriggeredSpecies?.classIndex,
             seed = seed,
@@ -846,23 +909,29 @@ class WaterWorldPreviewActivity : Activity() {
         lastTriggeredSpecies = species
         val transitionId = "orb_glyph_${System.currentTimeMillis()}_${UUID.randomUUID()}"
         activeOrbGlyphTransitionId = transitionId
-        if (transitionPlaybackCheckpoint == null) {
-            transitionPlaybackCheckpoint = OrbGlyphPlaybackCheckpoint(
-                timeSeconds = motionRuntime.currentTimeSeconds,
-                wasPlaying = motionRuntime.isPlaying,
-                wasStaticReferenceMode = motionRuntime.staticReferenceMode,
-                speedScale = motionRuntime.speedScale,
-            )
-            motionRuntime.pause()
-            transitionFrozenSnapshot = motionRuntime.setStaticReferenceMode(true)
-        }
         val evidenceRoot = getExternalFilesDir("orb_glyph") ?: File(filesDir, "orb_glyph")
         val evidenceDirectory = File(evidenceRoot, transitionId)
+        activeAttemptStartedNs = attemptStartedNs
+        lastAttemptStartedNs = attemptStartedNs
+        activeAttemptEvidenceDirectory = evidenceDirectory
+        activeAttemptStage = "GLYPH_PREPARATION"
+        activeAttemptSeed = seed
+        activeAttemptSpeciesKey = species.speciesKey
+        lastTransitionHeartbeatNs = attemptStartedNs
+        watchdogFailureReported = false
+        watchdogTimeoutReported = false
+        lastJournaledCaptureCount = -1
+        pendingOrbGlyphTransitionRequest = null
         orbGlyphTransitionAnimating = true
+        runCatching { evidenceDirectory.mkdirs() }
+        startAttemptWatchdog(transitionId, species)
+        transitionPreparationExecutor.execute {
+            persistAttemptJournal(transitionId, species, "GLYPH_PREPARATION", "PREPARING", "RECORDING")
+        }
         syncOrbGlyphButtonState()
         syncSurfaceRenderMode()
 
-        ioExecutor.execute {
+        transitionPreparationExecutor.execute {
             if (isActivityDestroyed || isFinishing) return@execute
             try {
                 val mask = OrbGlyphTextMaskFactory.createMask(species.displayNameZh, assets)
@@ -876,12 +945,24 @@ class WaterWorldPreviewActivity : Activity() {
                     seed = seed,
                     evidenceDirectory = evidenceDirectory,
                     transitionId = transitionId,
+                    attemptStartedNs = attemptStartedNs,
                 )
-                surface.queueEvent {
-                    preview.requestOrbGlyphTransition(request)
-                }
+                pendingOrbGlyphTransitionRequest = request
+                activeAttemptStage = if (transitionPrewarmStatus?.state == "READY") "T0_FREEZE" else "T0_PREWARM_WAIT"
+                lastTransitionHeartbeatNs = System.nanoTime()
+                persistAttemptJournal(
+                    transitionId, species, activeAttemptStage, "PREPARING", "RECORDING",
+                    completed = transitionPrewarmStatus?.completedCaptureCount ?: 0,
+                    prewarmId = transitionPrewarmStatus?.prewarmId,
+                    snapshotFingerprint = transitionPrewarmStatus?.snapshotFingerprint,
+                )
                 runOnUiThread {
                     if (!isActivityDestroyed && !isFinishing) {
+                        syncOrbGlyphButtonState()
+                        maybeStartPendingOrbGlyphTransition()
+                        if (transitionPrewarmStatus?.state in setOf("FAILED", "TIMEOUT", "CANCELLED")) {
+                            surface.queueEvent { preview.retryTransitionPrewarm() }
+                        }
                         surface.requestRender()
                     }
                 }
@@ -894,6 +975,9 @@ class WaterWorldPreviewActivity : Activity() {
                     if (!isActivityDestroyed && !isFinishing && activeOrbGlyphTransitionId == transitionId) {
                         restoreTransitionPlayback()
                         orbGlyphTransitionAnimating = false
+                        finishAttemptWatchdog()
+                        activeAttemptStage = "FAILED"
+                        persistAttemptJournal(transitionId, species, "GLYPH_PREPARATION", "FAILED", "PARTIAL", errorCode = code.name, errorDetail = detail)
                         syncOrbGlyphButtonState()
                         syncSurfaceRenderMode()
                         Toast.makeText(this, "凝字生成失败: $detail", Toast.LENGTH_SHORT).show()
@@ -903,14 +987,267 @@ class WaterWorldPreviewActivity : Activity() {
         }
     }
 
+    private fun startAttemptWatchdog(transitionId: String, species: DemoSpeciesCatalog.DemoSpecies) {
+        attemptWatchdog?.cancel(false)
+        attemptWatchdog = attemptWatchdogExecutor.scheduleWithFixedDelay({
+            if (isActivityDestroyed || activeOrbGlyphTransitionId != transitionId || activeAttemptStartedNs <= 0L) return@scheduleWithFixedDelay
+            val nowNs = System.nanoTime()
+            val lastProgressNs = lastTransitionHeartbeatNs.takeIf { it > 0L } ?: activeAttemptStartedNs
+            val stalledMs = (nowNs - lastProgressNs).coerceAtLeast(0L) / 1_000_000L
+            val elapsedMs = (nowNs - activeAttemptStartedNs).coerceAtLeast(0L) / 1_000_000L
+            if (!watchdogFailureReported && stalledMs >= OrbGlyphTransitionController.DEFAULT_WATCHDOG_MS) {
+                watchdogFailureReported = true
+                activeAttemptStage = "GL_CALL_UNRESPONSIVE"
+                persistAttemptJournal(
+                    transitionId, species, activeAttemptStage, "PREPARING", "PARTIAL",
+                    errorCode = "GL_CALL_UNRESPONSIVE",
+                    errorDetail = "No renderer heartbeat for ${stalledMs}ms; no GL resource was released off-thread.",
+                )
+                runOnUiThread {
+                    if (!isActivityDestroyed && activeOrbGlyphTransitionId == transitionId) {
+                        Toast.makeText(this, "凝字准备暂时无响应，诊断已记录；可导出当前日志。", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            if (!watchdogTimeoutReported && elapsedMs >= OrbGlyphTransitionController.DEFAULT_PREPARE_TIMEOUT_MS &&
+                activeAttemptStage !in setOf("COMPLETE", "FAILED", "CANCELLED", "CONTEXT_LOST")
+            ) {
+                watchdogTimeoutReported = true
+                val lastCaptureId = latestTransitionStatus?.currentCaptureId ?: transitionPrewarmStatus?.currentCaptureId
+                val lastObjectId = latestTransitionStatus?.currentSourceObjectId ?: transitionPrewarmStatus?.currentObjectId
+                persistAttemptJournal(
+                    transitionId, species, "PREPARE_TIMEOUT", "FAILED", "PARTIAL",
+                    completed = latestTransitionStatus?.completedCaptureCount ?: transitionPrewarmStatus?.completedCaptureCount ?: 0,
+                    errorCode = "PREPARE_TIMEOUT",
+                    errorDetail = "Click-to-ready exceeded ${OrbGlyphTransitionController.DEFAULT_PREPARE_TIMEOUT_MS}ms; lastCapture=$lastCaptureId lastObject=$lastObjectId.",
+                )
+                runOnUiThread {
+                    if (!isActivityDestroyed && activeOrbGlyphTransitionId == transitionId) {
+                        val pending = pendingOrbGlyphTransitionRequest
+                        if (pending?.transitionId == transitionId) pending.glyphMask.recycle()
+                        pendingOrbGlyphTransitionRequest = null
+                        activeAttemptStage = "PREPARE_TIMEOUT"
+                        restoreTransitionPlayback()
+                        orbGlyphTransitionAnimating = false
+                        surface.queueEvent {
+                            preview.cancelOrbGlyphTransition(
+                                transitionId,
+                                "PREPARE_TIMEOUT:${OrbGlyphTransitionController.DEFAULT_PREPARE_TIMEOUT_MS}ms",
+                            )
+                        }
+                        activeOrbGlyphTransitionId = null
+                        finishAttemptWatchdog()
+                        syncOrbGlyphButtonState()
+                        syncSurfaceRenderMode()
+                        Toast.makeText(this, "凝字准备超时，场景已恢复；诊断可导出后重试。", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }, 1L, 1L, TimeUnit.SECONDS)
+    }
+
+    private fun finishAttemptWatchdog() {
+        attemptWatchdog?.cancel(false)
+        attemptWatchdog = null
+        activeAttemptStartedNs = 0L
+    }
+
+    private fun inspectInterruptedOrbGlyphAttempt() {
+        val root = getExternalFilesDir("orb_glyph") ?: File(filesDir, "orb_glyph")
+        try {
+            attemptJournalExecutor.execute {
+                val interrupted = root.listFiles()
+                    ?.asSequence()
+                    ?.filter { it.isDirectory }
+                    ?.mapNotNull { directory ->
+                        val journal = runCatching {
+                            TransitionAttemptJournal(File(directory, "attempt_journal.json")).read()
+                        }.getOrNull() ?: return@mapNotNull null
+                        val business = journal.optString("businessState")
+                        val evidence = journal.optString("evidenceState")
+                        if (business !in setOf("COMPLETE", "FAILED", "CANCELLED", "CONTEXT_LOST") ||
+                            evidence in setOf("RECORDING", "FLUSHING", "PACKAGING", "PARTIAL")
+                        ) directory to journal else null
+                    }
+                    ?.maxByOrNull { it.first.lastModified() }
+                if (interrupted != null) {
+                    historicalAttemptEvidenceDirectory = interrupted.first
+                    runOnUiThread {
+                        if (!isActivityDestroyed && !isFinishing) {
+                            syncOrbGlyphButtonState()
+                            Toast.makeText(this, "发现未完成的 OrbGlyph 诊断记录，可通过导出按钮保存。", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            android.util.Log.e("WaterWorldPreview", "Unable to scan interrupted OrbGlyph attempts", error)
+        }
+    }
+
+    private fun persistAttemptJournal(
+        attemptId: String,
+        species: DemoSpeciesCatalog.DemoSpecies,
+        stageId: String,
+        businessState: String,
+        evidenceState: String,
+        completed: Int = transitionPrewarmStatus?.completedCaptureCount ?: 0,
+        prewarmId: String? = transitionPrewarmStatus?.prewarmId,
+        snapshotFingerprint: String? = transitionPrewarmStatus?.snapshotFingerprint,
+        errorCode: String? = null,
+        errorDetail: String? = null,
+    ) {
+        val directory = activeAttemptEvidenceDirectory ?: return
+        val entry = TransitionAttemptJournalEntry(
+                    attemptId = attemptId,
+                    attemptStartedNs = lastAttemptStartedNs,
+                    selectedSpecies = species.speciesKey,
+                    seed = activeAttemptSeed,
+                    stageId = stageId,
+                    businessState = businessState,
+                    evidenceState = evidenceState,
+                    lastProgressNs = lastTransitionHeartbeatNs,
+                    currentCaptureId = transitionPrewarmStatus?.currentCaptureId,
+                    currentObjectId = transitionPrewarmStatus?.currentObjectId,
+                    completedCaptureCount = completed,
+                    prewarmId = prewarmId,
+                    snapshotFingerprint = snapshotFingerprint,
+                    errorCode = errorCode,
+                    errorDetail = errorDetail,
+                    nativeHeapBytes = android.os.Debug.getNativeHeapAllocatedSize(),
+                    javaHeapUsedBytes = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory(),
+                )
+        pendingAttemptJournalWrite.set(PendingAttemptJournalWrite(File(directory, "attempt_journal.json"), entry))
+        drainAttemptJournalWrites()
+    }
+
+    private fun drainAttemptJournalWrites() {
+        if (!attemptJournalDrainScheduled.compareAndSet(false, true)) return
+        try {
+            attemptJournalExecutor.execute {
+                while (true) {
+                    val write = pendingAttemptJournalWrite.getAndSet(null) ?: break
+                    runCatching { TransitionAttemptJournal(write.file).write(write.entry) }
+                        .onFailure { android.util.Log.e("WaterWorldPreview", "Attempt journal write failed", it) }
+                }
+                attemptJournalDrainScheduled.set(false)
+                if (pendingAttemptJournalWrite.get() != null) drainAttemptJournalWrites()
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            attemptJournalDrainScheduled.set(false)
+            android.util.Log.e("WaterWorldPreview", "Attempt journal executor rejected write", error)
+        }
+    }
+
+    private fun onOrbGlyphPrewarmStateChanged(status: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot) {
+        transitionPrewarmStatus = status
+        if (status.state == "READY") transitionPrewarmSnapshot = status.snapshot
+        if (status.state in setOf("FAILED", "TIMEOUT", "CANCELLED")) transitionPrewarmSnapshot = null
+        lastTransitionHeartbeatNs = System.nanoTime()
+        val attemptId = activeOrbGlyphTransitionId
+        val species = lastTriggeredSpecies
+        if (attemptId != null && species != null) {
+            persistAttemptJournal(
+                attemptId,
+                species,
+                if (status.state == "READY") "T0_FREEZE" else "T0_PREWARM",
+                "PREPARING",
+                "RECORDING",
+                completed = status.completedCaptureCount,
+                prewarmId = status.prewarmId,
+                snapshotFingerprint = status.snapshotFingerprint,
+                errorCode = status.errorCode,
+                errorDetail = status.errorMessage,
+            )
+        }
+        runOnUiThread {
+            if (isActivityDestroyed || isFinishing) return@runOnUiThread
+            syncOrbGlyphButtonState()
+            if (status.state == "READY") maybeStartPendingOrbGlyphTransition()
+            if (status.state in setOf("FAILED", "TIMEOUT")) {
+                Toast.makeText(this, "场景预热失败 (${status.errorCode ?: status.state})，实时播放未冻结；再次点击可重试。", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun maybeStartPendingOrbGlyphTransition() {
+        if (isActivityDestroyed || isFinishing) return
+        val request = pendingOrbGlyphTransitionRequest ?: return
+        val prewarm = transitionPrewarmStatus ?: return
+        val snapshot = transitionPrewarmSnapshot ?: prewarm.snapshot
+        if (prewarm.state != "READY" || snapshot == null) return
+        if (request.transitionId != activeOrbGlyphTransitionId) {
+            request.glyphMask.recycle()
+            pendingOrbGlyphTransitionRequest = null
+            return
+        }
+        pendingOrbGlyphTransitionRequest = null
+        if (transitionPlaybackCheckpoint == null) {
+            transitionPlaybackCheckpoint = OrbGlyphPlaybackCheckpoint(
+                timeSeconds = motionRuntime.currentTimeSeconds,
+                wasPlaying = motionRuntime.isPlaying,
+                wasStaticReferenceMode = motionRuntime.staticReferenceMode,
+                speedScale = motionRuntime.speedScale,
+            )
+            motionRuntime.pause()
+            motionRuntime.setStaticReferenceMode(true)
+        }
+        transitionFrozenSnapshot = snapshot
+        activeAttemptStage = "T0_PRESENTATION"
+        lastTransitionHeartbeatNs = System.nanoTime()
+        persistAttemptJournal(
+            request.transitionId,
+            request.species,
+            activeAttemptStage,
+            "PREPARING",
+            "RECORDING",
+            completed = prewarm.completedCaptureCount,
+            prewarmId = prewarm.prewarmId,
+            snapshotFingerprint = prewarm.snapshotFingerprint,
+        )
+        syncSurfaceRenderMode()
+        surface.queueEvent { preview.requestOrbGlyphTransition(request) }
+        surface.requestRender()
+    }
+
     private fun onOrbGlyphTransitionStateChanged(status: OrbGlyphTransitionRenderer.TransitionStatusSnapshot) {
         val isCurrentTransition = status.transitionId != null && status.transitionId == activeOrbGlyphTransitionId
-        if (isCurrentTransition) latestTransitionStatus = status
+        if (isCurrentTransition) {
+            latestTransitionStatus = status
+            lastTransitionHeartbeatNs = System.nanoTime()
+            val stage = when (status.state) {
+                OrbGlyphTransitionController.TransitionState.CAPTURING_SOURCES ->
+                    if (status.completedCaptureCount >= status.totalCaptureCount) "PARTICLE_BUILD" else "GPU_CAPTURE"
+                OrbGlyphTransitionController.TransitionState.RUNNING,
+                OrbGlyphTransitionController.TransitionState.COMPLETE -> "ANIMATION_RUNNING"
+                OrbGlyphTransitionController.TransitionState.PREPARING -> activeAttemptStage.ifBlank { "T0_PRESENTATION" }
+                OrbGlyphTransitionController.TransitionState.FAILED,
+                OrbGlyphTransitionController.TransitionState.CANCELLED,
+                OrbGlyphTransitionController.TransitionState.CONTEXT_LOST -> status.state.name
+                else -> activeAttemptStage
+            }
+            val captureChanged = lastJournaledCaptureCount != status.completedCaptureCount
+            if (captureChanged || activeAttemptStage != stage || status.evidenceState in setOf("COMPLETE", "PARTIAL", "FAILED")) {
+                activeAttemptStage = stage
+                lastJournaledCaptureCount = status.completedCaptureCount
+                persistAttemptJournal(
+                    status.transitionId,
+                    status.species ?: lastTriggeredSpecies ?: return,
+                    stage,
+                    status.state.name,
+                    status.evidenceState,
+                    completed = status.completedCaptureCount,
+                    snapshotFingerprint = status.snapshotFingerprint,
+                    errorCode = status.errorCode?.name,
+                    errorDetail = status.errorMessage ?: status.evidenceErrorMessage,
+                )
+            }
+        }
         val isTerminal = status.state == OrbGlyphTransitionController.TransitionState.COMPLETE ||
             status.state == OrbGlyphTransitionController.TransitionState.FAILED ||
             status.state == OrbGlyphTransitionController.TransitionState.CANCELLED ||
             status.state == OrbGlyphTransitionController.TransitionState.CONTEXT_LOST
-        if (isTerminal) {
+        if (isTerminal && status.evidenceState == "COMPLETE") {
             val evidencePath = status.evidenceDirectory
             if (!evidencePath.isNullOrBlank()) {
                 scheduleOrbGlyphEvidenceZip(File(evidencePath), status.transitionId)
@@ -919,8 +1256,22 @@ class WaterWorldPreviewActivity : Activity() {
         if (isCurrentTransition && isTerminal) {
             runOnUiThread {
                 if (!isActivityDestroyed && !isFinishing && status.transitionId == activeOrbGlyphTransitionId) {
+                    activeAttemptStage = status.state.name
+                    lastTransitionHeartbeatNs = System.nanoTime()
+                    persistAttemptJournal(
+                        status.transitionId,
+                        status.species ?: lastTriggeredSpecies ?: return@runOnUiThread,
+                        activeAttemptStage,
+                        status.state.name,
+                        status.evidenceState,
+                        completed = status.completedCaptureCount,
+                        snapshotFingerprint = status.snapshotFingerprint,
+                        errorCode = status.errorCode?.name,
+                        errorDetail = status.errorMessage ?: status.evidenceErrorMessage,
+                    )
                     restoreTransitionPlayback()
                     orbGlyphTransitionAnimating = false
+                    finishAttemptWatchdog()
                     syncOrbGlyphButtonState()
                     syncSurfaceRenderMode()
                     if (status.state != OrbGlyphTransitionController.TransitionState.CANCELLED &&
@@ -972,7 +1323,7 @@ class WaterWorldPreviewActivity : Activity() {
                 }
         }
         try {
-            ioExecutor.execute(task)
+            evidencePackagingExecutor.execute(task)
         } catch (_: java.util.concurrent.RejectedExecutionException) {
             Thread(task, "OrbGlyphEvidenceZipFallback").apply { isDaemon = true }.start()
         }
@@ -1004,7 +1355,7 @@ class WaterWorldPreviewActivity : Activity() {
             )
             File(directory, "DEVICE_VISUAL_EVIDENCE_PENDING.md")
                 .writeText("Physical-device visual evidence is pending user review.\n")
-            val zip = OrbGlyphEvidenceExporter.createZip(directory)
+            val zip = OrbGlyphEvidenceExporter.createPartialZip(directory)
             if (activeOrbGlyphTransitionId == transitionId) latestOrbGlyphEvidenceZipFile = zip
             runOnUiThread {
                 if (!isActivityDestroyed && !isFinishing && activeOrbGlyphTransitionId == transitionId) syncOrbGlyphButtonState()
@@ -1015,13 +1366,55 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     internal fun launchSaveOrbGlyphEvidenceZipSaf() {
-        val zipFile = latestOrbGlyphEvidenceZipFile
-        if (zipFile == null || !zipFile.isFile) {
-            Toast.makeText(this, "请先完成一次 OrbGlyph 过渡并生成 Evidence ZIP。", Toast.LENGTH_SHORT).show()
+        if (orbGlyphEvidenceExportInFlight) return
+        val directory = activeAttemptEvidenceDirectory?.takeIf { it.isDirectory }
+            ?: historicalAttemptEvidenceDirectory
+        if (directory == null || !directory.isDirectory) {
+            val zipFile = latestOrbGlyphEvidenceZipFile
+            if (zipFile != null && zipFile.isFile) {
+                openOrbGlyphEvidenceSaf(zipFile)
+                return
+            }
+            Toast.makeText(this, "当前没有可导出的 OrbGlyph 诊断目录。", Toast.LENGTH_SHORT).show()
             return
         }
-        val intent = buildCreateEvidenceZipIntent("AI-Orb-Demo-OrbGlyph-P0-${System.currentTimeMillis()}-Evidence.zip")
+        orbGlyphEvidenceExportInFlight = true
+        Toast.makeText(this, "正在整理当前 OrbGlyph 诊断证据…", Toast.LENGTH_SHORT).show()
+        val status = latestTransitionStatus?.takeIf { it.transitionId == activeOrbGlyphTransitionId }
+        val isFull = status?.evidenceState == "COMPLETE" &&
+            status.state == OrbGlyphTransitionController.TransitionState.COMPLETE
+        val task = Runnable {
+            val result = runCatching {
+                if (isFull) OrbGlyphEvidenceExporter.createZip(directory)
+                else OrbGlyphEvidenceExporter.createPartialZip(directory)
+            }
+            runOnUiThread {
+                orbGlyphEvidenceExportInFlight = false
+                result.onSuccess { zip ->
+                    latestOrbGlyphEvidenceZipFile = zip
+                    pendingOrbGlyphEvidenceZipFile = zip
+                    openOrbGlyphEvidenceSaf(zip)
+                }.onFailure { error ->
+                    android.util.Log.e("WaterWorldPreview", "OrbGlyph evidence export failed", error)
+                    Toast.makeText(this, "OrbGlyph 诊断打包失败: ${error.message ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        try {
+            evidencePackagingExecutor.execute(task)
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            orbGlyphEvidenceExportInFlight = false
+            Toast.makeText(this, "Evidence 打包任务无法启动: ${error.message ?: "executor stopped"}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun openOrbGlyphEvidenceSaf(zipFile: File) {
+        val fileName = if (zipFile.name.contains("Partial")) {
+            "AI-Orb-Demo-OrbGlyph-P0-${System.currentTimeMillis()}-Partial-Evidence.zip"
+        } else "AI-Orb-Demo-OrbGlyph-P0-${System.currentTimeMillis()}-Evidence.zip"
+        val intent = buildCreateEvidenceZipIntent(fileName)
         runCatching {
+            pendingOrbGlyphEvidenceZipFile = zipFile
             @Suppress("DEPRECATION")
             startActivityForResult(intent, REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP)
         }.onFailure { err ->
@@ -1365,7 +1758,7 @@ class WaterWorldPreviewActivity : Activity() {
         if ((requestCode == REQ_SAVE_EVIDENCE_ZIP || requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) && resultCode == RESULT_OK) {
             val uri: Uri = data?.data ?: return
             val zipFile = if (requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) {
-                latestOrbGlyphEvidenceZipFile
+                pendingOrbGlyphEvidenceZipFile ?: latestOrbGlyphEvidenceZipFile
             } else latestEvidenceZipFile
             if (zipFile == null || !zipFile.isFile) return
             runCatching {
@@ -1374,6 +1767,7 @@ class WaterWorldPreviewActivity : Activity() {
                 } ?: throw IllegalStateException("Unable to open SAF output stream")
             }.onSuccess {
                 Toast.makeText(this, "已通过系统文件管理器保存 Evidence ZIP (${zipFile.length() / 1024} KB)", Toast.LENGTH_LONG).show()
+                if (requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) pendingOrbGlyphEvidenceZipFile = null
             }.onFailure { err ->
                 Toast.makeText(this, "保存 Evidence ZIP 失败: ${err.message ?: err.javaClass.simpleName}", Toast.LENGTH_LONG).show()
             }
@@ -1488,7 +1882,12 @@ class WaterWorldPreviewActivity : Activity() {
 
     override fun onDestroy() {
         isActivityDestroyed = true
-        ioExecutor.shutdownNow()
+        assetStagingExecutor.shutdownNow()
+        transitionPreparationExecutor.shutdownNow()
+        evidencePackagingExecutor.shutdownNow()
+        attemptJournalExecutor.shutdown()
+        attemptWatchdog?.cancel(false)
+        attemptWatchdogExecutor.shutdownNow()
         diagnosticsDrawer.release()
         surface.queueEvent { preview.release() }
         super.onDestroy()
@@ -1537,6 +1936,7 @@ class WaterWorldPreviewActivity : Activity() {
         private var initializedGeneration = -1L
         private var hasSwappedInitialFrame = false
         private var hasPresentedFinalScene = false
+        private var transitionPrewarmStarted = false
 
         @Volatile
         private var activeMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
@@ -1614,6 +2014,35 @@ class WaterWorldPreviewActivity : Activity() {
             }
         }
 
+        private fun startTransitionPrewarm(renderer: WaterWorldStaticRenderer) {
+            if (transitionPrewarmStarted || activeMode != WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE) return
+            transitionPrewarmStarted = true
+            val prewarmId = "orb_glyph_prewarm_${UUID.randomUUID()}"
+            val root = getExternalFilesDir("orb_glyph_prewarm") ?: File(filesDir, "orb_glyph_prewarm")
+            val directory = File(root, "current")
+            runCatching { renderer.startTransitionPrewarm(prewarmId, directory) }
+                .onFailure { error ->
+                    onOrbGlyphPrewarmStateChanged(OrbGlyphTransitionRenderer.PrewarmStatusSnapshot(
+                        state = "FAILED",
+                        prewarmId = prewarmId,
+                        completedCaptureCount = 0,
+                        totalCaptureCount = 82,
+                        currentCaptureId = null,
+                        currentObjectId = null,
+                        snapshotFingerprint = null,
+                        errorCode = "PREWARM_T0_RENDER_FAILED",
+                        errorMessage = error.message ?: error.javaClass.simpleName,
+                    ))
+                }
+            surface.post { if (!isActivityDestroyed && !isFinishing) surface.requestRender() }
+        }
+
+        fun retryTransitionPrewarm() {
+            transitionPrewarmStarted = false
+            val renderer = engine ?: return
+            startTransitionPrewarm(renderer)
+        }
+
         fun reportOrbGlyphPreGlFailure(
             code: OrbGlyphTransitionController.TransitionErrorCode,
             detail: String,
@@ -1665,6 +2094,7 @@ class WaterWorldPreviewActivity : Activity() {
             initializedGeneration = -1L
             hasSwappedInitialFrame = false
             hasPresentedFinalScene = false
+            transitionPrewarmStarted = false
             activeMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
         }
 
@@ -1715,6 +2145,9 @@ class WaterWorldPreviewActivity : Activity() {
                     renderer.initialize(staged.scene)
                     renderer.setOrbGlyphTransitionListener { status ->
                         onOrbGlyphTransitionStateChanged(status)
+                    }
+                    renderer.setOrbGlyphPrewarmStateChangedListener { status ->
+                        onOrbGlyphPrewarmStateChanged(status)
                     }
                     val deferredGlyphReq = pendingOrbGlyphRequest
                     if (deferredGlyphReq != null) {
@@ -1830,6 +2263,7 @@ class WaterWorldPreviewActivity : Activity() {
                     }
                     enrichTelemetryWithActivityMetrics(telemetry)
                     reportPageState(PageState.READY, telemetry = telemetry)
+                    startTransitionPrewarm(renderer)
                     // Work 3 auto-play on Tab 3 entry once first FINAL_SCENE frame is live
                     if (motionRuntime.profile.autoPlayOnEnter && !motionRuntime.staticReferenceMode) {
                         motionRuntime.play(System.nanoTime())
@@ -1864,6 +2298,10 @@ class WaterWorldPreviewActivity : Activity() {
                     "${failureState.name} (${activeMode.name}): ${failure.message ?: failure.javaClass.simpleName}",
                 )
             }
+        }
+
+        fun cancelOrbGlyphTransition(transitionId: String, detail: String) {
+            engine?.cancelOrbGlyphTransition(transitionId, detail)
         }
     }
 }

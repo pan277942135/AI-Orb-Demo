@@ -36,6 +36,8 @@ internal class WaterWorldRenderTargetPool(
     val bloomQuarterB: WaterWorldRenderTarget by lazy { acquireDownsampled("bloomQuarterB", divisor = 4) }
     val transitionSource: WaterWorldRenderTarget by lazy { acquireFullRes("transitionSource", withDepth = false) }
     val transitionEnvironment: WaterWorldRenderTarget by lazy { acquireFullRes("transitionEnvironment", withDepth = false) }
+    /** Frozen deterministic T=0 color source used by optical contribution masks during prewarm. */
+    val transitionT0SceneSource: WaterWorldRenderTarget by lazy { acquireFullRes("transitionT0SceneSource", withDepth = false) }
     val maskCapture: WaterWorldRenderTarget by lazy { acquireMaskCapture() }
     val coreVolumeSliceCapture: WaterWorldRenderTarget by lazy {
         acquire("coreVolumeSliceCapture", 256, 256, withDepth = false, colorFormat = WaterWorldRenderTarget.ColorFormat.R8)
@@ -211,6 +213,7 @@ internal class WaterWorldRenderTargetPool(
             "scene" to (fullSize to fullSize),
             "snapshot" to (fullSize to fullSize),
             "finalTarget" to (fullSize to fullSize),
+            "transitionT0SceneSource" to (fullSize to fullSize),
             "diagnostic" to (fullSize to fullSize),
             "bloomHalfA" to (fullSize / 2 to fullSize / 2),
             "bloomHalfB" to (fullSize / 2 to fullSize / 2),
