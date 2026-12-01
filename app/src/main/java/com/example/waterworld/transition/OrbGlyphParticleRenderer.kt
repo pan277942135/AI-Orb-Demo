@@ -16,6 +16,9 @@ internal class OrbGlyphParticleRenderer {
 
     val currentUploadCount: Int get() = uploadCount
     val hasUploadedBuffer: Boolean get() = vaoId != 0 && vboId != 0 && particleCount > 0
+    val uploadedVaoId: Int get() = vaoId
+    val uploadedBufferId: Int get() = vboId
+    val uploadedProgramId: Int get() = program?.id ?: 0
 
     fun ensureInitialized() {
         if (program == null) {

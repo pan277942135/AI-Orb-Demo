@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AIOrbIntegrationRobolectricTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:34:50.880Z" hostname="b7daee6c6c88" time="8.426">
+  <properties/>
+  <testcase name="debugControlsCujLifecycleAndQaDiagnostics" classname="com.example.AIOrbIntegrationRobolectricTest" time="7.743"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

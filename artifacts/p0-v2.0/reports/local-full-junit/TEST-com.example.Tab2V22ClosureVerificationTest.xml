@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.Tab2V22ClosureVerificationTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:24.502Z" hostname="b7daee6c6c88" time="0.162">
+  <properties/>
+  <testcase name="p105_photoSourceDecoderAndExifNormalizerHandleOrientationsOneToEight" classname="com.example.Tab2V22ClosureVerificationTest" time="0.062"/>
+  <testcase name="p04_sphereCompositePremultipliedAlphaInvariantMaintainsZeroOvershoot" classname="com.example.Tab2V22ClosureVerificationTest" time="0.019"/>
+  <testcase name="p106_photoUvTransformComputesExactCenterCropWithoutStretching" classname="com.example.Tab2V22ClosureVerificationTest" time="0.013"/>
+  <testcase name="p02_photoColorPipelineDirectSrgbEliminatesDoubleGammaDarkening" classname="com.example.Tab2V22ClosureVerificationTest" time="0.012"/>
+  <testcase name="p01_tab2LayoutGeometryComputesValidNonOverlappingHierarchyAcrossViewports" classname="com.example.Tab2V22ClosureVerificationTest" time="0.024"/>
+  <testcase name="p03_perimeterRefractionSnapshotAndShaderContractsAreValid" classname="com.example.Tab2V22ClosureVerificationTest" time="0.018"/>
+  <testcase name="p107_tab2DebugOptionsAndRuntimeStatusBindCleanlyWithoutLegacy6KfMutations" classname="com.example.Tab2V22ClosureVerificationTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

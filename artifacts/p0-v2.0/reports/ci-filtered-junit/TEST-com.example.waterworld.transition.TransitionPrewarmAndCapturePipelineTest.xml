@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.waterworld.transition.TransitionPrewarmAndCapturePipelineTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:35:14.706Z" hostname="b7daee6c6c88" time="0.058">
+  <properties/>
+  <testcase name="capturePipelinePreservesOrderAndBoundsConcurrentReadbacksToTwo" classname="com.example.waterworld.transition.TransitionPrewarmAndCapturePipelineTest" time="0.016"/>
+  <testcase name="stalePboCompletionWithMatchingCaptureIdCannotCompleteDifferentContext" classname="com.example.waterworld.transition.TransitionPrewarmAndCapturePipelineTest" time="0.013"/>
+  <testcase name="prewarmIdentityMatchesPresentedT0ButNeverClaimsItsFrameId" classname="com.example.waterworld.transition.TransitionPrewarmAndCapturePipelineTest" time="0.026"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

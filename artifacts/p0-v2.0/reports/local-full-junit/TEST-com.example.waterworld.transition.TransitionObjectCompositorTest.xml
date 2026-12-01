@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.waterworld.transition.TransitionObjectCompositorTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:36.238Z" hostname="b7daee6c6c88" time="0.004">
+  <properties/>
+  <testcase name="frontDissolveRevealsBackObjectBeforeEnvironment" classname="com.example.waterworld.transition.TransitionObjectCompositorTest" time="0.002"/>
+  <testcase name="gpuStencilPrepassAndSoftwareReferenceUseTheSameRetainedPixelDirection" classname="com.example.waterworld.transition.TransitionObjectCompositorTest" time="0.001"/>
+  <testcase name="premultipliedAlphaAndCoverageEdgesRemainExplicit" classname="com.example.waterworld.transition.TransitionObjectCompositorTest" time="0.0"/>
+  <testcase name="overlappingMasksAndEqualCoverageDoNotSelectAnOwner" classname="com.example.waterworld.transition.TransitionObjectCompositorTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

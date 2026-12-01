@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.waterworld.transition.TransitionMaskEvidenceWriterTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:35:13.802Z" hostname="b7daee6c6c88" time="0.069">
+  <properties/>
+  <testcase name="progressEvidenceCoalescesAndFinishFlushesLatestSnapshot" classname="com.example.waterworld.transition.TransitionMaskEvidenceWriterTest" time="0.016"/>
+  <testcase name="fullBoundedQueueSpillsLosslesslyFromCpuWorker" classname="com.example.waterworld.transition.TransitionMaskEvidenceWriterTest" time="0.03"/>
+  <testcase name="asynchronousPngWriterProducesExplicitPartialManifestAndSeparateHashes" classname="com.example.waterworld.transition.TransitionMaskEvidenceWriterTest" time="0.02"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

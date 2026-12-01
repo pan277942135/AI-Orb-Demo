@@ -17,10 +17,55 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class TransitionPrewarmAndCapturePipelineTest {
+    @Test
+    fun stalePboCompletionWithMatchingCaptureIdCannotCompleteDifferentContext() {
+        val fingerprint = "f".repeat(64)
+        val request = TransitionMaskCaptureRequest(
+            objectId = "orb", passId = WaterWorldRenderGraph.PassId.BACKGROUND,
+            snapshot = WaterWorldDynamicFrameSnapshot.staticZero(),
+            maskType = TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK,
+            threshold = 0f, outputPath = File(System.getProperty("java.io.tmpdir"), "pbo-identity.png"),
+            captureId = "capture-1", snapshotFingerprint = fingerprint, transitionId = "attempt-1",
+            sceneGeneration = 9L, glContextGeneration = 12L, captureSequence = 4L,
+        )
+        val bridge = TransitionGlCaptureBridge("attempt-1", System.nanoTime() + TimeUnit.SECONDS.toNanos(4), fingerprint)
+        val done = CountDownLatch(1)
+        val failure = AtomicReference<Throwable?>()
+        Thread {
+            try { bridge.capture(request) } catch (error: Throwable) { failure.set(error) } finally { done.countDown() }
+        }.apply { isDaemon = true; start() }
+        while (bridge.pendingCount == 0) Thread.yield()
+
+        fun pending(req: TransitionMaskCaptureRequest) = TransitionMaskCaptureResult(
+            captureId = req.captureId, objectId = req.objectId, passId = req.passId.wireId,
+            maskType = req.maskType.name, status = "READBACK_PENDING", visibilityStatus = "READBACK_PENDING",
+            outputPath = req.outputPath.absolutePath, width = req.expectedWidth, height = req.expectedHeight,
+            threshold = 0f, confidence = "PENDING", sourceSha256 = null, sourceTextureSha256 = null,
+            renderSha256 = null, alphaHistogram = null, nonzeroPixelCount = 0L, coveragePixelCount = 0L,
+            coordinateOrigin = "PNG_TOP_LEFT", readbackOrigin = "OPENGL_BOTTOM_LEFT_ROWS_FLIPPED",
+            colorFormat = "R8", channelCount = 1, channelSemantic = "R8_LINEAR_INTENSITY",
+            alphaSemantic = "NO_ALPHA_CHANNEL", maskEncoding = "PNG_GRAY8_LINEAR_INTENSITY_0_255",
+            fboComplete = true, glError = "GL_NO_ERROR", detail = null,
+            transitionId = req.transitionId, readbackMode = "PBO_FENCE",
+        )
+        bridge.serviceOne(captureOnGlThread = { pending(it) })
+        val staleIdentity = request.captureIdentity.copy(glContextGeneration = 13L)
+        val complete = pending(request).copy(status = "READBACK_COMPLETE", captureIdentity = staleIdentity)
+        bridge.serviceOne(captureOnGlThread = { pending(it) }, pollReadbacks = {
+            listOf(TransitionPboReadbackQueue.Completion(staleIdentity, Result.success(complete)))
+        })
+        assertTrue(done.await(2, TimeUnit.SECONDS))
+        assertTrue(failure.get()?.message.orEmpty().contains("stale-capture-identity"))
+        assertEquals(9L, request.captureIdentity.sceneGeneration)
+        assertEquals(12L, request.captureIdentity.glContextGeneration)
+        assertEquals(4L, request.captureIdentity.sequence)
+    }
+
     @Test
     fun prewarmIdentityMatchesPresentedT0ButNeverClaimsItsFrameId() {
         val frame = WaterWorldDynamicFrameSnapshot.staticZero(WaterWorldMotionProfile.defaultProfile())
@@ -50,6 +95,8 @@ class TransitionPrewarmAndCapturePipelineTest {
 
         assertTrue(identity.matches(prewarmSnapshot))
         assertTrue(identity.matches(presentedSnapshot))
+        assertTrue(identity.matches(presentedSnapshot, "0".repeat(64)))
+        assertFalse(identity.matches(presentedSnapshot, "b".repeat(64)))
         assertTrue(identity.toJson().isNull("presentedFrameId"))
         assertFalse(identity.matches(presentedSnapshot.copy(glContextGeneration = 12L)))
         assertTrue(runCatching {

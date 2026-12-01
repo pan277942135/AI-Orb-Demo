@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AIOrbV31StructuralParityTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:21.350Z" hostname="b7daee6c6c88" time="2.365">
+  <properties/>
+  <testcase name="t03_decodedWebpVolumeExhibitsV31ClearChannelsDenseFoldsAndUpperSphereContinuity" classname="com.example.AIOrbV31StructuralParityTest" time="2.114"/>
+  <testcase name="t05_goldResidentsA01A02AreOpenOrganicNonOvalWithMatchedProfilesAndFrozenPeriods" classname="com.example.AIOrbV31StructuralParityTest" time="0.049"/>
+  <testcase name="t01_referenceMeniscusProfileMatchesMasterJsonAndCavityPhiErrorWithinThreshold" classname="com.example.AIOrbV31StructuralParityTest" time="0.029"/>
+  <testcase name="t04_unifiedDensityScaleContractAndBeerLambertNumericalStability" classname="com.example.AIOrbV31StructuralParityTest" time="0.023"/>
+  <testcase name="t06_crystalGlassOpticsEliminateUpperDomeHazeAndPreserveLocalizedGoldenFlare" classname="com.example.AIOrbV31StructuralParityTest" time="0.019"/>
+  <testcase name="t02_singleSourceCavitySdfBindingFiveStepBisectionAndTopEntryLip" classname="com.example.AIOrbV31StructuralParityTest" time="0.019"/>
+  <testcase name="t07_motionInvariantsHoldAcrossFpsRegimesAndPauseResume" classname="com.example.AIOrbV31StructuralParityTest" time="0.021"/>
+  <testcase name="t08_referenceLockedFrameDeterminismCoordinateContractAndHonestQaMetrics" classname="com.example.AIOrbV31StructuralParityTest" time="0.018"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

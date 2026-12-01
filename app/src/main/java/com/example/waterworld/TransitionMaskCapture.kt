@@ -12,7 +12,9 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.zip.CRC32
 import java.util.zip.DeflaterOutputStream
+import kotlin.math.roundToInt
 import com.example.waterworld.transition.TransitionPboReadbackQueue
+import com.example.waterworld.transition.TransitionCaptureIdentity
 
 internal data class TransitionMaskBindingKey(
     val objectId: String,
@@ -45,6 +47,9 @@ internal data class TransitionMaskCaptureRequest(
     val sliceIndex: Int? = null,
     val snapshotFingerprint: String? = null,
     val transitionId: String? = null,
+    val sceneGeneration: Long = 0L,
+    val glContextGeneration: Long = 0L,
+    val captureSequence: Long = 0L,
 ) {
     enum class MaskType {
         SOURCE_ALPHA_MASK,
@@ -58,6 +63,7 @@ internal data class TransitionMaskCaptureRequest(
     init {
         require(objectId.isNotBlank() && captureId.isNotBlank())
         require(transitionId == null || transitionId.isNotBlank())
+        require(sceneGeneration >= 0L && glContextGeneration >= 0L && captureSequence >= 0L)
         require(threshold.isFinite() && threshold in 0f..1f)
         require(expectedWidth > 0 && expectedHeight > 0)
         if (maskType == MaskType.CORE_VOLUME_DENSITY_SLICE) {
@@ -73,6 +79,16 @@ internal data class TransitionMaskCaptureRequest(
             "Transition mask capture requires the exact T=0 static snapshot"
         }
     }
+
+    val captureIdentity: TransitionCaptureIdentity
+        get() = TransitionCaptureIdentity(
+            captureId = captureId,
+            sessionId = transitionId ?: "standalone",
+            sceneGeneration = sceneGeneration,
+            glContextGeneration = glContextGeneration,
+            snapshotFingerprint = snapshotFingerprint.orEmpty(),
+            sequence = captureSequence,
+        )
 }
 
 internal data class TransitionMaskCaptureResult(
@@ -112,6 +128,7 @@ internal data class TransitionMaskCaptureResult(
     val readbackMode: String? = null,
     val rawMaskSha256: String? = null,
     val pngSha256: String? = null,
+    val captureIdentity: TransitionCaptureIdentity? = null,
 ) {
     fun toJson(): JSONObject {
         val histogram = alphaHistogram?.let { values ->
@@ -120,6 +137,7 @@ internal data class TransitionMaskCaptureResult(
         return JSONObject()
             .put("captureId", captureId)
             .put("transitionId", transitionId ?: JSONObject.NULL)
+            .put("captureIdentity", captureIdentity?.toJson() ?: JSONObject.NULL)
             .put("readbackMode", readbackMode ?: JSONObject.NULL)
             .put("rawMaskSha256", rawMaskSha256 ?: JSONObject.NULL)
             .put("pngSha256", pngSha256 ?: JSONObject.NULL)
@@ -160,7 +178,7 @@ internal data class TransitionMaskCaptureResult(
 internal object TransitionMaskPixelDecoder {
     fun linearLuminanceByte(red: Int, green: Int, blue: Int): Int {
         require(red in 0..255 && green in 0..255 && blue in 0..255)
-        return (0.2126 * red + 0.7152 * green + 0.0722 * blue).toInt().coerceIn(0, 255)
+        return (0.2126 * red + 0.7152 * green + 0.0722 * blue).roundToInt().coerceIn(0, 255)
     }
 
     fun rgba8ToTopLeftGray(
@@ -230,7 +248,10 @@ internal data class TransitionGlStateSnapshot(
     val textureBindingsByUnit: Map<Int, List<Int>>,
     val renderbuffer: Int,
     val packAlignment: Int,
+    val unpackAlignment: Int,
     val pixelPackBuffer: Int,
+    val pixelUnpackBuffer: Int,
+    val stencilClearValue: Int,
     val clearColor: List<Float>,
     val vertexArray: Int,
     val arrayBuffer: Int,
@@ -256,8 +277,11 @@ internal data class TransitionGlStateSnapshot(
         restoreStencil(GLES30.GL_FRONT, stencilFront)
         restoreStencil(GLES30.GL_BACK, stencilBack)
         GLES30.glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3])
+        GLES30.glClearStencil(stencilClearValue)
         GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, packAlignment)
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, unpackAlignment)
         GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, pixelPackBuffer)
+        GLES30.glBindBuffer(GLES30.GL_PIXEL_UNPACK_BUFFER, pixelUnpackBuffer)
         GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, renderbuffer)
 
         for ((unit, bindings) in textureBindingsByUnit.toSortedMap()) {
@@ -320,7 +344,10 @@ internal data class TransitionGlStateSnapshot(
                 textureBindingsByUnit = textureBindingsByUnit,
                 renderbuffer = int(GLES30.GL_RENDERBUFFER_BINDING),
                 packAlignment = int(GLES30.GL_PACK_ALIGNMENT),
+                unpackAlignment = int(GLES30.GL_UNPACK_ALIGNMENT),
                 pixelPackBuffer = int(GLES30.GL_PIXEL_PACK_BUFFER_BINDING),
+                pixelUnpackBuffer = int(GLES30.GL_PIXEL_UNPACK_BUFFER_BINDING),
+                stencilClearValue = int(GLES30.GL_STENCIL_CLEAR_VALUE),
                 clearColor = clearColor,
                 vertexArray = int(GLES30.GL_VERTEX_ARRAY_BINDING),
                 arrayBuffer = int(GLES30.GL_ARRAY_BUFFER_BINDING),

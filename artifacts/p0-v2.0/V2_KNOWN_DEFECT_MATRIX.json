@@ -1,0 +1,284 @@
+{
+  "taskId": "AI_ORB_GLYPH_P0_V2_FULL_PRODUCTION_RUNTIME_CLOSURE",
+  "startingMainSha": "4acbe1971bbb25063d8e453e3e02e6f4ab8d77f4",
+  "status": "SOFTWARE_VALIDATED_WITH_KNOWN_BASELINE_FAILURE_AND_EXACT_HEAD_DELIVERY_PENDING",
+  "defects": [
+    {
+      "p0Id": "P0-01",
+      "originalDefect": "Repeated source-file reads and SHA-256 work were reachable from mask capture; scene profile and texture staging could also fall back to GL-thread reads.",
+      "files": [
+        "WaterWorldAssetLoader.kt",
+        "WaterWorldStaticRenderer.kt",
+        "TransitionAssetFingerprintRegistry.kt",
+        "TransitionAssetFingerprintRegistryTest.kt"
+      ],
+      "repair": "Stage profile, unique mesh JSON, texture bytes, particle contract and the 32 volume slice hashes before GL initialization. Capture now performs immutable registry lookups and has no synchronous hash fallback.",
+      "positiveTests": [
+        "sharedMeshPathUsesOneStageRead",
+        "coreVolumeFingerprintsRead32SourcesOnceAndPreserveLegacyAggregateDigest",
+        "all82CaptureFingerprintLookupsResolveFromTheFrozenRegistry"
+      ],
+      "negativeTests": [
+        "mismatchedVolumeSliceFingerprintFailsDuringStaging",
+        "capture resolves all 82 staged identities without a source reopen path"
+      ],
+      "verification": "PASS_SOURCE_AUDIT_AND_STAGING_CONTRACT",
+      "limitation": "A hardware GL file-I/O counter was not run; the GL capture callback was source-audited and registry lookups were counted in software.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-02",
+      "originalDefect": "Prewarm identity and GL frame scheduling could be coupled to active playback or an already presented frame.",
+      "files": [
+        "WaterWorldPreviewActivity.kt",
+        "WaterWorldStaticRenderer.kt",
+        "TransitionPrewarmIdentity.kt",
+        "TransitionRenderSchedule.kt"
+      ],
+      "repair": "Use deterministic off-screen T0 snapshots, explicit scene/context/resource identities and independent prewarm frame scheduling while motion is paused. Cache mismatch is rejected before commit.",
+      "positiveTests": [
+        "prewarmIdentityMatchesPresentedT0ButNeverClaimsItsFrameId",
+        "pausedPlaybackStillSchedulesPrewarmAndStopsWhenItCompletes"
+      ],
+      "negativeTests": [
+        "context/resource fingerprint mismatch rejects cached prewarm identity"
+      ],
+      "verification": "PASS_SOFTWARE_IDENTITY_AND_SCHEDULING",
+      "limitation": "Optical-source identity and no-live-target contamination are source-audited; no physical GPU capture was run.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-03",
+      "originalDefect": "PBO completions could collide across Attempts/Contexts; storage was repeatedly allocated; cancel, map, unmap and Context Lost ownership needed explicit cleanup.",
+      "files": [
+        "TransitionPboReadbackQueue.kt",
+        "TransitionGlCaptureBridge.kt",
+        "WaterWorldStaticRenderer.kt"
+      ],
+      "repair": "Use two reusable PBO slots, complete capture identity, timeout-zero fence polls plus flush, guaranteed unmap after mapped-copy failure, poisoned storage after failed unmap, context abandon without deleting old names, and terminal queue release.",
+      "positiveTests": [
+        "unsignaledFenceNeverMapsAndLaterCompletionPreservesPixelsAndIdentity",
+        "storageCapacityIsReusedAndNeverExceedsTheTwoSlotBudget",
+        "delayedCancelledFenceDoesNotBlockANewAttemptAndCannotCompleteIt"
+      ],
+      "negativeTests": [
+        "fenceWaitFailureFailsTheCaptureWithoutMappingAndReleasesFence",
+        "mapFailureReturnsFailedCompletionAndReleasesSlot",
+        "mapCopyFailureStillUnmapsAndReleasesFenceAndSlot",
+        "failedUnmapPoisonsStorageAndPreventsReuseUntilRelease",
+        "contextLossAbandonsOldHandlesWithoutDeletingThemInTheNewContext"
+      ],
+      "verification": "PASS_FAKE_GL_BACKEND",
+      "limitation": "Driver-specific fence latency and PBO support remain device QA.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-04",
+      "originalDefect": "The T0 scene could be frozen while glyph, particle, environment and GPU resources were still being prepared.",
+      "files": [
+        "OrbGlyphTransitionRenderer.kt",
+        "OrbGlyphReadyBundle.kt",
+        "WaterWorldPreviewActivity.kt"
+      ],
+      "repair": "One immutable attempt-scoped ReadyBundle owns G01–G20. The Activity freezes and commits only after a valid bundle; renderer also checks Context, snapshot and Attempt before T0 presentation.",
+      "positiveTests": [
+        "everyProductionReadyGateBlocksIndependently",
+        "preparationBudgetEndsAtReadyToCommitAndT0UsesItsOwnDeadline"
+      ],
+      "negativeTests": [
+        "each of G01–G20 independently rejects READY_TO_COMMIT"
+      ],
+      "verification": "PASS_ALL_20_SOFTWARE_GATES",
+      "limitation": "Physical frame presentation is not covered by Robolectric.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-05",
+      "originalDefect": "Particle lineage could be bypassed or could validate object counts without proving each particle's in-memory source join.",
+      "files": [
+        "TransitionParticleLineageValidator.kt",
+        "OrbGlyphTransitionRenderer.kt",
+        "TransitionParticleLineageClosureTest.kt"
+      ],
+      "repair": "Validate actual 32,768-particle buffers against source object/mask/group/sample coordinates, slice/depth, target bounds, 46 dissolve tracks, 13 resident segments and 38 streams before upload publication.",
+      "positiveTests": [
+        "frozenSourceContractBuilds46IndependentTracks13Segments32SlicesAnd38Streams"
+      ],
+      "negativeTests": [
+        "corrupt coordinate, object, mask, sample index, slice, slice depth, target and stream-group fixtures are rejected"
+      ],
+      "verification": "PASS_PRODUCTION_VALIDATOR_CONSUMER",
+      "limitation": "The validator is CPU/software evidence; device particle rendering is pending.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-06",
+      "originalDefect": "Partial GL uploads could leave some attempt resources published when a later resource or Ready gate failed.",
+      "files": [
+        "TransitionResourceUploadTransaction.kt",
+        "OrbGlyphTransitionRenderer.kt",
+        "TransitionResourceUploadTransactionTest.kt"
+      ],
+      "repair": "Stage particle, stream and glyph uploads together; publish only after Ready gates pass; rollback is idempotent and releases per-attempt resources on any failure.",
+      "positiveTests": [
+        "resourcesPublishOnlyAfterReadyBundlePassesAndRejectedBundleRollsBack"
+      ],
+      "negativeTests": [
+        "partialGpuUploadFailureRollsBackAllStagedResourcesExactlyOnce"
+      ],
+      "verification": "PASS_TRANSACTION_CONTRACT",
+      "limitation": "The rollback contract uses software upload steps; real driver allocation failures remain device QA.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-07",
+      "originalDefect": "Different render consumers/status reads could advance different clocks; duration expiry alone could claim completion before final presentation.",
+      "files": [
+        "OrbGlyphTransitionController.kt",
+        "OrbGlyphTransitionRenderer.kt",
+        "WaterWorldStaticRenderer.kt"
+      ],
+      "repair": "Use one frame parameter snapshot, start animation only after T0 presentation receipt, enter FINAL_PRESENT_PENDING at 3200 ms, and mark COMPLETE only after successful final surface Present submission.",
+      "positiveTests": [
+        "statusSnapshotDoesNotAdvanceBusinessClockAndPresentHasItsOwnDeadline",
+        "animationCannotCompleteUntilFinalFramePresentationReceipt"
+      ],
+      "negativeTests": [
+        "finalFrameWithoutSuccessfulPresentFailsOnItsOwnDeadline"
+      ],
+      "verification": "PASS_CONTROLLER_PRESENTATION_CONTRACT",
+      "limitation": "Software Present receipt means submission succeeded; it does not prove display scanout or visual quality.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-08",
+      "originalDefect": "Object dissolve and overlay draws could leak stencil/depth/blend/scissor state between objects and render passes.",
+      "files": [
+        "OrbGlyphObjectDissolveRenderer.kt",
+        "OrbGlyphParticleRenderer.kt",
+        "OrbGlyphEnergyStreamRenderer.kt",
+        "OrbGlyphFinalRenderer.kt",
+        "TransitionMaskCapture.kt"
+      ],
+      "repair": "Scope stencil/object prepass and overlay state, restore GL state around transition passes, and retain independent per-object mask ownership.",
+      "positiveTests": [
+        "gpuStencilPrepassAndSoftwareReferenceUseTheSameRetainedPixelDirection",
+        "frontDissolveRevealsBackObjectBeforeEnvironment",
+        "overlappingMasksAndEqualCoverageDoNotSelectAnOwner"
+      ],
+      "negativeTests": [
+        "overlap/compositor fixtures retain both object masks; draw state snapshot restores touched state"
+      ],
+      "verification": "PASS_SOFTWARE_COMPOSITOR_AND_STATE_CONTRACT",
+      "limitation": "Actual driver stencil behavior and visual reveal order require device validation.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-09",
+      "originalDefect": "Preparation timeout could continue through READY and consume the 3200 ms animation budget; pause could incorrectly trigger a watchdog.",
+      "files": [
+        "OrbGlyphTransitionController.kt",
+        "WaterWorldPreviewActivity.kt"
+      ],
+      "repair": "Separate preparation, T0 commit and animation deadlines; shift them across Activity pause; use watchdog heartbeat only for active preparation/renderer work.",
+      "positiveTests": [
+        "preparationBudgetEndsAtReadyToCommitAndT0UsesItsOwnDeadline",
+        "pausingAtT0FreezesItsIndependentCommitDeadline",
+        "r1_pauseResumeExcludesActivityPauseFromPreparationAndAnimationDeadlines"
+      ],
+      "negativeTests": [
+        "red-preparation-timeout-regression mutation is rejected by the gate test"
+      ],
+      "verification": "PASS_CLOCK_CONTRACT",
+      "limitation": "A native GL call that never returns cannot be recovered safely from another thread; watchdog records it and does not free live GL resources.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-10",
+      "originalDefect": "Late workers/readbacks could write into a new Attempt with a reused ID or changed GL Context.",
+      "files": [
+        "OrbGlyphReadyBundle.kt",
+        "OrbGlyphTransitionRenderer.kt",
+        "TransitionPrewarmIdentity.kt",
+        "WaterWorldPreviewActivity.kt"
+      ],
+      "repair": "Monotonic Attempt generation/lease plus scene and Context generation checks guard capture, CPU results, ReadyBundle publication and commit; lifecycle pause/resume shifts clocks.",
+      "positiveTests": [
+        "attemptLeaseRejectsLateResultsAfterRetriggerAndContextLoss",
+        "sameAttemptIdWithNewGenerationRejectsTheOldWorkerResult",
+        "stalePboCompletionWithMatchingCaptureIdCannotCompleteDifferentContext"
+      ],
+      "negativeTests": [
+        "red-stale-attempt-accepted mutation is rejected by the lease test"
+      ],
+      "verification": "PASS_ATTEMPT_AND_CONTEXT_SOFTWARE_CONTRACT",
+      "limitation": "Activity recreation on physical hardware is pending user/device QA.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-11",
+      "originalDefect": "Synchronous progress writes and unbounded Evidence/ZIP fallback queues could delay capture or create unbounded work; Evidence could compete with business terminal delivery.",
+      "files": [
+        "TransitionMaskEvidenceWriter.kt",
+        "TransitionTerminalDelivery.kt",
+        "TransitionWorkerPool.kt",
+        "OrbGlyphTransitionRenderer.kt",
+        "WaterWorldPreviewActivity.kt"
+      ],
+      "repair": "Progress is coalesced to a bounded writer; PNG, evidence, finalizer, journal and ZIP workers have fixed queues. Saturation is surfaced; no fallback thread is spawned. Business terminal is notified before Evidence finalization is queued.",
+      "positiveTests": [
+        "progressEvidenceCoalescesAndFinishFlushesLatestSnapshot",
+        "fullBoundedQueueSpillsLosslesslyFromCpuWorker",
+        "blockedEvidenceFinalizerCannotDelayBusinessTerminalDelivery",
+        "saturatedSingleWorkerRejectsInsteadOfGrowingAnUnboundedQueue"
+      ],
+      "negativeTests": [
+        "red-evidence-blocks-terminal mutation is rejected by the terminal-delivery test"
+      ],
+      "verification": "PASS_BOUNDED_QUEUE_AND_TERMINAL_ORDER",
+      "limitation": "Actual storage latency and the maximum evidence ZIP duration require device measurement.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    },
+    {
+      "p0Id": "P0-12",
+      "originalDefect": "Status/fixture-only tests could pass while a production gate, lineage check, attempt lease or Evidence ordering decision was bypassed.",
+      "files": [
+        "app/src/test/java/com/example/waterworld/transition/**",
+        "OrbGlyphTransitionRenderer.kt",
+        "TransitionPboReadbackQueue.kt"
+      ],
+      "repair": "Tests execute the production gate evaluator, lineage validator, attempt lease, PBO queue fake-GL seam, upload transaction, worker pool, compositor and evidence writer. Six core mutation checks prove tests fail when protection is removed.",
+      "positiveTests": [
+        "OrbGlyphReadyBundleGateTest",
+        "TransitionParticleLineageClosureTest",
+        "TransitionPboReadbackQueueTest",
+        "TransitionResourceUploadTransactionTest",
+        "TransitionWorkerPoolTest",
+        "TransitionMaskEvidenceWriterTest"
+      ],
+      "negativeTests": [
+        "ready-gate-bypass",
+        "lineage-bypass",
+        "stale-attempt-accepted",
+        "preparation-timeout-regression",
+        "complete-before-present",
+        "evidence-blocks-terminal"
+      ],
+      "verification": "PASS_RED_GREEN_AND_PRODUCTION_CONSUMER_TESTS",
+      "limitation": "No API 36 emulator, connected AndroidTest, or hardware GPU test was run by design.",
+      "localValidationResult": "PASS",
+      "deviceValidationResult": "NOT_RUN_DEVICE_QA_PENDING"
+    }
+  ]
+}

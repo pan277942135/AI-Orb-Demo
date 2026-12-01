@@ -2,10 +2,12 @@ package com.example.waterworld.transition
 
 import com.example.waterworld.TransitionMaskCaptureRequest
 import com.example.waterworld.TransitionMaskCaptureResult
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.ThreadFactory
+import java.util.concurrent.TimeUnit
 
 /** Bounded look-ahead for readback waits. CPU mask analysis stays on the single source worker. */
 internal class TransitionMaskCapturePipeline(
@@ -15,9 +17,15 @@ internal class TransitionMaskCapturePipeline(
 ) : AutoCloseable {
     private val lock = Any()
     private val futures = ConcurrentHashMap<Int, Future<TransitionMaskCaptureResult>>()
-    private val executor = Executors.newFixedThreadPool(maxInFlight, ThreadFactory { task ->
-        Thread(task, "OrbGlyphPboWait").apply { isDaemon = true }
-    })
+    private val executor = ThreadPoolExecutor(
+        maxInFlight,
+        maxInFlight,
+        0L,
+        TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(maxInFlight),
+        ThreadFactory { task -> Thread(task, "OrbGlyphPboWait").apply { isDaemon = true } },
+        ThreadPoolExecutor.AbortPolicy(),
+    )
     private var nextToSubmit = 0
     private var nextToConsume = 0
     private var closed = false

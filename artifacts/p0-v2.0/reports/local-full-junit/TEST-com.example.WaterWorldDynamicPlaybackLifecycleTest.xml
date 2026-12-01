@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldDynamicPlaybackLifecycleTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:27.293Z" hostname="b7daee6c6c88" time="0.789">
+  <properties/>
+  <testcase name="t01_playbackControlsRenderModeSwitchingAndDiagnosticsSectionM" classname="com.example.WaterWorldDynamicPlaybackLifecycleTest" time="0.315"/>
+  <testcase name="t03_dynamicEvidenceRecorderExportsCompleteDeterministicMetadataAndManifest" classname="com.example.WaterWorldDynamicPlaybackLifecycleTest" time="0.153"/>
+  <testcase name="t02_activityPauseStopsContinuousRenderingAndResumeRestoresItWithZeroJump" classname="com.example.WaterWorldDynamicPlaybackLifecycleTest" time="0.318"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

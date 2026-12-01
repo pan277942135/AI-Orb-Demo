@@ -516,9 +516,12 @@ class OrbGlyphTransitionContractTest {
         assertEquals(OrbGlyphTransitionController.TransitionState.PREPARING, controller.state)
         controller.beginCapturingSources(nowNs = 2_000_000_000L)
         assertEquals(OrbGlyphTransitionController.TransitionState.CAPTURING_SOURCES, controller.state)
+        controller.markReadyToCommit(nowNs = 2_500_000_000L)
+        controller.beginT0Presentation(nowNs = 2_700_000_000L)
         controller.startRunning(nowNs = 3_000_000_000L)
         assertEquals(OrbGlyphTransitionController.TransitionState.RUNNING, controller.update(nowNs = 3_500_000_000L).state)
-        assertEquals(OrbGlyphTransitionController.TransitionState.COMPLETE, controller.update(nowNs = 6_200_000_000L).state)
+        assertEquals(OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING, controller.update(nowNs = 6_200_000_000L).state)
+        assertEquals(OrbGlyphTransitionController.TransitionState.COMPLETE, controller.confirmFinalPresentation(nowNs = 6_201_000_000L).state)
         assertTrue(controller.isOverlayActive)
     }
 
@@ -534,6 +537,8 @@ class OrbGlyphTransitionContractTest {
         assertEquals(OrbGlyphTransitionController.TransitionState.FAILED, controller.state)
 
         controller.beginPreparing(DemoSpeciesCatalog.byIndex(1), nowNs = 40_000_000_000L)
+        controller.markReadyToCommit(nowNs = 40_500_000_000L)
+        controller.beginT0Presentation(nowNs = 40_700_000_000L)
         controller.startRunning(nowNs = 41_000_000_000L)
         controller.update(nowNs = 49_001_000_000L)
         assertEquals(OrbGlyphTransitionController.TransitionState.RECOVERING, controller.state)
@@ -550,6 +555,8 @@ class OrbGlyphTransitionContractTest {
         assertEquals(OrbGlyphTransitionController.TransitionErrorCode.CONTEXT_LOST, controller.lastErrorCode)
 
         controller.beginPreparing(DemoSpeciesCatalog.byIndex(3), nowNs = 60_000_000_000L)
+        controller.markReadyToCommit(nowNs = 60_500_000_000L)
+        controller.beginT0Presentation(nowNs = 60_700_000_000L)
         controller.startRunning(nowNs = 61_000_000_000L)
         controller.cancel("CANCELLED_BY_RETRIGGER")
         assertEquals(OrbGlyphTransitionController.TransitionState.CANCELLED, controller.state)
@@ -564,6 +571,8 @@ class OrbGlyphTransitionContractTest {
         assertEquals(1_000L, controller.preparationElapsedMs(nowNs = 2_000_000_000L))
         assertEquals(38_000_000_000L, controller.resumeClock(nowNs = 40_000_000_000L))
         assertFalse(controller.preparationExpired(nowNs = 40_001_000_000L))
+        controller.markReadyToCommit(nowNs = 40_500_000_000L)
+        controller.beginT0Presentation(nowNs = 40_700_000_000L)
         controller.startRunning(nowNs = 41_000_000_000L)
         controller.pauseClock(nowNs = 42_000_000_000L)
         assertEquals(58_000_000_000L, controller.resumeClock(nowNs = 100_000_000_000L))

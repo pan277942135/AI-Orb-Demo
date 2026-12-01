@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldWork16ClosureTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:35:07.506Z" hostname="b7daee6c6c88" time="0.309">
+  <properties/>
+  <testcase name="05_fbo_feedback_loop_rejection_in_graph_and_target_pool" classname="com.example.WaterWorldWork16ClosureTest" time="0.018"/>
+  <testcase name="04_fbo_target_pool_sizing_and_downsample_plan" classname="com.example.WaterWorldWork16ClosureTest" time="0.011"/>
+  <testcase name="03_eleven_stage_pass_order_and_five_optical_nodes_and_eight_shaders" classname="com.example.WaterWorldWork16ClosureTest" time="0.01"/>
+  <testcase name="08_texture_cache_dedup_alias_sharing_conflict_and_single_delete" classname="com.example.WaterWorldWork16ClosureTest" time="0.011"/>
+  <testcase name="06_depth_and_alpha_per_material_policy" classname="com.example.WaterWorldWork16ClosureTest" time="0.044"/>
+  <testcase name="12_six_axis_visual_score_and_47_element_motion_contract" classname="com.example.WaterWorldWork16ClosureTest" time="0.025"/>
+  <testcase name="02_render_graph_dag_validation_and_cycle_rejection" classname="com.example.WaterWorldWork16ClosureTest" time="0.011"/>
+  <testcase name="01_scene_graph_schema_and_ground_truth_vs_hypothesis_separation" classname="com.example.WaterWorldWork16ClosureTest" time="0.011"/>
+  <testcase name="09_egl_context_recreation_lifecycle_resets_handles_cleanly" classname="com.example.WaterWorldWork16ClosureTest" time="0.011"/>
+  <testcase name="10_preview_activity_robolectric_launch_and_debug_isolation" classname="com.example.WaterWorldWork16ClosureTest" time="0.091"/>
+  <testcase name="11_capture_integrity_and_telemetry_schema_validation" classname="com.example.WaterWorldWork16ClosureTest" time="0.045"/>
+  <testcase name="07_texture_sha256_verification_and_master_texture_rejection" classname="com.example.WaterWorldWork16ClosureTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

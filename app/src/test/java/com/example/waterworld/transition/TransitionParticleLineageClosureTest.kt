@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import org.json.JSONObject
 
 class TransitionParticleLineageClosureTest {
     private fun workspaceRoot(): File {
@@ -138,5 +139,87 @@ class TransitionParticleLineageClosureTest {
         assertEquals(32768, data.particleLineage.size)
         assertTrue(data.particleLineage.all { it.sourceMaskId.isNotBlank() && it.sourceSampleCount > 0 })
         assertTrue(data.objectDissolves.all { it.sourceMaskId.isNotBlank() && it.renderOrder >= 0 })
+
+        val atlasBuilder = TransitionObjectMaskAtlas.Builder(1254, 1254, 4096)
+        val sourceObjects = groups.flatMap { it.objectSources }
+        val onePixelMask = ByteArray(1254 * 1254).also { it[0] = 0xff.toByte() }
+        data.objectDissolves.forEachIndexed { index, dissolve ->
+            val source = sourceObjects.first { it.sourceObjectId == dissolve.sourceObjectId }
+            atlasBuilder.add(
+                sourceObjectId = dissolve.sourceObjectId,
+                sourceCategory = source.sourceCategory,
+                sourceGroupId = source.sourceGroupId,
+                sourceSegmentId = source.sourceSegmentId,
+                maskId = dissolve.sourceMaskId,
+                maskType = source.maskType,
+                pixelsTopLeft = onePixelMask,
+                sampleCount = source.sampleCount,
+                sourceTransform = source.sourceTransform,
+                renderOrder = dissolve.renderOrder,
+                deterministicSeed = source.deterministicSeed,
+                depthTest = dissolve.depthTest,
+                depthWrite = dissolve.depthWrite,
+                blendMode = dissolve.blendMode,
+            )
+        }
+        val residentIds = data.objectDissolves.filter { it.sourceSegmentId != null }.mapNotNull { it.sourceSegmentId }
+        val captureBundle = TransitionSourceCaptureBundle(
+            groups = groups,
+            masks = List(82) { JSONObject() },
+            coreVolumeSlices = List(32) { JSONObject() },
+            residentUnions = List(5) { index ->
+                val segments = residentIds.drop(index * 3).take(if (index == 4) 1 else 3)
+                TransitionResidentUnion(
+                    residentId = "resident_$index", segmentIds = segments, outputPath = "",
+                    sha256 = "0".repeat(64), pixelDifferenceCount = 0L, nonzeroPixelCount = 1L,
+                    bounds = TransitionMaskBounds(0, 0, 0, 0),
+                )
+            },
+            drawBindingCount = 56,
+            environmentKeepIds = List(10) { "environment_$it" },
+            captureStartNs = 1L,
+            captureEndNs = 2L,
+            dissolveObjectIds = dissolveIds.toList(),
+            objectMaskAtlas = atlasBuilder.build(),
+        )
+        val receipt = TransitionParticleLineageValidator.validate(captureBundle, data)
+        assertEquals(32768, receipt.particleCount)
+        assertEquals(46, receipt.sourceObjectCount)
+        assertEquals(38, receipt.sourceGroupCount)
+        assertEquals(32, receipt.volumeSliceCount)
+        fun assertRejected(lineage: List<TransitionParticleLineage>) {
+            assertTrue(runCatching {
+                TransitionParticleLineageValidator.validate(captureBundle, data.copy(particleLineage = lineage))
+            }.isFailure)
+        }
+        val corruptCoordinate = data.particleLineage.toMutableList().also { rows -> rows[0] = rows[0].copy(sourceX = Float.NaN) }
+        assertRejected(corruptCoordinate)
+        val invalidObject = data.particleLineage.toMutableList().also { rows -> rows[0] = rows[0].copy(sourceObjectId = "missing-object") }
+        assertRejected(invalidObject)
+        val invalidMask = data.particleLineage.toMutableList().also { rows -> rows[0] = rows[0].copy(sourceMaskId = "missing-mask") }
+        assertRejected(invalidMask)
+        val invalidSample = data.particleLineage.toMutableList().also { rows ->
+            rows[0] = rows[0].copy(sourceSampleIndex = rows[0].sourceSampleCount)
+        }
+        assertRejected(invalidSample)
+        val sliceParticle = data.particleLineage.indexOfFirst { it.sourceSliceIndex != null }
+        val invalidSlice = data.particleLineage.toMutableList().also { rows ->
+            rows[sliceParticle] = rows[sliceParticle].copy(sourceSliceIndex = null)
+        }
+        assertRejected(invalidSlice)
+        val wrongSliceDepth = data.particleLineage.toMutableList().also { rows ->
+            rows[sliceParticle] = rows[sliceParticle].copy(sourceZ = 0.25f)
+        }
+        assertRejected(wrongSliceDepth)
+        val invalidTarget = data.particleLineage.toMutableList().also { rows ->
+            rows[0] = rows[0].copy(targetGlyphX = Float.POSITIVE_INFINITY)
+        }
+        assertRejected(invalidTarget)
+        val invalidStreamGroup = data.streams.toMutableList().also { rows ->
+            rows[0] = rows[0].copy(sourceGroupId = rows[1].sourceGroupId)
+        }
+        assertTrue(runCatching {
+            TransitionParticleLineageValidator.validate(captureBundle, data.copy(streams = invalidStreamGroup))
+        }.isFailure)
     }
 }

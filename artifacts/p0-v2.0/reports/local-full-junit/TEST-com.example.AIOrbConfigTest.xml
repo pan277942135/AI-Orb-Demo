@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AIOrbConfigTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:14.867Z" hostname="b7daee6c6c88" time="0.068">
+  <properties/>
+  <testcase name="configExportsValidJsonWithAllParameters" classname="com.example.AIOrbConfigTest" time="0.019"/>
+  <testcase name="viewModelStartsCollapsedAndResetsCleanly" classname="com.example.AIOrbConfigTest" time="0.041"/>
+  <testcase name="catmullRomSplineEvaluatesContinuously" classname="com.example.AIOrbConfigTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

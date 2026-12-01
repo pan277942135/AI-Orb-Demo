@@ -17,6 +17,8 @@ internal class OrbGlyphFinalRenderer {
     private var texHeight: Int = 0
 
     val hasTexture: Boolean get() = glyphTextureId != 0 && texWidth > 0 && texHeight > 0
+    val uploadedTextureId: Int get() = glyphTextureId
+    val uploadedProgramId: Int get() = program?.id ?: 0
 
     fun ensureInitialized() {
         if (program == null) {

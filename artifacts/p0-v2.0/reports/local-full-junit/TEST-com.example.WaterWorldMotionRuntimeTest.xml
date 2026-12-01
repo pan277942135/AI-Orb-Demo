@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldMotionRuntimeTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:28.342Z" hostname="b7daee6c6c88" time="0.134">
+  <properties/>
+  <testcase name="t02_activityPauseAndResumePreserveExactTimeWithZeroJump" classname="com.example.WaterWorldMotionRuntimeTest" time="0.013"/>
+  <testcase name="t03_continuousStability10s30s60sZeroNanZeroCrashZeroJump" classname="com.example.WaterWorldMotionRuntimeTest" time="0.105"/>
+  <testcase name="t01_loadsWork3MotionProfileFromRepoAndEnforcesProvenanceAndHonesty" classname="com.example.WaterWorldMotionRuntimeTest" time="0.014"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

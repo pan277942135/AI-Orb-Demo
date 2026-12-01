@@ -1,0 +1,195 @@
+{
+  "taskId": "AI_ORB_GLYPH_P0_V2_FULL_PRODUCTION_RUNTIME_CLOSURE",
+  "startingMainSha": "4acbe1971bbb25063d8e453e3e02e6f4ab8d77f4",
+  "productionGateEvaluator": "app/src/main/java/com/example/waterworld/transition/OrbGlyphReadyBundle.kt",
+  "productionConsumer": "app/src/main/java/com/example/waterworld/transition/OrbGlyphTransitionRenderer.kt",
+  "negativeTest": "com.example.waterworld.transition.OrbGlyphReadyBundleGateTest.everyProductionReadyGateBlocksIndependently",
+  "negativeTestResult": "PASS_FULL_LOCAL_SUITE_WITH_KNOWN_BASELINE_FAILURE",
+  "activityFreezeConsumer": "app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt#commitReadyOrbGlyphTransition",
+  "gateCount": 20,
+  "gates": [
+    {
+      "id": "G01",
+      "name": "G01_ATTEMPT_IDENTITY",
+      "condition": "Active Attempt lease ID and generation match the request",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G02",
+      "name": "G02_PREWARM_IDENTITY",
+      "condition": "Requested prewarm ID matches staged prewarm identity",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G03",
+      "name": "G03_SCENE_GENERATION",
+      "condition": "Scene generation matches the prewarm snapshot",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G04",
+      "name": "G04_GL_CONTEXT_GENERATION",
+      "condition": "GL Context generation matches the prewarm snapshot",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G05",
+      "name": "G05_SNAPSHOT_FINGERPRINT",
+      "condition": "Snapshot and staged asset fingerprints agree across source and request",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G06",
+      "name": "G06_DRAW_BINDINGS_56",
+      "condition": "Exactly 56 live DrawBindings are captured",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G07",
+      "name": "G07_GPU_CAPTURES_82",
+      "condition": "Exactly 82 planned source capture records are complete before Ready",
+      "productionStatus": "ENFORCED_SOFTWARE_CONTRACT",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G08",
+      "name": "G08_DISSOLVE_OBJECTS_46",
+      "condition": "46 independent dissolve objects and atlas layers exist",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G09",
+      "name": "G09_LOSSLESS_ATLAS_46",
+      "condition": "46 atlas layers round-trip with zero pixel difference",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G10",
+      "name": "G10_RESIDENT_SEGMENTS_13",
+      "condition": "All 13 resident segments are represented",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G11",
+      "name": "G11_VOLUME_SLICES_32",
+      "condition": "All 32 Core Volume slices and lineage slices exist",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G12",
+      "name": "G12_GLYPH_CPU_READY",
+      "condition": "Glyph dimensions, full coverage and font SHA identities are valid",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G13",
+      "name": "G13_PARTICLE_CPU_32768",
+      "condition": "CPU particle buffer contains exactly 32,768 particles",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G14",
+      "name": "G14_SOURCE_LINEAGE_VALID",
+      "condition": "Production lineage receipt matches particle count and has SHA-256 validation identity",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G15",
+      "name": "G15_ENERGY_STREAMS_38",
+      "condition": "Exactly 38 streams are prepared",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G16",
+      "name": "G16_ATLAS_GPU_READY",
+      "condition": "Uploaded atlas texture IDs and dissolve program are valid",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G17",
+      "name": "G17_PARTICLE_GPU_READY",
+      "condition": "Uploaded particle VAO, buffer and program IDs are valid",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G18",
+      "name": "G18_STREAM_GPU_READY",
+      "condition": "38 stream resources and stream program IDs are valid",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G19",
+      "name": "G19_GLYPH_GPU_READY",
+      "condition": "Glyph texture and program IDs are valid",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    },
+    {
+      "id": "G20",
+      "name": "G20_ENVIRONMENT_PROGRAMS_DEADLINE_AND_LIVE_ATTEMPT",
+      "condition": "Environment FBO, all 12 render programs, live EGL Context, preparation deadline and Attempt lease are valid",
+      "productionStatus": "ENFORCED",
+      "negative": "PASS_WHEN_TEST_SUITE_PASSES"
+    }
+  ],
+  "bypassAudit": {
+    "ActivityRequiresReadyBundleValid": true,
+    "ActivityRequiresReadyBundleIdentitySha256": true,
+    "ActivityRequiresPrewarmReady": true,
+    "RendererRequiresReadyBundleBeforeT0Presentation": true,
+    "status": "SOURCE_AUDITED"
+  },
+  "deviceGpuCaptureEvidence": "NOT_RUN_DEVICE_QA_PENDING",
+  "softwareValidation": {
+    "fullUnitRobolectric": {
+      "tests": 263,
+      "passed": 262,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    "filteredExactWorkflowSelection": {
+      "tests": 153,
+      "passed": 153,
+      "failures": 0,
+      "errors": 0
+    },
+    "baselineFailure": {
+      "test": "AIOrbV32ReferenceFittingTest.v32_04_stageACameraAndStageEOpticsHardGatesPassInVisualLoss",
+      "metric": 0.0413,
+      "threshold": 0.04,
+      "sameTestAndVisualLossJsonAsStartingTree": true
+    },
+    "lint": {
+      "baselineWarnings": 184,
+      "candidateWarnings": 184,
+      "newNormalizedIssueKeys": 0,
+      "removedNormalizedIssueKeys": 0,
+      "errors": 0,
+      "fatals": 0
+    },
+    "androidTestCompileAndPackage": "PASS",
+    "releaseKotlinCompile": "PASS",
+    "debugApkBuildAndSignature": "PASS",
+    "exactHeadGithubActions": "PENDING_COMMIT_AND_DISPATCH"
+  },
+  "overallSoftwareStatus": "SOFTWARE_RUNTIME_CLOSURE_PASS_WITH_KNOWN_BASELINE_FAILURE",
+  "fullSuiteStatus": "PARTIAL_BASELINE_TEST_FAILURE"
+}

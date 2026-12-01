@@ -38,12 +38,15 @@ internal data class TransitionSourceCaptureBundle(
     val dissolveObjectIds: List<String> = emptyList(),
     val objectMaskAtlas: TransitionObjectMaskAtlas,
     val sourceContractSha256: String = "",
+    val assetFingerprintSha256: String = "",
     val gpuReadbackMetrics: JSONObject? = null,
     val maxCapturePipelineOutstanding: Int = 0,
     val maskEvidenceWriter: TransitionMaskEvidenceWriter? = null,
     val sourceArtifactCopyDone: CountDownLatch? = null,
     val sourceArtifactCopyError: AtomicReference<Throwable?>? = null,
     val cacheHit: Boolean = false,
+    val atlasBuildDurationNs: Long = 0L,
+    val atlasBuildCompletedAtNs: Long = 0L,
 ) {
     /** The mask records already include the 32 spatial CoreVolume slices. */
     val sourceMaskCount: Int get() = masks.size
@@ -134,6 +137,8 @@ internal object TransitionSourceCaptureCoordinator {
         snapshotFingerprint: String,
         outputDirectory: File,
         transitionId: String,
+        sceneGeneration: Long = 0L,
+        glContextGeneration: Long = 0L,
     ): List<TransitionMaskCaptureRequest> {
         val byId = bindings.associateBy { it.objectId }
         val maskDirectory = File(outputDirectory, "source_masks")
@@ -162,6 +167,9 @@ internal object TransitionSourceCaptureCoordinator {
                 sliceIndex = slice,
                 snapshotFingerprint = snapshotFingerprint,
                 transitionId = transitionId,
+                sceneGeneration = sceneGeneration,
+                glContextGeneration = glContextGeneration,
+                captureSequence = requests.size.toLong() + 1L,
             )
             if (binding == null && type != TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE) {
                 error("Missing live DrawBinding for $objectId")
@@ -214,6 +222,8 @@ internal object TransitionSourceCaptureCoordinator {
         sphereInnerRadiusPx: Float,
         capture: (TransitionMaskCaptureRequest) -> TransitionMaskCaptureResult,
         transitionId: String? = null,
+        sceneGeneration: Long = 0L,
+        glContextGeneration: Long = 0L,
         remainingDeadlineMs: () -> Long = { 0L },
         ensureActive: () -> Unit = {},
     ): TransitionSourceCaptureBundle {
@@ -225,6 +235,7 @@ internal object TransitionSourceCaptureCoordinator {
         val maskDirectory = File(outputDirectory, "source_masks")
         check(maskDirectory.mkdirs() || maskDirectory.isDirectory)
         val maskEvidenceWriter = TransitionMaskEvidenceWriter(outputDirectory)
+        try {
         val byId = bindings.associateBy { it.objectId }
         val records = ArrayList<JSONObject>(82)
         val sourceGroups = ArrayList<TransitionSourceGroup>(38)
@@ -296,6 +307,7 @@ internal object TransitionSourceCaptureCoordinator {
             val file = File(maskDirectory, outputName)
             val captureIndex = records.size + 1
             val startedAtEpochMs = System.currentTimeMillis()
+            val startedAtNs = System.nanoTime()
             val lifecycle = JSONArray()
             lifecycle.put(JSONObject().put("status", "PENDING").put("atEpochMs", startedAtEpochMs))
             val request = TransitionMaskCaptureRequest(
@@ -311,6 +323,9 @@ internal object TransitionSourceCaptureCoordinator {
                 sliceIndex = slice,
                 snapshotFingerprint = snapshotFingerprint,
                 transitionId = transitionId,
+                sceneGeneration = sceneGeneration,
+                glContextGeneration = glContextGeneration,
+                captureSequence = captureIndex.toLong(),
             )
             val current = JSONObject()
                 .put("captureId", captureId)
@@ -325,20 +340,23 @@ internal object TransitionSourceCaptureCoordinator {
                 .put("errorCode", JSONObject.NULL)
                 .put("statusTransitions", lifecycle)
             lifecycle.put(JSONObject().put("status", "CAPTURING").put("atEpochMs", System.currentTimeMillis()))
-            writeCaptureProgress(outputDirectory, records, current, null, remainingDeadlineMs())
+            writeCaptureProgress(maskEvidenceWriter, records, current, null, remainingDeadlineMs())
             try {
                 ensureActive()
                 val readback = capture(request)
+                val readbackCompletedAtNs = System.nanoTime()
                 lifecycle.put(JSONObject().put("status", "READBACK_COMPLETE").put("atEpochMs", System.currentTimeMillis()))
                 current.put("status", "READBACK_COMPLETE")
-                writeCaptureProgress(outputDirectory, records, current, null, remainingDeadlineMs())
+                writeCaptureProgress(maskEvidenceWriter, records, current, null, remainingDeadlineMs())
                 lifecycle.put(JSONObject().put("status", "PROCESSING").put("atEpochMs", System.currentTimeMillis()))
                 current.put("status", "PROCESSING")
-                writeCaptureProgress(outputDirectory, records, current, null, remainingDeadlineMs())
+                writeCaptureProgress(maskEvidenceWriter, records, current, null, remainingDeadlineMs())
                 ensureActive()
+                val maskProcessingStartedNs = System.nanoTime()
                 val result = if (readback.status == "READBACK_COMPLETE") {
                     TransitionMaskCapture().processReadbackToMemory(request, readback, ensureActive)
                 } else readback
+                val maskProcessingDurationNs = (System.nanoTime() - maskProcessingStartedNs).coerceAtLeast(0L)
                 ensureActive()
                 check(result.status == "CAPTURED" && result.fboComplete == true && result.glError == "GL_NO_ERROR") {
                     "SOURCE_MASK_CAPTURE_FAILED:$captureId:${result.detail ?: result.status}:${result.glError}"
@@ -364,6 +382,9 @@ internal object TransitionSourceCaptureCoordinator {
                     .put("startedAtEpochMs", startedAtEpochMs)
                     .put("finishedAtEpochMs", finishedAtEpochMs)
                     .put("durationMs", finishedAtEpochMs - startedAtEpochMs)
+                    .put("readbackWaitDurationNs", (readbackCompletedAtNs - startedAtNs).coerceAtLeast(0L))
+                    .put("cpuMaskProcessingDurationNs", maskProcessingDurationNs)
+                    .put("totalCaptureDurationNs", (System.nanoTime() - startedAtNs).coerceAtLeast(0L))
                     .put("resultSha256", result.rawMaskSha256 ?: JSONObject.NULL)
                     .put("rawMaskSha256", result.rawMaskSha256 ?: JSONObject.NULL)
                     .put("pngSha256", JSONObject.NULL)
@@ -375,7 +396,7 @@ internal object TransitionSourceCaptureCoordinator {
                     .put("outputPath", "source_masks/${file.name}")
                     .put("statusTransitions", lifecycle)
                 records += record
-                writeCaptureProgress(outputDirectory, records, null, null, remainingDeadlineMs())
+                writeCaptureProgress(maskEvidenceWriter, records, null, null, remainingDeadlineMs())
                 return result to bytes
             } catch (error: Throwable) {
                 val finishedAtEpochMs = System.currentTimeMillis()
@@ -402,7 +423,7 @@ internal object TransitionSourceCaptureCoordinator {
                     .put("finishedAtEpochMs", finishedAtEpochMs)
                     .put("durationMs", finishedAtEpochMs - startedAtEpochMs)
                     .put("errorMessage", error.message ?: error.javaClass.simpleName)
-                writeCaptureProgress(outputDirectory, records, current, error.message, remainingDeadlineMs())
+                writeCaptureProgress(maskEvidenceWriter, records, current, error.message, remainingDeadlineMs())
                 throw error
             }
         }
@@ -702,7 +723,10 @@ internal object TransitionSourceCaptureCoordinator {
         check(sourceGroups.size == 38 && sourceGroups.sumOf { it.objectSources.size } == 78) {
             "SOURCE_REGISTRY_INVALID:object-source lineage entries=${sourceGroups.sumOf { it.objectSources.size }}"
         }
+        val atlasBuildStartedNs = System.nanoTime()
         val maskAtlas = maskAtlasBuilder.build()
+        val atlasBuildDurationNs = (System.nanoTime() - atlasBuildStartedNs).coerceAtLeast(0L)
+        val atlasBuildCompletedAtNs = System.nanoTime()
         check(maskAtlas.layers.size == 46 && maskAtlas.layersByObjectId.keys == dissolveObjectIds.toSet()) {
             "INDEPENDENT_OBJECT_MASK_COUNT_MISMATCH:${maskAtlas.layers.size}/${dissolveObjectIds.size}"
         }
@@ -716,7 +740,9 @@ internal object TransitionSourceCaptureCoordinator {
             File(atlasPageDirectory, "page_${page.index.toString().padStart(2, '0')}.r8").writeBytes(page.pixelsR8)
         }
         File(outputDirectory, "object_mask_layer_manifest.json").writeText(maskAtlas.layerManifestJson().toString(2) + "\n")
-        File(outputDirectory, "object_mask_atlas_manifest.json").writeText(maskAtlas.atlasManifestJson().toString(2) + "\n")
+        File(outputDirectory, "object_mask_atlas_manifest.json").writeText(
+            maskAtlas.atlasManifestJson().put("cpuBuildDurationNs", atlasBuildDurationNs).toString(2) + "\n",
+        )
         val overlapStats = maskAtlas.overlapStats()
         val softwareCompositePass = TransitionObjectCompositor.selfCheck()
         File(outputDirectory, "object_composite_validation.json").writeText(JSONObject()
@@ -775,15 +801,21 @@ internal object TransitionSourceCaptureCoordinator {
             environmentKeepIds = TransitionRuntimeContract.environmentKeepIds(bindings),
             captureStartNs = started,
             captureEndNs = ended,
+            atlasBuildDurationNs = atlasBuildDurationNs,
+            atlasBuildCompletedAtNs = atlasBuildCompletedAtNs,
             dissolveObjectIds = dissolveObjectIds,
             objectMaskAtlas = maskAtlas,
             sourceContractSha256 = sourceContractSha256,
             maskEvidenceWriter = maskEvidenceWriter,
         )
+        } catch (failure: Throwable) {
+            runCatching { maskEvidenceWriter.abort() }
+            throw failure
+        }
     }
 
     private fun writeCaptureProgress(
-        directory: File,
+        writer: TransitionMaskEvidenceWriter,
         records: List<JSONObject>,
         current: JSONObject?,
         error: String?,
@@ -795,7 +827,7 @@ internal object TransitionSourceCaptureCoordinator {
         val total = 82
         val elapsedStarted = records.firstOrNull()?.optLong("startedAtEpochMs") ?: System.currentTimeMillis()
         val rowArray = JSONArray().also { array -> records.forEach(array::put) }
-        File(directory, "transition_capture_progress.json").writeText(JSONObject()
+        writer.enqueueProgress(JSONObject()
             .put("schemaVersion", 1)
             .put("totalCaptureCount", total)
             .put("completedCaptureCount", completed)
@@ -811,7 +843,7 @@ internal object TransitionSourceCaptureCoordinator {
             .put("remainingDeadlineMs", remainingDeadlineMs.coerceAtLeast(0L))
             .put("pendingProcessingCount", if (currentStatus == "PROCESSING") 1 else 0)
             .put("error", error ?: JSONObject.NULL)
-            .put("captures", rowArray).toString(2) + "\n")
+            .put("captures", rowArray))
     }
 
     private fun writeManifest(

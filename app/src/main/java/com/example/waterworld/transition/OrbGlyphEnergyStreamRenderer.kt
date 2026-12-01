@@ -13,6 +13,12 @@ internal class OrbGlyphEnergyStreamRenderer {
     private var streams: List<TransitionEnergyStream> = emptyList()
     private var uploadedVertices = 0
 
+    val hasUploadedStreams: Boolean get() = streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT && vaoId != 0 && vboId != 0
+    val uploadedStreamCount: Int get() = streams.size
+    val uploadedVaoId: Int get() = vaoId
+    val uploadedBufferId: Int get() = vboId
+    val uploadedProgramId: Int get() = program?.id ?: 0
+
     fun upload(streams: List<TransitionEnergyStream>) {
         require(streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT)
         ensureInitialized()

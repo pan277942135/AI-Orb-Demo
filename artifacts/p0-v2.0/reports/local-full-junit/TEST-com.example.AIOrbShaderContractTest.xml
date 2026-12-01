@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AIOrbShaderContractTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:21.304Z" hostname="b7daee6c6c88" time="0.04">
+  <properties/>
+  <testcase name="ribbonArchitectureSeparates5CanonicalResidentsFromSecondaryOptics" classname="com.example.AIOrbShaderContractTest" time="0.004"/>
+  <testcase name="compositeShaderEnforcesTrueLinearToSrgbGammaAndCoreUsesDomainWarpCaustics" classname="com.example.AIOrbShaderContractTest" time="0.003"/>
+  <testcase name="fiveResidentOrganicRibbonsSatisfyR06IdentityGeometryAndShaderContracts" classname="com.example.AIOrbShaderContractTest" time="0.002"/>
+  <testcase name="coreAndInnerFluidShadersShareUnifiedMotionUniformContract" classname="com.example.AIOrbShaderContractTest" time="0.0"/>
+  <testcase name="linearHdrScalePreservesBlendingAndBloomThresholdParity" classname="com.example.AIOrbShaderContractTest" time="0.0"/>
+  <testcase name="renderPassManifestGuaranteesGpuProvenanceAndIsolationIntegrity" classname="com.example.AIOrbShaderContractTest" time="0.004"/>
+  <testcase name="zeroInvertedSmoothstepCallsExistInAnyShader" classname="com.example.AIOrbShaderContractTest" time="0.008"/>
+  <testcase name="allShadersHaveValidGlslEs300HeaderMainAndBalancedDelimiters" classname="com.example.AIOrbShaderContractTest" time="0.018"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

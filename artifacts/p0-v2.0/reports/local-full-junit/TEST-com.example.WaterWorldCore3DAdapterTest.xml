@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldCore3DAdapterTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:25.086Z" hostname="b7daee6c6c88" time="0.099">
+  <properties/>
+  <testcase name="t04_offAxisPerspectiveCameraAlignsUnitSphereWithinSubPixelAccuracy" classname="com.example.WaterWorldCore3DAdapterTest" time="0.026"/>
+  <testcase name="t02_rotationMatrixIsColumnMajorOrthogonalWithUnitDeterminantAcrossTime" classname="com.example.WaterWorldCore3DAdapterTest" time="0.03"/>
+  <testcase name="t05_staticZeroSnapshotProducesExactIdentityCoreState" classname="com.example.WaterWorldCore3DAdapterTest" time="0.017"/>
+  <testcase name="t01_adapterBridgesSingleTimelineSnapshotIntoAIOrbMotionSnapshot" classname="com.example.WaterWorldCore3DAdapterTest" time="0.009"/>
+  <testcase name="t03_pauseResumeAndResetProduceZeroJumpAndExactDeterminism" classname="com.example.WaterWorldCore3DAdapterTest" time="0.014"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

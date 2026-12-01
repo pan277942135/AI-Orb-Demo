@@ -16,7 +16,10 @@ internal class OrbGlyphTransitionController(
         IDLE,
         PREPARING,
         CAPTURING_SOURCES,
+        READY_TO_COMMIT,
+        AWAITING_T0_PRESENT,
         RUNNING,
+        FINAL_PRESENT_PENDING,
         RECOVERING,
         COMPLETE,
         FAILED,
@@ -44,6 +47,8 @@ internal class OrbGlyphTransitionController(
         GL_ERROR,
         PARTICLE_BUFFER_FAILED,
         TRANSITION_TIMEOUT,
+        T0_PRESENT_TIMEOUT,
+        FINAL_PRESENT_TIMEOUT,
         CONTEXT_LOST,
         RESOURCE_RELEASE_FAILED,
         CANCELLED_BY_RETRIGGER,
@@ -84,15 +89,20 @@ internal class OrbGlyphTransitionController(
 
     private var preparationStartNs: Long = 0L
     private var runStartNs: Long = 0L
+    private var lastAnimationTickNs: Long = 0L
+    private var readyToCommitStartNs: Long = 0L
+    private var t0PresentStartNs: Long = 0L
+    private var finalPresentPendingStartNs: Long = 0L
     private var pausedAtNs: Long = 0L
     private var pausedFrame: FrameParams? = null
 
     val isAnimating: Boolean
         get() = state == TransitionState.PREPARING || state == TransitionState.CAPTURING_SOURCES ||
-            state == TransitionState.RUNNING || state == TransitionState.RECOVERING
+            state == TransitionState.READY_TO_COMMIT || state == TransitionState.AWAITING_T0_PRESENT ||
+            state == TransitionState.RUNNING || state == TransitionState.FINAL_PRESENT_PENDING || state == TransitionState.RECOVERING
 
     val isOverlayActive: Boolean
-        get() = state == TransitionState.RUNNING || state == TransitionState.COMPLETE
+        get() = state == TransitionState.RUNNING || state == TransitionState.FINAL_PRESENT_PENDING || state == TransitionState.COMPLETE
 
     val preparationDeadlineNs: Long
         get() = if (preparationStartNs <= 0L) 0L else preparationStartNs + prepareTimeoutMs * 1_000_000L
@@ -103,12 +113,22 @@ internal class OrbGlyphTransitionController(
     fun preparationRemainingMs(nowNs: Long = System.nanoTime()): Long =
         (prepareTimeoutMs - preparationElapsedMs(nowNs)).coerceAtLeast(0L)
 
+    fun t0CommitRemainingMs(nowNs: Long = System.nanoTime()): Long =
+        if (readyToCommitStartNs <= 0L) T0_PRESENT_TIMEOUT_MS
+        else (T0_PRESENT_TIMEOUT_MS - (nowNs - readyToCommitStartNs).coerceAtLeast(0L) / 1_000_000L).coerceAtLeast(0L)
+
+    fun t0CommitExpired(nowNs: Long = System.nanoTime()): Boolean =
+        readyToCommitStartNs > 0L && nowNs - readyToCommitStartNs > T0_PRESENT_TIMEOUT_MS * 1_000_000L
+
     fun beginPreparing(species: DemoSpeciesCatalog.DemoSpecies, nowNs: Long = System.nanoTime()) {
         currentSpecies = species
         lastErrorCode = null
         lastErrorMessage = null
         preparationStartNs = nowNs
         runStartNs = 0L
+        readyToCommitStartNs = 0L
+        t0PresentStartNs = 0L
+        finalPresentPendingStartNs = 0L
         pausedAtNs = 0L
         pausedFrame = null
         state = TransitionState.PREPARING
@@ -127,11 +147,12 @@ internal class OrbGlyphTransitionController(
         preparationStartNs > 0L && nowNs - preparationStartNs > prepareTimeoutMs * 1_000_000L
 
     fun startRunning(nowNs: Long = System.nanoTime()) {
-        check(state == TransitionState.PREPARING || state == TransitionState.CAPTURING_SOURCES) {
+        check(state == TransitionState.AWAITING_T0_PRESENT) {
             "Cannot start animation from $state"
         }
-        check(!preparationExpired(nowNs)) { "SOURCE_PREPARE_TIMEOUT:${prepareTimeoutMs}ms" }
+        check(!t0CommitExpired(nowNs)) { "T0_PRESENT_TIMEOUT:${T0_PRESENT_TIMEOUT_MS}ms" }
         runStartNs = nowNs
+        lastAnimationTickNs = nowNs
         state = TransitionState.RUNNING
     }
 
@@ -140,24 +161,88 @@ internal class OrbGlyphTransitionController(
         return when (state) {
         TransitionState.IDLE, TransitionState.FAILED, TransitionState.CANCELLED,
         TransitionState.CONTEXT_LOST, TransitionState.RECOVERING -> zeroFrame(state)
-        TransitionState.PREPARING, TransitionState.CAPTURING_SOURCES -> {
-            if (preparationExpired(nowNs)) {
+        TransitionState.PREPARING, TransitionState.CAPTURING_SOURCES,
+        TransitionState.READY_TO_COMMIT, TransitionState.AWAITING_T0_PRESENT -> {
+            if (t0CommitExpired(nowNs)) {
+                fail(TransitionErrorCode.T0_PRESENT_TIMEOUT, "T0_PRESENT_TIMEOUT:${T0_PRESENT_TIMEOUT_MS}ms")
+                zeroFrame(TransitionState.RECOVERING)
+            } else if (state in setOf(TransitionState.PREPARING, TransitionState.CAPTURING_SOURCES) &&
+                preparationExpired(nowNs)
+            ) {
                 fail(TransitionErrorCode.TRANSITION_TIMEOUT, "SOURCE_PREPARE_TIMEOUT:${prepareTimeoutMs}ms")
                 zeroFrame(TransitionState.RECOVERING)
             } else zeroFrame(state)
         }
         TransitionState.RUNNING -> {
-            val elapsedMs = ((nowNs - runStartNs).coerceAtLeast(0L)) / 1_000_000f
-            if (elapsedMs > timeoutMs.toFloat()) {
-                fail(TransitionErrorCode.TRANSITION_TIMEOUT, "ANIMATION_WATCHDOG:${elapsedMs}ms>${timeoutMs}ms")
+            val stalledNs = (nowNs - lastAnimationTickNs).coerceAtLeast(0L)
+            if (lastAnimationTickNs > 0L && stalledNs > timeoutMs * 1_000_000L) {
+                fail(TransitionErrorCode.TRANSITION_TIMEOUT, "ANIMATION_STALL:${stalledNs / 1_000_000L}ms>${timeoutMs}ms")
                 zeroFrame(TransitionState.RECOVERING)
-            } else if (elapsedMs >= durationMs.toFloat()) {
-                state = TransitionState.COMPLETE
-                evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.COMPLETE)
-            } else evaluateAtElapsedMs(elapsedMs, durationMs, TransitionState.RUNNING)
+            } else {
+                lastAnimationTickNs = nowNs
+                val elapsedMs = ((nowNs - runStartNs).coerceAtLeast(0L)) / 1_000_000f
+                if (elapsedMs >= durationMs.toFloat()) {
+                    state = TransitionState.FINAL_PRESENT_PENDING
+                    finalPresentPendingStartNs = nowNs
+                    evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.FINAL_PRESENT_PENDING)
+                } else evaluateAtElapsedMs(elapsedMs, durationMs, TransitionState.RUNNING)
+            }
+        }
+        TransitionState.FINAL_PRESENT_PENDING -> {
+            if (finalPresentPendingStartNs > 0L &&
+                nowNs - finalPresentPendingStartNs > FINAL_PRESENT_TIMEOUT_MS * 1_000_000L
+            ) {
+                fail(TransitionErrorCode.FINAL_PRESENT_TIMEOUT, "FINAL_PRESENT_TIMEOUT:${FINAL_PRESENT_TIMEOUT_MS}ms")
+                zeroFrame(TransitionState.RECOVERING)
+            } else evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.FINAL_PRESENT_PENDING)
         }
         TransitionState.COMPLETE -> evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.COMPLETE)
         }
+    }
+
+    /** Read-only frame estimate for UI/status and the original scene draw path. */
+    fun snapshot(nowNs: Long = System.nanoTime()): FrameParams {
+        if (pausedAtNs > 0L) return pausedFrame ?: zeroFrame(state)
+        return when (state) {
+            TransitionState.RUNNING -> {
+                val elapsed = ((nowNs - runStartNs).coerceAtLeast(0L)) / 1_000_000f
+                evaluateAtElapsedMs(
+                    elapsed.coerceAtMost(durationMs.toFloat()),
+                    durationMs,
+                    if (elapsed >= durationMs.toFloat()) TransitionState.FINAL_PRESENT_PENDING else TransitionState.RUNNING,
+                )
+            }
+            TransitionState.FINAL_PRESENT_PENDING -> evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.FINAL_PRESENT_PENDING)
+            TransitionState.COMPLETE -> evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.COMPLETE)
+            else -> zeroFrame(state)
+        }
+    }
+
+    fun markReadyToCommit(nowNs: Long = System.nanoTime()) {
+        check(state == TransitionState.CAPTURING_SOURCES || state == TransitionState.PREPARING)
+        check(!preparationExpired(nowNs)) { "SOURCE_PREPARE_TIMEOUT:${prepareTimeoutMs}ms" }
+        readyToCommitStartNs = nowNs
+        state = TransitionState.READY_TO_COMMIT
+    }
+
+    fun beginT0Presentation(nowNs: Long = System.nanoTime()) {
+        check(state == TransitionState.READY_TO_COMMIT)
+        check(!t0CommitExpired(nowNs)) { "T0_PRESENT_TIMEOUT:${T0_PRESENT_TIMEOUT_MS}ms" }
+        t0PresentStartNs = nowNs
+        state = TransitionState.AWAITING_T0_PRESENT
+    }
+
+    fun confirmFinalPresentation(nowNs: Long = System.nanoTime()): FrameParams {
+        check(state == TransitionState.FINAL_PRESENT_PENDING) { "Cannot complete before final frame: $state" }
+        if (finalPresentPendingStartNs > 0L &&
+            nowNs - finalPresentPendingStartNs > FINAL_PRESENT_TIMEOUT_MS * 1_000_000L
+        ) {
+            fail(TransitionErrorCode.FINAL_PRESENT_TIMEOUT, "FINAL_PRESENT_TIMEOUT:${FINAL_PRESENT_TIMEOUT_MS}ms")
+            return zeroFrame(TransitionState.RECOVERING)
+        }
+        state = TransitionState.COMPLETE
+        lastAnimationTickNs = nowNs
+        return evaluateAtElapsedMs(durationMs.toFloat(), durationMs, TransitionState.COMPLETE)
     }
 
     @Synchronized
@@ -173,6 +258,10 @@ internal class OrbGlyphTransitionController(
         val pausedDuration = (nowNs - pausedAtNs).coerceAtLeast(0L)
         if (preparationStartNs > 0L) preparationStartNs += pausedDuration
         if (runStartNs > 0L) runStartNs += pausedDuration
+        if (lastAnimationTickNs > 0L) lastAnimationTickNs += pausedDuration
+        if (readyToCommitStartNs > 0L) readyToCommitStartNs += pausedDuration
+        if (t0PresentStartNs > 0L) t0PresentStartNs += pausedDuration
+        if (finalPresentPendingStartNs > 0L) finalPresentPendingStartNs += pausedDuration
         pausedAtNs = 0L
         pausedFrame = null
         return pausedDuration
@@ -211,6 +300,10 @@ internal class OrbGlyphTransitionController(
         lastErrorMessage = null
         preparationStartNs = 0L
         runStartNs = 0L
+        lastAnimationTickNs = 0L
+        readyToCommitStartNs = 0L
+        t0PresentStartNs = 0L
+        finalPresentPendingStartNs = 0L
         pausedAtNs = 0L
         pausedFrame = null
     }
@@ -219,6 +312,8 @@ internal class OrbGlyphTransitionController(
         const val DEFAULT_DURATION_MS = 3200L
         const val DEFAULT_PREPARE_TIMEOUT_MS = 30_000L
         const val DEFAULT_WATCHDOG_MS = 8_000L
+        const val T0_PRESENT_TIMEOUT_MS = 1_000L
+        const val FINAL_PRESENT_TIMEOUT_MS = 1_000L
 
         fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
             if (edge1 <= edge0) return if (x >= edge1) 1f else 0f
@@ -229,7 +324,7 @@ internal class OrbGlyphTransitionController(
         fun evaluateAtElapsedMs(
             elapsedMs: Float,
             durationMs: Long = DEFAULT_DURATION_MS,
-            state: TransitionState = if (elapsedMs >= durationMs) TransitionState.COMPLETE else TransitionState.RUNNING,
+            state: TransitionState = if (elapsedMs >= durationMs) TransitionState.FINAL_PRESENT_PENDING else TransitionState.RUNNING,
         ): FrameParams {
             val clamped = elapsedMs.coerceIn(0f, durationMs.toFloat())
             val progress = (clamped / durationMs.toFloat()).coerceIn(0f, 1f)

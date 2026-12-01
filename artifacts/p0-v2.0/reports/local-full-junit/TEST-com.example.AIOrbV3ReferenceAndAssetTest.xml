@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AIOrbV3ReferenceAndAssetTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:24.245Z" hostname="b7daee6c6c88" time="0.049">
+  <properties/>
+  <testcase name="all35LosslessRgbaWebpAssetsMatchManifestAndSha256Sums" classname="com.example.AIOrbV3ReferenceAndAssetTest" time="0.032"/>
+  <testcase name="frozenVisualMasterIsUnmodifiedAndMatchesExactLockContract" classname="com.example.AIOrbV3ReferenceAndAssetTest" time="0.015"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

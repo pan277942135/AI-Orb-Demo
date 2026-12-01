@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TaskDemoLayoutTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:24.671Z" hostname="b7daee6c6c88" time="0.091">
+  <properties/>
+  <testcase name="offAxisLensShiftProjectionMapsWorldOriginToExactTargetOrbScreenPosition" classname="com.example.TaskDemoLayoutTest" time="0.029"/>
+  <testcase name="photoFrameAndOrbPositionStayStrictlyUnifiedAcrossAllSixKeyframesAndViewports" classname="com.example.TaskDemoLayoutTest" time="0.015"/>
+  <testcase name="composeWindowBoundsConvertAccuratelyToGlSurfaceLocalPixels" classname="com.example.TaskDemoLayoutTest" time="0.014"/>
+  <testcase name="singleCroppedFishingPhotoWebpDecodesCleanlyWithCanonicalAspectRatio" classname="com.example.TaskDemoLayoutTest" time="0.029"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

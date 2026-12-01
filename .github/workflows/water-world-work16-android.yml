@@ -54,15 +54,24 @@ jobs:
             -storepass android -keypass android -dname 'CN=Android Debug,O=Android,C=US' \
             -keyalg RSA -keysize 2048 -validity 10000
       - name: Compile and assemble exact HEAD
-        run: gradle :app:assembleDebug :app:assembleAndroidTest :app:compileReleaseKotlin --no-daemon --console=plain
+        run: |
+          mkdir -p artifacts/p0-v2.0/logs
+          set -o pipefail
+          gradle :app:compileDebugAndroidTestKotlin :app:assembleDebug :app:assembleAndroidTest :app:compileReleaseKotlin \
+            --no-daemon --console=plain 2>&1 | tee artifacts/p0-v2.0/logs/ci-build-verification.log
       - name: Run Water World (Work 1.6 + Work 2 + 3rd Tab) & Orb Robolectric tests and Android lint
-        run: gradle :app:testDebugUnitTest --tests "com.example.WaterWorld*" --tests "com.example.ExistingOrbTabRegressionTest" --tests "com.example.AIOrbIntegrationRobolectricTest" --tests "com.example.waterworld.*" :app:lintDebug --no-daemon --console=plain
+        run: |
+          mkdir -p artifacts/p0-v2.0/logs
+          set -o pipefail
+          gradle :app:testDebugUnitTest --tests "com.example.WaterWorld*" --tests "com.example.ExistingOrbTabRegressionTest" \
+            --tests "com.example.AIOrbIntegrationRobolectricTest" --tests "com.example.waterworld.*" :app:lintDebug \
+            --no-daemon --console=plain 2>&1 | tee artifacts/p0-v2.0/logs/ci-filtered-tests-and-lint.log
       - name: Verify merged Debug manifest, packaged APK internals, record Exact-HEAD SHA256 and bundle Evidence ZIPs
         run: |
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile, ZIP_DEFLATED
-          import hashlib, json, shutil
+          import hashlib, json, os, re, shutil, subprocess, xml.etree.ElementTree as ET
 
           merged_manifest = Path('app/build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml')
           assert merged_manifest.exists(), f'Missing merged debug manifest: {merged_manifest}'
@@ -255,6 +264,129 @@ jobs:
           Path('app/build/outputs/apk/debug/AI_ORB_GLYPH_P0_EVIDENCE_IDENTITY.json').write_text(json.dumps(orb_evidence_identity, indent=2) + '\n')
           print(json.dumps(apk_identity, indent=2))
           print(json.dumps(orb_evidence_identity, indent=2))
+
+          # P0 V2.0: publish a dedicated APK artifact and a separate software Evidence bundle.
+          v2_root = Path('artifacts/p0-v2.0')
+          v2_root.mkdir(parents=True, exist_ok=True)
+          v2_apk = v2_root / 'AI-Orb-Demo-P0-V2.0-debug.apk'
+          shutil.copy2(p, v2_apk)
+          aapt = Path(os.environ.get('ANDROID_HOME', '/usr/local/lib/android/sdk')) / 'build-tools/36.0.0/aapt'
+          apksigner = Path(os.environ.get('ANDROID_HOME', '/usr/local/lib/android/sdk')) / 'build-tools/36.0.0/apksigner'
+          assert aapt.is_file() and apksigner.is_file(), 'Android Build Tools 36.0.0 not installed'
+          badging = subprocess.check_output([str(aapt), 'dump', 'badging', str(v2_apk)], text=True)
+          package_match = re.search(r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging)
+          assert package_match, 'Unable to parse APK package/version identity'
+          app_id, version_code, version_name = package_match.groups()
+          assert app_id == 'com.aistudio.aiorbdemo.vxkrmq', app_id
+          assert (version_code, version_name) == ('1', '1.0'), (version_code, version_name)
+          signature = subprocess.run(
+              [str(apksigner), 'verify', '--verbose', '--print-certs', str(v2_apk)],
+              check=True, text=True, capture_output=True,
+          )
+          signature_text = signature.stdout + signature.stderr
+          cert_match = re.search(r'Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]+)', signature_text)
+          assert cert_match, 'APK signature certificate digest missing'
+          with ZipFile(v2_apk) as v2z:
+              dex_members = sorted(n for n in v2z.namelist() if re.fullmatch(r'classes(?:[0-9]+)?\.dex', n))
+              dex_text = b''.join(v2z.read(n) for n in dex_members)
+              for symbol in [
+                  b'TransitionParticleLineageValidator', b'TransitionAssetFingerprintRegistry',
+                  b'OrbGlyphReadyBundleGate', b'TransitionPboReadbackQueue',
+              ]:
+                  assert symbol in dex_text, f'Production class missing from APK DEX: {symbol.decode()}'
+              for symbol in [b'AIOrbV32ReferenceFittingTest', b'TransitionWorkerPoolTest']:
+                  assert symbol not in dex_text, f'Test class accidentally packaged: {symbol.decode()}'
+              assert not any('奇幻水晶球中的水下生态世界' in n for n in v2z.namelist()), 'QA master PNG in APK'
+              assert not any('鲫鱼凝字六帧分镜' in n for n in v2z.namelist()), 'Storyboard image in APK'
+
+          test_xml_root = Path('app/build/test-results/testDebugUnitTest')
+          test_count = failure_count = error_count = 0
+          for report in test_xml_root.glob('TEST-*.xml'):
+              suite = ET.parse(report).getroot()
+              test_count += int(suite.attrib.get('tests', '0'))
+              failure_count += int(suite.attrib.get('failures', '0'))
+              error_count += int(suite.attrib.get('errors', '0'))
+          assert test_count > 0 and failure_count == 0 and error_count == 0, (test_count, failure_count, error_count)
+
+          apk_sha = hashlib.sha256(v2_apk.read_bytes()).hexdigest()
+          v2_identity = {
+              'head_sha': '${{ github.sha }}',
+              'workflow_run_id': '${{ github.run_id }}',
+              'workflow_run_attempt': '${{ github.run_attempt }}',
+              'workflow_run_url': '${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}',
+              'application_id': app_id,
+              'version_code': int(version_code),
+              'version_name': version_name,
+              'variant': 'debug',
+              'apk_file': v2_apk.name,
+              'apk_size_bytes': v2_apk.stat().st_size,
+              'apk_sha256': apk_sha,
+              'signing_certificate_sha256': cert_match.group(1).lower(),
+              'filtered_ci_unit_tests': {'tests': test_count, 'failures': failure_count, 'errors': error_count},
+              'full_local_suite_baseline_failure': 'AIOrbV32ReferenceFittingTest.v32_04_stageACameraAndStageEOpticsHardGatesPassInVisualLoss',
+              'android_test_compiled_and_assembled': True,
+              'release_kotlin_compiled': True,
+              'device_gpu_visual_acceptance': 'NOT_RUN',
+          }
+          v2_identity_path = v2_root / 'V2_APK_IDENTITY.json'
+          v2_identity_path.write_text(json.dumps(v2_identity, indent=2) + '\n')
+          apk_checksum_path = v2_root / 'SHA256SUMS'
+          apk_checksum_path.write_text(f'{apk_sha}  {v2_apk.name}\n')
+
+          run_url = v2_identity['workflow_run_url']
+          (v2_root / 'reports').mkdir(parents=True, exist_ok=True)
+          delivery_report = (
+              '# V2 GitHub Exact-HEAD Delivery\n\n'
+              f'- Main HEAD: `{v2_identity["head_sha"]}`\n'
+              f'- Workflow run: {run_url}\n'
+              f'- Run ID / attempt: `{v2_identity["workflow_run_id"]}` / `{v2_identity["workflow_run_attempt"]}`\n'
+              f'- Filtered CI tests: {test_count} passed; failures {failure_count}; errors {error_count}.\n'
+              '- AndroidTest compile/package and Release Kotlin compile: PASS.\n'
+              '- Device GPU, frame-rate and visual acceptance: NOT RUN.\n'
+          )
+          (v2_root / 'reports/V2_GITHUB_DELIVERY_REPORT.md').write_text(delivery_report)
+          (v2_root / 'V2_GITHUB_DELIVERY_REPORT.md').write_text(delivery_report)
+
+          v2_evidence = v2_root / 'AI_ORB_GLYPH_P0_V2_EVIDENCE.zip'
+          evidence_members_by_name = {}
+          for source_root, prefix in [
+              (v2_root / 'reports', 'reports'),
+              (v2_root / 'logs', 'logs'),
+              (test_xml_root, 'CI_UNIT_TEST_XML'),
+              (Path('app/build/reports/tests/testDebugUnitTest'), 'CI_UNIT_TEST_HTML'),
+          ]:
+              if source_root.is_dir():
+                  for file in sorted(source_root.rglob('*')):
+                      if file.is_file() and file != v2_evidence:
+                          member = f'P0_V2_EVIDENCE/{prefix}/{file.relative_to(source_root).as_posix()}'
+                          evidence_members_by_name[member] = file
+          for file in sorted(v2_root.glob('V2_*')):
+              if file.is_file() and file != v2_evidence:
+                  evidence_members_by_name[f'P0_V2_EVIDENCE/reports/{file.name}'] = file
+          for file in [
+              Path('app/build/reports/lint-results-debug.html'),
+              Path('app/build/reports/lint-results-debug.xml'),
+              v2_identity_path,
+              apk_checksum_path,
+          ]:
+              if file.is_file():
+                  evidence_members_by_name[f'P0_V2_EVIDENCE/BUILD/{file.name}'] = file
+          with ZipFile(v2_evidence, 'w', compression=ZIP_DEFLATED, compresslevel=6) as ez:
+              for member, file in sorted(evidence_members_by_name.items()):
+                  ez.write(file, member)
+          evidence_sha = hashlib.sha256(v2_evidence.read_bytes()).hexdigest()
+          (v2_root / 'AI_ORB_GLYPH_P0_V2_EVIDENCE.zip.sha256').write_text(
+              f'{evidence_sha}  {v2_evidence.name}\n'
+          )
+          apk_checksum_path.write_text(
+              f'{apk_sha}  {v2_apk.name}\n{evidence_sha}  {v2_evidence.name}\n'
+          )
+          print(json.dumps({
+              'v2_apk': str(v2_apk), 'apk_sha256': apk_sha,
+              'evidence_zip': str(v2_evidence), 'evidence_sha256': evidence_sha,
+              'head_sha': '${{ github.sha }}', 'run_url': run_url,
+              'ci_tests': test_count,
+          }, indent=2))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -282,3 +414,37 @@ jobs:
             releases/water-world-v2-v21/work2_gpu_static_fidelity/08_VISUAL_ACCEPTANCE/ROUND5_VISUAL_METRICS.json
             releases/water-world-v2-v21/work1_6_structure_closure_android_gpu/FINAL_WORK1_6_REPORT.md
             releases/water-world-v2-v21/work1_6_structure_closure_android_gpu/08_VISUAL_VALIDATION/visual_score.json
+      - uses: actions/upload-artifact@v4
+        id: upload_v2_apk
+        if: success()
+        with:
+          name: ai-orb-glyph-p0-v2-debug-${{ github.sha }}
+          path: |
+            artifacts/p0-v2.0/AI-Orb-Demo-P0-V2.0-debug.apk
+            artifacts/p0-v2.0/SHA256SUMS
+            artifacts/p0-v2.0/V2_APK_IDENTITY.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        id: upload_v2_evidence
+        if: success()
+        with:
+          name: ai-orb-glyph-p0-v2-evidence-${{ github.sha }}
+          path: |
+            artifacts/p0-v2.0/AI_ORB_GLYPH_P0_V2_EVIDENCE.zip
+            artifacts/p0-v2.0/AI_ORB_GLYPH_P0_V2_EVIDENCE.zip.sha256
+            artifacts/p0-v2.0/SHA256SUMS
+            artifacts/p0-v2.0/V2_APK_IDENTITY.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Publish exact-HEAD artifact links
+        if: success()
+        run: |
+          {
+            echo '## OrbGlyph P0 V2.0 exact-HEAD delivery'
+            echo ''
+            echo "- Main SHA: `${{ github.sha }}`"
+            echo "- Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "- APK artifact: ${{ steps.upload_v2_apk.outputs.artifact-url }}"
+            echo "- Evidence artifact: ${{ steps.upload_v2_evidence.outputs.artifact-url }}"
+          } >> "$GITHUB_STEP_SUMMARY"

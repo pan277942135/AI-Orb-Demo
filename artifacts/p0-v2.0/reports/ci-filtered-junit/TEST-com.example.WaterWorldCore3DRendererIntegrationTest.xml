@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldCore3DRendererIntegrationTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:35:01.554Z" hostname="b7daee6c6c88" time="1.536">
+  <properties/>
+  <testcase name="t03_tab3DrawerExposesAll6Core3DIsolationModesCollapsedByDefaultWith48dpTargets" classname="com.example.WaterWorldCore3DRendererIntegrationTest" time="0.725"/>
+  <testcase name="t04_coreVolumeErrorSurfacesExplicitResourceFailedNeverReady" classname="com.example.WaterWorldCore3DRendererIntegrationTest" time="0.726"/>
+  <testcase name="t01_coreFluidShadersDeclareProductionCoreVolumeOnlyWithNoDuplicateUniforms" classname="com.example.WaterWorldCore3DRendererIntegrationTest" time="0.029"/>
+  <testcase name="t02_waterFragmentRemoved2DFakeCoreSwirlAnd11Pass5OpticsUnchanged" classname="com.example.WaterWorldCore3DRendererIntegrationTest" time="0.053"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

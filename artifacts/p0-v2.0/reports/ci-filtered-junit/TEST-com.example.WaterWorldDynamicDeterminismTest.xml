@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldDynamicDeterminismTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:35:03.589Z" hostname="b7daee6c6c88" time="0.116">
+  <properties/>
+  <testcase name="t03_metadataExportProducesIdenticalFileSha256AcrossIndependentRuns" classname="com.example.WaterWorldDynamicDeterminismTest" time="0.039"/>
+  <testcase name="t01_repeatedEvaluationsAtCanonicalTimestampsAreBitIdenticalRegardlessOfOrder" classname="com.example.WaterWorldDynamicDeterminismTest" time="0.037"/>
+  <testcase name="t02_resetRestoresBitIdenticalT0StaticZeroState" classname="com.example.WaterWorldDynamicDeterminismTest" time="0.036"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,207 @@
+Reusing configuration cache.
+> Task :app:processDebugGoogleServices UP-TO-DATE
+> Task :app:prepareTab2PerimeterAssets UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:prepareOrbGlyphAssets UP-TO-DATE
+
+> Task :app:verifyFrozenWaterWorldArchive
+{
+  "source_assets": 65,
+  "draw_bindings": 56,
+  "stages_drawn": 11,
+  "optical_nodes": 5,
+  "scene_json": "PASS",
+  "texture_sha256": "PASS",
+  "master_bound_as_texture": false
+}
+
+> Task :app:prepareWaterWorldAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:kspDebugKotlin SKIPPED
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugUnitTestManifest UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+
+> Task :app:compileDebugKotlin
+w: file:///workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/transition/OrbGlyphTransitionRenderer.kt:685:85 Condition is always 'true'.
+w: file:///workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/transition/OrbGlyphTransitionRenderer.kt:1459:13 Unnecessary safe call on a non-null receiver of type 'List<TransitionSourceGroup>'.
+w: file:///workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:1273:83 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
+w: file:///workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/transition/OrbGlyphTransitionRenderer.kt:685:85 Condition is always 'true'.
+w: file:///workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/transition/OrbGlyphTransitionRenderer.kt:1459:13 Unnecessary safe call on a non-null receiver of type 'List<TransitionSourceGroup>'.
+
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin SKIPPED
+> Task :app:bundleDebugClassesToRuntimeJar
+
+> Task :app:compileDebugUnitTestKotlin
+w: file:///workspace/AI-Orb-Demo/app/src/test/java/com/example/waterworld/OrbGlyphTransitionContractTest.kt:93:17 'when' is exhaustive so 'else' is redundant here.
+
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+
+> Task :app:testDebugUnitTest
+
+AIOrbV32ReferenceFittingTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+AIOrbIntegrationRobolectricTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+AIOrbV31StructuralParityTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+AIOrbV32ClosureContractTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+AIOrbV3G0G4ParityCloseoutTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+AIOrbV3ReferenceAndAssetTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+AIOrbV3VolumeShaderAndLoaderTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+ExampleRobolectricTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+ExistingOrbTabRegressionTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+Tab2V22ClosureVerificationTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+TaskDemoLayoutTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+TaskWaterLightVisualParityV4Test > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldCore3DAdapterTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldCore3DRendererIntegrationTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldCore3DVolumeAssetsTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldDynamicDeterminismTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldDynamicPlaybackLifecycleTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldDynamicRendererTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldFiveResidentFilamentsV1Test > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldMotionRuntimeTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldShaderUniformContractTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldThirdTabIntegrationTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldWork16ClosureTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldWork2StaticFidelityTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+WaterWorldWork32ResidentOrbitalMotionTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+OrbGlyphEvidenceExporterRobolectricTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+OrbGlyphTextMaskRobolectricTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+TransitionAttemptJournalTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+TransitionMaskEvidenceWriterTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+TransitionParticleLineageClosureTest > frozenSourceContractBuilds46IndependentTracks13Segments32SlicesAnd38Streams FAILED
+    java.lang.AssertionError at TransitionParticleLineageClosureTest.kt:187
+
+TransitionPrewarmAndCapturePipelineTest > classMethod FAILED
+    java.lang.IllegalStateException at MavenDependencyResolver.java:144
+        Caused by: java.nio.file.FileSystemException at UnixException.java:100
+
+106 tests completed, 31 failed
+
+> Task :app:testDebugUnitTest FAILED
+
+[Incubating] Problems report is available at: file:///workspace/AI-Orb-Demo/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///workspace/AI-Orb-Demo/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 20s
+35 actionable tasks: 6 executed, 29 up-to-date
+Configuration cache entry reused.

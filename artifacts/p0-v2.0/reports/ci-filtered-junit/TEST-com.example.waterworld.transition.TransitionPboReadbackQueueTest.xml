@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.waterworld.transition.TransitionPboReadbackQueueTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:35:14.550Z" hostname="b7daee6c6c88" time="0.152">
+  <properties/>
+  <testcase name="mapCopyFailureStillUnmapsAndReleasesFenceAndSlot" classname="com.example.waterworld.transition.TransitionPboReadbackQueueTest" time="0.052"/>
+  <testcase name="failedUnmapPoisonsStorageAndPreventsReuseUntilRelease" classname="com.example.waterworld.transition.TransitionPboReadbackQueueTest" time="0.014"/>
+  <testcase name="unsignaledFenceNeverMapsAndLaterCompletionPreservesPixelsAndIdentity" classname="com.example.waterworld.transition.TransitionPboReadbackQueueTest" time="0.012"/>
+  <testcase name="delayedCancelledFenceDoesNotBlockANewAttemptAndCannotCompleteIt" classname="com.example.waterworld.transition.TransitionPboReadbackQueueTest" time="0.013"/>
+  <testcase name="fenceWaitFailureFailsTheCaptureWithoutMappingAndReleasesFence" classname="com.example.waterworld.transition.TransitionPboReadbackQueueTest" time="0.01"/>
+  <testcase name="storageCapacityIsReusedAndNeverExceedsTheTwoSlotBudget" classname="com.example.waterworld.transition.TransitionPboReadbackQueueTest" time="0.014"/>
+  <testcase name="mapFailureReturnsFailedCompletionAndReleasesSlot" classname="com.example.waterworld.transition.TransitionPboReadbackQueueTest" time="0.015"/>
+  <testcase name="contextLossAbandonsOldHandlesWithoutDeletingThemInTheNewContext" classname="com.example.waterworld.transition.TransitionPboReadbackQueueTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

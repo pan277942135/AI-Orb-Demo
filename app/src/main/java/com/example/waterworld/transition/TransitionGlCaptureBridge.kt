@@ -21,7 +21,7 @@ internal class TransitionGlCaptureBridge(
     }
 
     private val pending = ConcurrentLinkedQueue<Job>()
-    private val inFlight = java.util.concurrent.ConcurrentHashMap<String, Job>()
+    private val inFlight = java.util.concurrent.ConcurrentHashMap<TransitionCaptureIdentity, Job>()
     private val completed = AtomicInteger()
     @Volatile private var deadlineNs: Long = deadlineNs
     @Volatile private var cancelled = false
@@ -55,7 +55,7 @@ internal class TransitionGlCaptureBridge(
             }
         } catch (interrupted: InterruptedException) {
             pending.remove(job)
-            inFlight.remove(request.captureId)
+            inFlight.remove(request.captureIdentity)
             job.failure.set(IllegalStateException("CAPTURE_CANCELLED:readback-wait-interrupted:${request.captureId}", interrupted))
             job.ready.countDown()
             Thread.currentThread().interrupt()
@@ -82,8 +82,19 @@ internal class TransitionGlCaptureBridge(
         if (cancelled) return pollReadbacks().isNotEmpty()
         var didWork = false
         for (completion in pollReadbacks()) {
-            val job = inFlight.remove(completion.captureId) ?: continue
+            val exact = inFlight.remove(completion.identity)
+            val stale = if (exact == null) {
+                inFlight.entries.firstOrNull { it.key.captureId == completion.captureId }
+            } else null
+            val job = exact ?: stale?.let { entry -> inFlight.remove(entry.key) }
+            if (job == null) continue
             currentRequest = null
+            if (exact == null) {
+                job.failure.set(IllegalStateException("GPU_READBACK_FAILED:stale-capture-identity:${completion.captureId}"))
+                job.ready.countDown()
+                didWork = true
+                continue
+            }
             completion.result.fold(
                 onSuccess = { result ->
                     try {
@@ -118,8 +129,11 @@ internal class TransitionGlCaptureBridge(
                 check(result.fboComplete == true && result.glError == "GL_NO_ERROR") {
                     "GPU_READBACK_FAILED:${result.detail ?: result.status}:${result.glError}"
                 }
-                inFlight[job.request.captureId] = job
-                if (cancelled && inFlight.remove(job.request.captureId) != null) {
+                val identity = job.request.captureIdentity
+                check(inFlight.putIfAbsent(identity, job) == null) {
+                    "GPU_READBACK_FAILED:duplicate-capture-identity:${identity.captureId}"
+                }
+                if (cancelled && inFlight.remove(identity) != null) {
                     job.failure.set(IllegalStateException(cancelReason))
                     job.ready.countDown()
                     currentRequest = null
@@ -146,6 +160,11 @@ internal class TransitionGlCaptureBridge(
         }
         check(result.status == "READBACK_COMPLETE" && result.fboComplete == true && result.glError == "GL_NO_ERROR") {
             "GPU_READBACK_FAILED:${result.detail ?: result.status}:${result.glError}"
+        }
+        if (result.readbackMode == "PBO_FENCE") {
+            check(result.captureIdentity == job.request.captureIdentity) {
+                "GPU_READBACK_FAILED:full-capture-identity-mismatch:${job.request.captureId}"
+            }
         }
     }
 

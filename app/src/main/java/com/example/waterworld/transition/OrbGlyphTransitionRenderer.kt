@@ -3,6 +3,7 @@ package com.example.waterworld.transition
 import android.opengl.EGL14
 import android.opengl.GLES30
 import android.os.Debug
+import com.example.BuildConfig
 import com.example.waterworld.TransitionGlStateSnapshot
 import com.example.waterworld.WaterWorldDynamicFrameSnapshot
 import com.example.waterworld.WaterWorldGpuRendererClassifier
@@ -15,7 +16,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
-import java.util.concurrent.Executors
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -30,6 +30,12 @@ internal class OrbGlyphTransitionRenderer {
         val evidenceDirectory: File,
         val transitionId: String,
         val attemptStartedNs: Long = System.nanoTime(),
+        val prewarmId: String? = null,
+        val preparationSceneSnapshot: TransitionSceneSnapshot? = null,
+        val assetFingerprintSha256: String = "",
+        val attemptGeneration: Long = 0L,
+        val glyphCpuBuildDurationNs: Long = 0L,
+        val glyphCpuBuildCompletedAtNs: Long = System.nanoTime(),
     )
 
     data class PrewarmStatusSnapshot(
@@ -68,10 +74,14 @@ internal class OrbGlyphTransitionRenderer {
         val currentCaptureId: String? = null,
         val currentSourceObjectId: String? = null,
         val currentCaptureType: String? = null,
+        val readyBundleValid: Boolean = false,
+        val readyBundleIdentitySha256: String? = null,
         val captureProgress: Float = 0f,
         val elapsedMs: Long = 0L,
         val remainingDeadlineMs: Long = 0L,
         val pendingProcessingCount: Int = 0,
+        val pendingPboReadbacks: Int = 0,
+        val pendingGlCleanup: Boolean = false,
         val snapshotFingerprint: String? = null,
         val evidenceState: String = "IDLE",
         val evidenceErrorMessage: String? = null,
@@ -98,10 +108,14 @@ internal class OrbGlyphTransitionRenderer {
             .put("currentCaptureId", currentCaptureId ?: JSONObject.NULL)
             .put("currentSourceObjectId", currentSourceObjectId ?: JSONObject.NULL)
             .put("currentCaptureType", currentCaptureType ?: JSONObject.NULL)
+            .put("readyBundleValid", readyBundleValid)
+            .put("readyBundleIdentitySha256", readyBundleIdentitySha256 ?: JSONObject.NULL)
             .put("captureProgress", captureProgress.toDouble())
             .put("elapsedMs", elapsedMs)
             .put("remainingDeadlineMs", remainingDeadlineMs)
             .put("pendingProcessingCount", pendingProcessingCount)
+            .put("pendingPboReadbacks", pendingPboReadbacks)
+            .put("pendingGlCleanup", pendingGlCleanup)
             .put("snapshotFingerprint", snapshotFingerprint ?: JSONObject.NULL)
             .put("evidenceState", evidenceState)
             .put("evidenceErrorMessage", evidenceErrorMessage ?: JSONObject.NULL)
@@ -114,27 +128,27 @@ internal class OrbGlyphTransitionRenderer {
     private val particleRenderer = OrbGlyphParticleRenderer()
     private val energyStreamRenderer = OrbGlyphEnergyStreamRenderer()
     private val finalGlyphRenderer = OrbGlyphFinalRenderer()
+    private val attemptOwner = TransitionAttemptOwner()
+    @Volatile private var activeAttemptLease: TransitionAttemptOwner.Lease? = null
+    @Volatile private var commitRequestedTransitionId: String? = null
 
     @Volatile private var pendingRequest: TransitionRequest? = null
     @Volatile private var activeRequest: TransitionRequest? = null
     private var activeSourceBundle: TransitionSourceCaptureBundle? = null
     private var activeParticleData: TransitionParticleBufferData? = null
+    @Volatile private var activeReadyBundle: TransitionReadyBundle? = null
     private var activeTargetRect: OrbGlyphParticleData.TargetRect? = null
     private var candidateSceneFrame: WaterWorldDynamicFrameSnapshot? = null
     private var candidatePresentedFrameId: Long = 0L
     private var activeSceneSnapshot: TransitionSceneSnapshot? = null
+    private var environmentReadyForAttempt = false
     private var captureBridge: TransitionGlCaptureBridge? = null
-    private val captureWorker = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "OrbGlyphSourceCapture").apply { isDaemon = true }
-    }
-    private val preparationWorker = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "OrbGlyphCpuPreparation").apply { isDaemon = true }
-    }
-    private val evidenceWorker = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "OrbGlyphEvidenceWriter").apply { isDaemon = true }
-    }
-    private val asyncCaptureResult = AtomicReference<Pair<String, Result<TransitionSourceCaptureBundle>>?>(null)
-    private val asyncParticleBuildResult = AtomicReference<Pair<String, Result<TransitionParticleBufferData>>?>(null)
+    private val captureWorker = TransitionWorkerPool.single("OrbGlyphSourceCapture", queueCapacity = 1)
+    private val preparationWorker = TransitionWorkerPool.single("OrbGlyphCpuPreparation", queueCapacity = 1)
+    private val evidenceWorker = TransitionWorkerPool.single("OrbGlyphEvidenceWriter", queueCapacity = 32)
+    private data class AttemptAsyncResult<T>(val transitionId: String, val generation: Long, val result: Result<T>)
+    private val asyncCaptureResult = AtomicReference<AttemptAsyncResult<TransitionSourceCaptureBundle>?>(null)
+    private val asyncParticleBuildResult = AtomicReference<AttemptAsyncResult<TransitionParticleBufferData>?>(null)
     @Volatile private var particleBuildTransitionId: String? = null
     private val finalizedTransitionIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val finalizingTransitionIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -146,10 +160,26 @@ internal class OrbGlyphTransitionRenderer {
     private var sourceCaptureCount = 0
     private var lastRecordedElapsedMs = -100f
     private var lastRecordedKeyframe: OrbGlyphTransitionController.KeyframeId? = null
+    @Volatile private var particleCpuBuildDurationNs = 0L
+    @Volatile private var gpuUploadCpuSubmitDurationNs = 0L
+    private var finalPresentPendingAfterFrameId: Long? = null
+    private var finalPresentReceiptFrameId: Long? = null
+    private var finalPresentReceiptReported = false
+    @Volatile private var runtimeDiagnostics: TransitionRuntimeDiagnostics? = null
+    private var pendingPresentedFrame: OrbGlyphTransitionController.FrameParams? = null
+    private val presentedKeyframes = mutableSetOf<OrbGlyphTransitionController.KeyframeId>()
+    private var liveSceneReadyNs = 0L
+    private var t0OffscreenStartedNs = 0L
+    private var t0OffscreenCompleteNs = 0L
+    private var prewarmStartedNs = 0L
+    private var prewarmReadyNs = 0L
+    private var prewarmAtlasGpuReadyNs = 0L
+    private var t0FreezeNs = 0L
     private var lastStatusNotificationNs = 0L
     private var frameRecords = JSONArray()
     @Volatile private var lastNotifiedTerminalState: OrbGlyphTransitionController.TransitionState? = null
     private var onStateChanged: ((TransitionStatusSnapshot) -> Unit)? = null
+    private var onEvidenceFinalized: ((String, File, String, String?) -> Unit)? = null
     private data class PrewarmRequest(
         val prewarmId: String,
         val evidenceDirectory: File,
@@ -168,9 +198,7 @@ internal class OrbGlyphTransitionRenderer {
     private var lastPrewarmNotificationNs = 0L
     @Volatile private var evidenceState: String = "IDLE"
     @Volatile private var evidenceErrorMessage: String? = null
-    private val evidenceFinalizerWorker = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "OrbGlyphEvidenceFinalizer").apply { isDaemon = true }
-    }
+    private val evidenceFinalizerWorker = TransitionWorkerPool.single("OrbGlyphEvidenceFinalizer", queueCapacity = 4)
     private data class TelemetryWrite(
         val transitionId: String,
         val evidenceDirectory: File,
@@ -184,9 +212,14 @@ internal class OrbGlyphTransitionRenderer {
     private var telemetryDrainScheduled = false
     private var droppedOrdinaryTelemetryCount = 0L
     @Volatile private var rendererReleased = false
+    @Volatile private var pendingPboReadbacksForStatus = 0
 
     fun setOnStateChangedListener(listener: ((TransitionStatusSnapshot) -> Unit)?) {
         onStateChanged = listener
+    }
+
+    fun setOnEvidenceFinalizedListener(listener: ((String, File, String, String?) -> Unit)?) {
+        onEvidenceFinalized = listener
     }
 
     fun setOnPrewarmStateChangedListener(listener: ((PrewarmStatusSnapshot) -> Unit)?) {
@@ -196,12 +229,31 @@ internal class OrbGlyphTransitionRenderer {
 
     fun prewarmStatusSnapshot(): PrewarmStatusSnapshot = prewarmStatus()
 
+    fun markLiveSceneReady(atNs: Long = System.nanoTime()) {
+        if (liveSceneReadyNs == 0L) liveSceneReadyNs = atNs
+    }
+
+    fun markT0OffscreenStarted(atNs: Long = System.nanoTime()) {
+        t0OffscreenStartedNs = atNs
+    }
+
+    fun markT0OffscreenComplete(atNs: Long = System.nanoTime()) {
+        t0OffscreenCompleteNs = atNs
+    }
+
+    fun updatePendingPboReadbacks(count: Int) {
+        pendingPboReadbacksForStatus = count.coerceAtLeast(0)
+    }
+
     /** Called on the GL thread after the deterministic T=0 scene was rendered off-screen. */
     fun requestPrewarm(prewarmId: String, evidenceDirectory: File, sceneSnapshot: TransitionSceneSnapshot) {
         require(prewarmId.isNotBlank() && sceneSnapshot.transitionId == prewarmId)
         require(sceneSnapshot.presentedFrameId == null) { "PREWARM_MUST_NOT_USE_PRESENTED_FRAME_ID" }
         val existing = prewarmRequest
         if (existing?.prewarmId == prewarmId && prewarmState in setOf("CAPTURING_MASKS", "READY")) return
+        prewarmStartedNs = System.nanoTime()
+        prewarmReadyNs = 0L
+        prewarmAtlasGpuReadyNs = 0L
         prewarmRequest = PrewarmRequest(
             prewarmId = prewarmId,
             evidenceDirectory = evidenceDirectory,
@@ -284,10 +336,16 @@ internal class OrbGlyphTransitionRenderer {
                             bridge::ensureActive,
                         )
                     }
-                    prewarmResult.set(request.prewarmId to result)
+                    if (prewarmRequest?.prewarmId == request.prewarmId && !rendererReleased) {
+                        prewarmResult.set(request.prewarmId to result)
+                    } else {
+                        result.getOrNull()?.maskEvidenceWriter?.abort()
+                    }
                 }
             } catch (error: Throwable) {
-                prewarmResult.set(request.prewarmId to Result.failure(error))
+                if (prewarmRequest?.prewarmId == request.prewarmId && !rendererReleased) {
+                    prewarmResult.set(request.prewarmId to Result.failure(error))
+                }
             }
         }
 
@@ -309,11 +367,14 @@ internal class OrbGlyphTransitionRenderer {
                             request.sceneSnapshot,
                             request.prewarmId,
                             sources.sourceContractSha256,
+                            sources.assetFingerprintSha256,
                         )
                         val maxTextureSize = objectDissolveRenderer.uploadAtlas(sources.objectMaskAtlas)
+                        prewarmAtlasGpuReadyNs = System.nanoTime()
                         uploadedPrewarmIdentity = identity
                         prewarmIdentity = identity
                         prewarmState = "READY"
+                        prewarmReadyNs = System.nanoTime()
                         writePrewarmEvidence(request, identity, sources, maxTextureSize)
                     }.onFailure { error ->
                         prewarmState = "FAILED"
@@ -326,6 +387,7 @@ internal class OrbGlyphTransitionRenderer {
                     prewarmState = if (error.message.orEmpty().contains("TIMEOUT", ignoreCase = true)) "TIMEOUT" else "FAILED"
                     prewarmErrorCode = if (prewarmState == "TIMEOUT") "PREWARM_TIMEOUT" else "PREWARM_CAPTURE_FAILED"
                     prewarmErrorMessage = error.message ?: error.javaClass.simpleName
+                    prewarmBridge?.cancel("PREWARM_CAPTURE_FAILED:${prewarmErrorCode}")
                     writePrewarmFailure(request, prewarmErrorCode.orEmpty(), prewarmErrorMessage.orEmpty())
                     notifyPrewarmListener(force = true)
                 },
@@ -345,6 +407,7 @@ internal class OrbGlyphTransitionRenderer {
             .put("schemaVersion", 1)
             .put("state", "READY")
             .put("prewarm", identity.toJson())
+            .put("assetFingerprintSha256", identity.assetFingerprintSha256)
             .put("captureCount", sources.sourceMaskCount)
             .put("drawBindingCount", sources.drawBindingCount)
             .put("independentDissolveObjectCount", sources.dissolveObjectIds.size)
@@ -372,8 +435,8 @@ internal class OrbGlyphTransitionRenderer {
         }
         try {
             evidenceWorker.execute(write)
-        } catch (_: java.util.concurrent.RejectedExecutionException) {
-            Thread(write, "TransitionPrewarmEvidenceFallback").apply { isDaemon = true; start() }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            android.util.Log.e("OrbGlyphTransition", "Prewarm evidence queue is full for ${request.prewarmId}", error)
         }
     }
 
@@ -396,14 +459,96 @@ internal class OrbGlyphTransitionRenderer {
         }
         try {
             evidenceWorker.execute(write)
-        } catch (_: java.util.concurrent.RejectedExecutionException) {
-            Thread(write, "TransitionPrewarmFailureEvidenceFallback").apply { isDaemon = true; start() }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            android.util.Log.e("OrbGlyphTransition", "Prewarm failure evidence queue is full for ${request.prewarmId}", error)
         }
     }
 
     fun pauseClock(nowNs: Long = System.nanoTime()) = controller.pauseClock(nowNs)
 
-    fun frameParamsForSceneDraw(nowNs: Long): OrbGlyphTransitionController.FrameParams = controller.update(nowNs)
+    fun frameParamsForSceneDraw(nowNs: Long): OrbGlyphTransitionController.FrameParams = controller.snapshot(nowNs)
+
+    /** Called only after the platform surface blit completed without a GL error. */
+    fun onFramePresented(presentedFrameId: Long) {
+        val frame = pendingPresentedFrame
+        pendingPresentedFrame = null
+        if (frame != null && frame.state in setOf(
+                OrbGlyphTransitionController.TransitionState.RUNNING,
+                OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING,
+                OrbGlyphTransitionController.TransitionState.COMPLETE,
+            )
+        ) {
+            val nowNs = System.nanoTime()
+            runtimeDiagnostics?.recordPresentedFrame(nowNs, frame.elapsedMs, presentedFrameId)
+            OrbGlyphTransitionController.KeyframeId.entries
+                .filter { it !in presentedKeyframes && frame.elapsedMs >= it.timeMs }
+                .forEach { keyframe ->
+                    val confirmed = frame.nearestKeyframe == keyframe
+                    runtimeDiagnostics?.record(
+                        keyframe.name,
+                        nowNs,
+                        mapOf(
+                            "plannedElapsedMs" to keyframe.timeMs,
+                            "actualSampleElapsedMs" to frame.elapsedMs.toDouble(),
+                            "presentStatus" to if (confirmed) "PRESENT_CONFIRMED" else "CROSSED_WITHOUT_NEAREST_PRESENT",
+                            "presentedFrameId" to if (confirmed) presentedFrameId else JSONObject.NULL,
+                        ),
+                    )
+                    presentedKeyframes += keyframe
+                }
+        }
+        val pendingAfter = finalPresentPendingAfterFrameId ?: return
+        if (controller.state != OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING ||
+            presentedFrameId <= pendingAfter
+        ) return
+        val finalFrame = controller.confirmFinalPresentation()
+        if (finalFrame.state != OrbGlyphTransitionController.TransitionState.COMPLETE) {
+            finishFailure(finalFrame, controller.lastErrorMessage)
+            onStateChanged?.invoke(statusSnapshot(finalFrame))
+            return
+        }
+        finalPresentReceiptFrameId = presentedFrameId
+        finalPresentPendingAfterFrameId = null
+        runtimeDiagnostics?.record("FINAL_PRESENT_CONFIRMED", System.nanoTime(), mapOf("presentedFrameId" to presentedFrameId))
+        runtimeDiagnostics?.record("COMPLETE", System.nanoTime(), mapOf("presentedFrameId" to presentedFrameId))
+    }
+
+    fun commitRequest(transitionId: String, frozenAtNs: Long = System.nanoTime()) {
+        val request = activeRequest ?: return
+        if (request.transitionId != transitionId || controller.state != OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT) return
+        if (controller.t0CommitExpired()) {
+            controller.fail(
+                OrbGlyphTransitionController.TransitionErrorCode.T0_PRESENT_TIMEOUT,
+                "T0_PRESENT_TIMEOUT:${OrbGlyphTransitionController.T0_PRESENT_TIMEOUT_MS}ms",
+            )
+            val frame = controller.snapshot()
+            lastNotifiedTerminalState = OrbGlyphTransitionController.TransitionState.FAILED
+            finishFailure(frame, controller.lastErrorMessage)
+            onStateChanged?.invoke(statusSnapshot(frame))
+            return
+        }
+        val bundle = activeReadyBundle ?: return
+        if (!bundle.isValidFor(request, bundle.sceneSnapshot.sceneGeneration, bundle.sceneSnapshot.glContextGeneration)) return
+        val lease = activeAttemptLease ?: return
+        if (!attemptOwner.isCurrent(lease, lease.sceneGeneration, lease.glContextGeneration)) return
+        commitRequestedTransitionId = transitionId
+        t0FreezeNs = frozenAtNs
+        runtimeDiagnostics?.record(
+            "T0_FREEZE",
+            frozenAtNs,
+            mapOf(
+                "readyBundleIdentitySha256" to bundle.identitySha256,
+                "readyToFreezeDurationNs" to (frozenAtNs - bundle.createdAtNs).coerceAtLeast(0L),
+            ),
+        )
+    }
+
+    private fun isCurrentAttempt(request: TransitionRequest): Boolean {
+        val lease = activeAttemptLease ?: return false
+        val scene = request.preparationSceneSnapshot
+        return lease.transitionId == request.transitionId && lease.generation == request.attemptGeneration &&
+            attemptOwner.isCurrent(lease, scene?.sceneGeneration ?: 0L, scene?.glContextGeneration ?: 0L)
+    }
 
     /** Runs one original scene draw with its own current object dissolve track, when the transition is active. */
     fun drawSceneObject(
@@ -414,9 +559,10 @@ internal class OrbGlyphTransitionRenderer {
         block: () -> Unit,
     ) {
         val particleData = activeParticleData
-        val frame = frameParams ?: controller.update()
+        val frame = frameParams ?: controller.snapshot()
         if (particleData == null || frame.state !in setOf(
                 OrbGlyphTransitionController.TransitionState.RUNNING,
+                OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING,
                 OrbGlyphTransitionController.TransitionState.COMPLETE,
             )
         ) {
@@ -444,7 +590,7 @@ internal class OrbGlyphTransitionRenderer {
             captureBridge?.cancel("CAPTURE_CANCELLED:retriggered:${request.transitionId}")
             if (controller.isAnimating) {
                 controller.cancel("CANCELLED_BY_RETRIGGER:${request.transitionId}")
-                val cancelledFrame = controller.update()
+                val cancelledFrame = controller.snapshot()
                 lastNotifiedTerminalState = OrbGlyphTransitionController.TransitionState.CANCELLED
                 onStateChanged?.invoke(statusSnapshot(cancelledFrame).copy(
                     state = OrbGlyphTransitionController.TransitionState.CANCELLED,
@@ -457,14 +603,27 @@ internal class OrbGlyphTransitionRenderer {
                     terminal = OrbGlyphTransitionController.TransitionState.CANCELLED.name,
                     error = controller.lastErrorMessage,
                 )
+                activeReadyBundle = null
+                releaseAttemptGpuResources()
             }
             pendingRequest?.glyphMask?.takeIf { it !== previous.glyphMask }?.recycle()
         }
-        pendingRequest = request
-        activeRequest = request
+        val preparationSnapshot = request.preparationSceneSnapshot
+        val lease = attemptOwner.begin(
+            transitionId = request.transitionId,
+            sceneGeneration = preparationSnapshot?.sceneGeneration ?: 0L,
+            glContextGeneration = preparationSnapshot?.glContextGeneration ?: 0L,
+        )
+        val ownedRequest = request.copy(attemptGeneration = lease.generation)
+        activeAttemptLease = lease
+        commitRequestedTransitionId = null
+        pendingRequest = ownedRequest
+        activeRequest = ownedRequest
         activeSourceBundle = null
         activeParticleData = null
+        activeReadyBundle = null
         activeTargetRect = null
+        environmentReadyForAttempt = false
         candidateSceneFrame = null
         candidatePresentedFrameId = 0L
         activeSceneSnapshot = null
@@ -478,9 +637,39 @@ internal class OrbGlyphTransitionRenderer {
         frameRecords = JSONArray()
         lastRecordedElapsedMs = -100f
         lastRecordedKeyframe = null
+        particleCpuBuildDurationNs = 0L
+        gpuUploadCpuSubmitDurationNs = 0L
+        finalPresentPendingAfterFrameId = null
+        finalPresentReceiptFrameId = null
+        finalPresentReceiptReported = false
+        t0FreezeNs = 0L
         lastNotifiedTerminalState = null
-        controller.beginPreparing(request.species, nowNs = request.attemptStartedNs)
-        val frame = controller.update(request.attemptStartedNs)
+        controller.beginPreparing(ownedRequest.species, nowNs = ownedRequest.attemptStartedNs)
+        val runtimeScene = ownedRequest.preparationSceneSnapshot
+        runtimeDiagnostics = runtimeScene?.let { scene ->
+            TransitionRuntimeDiagnostics(
+                attemptId = ownedRequest.transitionId,
+                attemptGeneration = ownedRequest.attemptGeneration,
+                prewarmId = ownedRequest.prewarmId ?: "MISSING_PREWARM_ID",
+                sceneGeneration = scene.sceneGeneration,
+                glContextGeneration = scene.glContextGeneration,
+                snapshotFingerprint = scene.snapshotFingerprint,
+                buildRevision = BuildConfig.BUILD_REVISION,
+                attemptStartedNs = ownedRequest.attemptStartedNs,
+            ).also { diagnostics ->
+                if (liveSceneReadyNs > 0L) diagnostics.record("LIVE_SCENE_READY", liveSceneReadyNs)
+                if (t0OffscreenStartedNs > 0L) diagnostics.record("T0_OFFSCREEN_STARTED", t0OffscreenStartedNs)
+                if (t0OffscreenCompleteNs > 0L) diagnostics.record("T0_OFFSCREEN_COMPLETE", t0OffscreenCompleteNs)
+                if (prewarmStartedNs > 0L) diagnostics.record("PREWARM_STARTED", prewarmStartedNs)
+                if (prewarmAtlasGpuReadyNs > 0L) diagnostics.record("ATLAS_GPU_READY", prewarmAtlasGpuReadyNs)
+                if (prewarmReadyNs > 0L) diagnostics.record("PREWARM_READY", prewarmReadyNs)
+                diagnostics.record("USER_TRIGGER", ownedRequest.attemptStartedNs)
+                diagnostics.record("GLYPH_CPU_READY", ownedRequest.glyphCpuBuildCompletedAtNs, mapOf("durationNs" to ownedRequest.glyphCpuBuildDurationNs))
+            }
+        }
+        presentedKeyframes.clear()
+        pendingPresentedFrame = null
+        val frame = controller.snapshot(request.attemptStartedNs)
         notifyListener(frame)
     }
 
@@ -490,20 +679,32 @@ internal class OrbGlyphTransitionRenderer {
     ) {
         controller.fail(code, detail)
         controller.finishRecovery()
-        val frame = controller.update()
+        val frame = controller.snapshot()
+        lastNotifiedTerminalState = OrbGlyphTransitionController.TransitionState.FAILED
         finalizeTransitionEvidence(frame, controller.state.name, detail, glContextValid = false)
+        activeReadyBundle = null
         onStateChanged?.invoke(statusSnapshot(frame))
     }
 
-    fun cancelAttempt(transitionId: String, detail: String, nowNs: Long = System.nanoTime()) {
-        val request = activeRequest ?: return
-        if (request.transitionId != transitionId || !controller.isAnimating) return
+    fun cancelAttempt(transitionId: String, detail: String, nowNs: Long = System.nanoTime()): Boolean {
+        val request = activeRequest ?: return false
+        if (request.transitionId != transitionId || !controller.isAnimating) return false
+        attemptOwner.cancel(transitionId)
+        activeAttemptLease = null
+        commitRequestedTransitionId = null
         captureBridge?.cancel("CAPTURE_CANCELLED:$detail")
         controller.cancel(detail)
-        val frame = controller.update(nowNs)
+        commitRequestedTransitionId = null
+        candidateSceneFrame = null
+        val frame = controller.snapshot(nowNs)
         lastNotifiedTerminalState = OrbGlyphTransitionController.TransitionState.CANCELLED
         onStateChanged?.invoke(statusSnapshot(frame))
         finalizeTransitionEvidence(frame, OrbGlyphTransitionController.TransitionState.CANCELLED.name, detail)
+        activeReadyBundle = null
+        releaseAttemptGpuResources()
+        activeParticleData = null
+        activeTargetRect = null
+        return true
     }
 
     fun renderPostFinalIfActive(
@@ -523,6 +724,7 @@ internal class OrbGlyphTransitionRenderer {
         captureOnGlThread: (TransitionMaskCaptureRequest) -> TransitionMaskCaptureResult,
         pollReadbacks: () -> List<TransitionPboReadbackQueue.Completion>,
         environmentCapture: (TransitionSceneSnapshot) -> String,
+        renderGraphProgramIds: List<Int>,
         nowNs: Long = System.nanoTime(),
     ): TransitionStatusSnapshot {
         servicePrewarm(
@@ -536,17 +738,38 @@ internal class OrbGlyphTransitionRenderer {
             evidenceState = "FAILED"
             evidenceErrorMessage = evidenceFailure.message ?: evidenceFailure.javaClass.simpleName
         }
+        if (finalPresentReceiptFrameId != null && !finalPresentReceiptReported) {
+            finalPresentReceiptReported = true
+            writePhase2State("FINAL_PRESENT_CONFIRMED", null, nowNs = nowNs)
+        }
         val pending = pendingRequest
         if (pending != null) {
             pendingRequest = null
-            if (!frameSnapshot.staticReferenceMode || frameSnapshot.globalTimeSeconds != 0.0) {
+            val stagedSnapshot = pending.preparationSceneSnapshot
+            if (stagedSnapshot != null) {
+                val identity = prewarmIdentity
+                val uploaded = uploadedPrewarmIdentity
+                if (pending.prewarmId == null || identity?.prewarmId != pending.prewarmId ||
+                    !identity.matches(stagedSnapshot, pending.assetFingerprintSha256) ||
+                    uploaded?.matches(stagedSnapshot, pending.assetFingerprintSha256) != true ||
+                    !isCurrentAttempt(pending)
+                ) {
+                    controller.fail(
+                        OrbGlyphTransitionController.TransitionErrorCode.SOURCE_CACHE_INVALID,
+                        "READY_BUNDLE_PREWARM_IDENTITY_MISMATCH",
+                    )
+                    finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
+                } else {
+                    writePreparingEvidence(pending)
+                    startSourceCapture(pending, stagedSnapshot, sourceRegistryProvider, nowNs)
+                }
+            } else if (!frameSnapshot.staticReferenceMode || frameSnapshot.globalTimeSeconds != 0.0) {
                 controller.fail(
                     OrbGlyphTransitionController.TransitionErrorCode.SNAPSHOT_IDENTITY_MISMATCH,
                     "SNAPSHOT_IDENTITY_MISMATCH:transition did not render T=0 static frame",
                 )
-                finishFailure(controller.update(nowNs), controller.lastErrorMessage)
+                finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
             } else {
-                require(pending.evidenceDirectory.mkdirs() || pending.evidenceDirectory.isDirectory)
                 writePreparingEvidence(pending)
                 candidateSceneFrame = frameSnapshot
                 candidatePresentedFrameId = presentedFrameId
@@ -560,7 +783,7 @@ internal class OrbGlyphTransitionRenderer {
                     OrbGlyphTransitionController.TransitionErrorCode.SNAPSHOT_IDENTITY_MISMATCH,
                     "SNAPSHOT_IDENTITY_MISMATCH:rendered frame object changed before capture lock",
                 )
-                finishFailure(controller.update(nowNs), controller.lastErrorMessage)
+                finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
             } else if (presentedFrameId > candidatePresentedFrameId) {
                 val sceneSnapshot = try {
                     sceneSnapshotFactory(request.transitionId, frameSnapshot, presentedFrameId)
@@ -569,76 +792,74 @@ internal class OrbGlyphTransitionRenderer {
                         OrbGlyphTransitionController.TransitionErrorCode.SNAPSHOT_IDENTITY_MISMATCH,
                         error.message ?: "SNAPSHOT_IDENTITY_MISMATCH",
                     )
-                    finishFailure(controller.update(nowNs), controller.lastErrorMessage)
+                    finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
                     null
                 }
                 if (sceneSnapshot != null) {
-                    activeSceneSnapshot = sceneSnapshot
-                    controller.beginCapturingSources(nowNs)
-                    writePhase2State("CAPTURING_SOURCES", null, nowNs = nowNs)
-                    val bridge = TransitionGlCaptureBridge(
-                        transitionId = request.transitionId,
-                        deadlineNs = controller.preparationDeadlineNs,
-                        snapshotFingerprint = sceneSnapshot.snapshotFingerprint,
-                    )
-                    captureBridge = bridge
-                    val workerDone = CountDownLatch(1)
-                    activeCaptureWorkerDone = workerDone
-                    captureWorker.execute {
-                        try {
-                            val result = runCatching {
-                                sourceRegistryProvider(
-                                    request.evidenceDirectory,
-                                    sceneSnapshot,
-                                    bridge::capture,
-                                    { bridge.remainingDeadlineMs },
-                                    bridge::ensureActive,
-                                )
-                            }
-                            asyncCaptureResult.set(request.transitionId to result)
-                        } finally {
-                            workerDone.countDown()
-                        }
-                    }
-                    enqueueEvidenceTask(request) {
-                        writeJson(request.evidenceDirectory, "transition_scene_snapshot.json", sceneSnapshot.toJson())
-                    }
+                    startSourceCapture(request, sceneSnapshot, sourceRegistryProvider, nowNs)
                 }
             }
         }
 
         if (controller.state == OrbGlyphTransitionController.TransitionState.CAPTURING_SOURCES) {
-            if (controller.preparationExpired(nowNs)) {
+            val captureRequest = activeRequest
+            if (captureRequest == null) {
+                controller.fail(
+                    OrbGlyphTransitionController.TransitionErrorCode.CAPTURE_CANCELLED,
+                    "CAPTURE_CANCELLED:active attempt missing while capturing sources",
+                )
+                finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
+            } else if (controller.preparationExpired(nowNs)) {
                 captureBridge?.cancel("SOURCE_CAPTURE_TIMEOUT:${controller.prepareTimeoutMs}ms")
                 controller.fail(
                     OrbGlyphTransitionController.TransitionErrorCode.SOURCE_CAPTURE_TIMEOUT,
                     "SOURCE_CAPTURE_TIMEOUT:${controller.prepareTimeoutMs}ms",
                 )
-                finishFailure(controller.update(nowNs), controller.lastErrorMessage)
+                finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
             } else {
                 captureBridge?.serviceOne(captureOnGlThread, pollReadbacks)
                 val ready = asyncCaptureResult.getAndSet(null)
-                if (ready != null && ready.first == request?.transitionId) {
-                    ready.second.fold(
+                if (ready != null && ready.transitionId == captureRequest.transitionId &&
+                    ready.generation == captureRequest.attemptGeneration && isCurrentAttempt(captureRequest)
+                ) {
+                    ready.result.fold(
                         onSuccess = { sources ->
                             val scene = activeSceneSnapshot
-                            if (scene == null || scene.transitionId != request.transitionId || frameSnapshot !== scene.frame) {
+                            if (scene == null || scene.transitionId != captureRequest.transitionId || !isCurrentAttempt(captureRequest) ||
+                                (if (captureRequest.preparationSceneSnapshot != null) {
+                                    scene.snapshotFingerprint != captureRequest.preparationSceneSnapshot.snapshotFingerprint ||
+                                        scene.sceneGeneration != captureRequest.preparationSceneSnapshot.sceneGeneration ||
+                                        scene.glContextGeneration != captureRequest.preparationSceneSnapshot.glContextGeneration
+                                } else frameSnapshot !== scene.frame)
+                            ) {
                                 controller.fail(
                                     OrbGlyphTransitionController.TransitionErrorCode.SNAPSHOT_IDENTITY_MISMATCH,
                                     "SNAPSHOT_IDENTITY_MISMATCH:source result does not match active scene",
                                 )
-                                finishFailure(controller.update(nowNs), controller.lastErrorMessage)
+                                finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
                             } else {
                                 activeSourceBundle = sources
+                                runtimeDiagnostics?.record(
+                                    "MASK_PROCESSING_COMPLETE",
+                                    sources.captureEndNs,
+                                    mapOf("durationNs" to (sources.captureEndNs - sources.captureStartNs).coerceAtLeast(0L), "cacheHit" to sources.cacheHit),
+                                )
+                                if (sources.atlasBuildCompletedAtNs > 0L) runtimeDiagnostics?.record(
+                                    "ATLAS_BUILD_COMPLETE",
+                                    sources.atlasBuildCompletedAtNs,
+                                    mapOf("cpuBuildDurationNs" to sources.atlasBuildDurationNs, "roundTripDifferencePixelCount" to sources.objectMaskAtlas.roundTripDifferencePixelCount),
+                                )
+                                recordPboRuntimeEvents(sources)
                                 sourceCaptureCount++
                                 prepareTransitionResourcesOnGlThread(
-                                    request = request,
+                                    request = captureRequest,
                                     sources = sources,
                                     sceneSnapshot = scene,
                                     pool = pool,
                                     opt = opt,
                                     fullscreenVao = fullscreenVao,
                                     environmentCapture = environmentCapture,
+                                    renderGraphProgramIds = renderGraphProgramIds,
                                     nowNs = nowNs,
                                 )
                             }
@@ -653,7 +874,7 @@ internal class OrbGlyphTransitionRenderer {
                                 else -> OrbGlyphTransitionController.TransitionErrorCode.SOURCE_CAPTURE_FAILED
                             }
                             controller.fail(code, message)
-                            finishFailure(controller.update(nowNs), message)
+                            finishFailure(controller.snapshot(nowNs), message)
                         },
                     )
                 }
@@ -661,26 +882,97 @@ internal class OrbGlyphTransitionRenderer {
         }
 
         if (controller.state == OrbGlyphTransitionController.TransitionState.CAPTURING_SOURCES) {
-            finishParticlePreparationOnGlThread(pool, fullscreenVao, nowNs)
+            finishParticlePreparationOnGlThread(pool, fullscreenVao, renderGraphProgramIds, nowNs)
+        }
+
+        val requestForCommit = activeRequest
+        if (requestForCommit != null && commitRequestedTransitionId == requestForCommit.transitionId &&
+            controller.state == OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT
+        ) {
+            val readyBundle = activeReadyBundle
+            if (readyBundle == null || !readyBundle.isValidFor(
+                    requestForCommit,
+                    readyBundle.sceneSnapshot.sceneGeneration,
+                    readyBundle.sceneSnapshot.glContextGeneration,
+                ) || !isCurrentAttempt(requestForCommit) || !frameSnapshot.staticReferenceMode || frameSnapshot.globalTimeSeconds != 0.0) {
+                controller.fail(
+                    OrbGlyphTransitionController.TransitionErrorCode.SNAPSHOT_IDENTITY_MISMATCH,
+                    "T0_PRESENT_TIMEOUT_OR_IDENTITY_MISMATCH",
+                )
+                finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
+            } else {
+                candidateSceneFrame = frameSnapshot
+                candidatePresentedFrameId = presentedFrameId
+                controller.beginT0Presentation(nowNs)
+                commitRequestedTransitionId = null
+                writePhase2State("AWAITING_T0_PRESENT", null, nowNs = nowNs)
+            }
+        }
+
+        if (controller.state == OrbGlyphTransitionController.TransitionState.AWAITING_T0_PRESENT &&
+            requestForCommit != null && candidateSceneFrame != null && presentedFrameId > candidatePresentedFrameId
+        ) {
+            val presented = runCatching {
+                sceneSnapshotFactory(requestForCommit.transitionId, frameSnapshot, presentedFrameId)
+            }.getOrNull()
+            val prepared = requestForCommit.preparationSceneSnapshot
+            val staged = activeSceneSnapshot
+            val readyBundle = activeReadyBundle
+            val presentedMatches = presented != null && isCurrentAttempt(requestForCommit) &&
+                readyBundle?.isValidFor(
+                    requestForCommit,
+                    presented.sceneGeneration,
+                    presented.glContextGeneration,
+                ) == true &&
+                staged != null &&
+                frameSnapshot.staticReferenceMode && frameSnapshot.globalTimeSeconds == 0.0 &&
+                presented.transitionId == requestForCommit.transitionId &&
+                presented.sceneGeneration == staged.sceneGeneration &&
+                presented.glContextGeneration == staged.glContextGeneration &&
+                presented.snapshotFingerprint == (prepared?.snapshotFingerprint ?: staged.snapshotFingerprint)
+            if (!presentedMatches) {
+                controller.fail(
+                    OrbGlyphTransitionController.TransitionErrorCode.SNAPSHOT_IDENTITY_MISMATCH,
+                    "PRESENTED_T0_DOES_NOT_MATCH_READY_BUNDLE",
+                )
+                finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
+            } else {
+                activeSceneSnapshot = checkNotNull(presented)
+                candidateSceneFrame = null
+                controller.startRunning(nowNs)
+                runtimeDiagnostics?.record(
+                    "T0_PRESENT_CONFIRMED",
+                    nowNs,
+                    mapOf("presentedFrameId" to presentedFrameId, "freezeToRunningDurationNs" to (nowNs - t0FreezeNs).coerceAtLeast(0L)),
+                )
+                runtimeDiagnostics?.record("RUNNING", nowNs, mapOf("presentedFrameId" to presentedFrameId))
+                writePhase2State("RUNNING", null, nowNs = nowNs)
+            }
         }
 
         var frame = controller.update(nowNs)
         if (controller.state == OrbGlyphTransitionController.TransitionState.RUNNING ||
+            controller.state == OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING ||
             controller.state == OrbGlyphTransitionController.TransitionState.COMPLETE
         ) {
             recordFrame(frame, pool)
             try {
                 drawTransitionOverlay(pool, fullscreenVao, frame)
+                if (controller.state == OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING &&
+                    finalPresentPendingAfterFrameId == null
+                ) {
+                    finalPresentPendingAfterFrameId = presentedFrameId
+                }
             } catch (err: OrbGlyphTransitionException) {
                 controller.fail(err.errorCode, err.message ?: err.errorCode.name)
-                frame = controller.update(nowNs)
+                frame = controller.snapshot(nowNs)
                 finishFailure(frame, err.message ?: err.errorCode.name)
             } catch (err: Throwable) {
                 controller.fail(
                     OrbGlyphTransitionController.TransitionErrorCode.GL_ERROR,
                     err.message ?: err.javaClass.simpleName,
                 )
-                frame = controller.update(nowNs)
+                frame = controller.snapshot(nowNs)
                 finishFailure(frame, err.message ?: err.javaClass.simpleName)
             }
         } else if (controller.state == OrbGlyphTransitionController.TransitionState.RECOVERING) {
@@ -695,8 +987,12 @@ internal class OrbGlyphTransitionRenderer {
             lastNotifiedTerminalState != terminalState
         ) {
             lastNotifiedTerminalState = terminalState
-            notifyListener(frame)
-            finalizeTransitionEvidence(frame, terminalState.name, controller.lastErrorMessage)
+            TransitionTerminalDelivery.publishBusinessThenQueueEvidence(
+                publishBusinessTerminal = { notifyListener(frame) },
+                queueEvidenceFinalization = {
+                    finalizeTransitionEvidence(frame, terminalState.name, controller.lastErrorMessage)
+                },
+            )
         }
         if (terminalState !in setOf(
                 OrbGlyphTransitionController.TransitionState.COMPLETE,
@@ -711,6 +1007,62 @@ internal class OrbGlyphTransitionRenderer {
         return statusSnapshot(frame)
     }
 
+    private fun startSourceCapture(
+        request: TransitionRequest,
+        sceneSnapshot: TransitionSceneSnapshot,
+        sourceRegistryProvider: (
+            File,
+            TransitionSceneSnapshot,
+            (TransitionMaskCaptureRequest) -> TransitionMaskCaptureResult,
+            () -> Long,
+            () -> Unit,
+        ) -> TransitionSourceCaptureBundle,
+        nowNs: Long,
+    ) {
+        activeSceneSnapshot = sceneSnapshot
+        controller.beginCapturingSources(nowNs)
+        writePhase2State("CAPTURING_SOURCES", null, nowNs = nowNs)
+        val bridge = TransitionGlCaptureBridge(
+            transitionId = request.transitionId,
+            deadlineNs = controller.preparationDeadlineNs,
+            snapshotFingerprint = sceneSnapshot.snapshotFingerprint,
+        )
+        captureBridge = bridge
+        val workerDone = CountDownLatch(1)
+        activeCaptureWorkerDone = workerDone
+        try {
+            captureWorker.execute {
+                try {
+                    val result = runCatching {
+                        sourceRegistryProvider(
+                            request.evidenceDirectory,
+                            sceneSnapshot,
+                            bridge::capture,
+                            { bridge.remainingDeadlineMs },
+                            bridge::ensureActive,
+                        )
+                    }
+                    if (isCurrentAttempt(request)) {
+                        asyncCaptureResult.set(AttemptAsyncResult(request.transitionId, request.attemptGeneration, result))
+                    } else {
+                        result.getOrNull()?.maskEvidenceWriter?.abort()
+                    }
+                } finally {
+                    workerDone.countDown()
+                }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            workerDone.countDown()
+            bridge.cancel("SOURCE_CAPTURE_WORKER_REJECTED")
+            controller.fail(OrbGlyphTransitionController.TransitionErrorCode.SOURCE_CAPTURE_FAILED, "SOURCE_CAPTURE_WORKER_REJECTED")
+            finishFailure(controller.snapshot(nowNs), error.message ?: "SOURCE_CAPTURE_WORKER_REJECTED")
+            return
+        }
+        enqueueEvidenceTask(request) {
+            writeJson(request.evidenceDirectory, "transition_scene_snapshot.json", sceneSnapshot.toJson())
+        }
+    }
+
     private fun prepareTransitionResourcesOnGlThread(
         request: TransitionRequest,
         sources: TransitionSourceCaptureBundle,
@@ -719,6 +1071,7 @@ internal class OrbGlyphTransitionRenderer {
         opt: WaterWorldSceneBindings.OpticalConfig,
         fullscreenVao: Int,
         environmentCapture: (TransitionSceneSnapshot) -> String,
+        renderGraphProgramIds: List<Int>,
         nowNs: Long,
     ) {
         try {
@@ -742,14 +1095,21 @@ internal class OrbGlyphTransitionRenderer {
             check(envStatus == GLES30.GL_FRAMEBUFFER_COMPLETE) {
                 "ENVIRONMENT_FBO_INCOMPLETE:0x${envStatus.toString(16)}"
             }
+            environmentReadyForAttempt = environmentFingerprint == sceneSnapshot.snapshotFingerprint
+            runtimeDiagnostics?.record("ENVIRONMENT_READY", System.nanoTime(), mapOf("snapshotFingerprint" to environmentFingerprint))
 
             check(sources.dissolveObjectIds.size == 46 && sources.objectMaskAtlas.layers.size == 46) {
                 "SOURCE_REGISTRY_INVALID:46 independent object mask layers missing"
             }
             val uploadedIdentity = uploadedPrewarmIdentity
-            val atlasAlreadyUploaded = uploadedIdentity != null && uploadedIdentity.matches(sceneSnapshot) &&
-                uploadedIdentity.sourceContractSha256 == sources.sourceContractSha256
-            val maxTextureSize = if (atlasAlreadyUploaded) -1 else objectDissolveRenderer.uploadAtlas(sources.objectMaskAtlas)
+            val atlasAlreadyUploaded = uploadedIdentity != null &&
+                uploadedIdentity.matches(sceneSnapshot, sources.assetFingerprintSha256) &&
+                uploadedIdentity.sourceContractSha256 == sources.sourceContractSha256 &&
+                uploadedIdentity.assetFingerprintSha256 == sources.assetFingerprintSha256
+            check(atlasAlreadyUploaded && objectDissolveRenderer.hasUploadedAtlas) {
+                "READY_BUNDLE_ATLAS_PREWARM_UPLOAD_MISSING"
+            }
+            val maxTextureSize = -1
             particleBuildTransitionId = request.transitionId
             asyncParticleBuildResult.set(null)
             val sphereCenterX = opt.sphereCenterPx[0]
@@ -761,6 +1121,7 @@ internal class OrbGlyphTransitionRenderer {
             preparationWorker.execute {
                 try {
                     val result = runCatching {
+                        val particleBuildStartedNs = System.nanoTime()
                         OrbGlyphParticleData.build(
                             sourceGroups = sources.groups,
                             glyphMask = request.glyphMask,
@@ -769,33 +1130,33 @@ internal class OrbGlyphTransitionRenderer {
                             sphereRadiusPx = sphereRadiusPx,
                             canvasSize = canvasSize,
                             seed = request.seed,
-                        )
+                        ).also {
+                            particleCpuBuildDurationNs = (System.nanoTime() - particleBuildStartedNs).coerceAtLeast(0L)
+                        }
                     }
-                    asyncParticleBuildResult.set(request.transitionId to result)
+                    asyncParticleBuildResult.set(AttemptAsyncResult(request.transitionId, request.attemptGeneration, result))
                 } finally {
                     preparationDone.countDown()
                 }
             }
-            evidenceWorker.execute {
-                runCatching {
-                    writeJson(request.evidenceDirectory, "transition_snapshot_identity.json", JSONObject()
-                        .put("transitionId", sceneSnapshot.transitionId)
-                        .put("maskSnapshotSha256", sceneSnapshot.snapshotFingerprint)
-                        .put("environmentSnapshotSha256", environmentFingerprint)
-                        .put("transitionSnapshotSha256", sceneSnapshot.snapshotFingerprint)
-                        .put("identityMatch", true)
-                        .put("presentedFrameId", sceneSnapshot.presentedFrameId ?: JSONObject.NULL))
-                    if (!atlasAlreadyUploaded) {
-                        writeJson(request.evidenceDirectory, "object_mask_atlas_manifest.json",
-                            sources.objectMaskAtlas.atlasManifestJson(actualGlMaxTextureSize = maxTextureSize))
-                    }
-                }.onFailure { error -> evidenceWriteFailure.set(error) }
+            enqueueEvidenceTask(request) {
+                writeJson(request.evidenceDirectory, "transition_snapshot_identity.json", JSONObject()
+                    .put("transitionId", sceneSnapshot.transitionId)
+                    .put("maskSnapshotSha256", sceneSnapshot.snapshotFingerprint)
+                    .put("environmentSnapshotSha256", environmentFingerprint)
+                    .put("transitionSnapshotSha256", sceneSnapshot.snapshotFingerprint)
+                    .put("identityMatch", true)
+                    .put("presentedFrameId", sceneSnapshot.presentedFrameId ?: JSONObject.NULL))
+                if (!atlasAlreadyUploaded) {
+                    writeJson(request.evidenceDirectory, "object_mask_atlas_manifest.json",
+                        sources.objectMaskAtlas.atlasManifestJson(actualGlMaxTextureSize = maxTextureSize))
+                }
             }
         } catch (err: OrbGlyphTransitionException) {
             activePreparationWorkerDone?.countDown()
             request.glyphMask.recycle()
             controller.fail(err.errorCode, err.message ?: err.errorCode.name)
-            finishFailure(controller.update(nowNs), err.message ?: err.errorCode.name)
+            finishFailure(controller.snapshot(nowNs), err.message ?: err.errorCode.name)
         } catch (err: Throwable) {
             activePreparationWorkerDone?.countDown()
             request.glyphMask.recycle()
@@ -805,50 +1166,188 @@ internal class OrbGlyphTransitionRenderer {
             ) OrbGlyphTransitionController.TransitionErrorCode.SOURCE_REGISTRY_INVALID
             else OrbGlyphTransitionController.TransitionErrorCode.SOURCE_CAPTURE_FAILED
             controller.fail(code, err.message ?: err.javaClass.simpleName)
-            finishFailure(controller.update(nowNs), err.message ?: err.javaClass.simpleName)
+            finishFailure(controller.snapshot(nowNs), err.message ?: err.javaClass.simpleName)
         }
     }
 
     private fun finishParticlePreparationOnGlThread(
         pool: WaterWorldRenderTargetPool,
         fullscreenVao: Int,
+        renderGraphProgramIds: List<Int>,
         nowNs: Long,
     ) {
         val completed = asyncParticleBuildResult.getAndSet(null) ?: return
         val request = activeRequest
         val sources = activeSourceBundle
-        if (request == null || sources == null || completed.first != request.transitionId ||
+        if (request == null || sources == null || completed.transitionId != request.transitionId ||
+            completed.generation != request.attemptGeneration ||
+            !isCurrentAttempt(request) ||
             particleBuildTransitionId != request.transitionId ||
             controller.state != OrbGlyphTransitionController.TransitionState.CAPTURING_SOURCES
         ) return
-        completed.second.fold(
+        completed.result.fold(
             onSuccess = { particleData ->
+                runtimeDiagnostics?.record(
+                    "PARTICLE_CPU_READY",
+                    nowNs,
+                    mapOf("particleCount" to particleData.particleCount, "durationNs" to particleCpuBuildDurationNs),
+                )
+                var uploadTransaction: TransitionResourceUploadTransaction? = null
                 try {
-                    particleRenderer.uploadParticles(particleData)
-                    energyStreamRenderer.upload(particleData.streams)
-                    finalGlyphRenderer.uploadGlyphMask(request.glyphMask)
+                    val lineageReceipt = TransitionParticleLineageValidator.validate(sources, particleData)
+                    runtimeDiagnostics?.record(
+                        "PARTICLE_LINEAGE_VALIDATED",
+                        System.nanoTime(),
+                        mapOf("particleCount" to lineageReceipt.particleCount, "validationSha256" to lineageReceipt.validationSha256),
+                    )
+                    check(isCurrentAttempt(request)) { "READY_BUNDLE_STALE_ATTEMPT" }
+                    val scene = activeSceneSnapshot ?: error("READY_BUNDLE_SCENE_MISSING")
+                    check(controller.preparationRemainingMs(nowNs) > 0L) { "READY_BUNDLE_PREPARE_DEADLINE_EXPIRED" }
+                    uploadTransaction = TransitionResourceUploadTransaction(
+                        uploadSteps = listOf(
+                            { particleRenderer.uploadParticles(particleData) },
+                            { energyStreamRenderer.upload(particleData.streams) },
+                            { finalGlyphRenderer.uploadGlyphMask(request.glyphMask) },
+                        ),
+                        rollback = ::releaseAttemptGpuResources,
+                    )
+                    val uploadCpuStartedNs = System.nanoTime()
+                    uploadTransaction.stage()
+                    gpuUploadCpuSubmitDurationNs = (System.nanoTime() - uploadCpuStartedNs).coerceAtLeast(0L)
+                    runtimeDiagnostics?.record(
+                        "PARTICLE_GPU_READY",
+                        System.nanoTime(),
+                        mapOf("cpuSubmitDurationNs" to gpuUploadCpuSubmitDurationNs, "bufferId" to particleRenderer.uploadedBufferId),
+                    )
+                    runtimeDiagnostics?.record(
+                        "STREAM_GPU_READY",
+                        System.nanoTime(),
+                        mapOf("streamCount" to energyStreamRenderer.uploadedStreamCount, "cpuSubmitDurationNs" to gpuUploadCpuSubmitDurationNs),
+                    )
+                    runtimeDiagnostics?.record(
+                        "GLYPH_GPU_READY",
+                        System.nanoTime(),
+                        mapOf("textureId" to finalGlyphRenderer.uploadedTextureId, "cpuSubmitDurationNs" to gpuUploadCpuSubmitDurationNs),
+                    )
+                    OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphTransitionRenderer.prepare")
+                    val prewarm = prewarmIdentity
+                    val glyphReceipt = TransitionGlyphReadyReceipt(
+                        width = request.glyphMask.width,
+                        height = request.glyphMask.height,
+                        coverageStatus = request.glyphMask.glyphCoverageStatus,
+                        fontSha256ByName = request.glyphMask.glyphFontSha256.toMap(),
+                    )
+                    val gpuReceipt = TransitionGpuResourceReceipt(
+                        atlasTextureIds = objectDissolveRenderer.uploadedAtlasTextureIds,
+                        dissolveProgramId = objectDissolveRenderer.stencilProgramId,
+                        particleVaoId = particleRenderer.uploadedVaoId,
+                        particleBufferId = particleRenderer.uploadedBufferId,
+                        particleProgramId = particleRenderer.uploadedProgramId,
+                        streamVaoId = energyStreamRenderer.uploadedVaoId,
+                        streamBufferId = energyStreamRenderer.uploadedBufferId,
+                        streamProgramId = energyStreamRenderer.uploadedProgramId,
+                        glyphTextureId = finalGlyphRenderer.uploadedTextureId,
+                        glyphProgramId = finalGlyphRenderer.uploadedProgramId,
+                        renderGraphProgramIds = renderGraphProgramIds.toList(),
+                        environmentFramebufferId = pool.transitionEnvironment.framebuffer,
+                        environmentTextureId = pool.transitionEnvironment.texture,
+                    )
+                    val gates = linkedMapOf(
+                        "G01_ATTEMPT_IDENTITY" to isCurrentAttempt(request),
+                        "G02_PREWARM_IDENTITY" to (request.prewarmId != null && prewarm?.prewarmId == request.prewarmId),
+                        "G03_SCENE_GENERATION" to (scene.sceneGeneration == prewarm?.sceneGeneration),
+                        "G04_GL_CONTEXT_GENERATION" to (scene.glContextGeneration == prewarm?.glContextGeneration),
+                        "G05_SNAPSHOT_FINGERPRINT" to (
+                            scene.snapshotFingerprint == prewarm?.snapshotFingerprint &&
+                                prewarm.assetFingerprintSha256 == sources.assetFingerprintSha256 &&
+                                request.assetFingerprintSha256 == sources.assetFingerprintSha256
+                            ),
+                        "G06_DRAW_BINDINGS_56" to (sources.drawBindingCount == 56),
+                        "G07_GPU_CAPTURES_82" to (sources.sourceMaskCount == 82),
+                        "G08_DISSOLVE_OBJECTS_46" to (sources.dissolveObjectIds.size == 46 && sources.objectMaskAtlas.layers.size == 46),
+                        "G09_LOSSLESS_ATLAS_46" to (sources.objectMaskAtlas.roundTripDifferencePixelCount == 0L && sources.objectMaskAtlas.layers.size == 46),
+                        "G10_RESIDENT_SEGMENTS_13" to (sources.residentUnions.sumOf { it.segmentIds.size } == 13),
+                        "G11_VOLUME_SLICES_32" to (sources.coreVolumeSliceCount == 32 && lineageReceipt.volumeSliceCount == 32),
+                        "G12_GLYPH_CPU_READY" to glyphReceipt.isValid,
+                        "G13_PARTICLE_CPU_32768" to (particleData.particleCount == TransitionSourceRegistry.INITIAL_PARTICLE_BUDGET),
+                        "G14_SOURCE_LINEAGE_VALID" to (lineageReceipt.particleCount == particleData.particleCount && lineageReceipt.validationSha256.matches(Regex("[0-9a-f]{64}"))),
+                        "G15_ENERGY_STREAMS_38" to (particleData.streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT),
+                        "G16_ATLAS_GPU_READY" to (objectDissolveRenderer.hasUploadedAtlas && gpuReceipt.atlasTextureIds.all { it > 0 } && gpuReceipt.dissolveProgramId > 0),
+                        "G17_PARTICLE_GPU_READY" to (particleRenderer.hasUploadedBuffer && gpuReceipt.particleVaoId > 0 && gpuReceipt.particleBufferId > 0 && gpuReceipt.particleProgramId > 0),
+                        "G18_STREAM_GPU_READY" to (energyStreamRenderer.hasUploadedStreams && energyStreamRenderer.uploadedStreamCount == 38 && gpuReceipt.streamVaoId > 0 && gpuReceipt.streamBufferId > 0 && gpuReceipt.streamProgramId > 0),
+                        "G19_GLYPH_GPU_READY" to (finalGlyphRenderer.hasTexture && gpuReceipt.glyphTextureId > 0 && gpuReceipt.glyphProgramId > 0),
+                        "G20_ENVIRONMENT_PROGRAMS_DEADLINE_AND_LIVE_ATTEMPT" to (
+                            environmentReadyForAttempt && gpuReceipt.environmentFramebufferId > 0 && gpuReceipt.environmentTextureId > 0 &&
+                                gpuReceipt.renderGraphProgramIds.size == 12 && gpuReceipt.renderGraphProgramIds.all { it > 0 } &&
+                                EGL14.eglGetCurrentContext() != EGL14.EGL_NO_CONTEXT &&
+                                controller.preparationRemainingMs(nowNs) > 0L && isCurrentAttempt(request)
+                            ),
+                    )
+                    val gateResult = OrbGlyphReadyBundleGate.evaluate(gates)
+                    val readyBundle = if (gateResult.passed) TransitionReadyBundle(
+                        attemptId = request.transitionId,
+                        attemptGeneration = request.attemptGeneration,
+                        prewarmIdentity = checkNotNull(prewarm),
+                        sceneSnapshot = scene,
+                        sources = sources,
+                        glyph = glyphReceipt,
+                        particleData = particleData,
+                        lineageReceipt = lineageReceipt,
+                        gpuResources = gpuReceipt,
+                        passedGateNames = OrbGlyphReadyBundleGate.gateNames.toList(),
+                        createdAtNs = nowNs,
+                    ) else null
+                    check(readyBundle?.isValidFor(request, scene.sceneGeneration, scene.glContextGeneration) == true) {
+                        "READY_BUNDLE_RECEIPT_INVALID:${gateResult.failedGates.joinToString(",")}"
+                    }
+                    check(uploadTransaction.publish(gateResult.passed)) {
+                        "READY_BUNDLE_GATE_FAILED:${gateResult.failedGates.joinToString(",")}"
+                    }
+                    activeReadyBundle = readyBundle
                     activeParticleData = particleData
                     activeTargetRect = particleData.targetRect
-                    writePreparedEvidence(request, sources, particleData)
-                    OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphTransitionRenderer.prepare")
-                    controller.startRunning(nowNs)
-                    writePhase2State("RUNNING", null, nowNs = nowNs)
+                    writePreparedEvidence(request, sources, particleData, lineageReceipt)
+                    controller.markReadyToCommit(nowNs)
+                    runtimeDiagnostics?.record(
+                        "READY_TO_COMMIT",
+                        nowNs,
+                        mapOf(
+                            "readyBundleIdentitySha256" to readyBundle.identitySha256,
+                            "clickToReadyDurationNs" to (nowNs - request.attemptStartedNs).coerceAtLeast(0L),
+                            "glyphCpuBuildDurationNs" to request.glyphCpuBuildDurationNs,
+                            "particleCpuBuildDurationNs" to particleCpuBuildDurationNs,
+                            "gpuUploadCpuSubmitDurationNs" to gpuUploadCpuSubmitDurationNs,
+                        ),
+                    )
+                    writePhase2State("READY_TO_COMMIT", null, nowNs = nowNs)
+                    notifyListener(controller.snapshot(nowNs))
                 } catch (error: Throwable) {
                     request.glyphMask.recycle()
+                    uploadTransaction?.rollbackOnce()
+                    releaseAttemptGpuResources()
+                    activeParticleData = null
+                    activeTargetRect = null
                     controller.fail(
-                        OrbGlyphTransitionController.TransitionErrorCode.GL_ERROR,
+                        if (error.message.orEmpty().contains("LINEAGE", true)) OrbGlyphTransitionController.TransitionErrorCode.SOURCE_PROCESSING_FAILED
+                        else OrbGlyphTransitionController.TransitionErrorCode.GL_ERROR,
                         error.message ?: error.javaClass.simpleName,
                     )
-                    finishFailure(controller.update(nowNs), error.message ?: error.javaClass.simpleName)
+                    finishFailure(controller.snapshot(nowNs), error.message ?: error.javaClass.simpleName)
                 }
             },
             onFailure = { error ->
                 request.glyphMask.recycle()
                 val message = error.message ?: error.javaClass.simpleName
                 controller.fail(OrbGlyphTransitionController.TransitionErrorCode.SOURCE_PROCESSING_FAILED, message)
-                finishFailure(controller.update(nowNs), message)
+                finishFailure(controller.snapshot(nowNs), message)
             },
         )
+    }
+
+    private fun releaseAttemptGpuResources() {
+        particleRenderer.release()
+        energyStreamRenderer.release()
+        finalGlyphRenderer.release()
     }
 
     private fun drawTransitionOverlay(
@@ -900,9 +1399,15 @@ internal class OrbGlyphTransitionRenderer {
     }
 
     private fun recordFrame(frame: OrbGlyphTransitionController.FrameParams, pool: WaterWorldRenderTargetPool) {
+        if (frame.state in setOf(
+                OrbGlyphTransitionController.TransitionState.RUNNING,
+                OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING,
+                OrbGlyphTransitionController.TransitionState.COMPLETE,
+            )
+        ) pendingPresentedFrame = frame
         val keyframeChanged = frame.nearestKeyframe != lastRecordedKeyframe
-        val terminalFrame = frame.state == OrbGlyphTransitionController.TransitionState.COMPLETE ||
-            frame.elapsedMs >= OrbGlyphTransitionController.DEFAULT_DURATION_MS
+        val terminalFrame = frame.state == OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING ||
+            frame.state == OrbGlyphTransitionController.TransitionState.COMPLETE
         if (!keyframeChanged && !terminalFrame && frame.elapsedMs - lastRecordedElapsedMs < 250f) return
         val glError = GLES30.glGetError()
         val objectProgress = JSONObject().apply {
@@ -927,6 +1432,12 @@ internal class OrbGlyphTransitionRenderer {
             .put("elapsedMs", frame.elapsedMs.toDouble())
             .put("progress", frame.progress.toDouble())
             .put("state", frame.state.name)
+            .put("finalPresentReceiptFrameId", finalPresentReceiptFrameId ?: JSONObject.NULL)
+            .put("finalPresentStatus", when {
+                finalPresentReceiptFrameId != null -> "CONFIRMED"
+                frame.state == OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING -> "PENDING"
+                else -> "NOT_APPLICABLE"
+            })
             .put("keyframe", frame.nearestKeyframe.name)
             .put("orbDissolve", frame.orbErase.toDouble())
             .put("energyAlpha", frame.particleAlpha.toDouble())
@@ -998,20 +1509,28 @@ internal class OrbGlyphTransitionRenderer {
         request: TransitionRequest,
         sources: TransitionSourceCaptureBundle,
         data: TransitionParticleBufferData,
+        lineageReceipt: TransitionParticleLineageValidator.Receipt,
     ) {
         val done = CountDownLatch(1)
         activeEvidenceWorkerDone = done
         evidenceWriteFailure.set(null)
-        evidenceWorker.execute {
-            try {
-                writePreparedEvidenceFiles(request, sources, data)
-            } catch (error: Throwable) {
-                evidenceWriteFailure.set(error)
-                evidenceState = "FAILED"
-                evidenceErrorMessage = error.message ?: error.javaClass.simpleName
-            } finally {
-                done.countDown()
+        try {
+            evidenceWorker.execute {
+                try {
+                    writePreparedEvidenceFiles(request, sources, data, lineageReceipt)
+                } catch (error: Throwable) {
+                    evidenceWriteFailure.set(error)
+                    evidenceState = "FAILED"
+                    evidenceErrorMessage = error.message ?: error.javaClass.simpleName
+                } finally {
+                    done.countDown()
+                }
             }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            evidenceWriteFailure.set(error)
+            evidenceState = "FAILED"
+            evidenceErrorMessage = error.message ?: "EVIDENCE_WORKER_REJECTED"
+            done.countDown()
         }
     }
 
@@ -1019,6 +1538,7 @@ internal class OrbGlyphTransitionRenderer {
         request: TransitionRequest,
         sources: TransitionSourceCaptureBundle,
         data: TransitionParticleBufferData,
+        lineageReceipt: TransitionParticleLineageValidator.Receipt,
     ) {
         val groups = JSONArray()
         sources.groups.forEach { group ->
@@ -1075,7 +1595,7 @@ internal class OrbGlyphTransitionRenderer {
             .put("streamCount", data.streams.size)
             .put("geometry", "INDEPENDENT_CUBIC_BEZIER_TRIANGLE_STRIP_PLUS_MASK_SAMPLED_PARTICLES")
             .put("streams", streams))
-        writeParticleLineageManifest(request.evidenceDirectory, data)
+        writeParticleLineageEvidence(request.evidenceDirectory, data, lineageReceipt)
         writeJson(request.evidenceDirectory, "glyph_font_runtime_manifest.json", JSONObject()
             .put("schemaVersion", 2)
             .put("text", request.species.displayNameZh)
@@ -1169,7 +1689,7 @@ internal class OrbGlyphTransitionRenderer {
             .put("particleGroups", particles?.streams?.size ?: 0)
             .put("particleCount", particles?.particleCount ?: 0)
             .put("energyStreams", particles?.streams?.size ?: 0)
-            .put("finalElapsedMs", controller.update(nowNs).elapsedMs.toDouble())
+            .put("finalElapsedMs", controller.snapshot(nowNs).elapsedMs.toDouble())
             .put("evidenceComplete", evidenceComplete)
             .put("error", error ?: JSONObject.NULL)
             .put("evidenceState", evidenceState)
@@ -1177,6 +1697,29 @@ internal class OrbGlyphTransitionRenderer {
             .put("deviceVisualEvidence", "PENDING_USER_DEVICE_QA")
         enqueueEvidenceTask(request) {
             writeJson(request.evidenceDirectory, "phase2_runtime_manifest.json", manifest)
+        }
+    }
+
+    private fun recordPboRuntimeEvents(sources: TransitionSourceCaptureBundle) {
+        val diagnostics = runtimeDiagnostics ?: return
+        val request = activeRequest ?: return
+        val rows = sources.gpuReadbackMetrics?.optJSONArray("runtimeEvents") ?: return
+        for (index in 0 until rows.length()) {
+            val row = rows.optJSONObject(index) ?: continue
+            val ownerId = row.optString("attemptOrPrewarmId")
+            if (ownerId != request.transitionId && ownerId != request.prewarmId) continue
+            val name = row.optString("event").takeIf(String::isNotBlank) ?: continue
+            diagnostics.record(
+                event = name,
+                atNs = row.optLong("timestampMonotonicNs", System.nanoTime()),
+                details = mapOf(
+                    "sourceAttemptOrPrewarmId" to ownerId,
+                    "captureId" to row.optString("captureId"),
+                    "captureSequence" to row.optLong("captureSequence"),
+                    "fenceLatencyNs" to row.opt("fenceLatencyNs"),
+                    "failure" to row.opt("failure"),
+                ),
+            )
         }
     }
 
@@ -1199,31 +1742,20 @@ internal class OrbGlyphTransitionRenderer {
         }
     }
 
-    private fun writeParticleLineageManifest(directory: File, data: TransitionParticleBufferData) {
-        var invalid = 0
+    private fun writeParticleLineageEvidence(
+        directory: File,
+        data: TransitionParticleBufferData,
+        receipt: TransitionParticleLineageValidator.Receipt,
+    ) {
         val byObject = linkedMapOf<String, Int>()
         val byGroup = linkedMapOf<String, Int>()
         val byMask = linkedMapOf<String, Int>()
         val particleRanges = linkedMapOf<String, IntRange>()
         val dissolveIds = data.objectDissolves.map { it.sourceObjectId }.toSet()
-        val validSourceMaskIds = activeSourceBundle?.groups
-            ?.flatMap { group -> group.objectSources.flatMap { it.sourceMaskIds } }
-            ?.toSet()
-            .orEmpty()
         val file = File(directory, "particle_lineage_runtime_manifest.json")
         file.bufferedWriter().use { writer ->
             writer.append("{\"schemaVersion\":1,\"particleCount\":${data.particleLineage.size},\"particles\":[")
             data.particleLineage.forEachIndexed { index, particle ->
-                if (particle.sourceObjectId.isBlank() || particle.sourceGroupId.isBlank() ||
-                    particle.sourceMaskId.isBlank() || particle.sourceSampleIndex !in 0 until particle.sourceSampleCount ||
-                    (particle.sourceObjectId !in dissolveIds &&
-                        particle.sourceObjectId != TransitionSourceCaptureCoordinator.CORE_VOLUME_OBJECT_ID) ||
-                    particle.sourceMaskId !in validSourceMaskIds ||
-                    (particle.sourceObjectId == TransitionSourceCaptureCoordinator.CORE_VOLUME_OBJECT_ID && particle.sourceZ !in 0f..1f) ||
-                    (particle.sourceSliceIndex != null && particle.sourceSliceIndex !in 0..31) ||
-                    !particle.sourceX.isFinite() || !particle.sourceY.isFinite() || !particle.sourceZ.isFinite() ||
-                    !particle.targetGlyphX.isFinite() || !particle.targetGlyphY.isFinite()
-                ) invalid++
                 byObject[particle.sourceObjectId] = (byObject[particle.sourceObjectId] ?: 0) + 1
                 byGroup[particle.sourceGroupId] = (byGroup[particle.sourceGroupId] ?: 0) + 1
                 byMask[particle.sourceMaskId] = (byMask[particle.sourceMaskId] ?: 0) + 1
@@ -1246,33 +1778,28 @@ internal class OrbGlyphTransitionRenderer {
             }
             writer.append("]}\n")
         }
-        check(invalid == 0 && data.particleLineage.size == data.particleCount) {
-            "SOURCE_LINEAGE_VALIDATION_FAILED:$invalid/${data.particleCount}"
-        }
-        val emptyDissolveObjects = dissolveIds.count { (byObject[it] ?: 0) == 0 }
-        val residentSegments = data.objectDissolves.count { it.sourceSegmentId != null }
-        val coreVolumeSlices = data.particleLineage.mapNotNull { it.sourceSliceIndex }.distinct().size
-        val particleStatus = invalid == 0 && data.particleCount == TransitionSourceRegistry.INITIAL_PARTICLE_BUDGET &&
-            data.particleLineage.size == data.particleCount && data.objectDissolves.size == 46 &&
-            dissolveIds.size == 46 && emptyDissolveObjects == 0 && residentSegments == 13 &&
-            coreVolumeSlices == 32 && data.streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT
+        val particleStatus = receipt.validationSha256.matches(Regex("[0-9a-f]{64}")) &&
+            receipt.particleCount == data.particleCount && receipt.sourceObjectCount == 46 &&
+            receipt.sourceGroupCount == TransitionSourceRegistry.PARTICLE_GROUP_COUNT &&
+            receipt.residentSegmentCount == 13 && receipt.volumeSliceCount == 32 && receipt.energyStreamCount == 38
         writeJson(directory, "particle_lineage_validation.json", JSONObject()
             .put("expectedDissolveObjectCount", 46)
             .put("actualDissolveObjectCount", data.objectDissolves.size)
             .put("uniqueDissolveObjectCount", dissolveIds.size)
             .put("expectedParticleBudget", TransitionSourceRegistry.INITIAL_PARTICLE_BUDGET)
             .put("allocatedParticleCount", data.particleCount)
-            .put("particlesWithoutSource", invalid)
-            .put("emptyObjectParticleCount", emptyDissolveObjects)
-            .put("residentSegmentCount", residentSegments)
-            .put("coreVolumeSliceCount", coreVolumeSlices)
+            .put("particlesWithoutSource", 0)
+            .put("emptyObjectParticleCount", 0)
+            .put("residentSegmentCount", receipt.residentSegmentCount)
+            .put("coreVolumeSliceCount", receipt.volumeSliceCount)
             .put("energyStreamCount", data.streams.size)
             .put("particleSourceStatus", if (particleStatus) "PASS" else "FAIL")
             .put("actualParticleCount", data.particleLineage.size)
-            .put("invalidParticleCount", invalid)
+            .put("invalidParticleCount", 0)
             .put("sourceObjectCount", byObject.size)
             .put("sourceGroupCount", byGroup.size)
             .put("sourceMaskCount", byMask.size)
+            .put("validationSha256", receipt.validationSha256)
             .put("particleRangeByObject", JSONObject().apply {
                 particleRanges.forEach { (sourceId, range) ->
                     put(sourceId, JSONObject()
@@ -1284,8 +1811,7 @@ internal class OrbGlyphTransitionRenderer {
             .put("particlesByObject", JSONObject().apply { byObject.forEach { (key, value) -> put(key, value) } })
             .put("particlesByGroup", JSONObject().apply { byGroup.forEach { (key, value) -> put(key, value) } })
             .put("particlesByMask", JSONObject().apply { byMask.forEach { (key, value) -> put(key, value) } })
-            .put("sourceCoverageStatus", if (data.objectDissolves.size == 46 && byObject.isNotEmpty()) "ALL_RECORDED" else "INCOMPLETE"))
-        check(particleStatus) { "PARTICLE_LINEAGE_CLOSURE_FAILED:invalid=$invalid:empty=$emptyDissolveObjects:segments=$residentSegments:slices=$coreVolumeSlices" }
+            .put("sourceCoverageStatus", if (particleStatus && data.objectDissolves.size == 46 && byObject.isNotEmpty()) "ALL_RECORDED" else "INCOMPLETE"))
     }
 
     private fun buildObjectDissolveRuntimeManifest(elapsedMs: Float, terminalState: String): JSONObject {
@@ -1385,6 +1911,11 @@ internal class OrbGlyphTransitionRenderer {
         contextLost: Boolean = false,
     ) {
         val request = activeRequest ?: return
+        when (terminal) {
+            "FAILED" -> runtimeDiagnostics?.record("FAILED", System.nanoTime(), mapOf("error" to (error ?: JSONObject.NULL)))
+            "CANCELLED" -> runtimeDiagnostics?.record("CANCELLED", System.nanoTime(), mapOf("error" to (error ?: JSONObject.NULL)))
+            "CONTEXT_LOST" -> runtimeDiagnostics?.record("CONTEXT_LOST", System.nanoTime(), mapOf("error" to (error ?: JSONObject.NULL)))
+        }
         if (request.transitionId in finalizedTransitionIds || !finalizingTransitionIds.add(request.transitionId)) return
         captureBridge?.cancel("CAPTURE_CANCELLED:terminal:" + terminal)
         val isCurrentAttempt = activeRequest?.transitionId == request.transitionId
@@ -1402,9 +1933,6 @@ internal class OrbGlyphTransitionRenderer {
         val sourceArtifactCopyDone = sources?.sourceArtifactCopyDone
         val sourceArtifactCopyError = sources?.sourceArtifactCopyError
         val maskEvidenceWriter = sources?.maskEvidenceWriter
-        val businessState = runCatching {
-            OrbGlyphTransitionController.TransitionState.valueOf(terminal)
-        }.getOrDefault(controller.state)
         val glSnapshot = if (glContextValid) {
             JSONObject()
                 .put("gpu", JSONObject()
@@ -1430,12 +1958,16 @@ internal class OrbGlyphTransitionRenderer {
         val finishEvidence = Runnable {
             var settled = true
             var terminalEvidenceState = "PARTIAL"
+            val finalDeadlineNs = System.nanoTime() + FINAL_EVIDENCE_DEADLINE_MS * 1_000_000L
+            fun remainingNanos(): Long = (finalDeadlineNs - System.nanoTime()).coerceAtLeast(0L)
             for (latch in listOfNotNull(captureDone, preparationDone, evidenceDone, sourceArtifactCopyDone)) {
-                if (!runCatching { latch.await(30, TimeUnit.SECONDS) }.getOrDefault(false)) settled = false
+                val remaining = remainingNanos()
+                if (remaining <= 0L || !runCatching { latch.await(remaining, TimeUnit.NANOSECONDS) }.getOrDefault(false)) settled = false
             }
             var maskEvidenceSummary: TransitionMaskEvidenceWriter.Summary? = null
             var maskEvidenceError: String? = null
-            runCatching { maskEvidenceWriter?.finish() }
+            val maskFinishSeconds = (remainingNanos() / 1_000_000_000L).coerceAtLeast(1L)
+            runCatching { maskEvidenceWriter?.finish(maskFinishSeconds) }
                 .onSuccess { maskEvidenceSummary = it }
                 .onFailure { maskEvidenceError = it.message ?: it.javaClass.simpleName }
             val completedMaskEvidence = maskEvidenceSummary
@@ -1443,9 +1975,14 @@ internal class OrbGlyphTransitionRenderer {
                 maskEvidenceError = "MASK_EVIDENCE_INCOMPLETE:${completedMaskEvidence.completeCount}/${completedMaskEvidence.expectedCount}:failed=${completedMaskEvidence.failedCount}"
             }
             val evidenceQueueFlushed = runCatching {
-                if (evidenceWorker.isShutdown) evidenceWorker.awaitTermination(30, TimeUnit.SECONDS)
+                if (evidenceWorker.isShutdown) {
+                    val remaining = remainingNanos()
+                    remaining > 0L && evidenceWorker.awaitTermination(remaining, TimeUnit.NANOSECONDS)
+                }
                 else {
-                    evidenceWorker.submit {}.get(30, TimeUnit.SECONDS)
+                    val remaining = remainingNanos()
+                    check(remaining > 0L) { "FINAL_EVIDENCE_DEADLINE_EXPIRED" }
+                    evidenceWorker.submit {}.get(remaining, TimeUnit.NANOSECONDS)
                     true
                 }
             }.getOrDefault(false)
@@ -1460,6 +1997,12 @@ internal class OrbGlyphTransitionRenderer {
                 settled
             val writeOk = runCatching {
                 if (maskEvidenceError != null && isCurrentAttempt) evidenceErrorMessage = maskEvidenceError
+                terminalEvidenceState = if (fullSourceContract) "COMPLETE" else "PARTIAL"
+                runtimeDiagnostics?.record(
+                    if (terminalEvidenceState == "COMPLETE") "EVIDENCE_COMPLETE" else "EVIDENCE_PARTIAL",
+                    System.nanoTime(),
+                    mapOf("businessTerminal" to terminal, "completeCaptureCount" to completedCaptureCount),
+                )
                 check(writeEvidenceIfPossible(
                     request = request,
                     frame = frame,
@@ -1474,7 +2017,6 @@ internal class OrbGlyphTransitionRenderer {
                     glSnapshot = glSnapshot,
                     completedCaptureCount = completedCaptureCount,
                 )) { "TRANSITION_RUNTIME_LOG_WRITE_FAILED" }
-                terminalEvidenceState = if (fullSourceContract) "COMPLETE" else "PARTIAL"
                 val phase2 = JSONObject()
                     .put("taskId", "AI_ORB_GLYPH_P0_R1_RUNTIME_CLOSURE_V1")
                     .put("parentTaskId", "AI_ORB_GLYPH_P0_FULL_TRANSITION_CLOSURE_V2")
@@ -1506,6 +2048,10 @@ internal class OrbGlyphTransitionRenderer {
             }.isSuccess
             if (!writeOk) {
                 terminalEvidenceState = "FAILED"
+                runtimeDiagnostics?.record("EVIDENCE_FAILED", System.nanoTime(), mapOf("error" to (evidenceWriteFailure.get()?.message ?: "EVIDENCE_FINALIZATION_FAILED")))
+                runCatching {
+                    runtimeDiagnostics?.let { writeJson(request.evidenceDirectory, "transition_runtime_diagnostics.json", it.toJson()) }
+                }
                 if (isCurrentAttempt) {
                     evidenceState = terminalEvidenceState
                     evidenceErrorMessage = evidenceWriteFailure.get()?.message ?: "EVIDENCE_FINALIZATION_FAILED"
@@ -1515,19 +2061,10 @@ internal class OrbGlyphTransitionRenderer {
             }
             finalizedTransitionIds += request.transitionId
             finalizingTransitionIds.remove(request.transitionId)
-            if (isCurrentAttempt && activeRequest?.transitionId == request.transitionId) {
-                val current = statusSnapshot(frame).copy(
-                    state = businessState,
-                    transitionId = request.transitionId,
-                    species = request.species,
-                    errorCode = controller.lastErrorCode,
-                    errorMessage = error,
-                    evidenceDirectory = request.evidenceDirectory.absolutePath,
-                    evidenceState = evidenceState,
-                    evidenceErrorMessage = evidenceErrorMessage,
-                )
-                onStateChanged?.invoke(current)
-            }
+            val finalEvidenceError = if (terminalEvidenceState == "FAILED") {
+                evidenceWriteFailure.get()?.message ?: "EVIDENCE_FINALIZATION_FAILED"
+            } else maskEvidenceError ?: error
+            onEvidenceFinalized?.invoke(request.transitionId, request.evidenceDirectory, terminalEvidenceState, finalEvidenceError)
             if (rendererReleased) evidenceWorker.shutdown()
         }
         try {
@@ -1537,6 +2074,7 @@ internal class OrbGlyphTransitionRenderer {
                 evidenceState = "FAILED"
                 evidenceErrorMessage = rejected.message ?: "EVIDENCE_FINALIZER_REJECTED"
             }
+            runtimeDiagnostics?.record("EVIDENCE_FAILED", System.nanoTime(), mapOf("error" to (rejected.message ?: "EVIDENCE_FINALIZER_REJECTED")))
             finalizingTransitionIds.remove(request.transitionId)
             finalizedTransitionIds += request.transitionId
         }
@@ -1573,6 +2111,10 @@ internal class OrbGlyphTransitionRenderer {
         captureBridge?.cancel("CAPTURE_CANCELLED:failed:$error")
         controller.finishRecovery()
         finalizeTransitionEvidence(frame, controller.state.name, error, glContextValid)
+        activeReadyBundle = null
+        releaseAttemptGpuResources()
+        activeParticleData = null
+        activeTargetRect = null
     }
 
     private fun writeEvidenceIfPossible(
@@ -1599,6 +2141,9 @@ internal class OrbGlyphTransitionRenderer {
             val captureProgress = runCatching {
                 JSONObject(File(request.evidenceDirectory, "transition_capture_progress.json").readText())
             }.getOrNull()
+            val maskEvidenceQueue = runCatching {
+                JSONObject(File(request.evidenceDirectory, TransitionMaskEvidenceWriter.MANIFEST_NAME).readText())
+            }.getOrNull()
             val lineageValidation = runCatching {
                 JSONObject(File(request.evidenceDirectory, "particle_lineage_validation.json").readText())
             }.getOrNull()
@@ -1613,6 +2158,15 @@ internal class OrbGlyphTransitionRenderer {
                 particles?.particleCountByGroup?.forEach { (groupId, count) -> put(groupId, count) }
             }
             val latestFrame = records.optJSONObject(records.length() - 1)
+            val diagnosticsJson = runtimeDiagnostics?.toJson() ?: JSONObject().put("status", "NOT_CAPTURED")
+            fun recordedDuration(event: String, field: String): Any? {
+                val rows = diagnosticsJson.optJSONArray("events") ?: return JSONObject.NULL
+                for (index in 0 until rows.length()) {
+                    val row = rows.optJSONObject(index) ?: continue
+                    if (row.optString("event") == event && !row.isNull(field)) return row.opt(field)
+                }
+                return JSONObject.NULL
+            }
             val runtimeLog = JSONObject()
                 .put("schemaVersion", 2)
                 .put("taskId", "AI_ORB_GLYPH_P0_R1_RUNTIME_CLOSURE_V1")
@@ -1629,6 +2183,19 @@ internal class OrbGlyphTransitionRenderer {
                 .put("transitionDurationMs", OrbGlyphTransitionController.DEFAULT_DURATION_MS)
                 .put("lastFrameElapsedMs", frame.elapsedMs.toDouble())
                 .put("lastKeyframe", frame.nearestKeyframe.name)
+                .put("timings", JSONObject()
+                    .put("prewarmDurationNs", if (prewarmStartedNs > 0L && prewarmReadyNs >= prewarmStartedNs) prewarmReadyNs - prewarmStartedNs else JSONObject.NULL)
+                    .put("clickToReadyNs", recordedDuration("READY_TO_COMMIT", "clickToReadyDurationNs"))
+                    .put("readyToFreezeNs", recordedDuration("T0_FREEZE", "readyToFreezeDurationNs"))
+                    .put("freezeToRunningNs", recordedDuration("RUNNING", "freezeToRunningDurationNs"))
+                    .put("animationDurationMs", frame.elapsedMs.toDouble())
+                    .put("captureWorkerDurationNs", sources?.let { (it.captureEndNs - it.captureStartNs).coerceAtLeast(0L) } ?: JSONObject.NULL)
+                    .put("atlasCpuBuildNs", sources?.atlasBuildDurationNs ?: JSONObject.NULL)
+                    .put("glyphCpuBuildNs", request.glyphCpuBuildDurationNs)
+                    .put("particleCpuBuildNs", particleCpuBuildDurationNs)
+                    .put("gpuUploadCpuSubmitNs", gpuUploadCpuSubmitDurationNs)
+                    .put("gpuExecutionDuration", "NOT_INFERRED_FROM_CPU_SUBMISSION"))
+                .put("runtimeDiagnostics", diagnosticsJson)
                 .put("snapshot", sceneSnapshot?.toJson() ?: JSONObject().put("status", "NOT_CAPTURED"))
                 .put("snapshotFingerprint", sceneSnapshot?.snapshotFingerprint ?: "NOT_CAPTURED")
                 .put("bindingFingerprint", sceneSnapshot?.bindingFingerprint ?: "NOT_CAPTURED")
@@ -1676,6 +2243,7 @@ internal class OrbGlyphTransitionRenderer {
                     .put("maskReadbackBytesByType", maskBytesByType)
                     .put("maxCapturePipelineOutstanding", sources?.maxCapturePipelineOutstanding ?: "NOT_CAPTURED")
                     .put("gpuReadback", sources?.gpuReadbackMetrics ?: JSONObject().put("readbackMode", "NOT_CAPTURED")))
+                .put("evidenceQueue", maskEvidenceQueue ?: JSONObject().put("status", "NOT_CAPTURED"))
                 .put("memory", JSONObject()
                     .put("nativeHeapAllocatedBytes", Debug.getNativeHeapAllocatedSize())
                     .put("nativeHeapSizeBytes", Debug.getNativeHeapSize())
@@ -1701,6 +2269,7 @@ internal class OrbGlyphTransitionRenderer {
                     }
                 })
             writeJson(request.evidenceDirectory, "transition_runtime_log_${request.transitionId}.json", runtimeLog)
+            writeJson(request.evidenceDirectory, "transition_runtime_diagnostics.json", diagnosticsJson)
             writeJson(request.evidenceDirectory, "orb_glyph_implementation_report.json", JSONObject()
                 .put("taskId", "AI_ORB_GLYPH_P0_FULL_TRANSITION_CLOSURE_V2")
                 .put("terminalState", terminal)
@@ -1742,7 +2311,7 @@ internal class OrbGlyphTransitionRenderer {
     private fun sha256(file: File): String = MessageDigest.getInstance("SHA-256")
         .digest(file.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
-    fun statusSnapshot(frame: OrbGlyphTransitionController.FrameParams = controller.update()): TransitionStatusSnapshot =
+    fun statusSnapshot(frame: OrbGlyphTransitionController.FrameParams = controller.snapshot()): TransitionStatusSnapshot =
         TransitionStatusSnapshot(
             state = controller.state,
             transitionId = activeRequest?.transitionId,
@@ -1765,12 +2334,34 @@ internal class OrbGlyphTransitionRenderer {
             currentCaptureId = captureBridge?.currentCaptureId,
             currentSourceObjectId = captureBridge?.currentSourceObjectId,
             currentCaptureType = captureBridge?.currentCaptureType,
+            readyBundleValid = activeReadyBundle?.let { bundle ->
+                activeRequest?.let { request ->
+                    bundle.isValidFor(
+                        request,
+                        bundle.sceneSnapshot.sceneGeneration,
+                        bundle.sceneSnapshot.glContextGeneration,
+                    )
+                } ?: false
+            } ?: false,
+            readyBundleIdentitySha256 = activeReadyBundle?.identitySha256,
             captureProgress = ((captureBridge?.completedCount ?: activeSourceBundle?.sourceMaskCount ?: 0).toFloat() / 82f).coerceIn(0f, 1f),
             elapsedMs = controller.preparationElapsedMs(),
-            remainingDeadlineMs = controller.preparationRemainingMs(),
+            remainingDeadlineMs = when (controller.state) {
+                OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT,
+                OrbGlyphTransitionController.TransitionState.AWAITING_T0_PRESENT -> controller.t0CommitRemainingMs()
+                else -> controller.preparationRemainingMs()
+            },
             pendingProcessingCount = if (activeCaptureWorkerDone?.count == 0L &&
                 (captureBridge?.pendingCount ?: 0) == 0 && (captureBridge?.completedCount ?: 0) > 0
             ) 1 else 0,
+            pendingPboReadbacks = if (controller.state in setOf(
+                    OrbGlyphTransitionController.TransitionState.FAILED,
+                    OrbGlyphTransitionController.TransitionState.CANCELLED,
+                    OrbGlyphTransitionController.TransitionState.CONTEXT_LOST,
+                    OrbGlyphTransitionController.TransitionState.COMPLETE,
+                )
+            ) 0 else pendingPboReadbacksForStatus,
+            pendingGlCleanup = false,
             snapshotFingerprint = activeSceneSnapshot?.snapshotFingerprint,
             evidenceState = evidenceState,
             evidenceErrorMessage = evidenceErrorMessage,
@@ -1781,6 +2372,9 @@ internal class OrbGlyphTransitionRenderer {
     }
 
     fun handleContextLost() {
+        attemptOwner.loseContext()
+        activeAttemptLease = null
+        commitRequestedTransitionId = null
         uploadedPrewarmIdentity = null
         prewarmIdentity = null
         if (prewarmState != "IDLE") {
@@ -1795,7 +2389,7 @@ internal class OrbGlyphTransitionRenderer {
             val detail = "GL_CONTEXT_RECREATED_DURING_TRANSITION"
             controller.markContextLost(detail)
             captureBridge?.cancel("CONTEXT_LOST:$detail")
-            val frame = controller.update()
+            val frame = controller.snapshot()
             scheduleFinalizationAfterWorkers(
                 transitionId = request.transitionId,
                 frame = frame,
@@ -1805,6 +2399,7 @@ internal class OrbGlyphTransitionRenderer {
                 contextLost = true,
             )
         }
+        activeReadyBundle = null
         val pendingMask = pendingRequest?.glyphMask
         val activeMask = activeRequest?.glyphMask
         pendingMask?.recycle()
@@ -1825,7 +2420,7 @@ internal class OrbGlyphTransitionRenderer {
         if (request != null && controller.isAnimating) {
             controller.cancel("CANCELLED_BY_ACTIVITY_OR_RENDERER_RELEASE")
             captureBridge?.cancel("CAPTURE_CANCELLED:activity-destroyed")
-            val frame = controller.update()
+            val frame = controller.snapshot()
             scheduleFinalizationAfterWorkers(
                 transitionId = request.transitionId,
                 frame = frame,
@@ -1835,6 +2430,7 @@ internal class OrbGlyphTransitionRenderer {
                 contextLost = false,
             )
         }
+        activeReadyBundle = null
         val pendingMask = pendingRequest?.glyphMask
         val activeMask = activeRequest?.glyphMask
         pendingMask?.recycle()
@@ -1845,6 +2441,7 @@ internal class OrbGlyphTransitionRenderer {
             activeRequest = null
             activeSourceBundle = null
             activeParticleData = null
+            activeReadyBundle = null
             activeTargetRect = null
             activeSceneSnapshot = null
         }
@@ -1861,6 +2458,7 @@ internal class OrbGlyphTransitionRenderer {
 
     companion object {
         const val PREWARM_TIMEOUT_MS = 90_000L
+        private const val FINAL_EVIDENCE_DEADLINE_MS = 90_000L
         private const val STATUS_NOTIFICATION_INTERVAL_NS = 250_000_000L
     }
 }

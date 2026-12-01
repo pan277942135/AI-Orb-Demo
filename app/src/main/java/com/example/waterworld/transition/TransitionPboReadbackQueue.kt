@@ -1,18 +1,95 @@
 package com.example.waterworld.transition
 
 import android.opengl.GLES30
+import com.example.BuildConfig
 import com.example.waterworld.TransitionMaskCaptureRequest
 import com.example.waterworld.TransitionMaskCaptureResult
 import java.nio.ByteBuffer
+import java.util.ArrayDeque
+import org.json.JSONObject
+
+internal data class TransitionCaptureIdentity(
+    val captureId: String,
+    val sessionId: String,
+    val sceneGeneration: Long,
+    val glContextGeneration: Long,
+    val snapshotFingerprint: String,
+    val sequence: Long,
+) {
+    init {
+        require(captureId.isNotBlank() && sessionId.isNotBlank())
+        require(sceneGeneration >= 0L && glContextGeneration >= 0L && sequence >= 0L)
+    }
+
+    fun toJson(): JSONObject = JSONObject()
+        .put("captureId", captureId)
+        .put("sessionId", sessionId)
+        .put("sceneGeneration", sceneGeneration)
+        .put("glContextGeneration", glContextGeneration)
+        .put("snapshotFingerprint", snapshotFingerprint)
+        .put("sequence", sequence)
+}
+
+internal enum class TransitionPboFenceWait { TIMEOUT, FAILED, SIGNALED }
+
+/** Device-free seam for exercising the same production PBO queue on Robolectric. */
+internal interface TransitionPboGlApi {
+    fun genBuffer(): Int
+    fun bindPixelPackBuffer(id: Int)
+    fun allocatePixelPackBuffer(byteCount: Int)
+    fun readPixels(width: Int, height: Int, format: Int)
+    fun getError(): Int
+    fun fenceSync(): Long
+    fun flush()
+    fun currentPixelPackBuffer(): Int
+    fun waitFence(fence: Long): TransitionPboFenceWait
+    fun mapPixelPackBuffer(byteCount: Int): ByteBuffer?
+    fun unmapPixelPackBuffer(): Boolean
+    fun deleteFence(fence: Long)
+    fun deleteBuffer(id: Int)
+}
+
+private object AndroidTransitionPboGlApi : TransitionPboGlApi {
+    override fun genBuffer(): Int = IntArray(1).also { GLES30.glGenBuffers(1, it, 0) }[0]
+    override fun bindPixelPackBuffer(id: Int) = GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, id)
+    override fun allocatePixelPackBuffer(byteCount: Int) =
+        GLES30.glBufferData(GLES30.GL_PIXEL_PACK_BUFFER, byteCount, null, GLES30.GL_STREAM_READ)
+    override fun readPixels(width: Int, height: Int, format: Int) =
+        GLES30.glReadPixels(0, 0, width, height, format, GLES30.GL_UNSIGNED_BYTE, 0)
+    override fun getError(): Int = GLES30.glGetError()
+    override fun fenceSync(): Long = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+    override fun flush() = GLES30.glFlush()
+    override fun currentPixelPackBuffer(): Int = IntArray(1).also {
+        GLES30.glGetIntegerv(GLES30.GL_PIXEL_PACK_BUFFER_BINDING, it, 0)
+    }[0]
+    override fun waitFence(fence: Long): TransitionPboFenceWait = when (GLES30.glClientWaitSync(fence, 0, 0L)) {
+        GLES30.GL_TIMEOUT_EXPIRED -> TransitionPboFenceWait.TIMEOUT
+        GLES30.GL_WAIT_FAILED -> TransitionPboFenceWait.FAILED
+        GLES30.GL_ALREADY_SIGNALED, GLES30.GL_CONDITION_SATISFIED -> TransitionPboFenceWait.SIGNALED
+        else -> TransitionPboFenceWait.FAILED
+    }
+    override fun mapPixelPackBuffer(byteCount: Int): ByteBuffer? = GLES30.glMapBufferRange(
+        GLES30.GL_PIXEL_PACK_BUFFER, 0, byteCount, GLES30.GL_MAP_READ_BIT,
+    ) as? ByteBuffer
+    override fun unmapPixelPackBuffer(): Boolean = GLES30.glUnmapBuffer(GLES30.GL_PIXEL_PACK_BUFFER)
+    override fun deleteFence(fence: Long) = GLES30.glDeleteSync(fence)
+    override fun deleteBuffer(id: Int) = GLES30.glDeleteBuffers(1, intArrayOf(id), 0)
+}
 
 /** Two reusable GLES3 pixel-pack buffers. All methods are GL-thread-only and never wait. */
-internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FLIGHT) {
-    data class Completion(val captureId: String, val result: Result<TransitionMaskCaptureResult>)
+internal class TransitionPboReadbackQueue(
+    private val slotCount: Int = MAX_IN_FLIGHT,
+    private val gl: TransitionPboGlApi = AndroidTransitionPboGlApi,
+) {
+    data class Completion(val identity: TransitionCaptureIdentity, val result: Result<TransitionMaskCaptureResult>) {
+        val captureId: String get() = identity.captureId
+    }
 
     private data class Slot(
         var pbo: Int = 0,
         var fence: Long = 0L,
         var request: TransitionMaskCaptureRequest? = null,
+        var identity: TransitionCaptureIdentity? = null,
         var width: Int = 0,
         var height: Int = 0,
         var channels: Int = 0,
@@ -22,6 +99,8 @@ internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FL
         var capacityBytes: Int = 0,
         var byteCount: Int = 0,
         var fenceSubmitNs: Long = 0L,
+        var poisoned: Boolean = false,
+        var fencePendingReported: Boolean = false,
     )
 
     private val slots = Array(slotCount) { Slot() }
@@ -31,6 +110,10 @@ internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FL
     private var totalFenceWaitNs = 0L
     private var totalMapCopyNs = 0L
     private var allocatedBytes = 0L
+    private val fenceLatencySamplesNs = ArrayDeque<Long>(MAX_FENCE_LATENCY_SAMPLES)
+    private val runtimeEvents = ArrayDeque<JSONObject>(MAX_RUNTIME_EVENTS)
+    private var totalFenceLatencyNs = 0L
+    private var maxFenceLatencyNs = 0L
 
     init { require(slotCount in 1..MAX_IN_FLIGHT) }
 
@@ -52,36 +135,50 @@ internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FL
         check(Thread.currentThread().name.contains("GL", ignoreCase = true) || EGLThreadGuard.isCurrentThread()) {
             "PBO_SUBMIT_MUST_RUN_ON_GL_THREAD"
         }
-        val slot = slots.firstOrNull { it.fence == 0L } ?: return false
+        val slot = slots.firstOrNull { it.fence == 0L && !it.poisoned } ?: return false
         require(width > 0 && height > 0 && channels in 1..4)
         val byteCount = Math.multiplyExact(Math.multiplyExact(width, height), channels)
         if (slot.pbo == 0) {
-            val ids = IntArray(1)
-            GLES30.glGenBuffers(1, ids, 0)
-            check(ids[0] != 0) { "PBO_ALLOC_FAILED:${request.captureId}" }
-            slot.pbo = ids[0]
+            slot.pbo = gl.genBuffer()
+            check(slot.pbo != 0) { "PBO_ALLOC_FAILED:${request.captureId}" }
         }
-        GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, slot.pbo)
-        GLES30.glBufferData(GLES30.GL_PIXEL_PACK_BUFFER, byteCount, null, GLES30.GL_STREAM_READ)
-        GLES30.glReadPixels(0, 0, width, height, format, GLES30.GL_UNSIGNED_BYTE, 0)
-        val error = GLES30.glGetError()
-        check(error == GLES30.GL_NO_ERROR) { "GPU_READBACK_FAILED:${request.captureId}:0x${error.toString(16)}" }
-        val fence = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
-        check(fence != 0L) { "GPU_READBACK_FAILED:FENCE_CREATE:${request.captureId}" }
-        slot.fence = fence
-        slot.request = request
-        slot.width = width
-        slot.height = height
-        slot.channels = channels
-        slot.format = format
-        slot.sourceSha256 = sourceSha256
-        slot.sourceTextureSha256 = sourceTextureSha256
-        slot.capacityBytes = byteCount
-        slot.byteCount = byteCount
-        slot.fenceSubmitNs = System.nanoTime()
-        allocatedBytes = slots.sumOf { it.capacityBytes.toLong() }
-        maxInFlightObserved = maxOf(maxInFlightObserved, inFlightCount)
-        return true
+        var readIssued = false
+        try {
+            gl.bindPixelPackBuffer(slot.pbo)
+            if (slot.capacityBytes < byteCount) {
+                gl.allocatePixelPackBuffer(byteCount)
+                check(gl.getError() == GLES30.GL_NO_ERROR) { "PBO_ALLOC_FAILED:${request.captureId}" }
+                slot.capacityBytes = byteCount
+            }
+            gl.readPixels(width, height, format)
+            readIssued = true
+            val error = gl.getError()
+            check(error == GLES30.GL_NO_ERROR) { "GPU_READBACK_FAILED:${request.captureId}:0x${error.toString(16)}" }
+            val fence = gl.fenceSync()
+            check(fence != 0L) { "GPU_READBACK_FAILED:FENCE_CREATE:${request.captureId}" }
+            slot.fence = fence
+            slot.request = request
+            slot.identity = request.captureIdentity
+            slot.width = width
+            slot.height = height
+            slot.channels = channels
+            slot.format = format
+            slot.sourceSha256 = sourceSha256
+            slot.sourceTextureSha256 = sourceTextureSha256
+            slot.byteCount = byteCount
+            slot.fenceSubmitNs = System.nanoTime()
+            gl.flush()
+            recordEvent("CAPTURE_SUBMITTED", checkNotNull(slot.identity), slot.fenceSubmitNs)
+            allocatedBytes = slots.sumOf { it.capacityBytes.toLong() }
+            maxInFlightObserved = maxOf(maxInFlightObserved, inFlightCount)
+            return true
+        } catch (error: Throwable) {
+            if (readIssued) slot.poisoned = true
+            allocatedBytes = slots.sumOf { it.capacityBytes.toLong() }
+            throw error
+        } finally {
+            gl.bindPixelPackBuffer(0)
+        }
     }
 
     /** Polls fences with timeout zero and maps only already-signaled buffers. */
@@ -90,31 +187,49 @@ internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FL
             "PBO_POLL_MUST_RUN_ON_GL_THREAD"
         }
         val completed = ArrayList<Completion>(slotCount)
+        val previousPackBuffer = gl.currentPixelPackBuffer()
+        try {
         for (slot in slots) {
             val request = slot.request ?: continue
             val fenceWaitStartedNs = System.nanoTime()
-            val wait = GLES30.glClientWaitSync(slot.fence, 0, 0L)
+            val wait = gl.waitFence(slot.fence)
             totalFenceWaitNs += (System.nanoTime() - fenceWaitStartedNs).coerceAtLeast(0L)
-            if (wait == GLES30.GL_TIMEOUT_EXPIRED) continue
-            if (wait == GLES30.GL_WAIT_FAILED) {
+            if (wait == TransitionPboFenceWait.TIMEOUT) {
+                if (!slot.fencePendingReported) {
+                    recordEvent("FENCE_PENDING", checkNotNull(slot.identity), System.nanoTime())
+                    slot.fencePendingReported = true
+                }
+                continue
+            }
+            if (wait == TransitionPboFenceWait.SIGNALED) {
+                val latencyNs = (System.nanoTime() - slot.fenceSubmitNs).coerceAtLeast(0L)
+                if (fenceLatencySamplesNs.size == MAX_FENCE_LATENCY_SAMPLES) fenceLatencySamplesNs.removeFirst()
+                fenceLatencySamplesNs.addLast(latencyNs)
+                totalFenceLatencyNs += latencyNs
+                maxFenceLatencyNs = maxOf(maxFenceLatencyNs, latencyNs)
+                recordEvent("READBACK_COMPLETE", checkNotNull(slot.identity), System.nanoTime(), mapOf("fenceLatencyNs" to latencyNs))
+            }
+            if (wait == TransitionPboFenceWait.FAILED) {
                 failedCount++
-                completed += Completion(request.captureId, Result.failure(IllegalStateException("GPU_READBACK_FAILED:FENCE_WAIT:${request.captureId}")))
+                recordEvent("CAPTURE_FAILED", checkNotNull(slot.identity), System.nanoTime(), mapOf("failure" to "FENCE_WAIT"))
+                completed += Completion(checkNotNull(slot.identity), Result.failure(IllegalStateException("GPU_READBACK_FAILED:FENCE_WAIT:${request.captureId}")))
+                slot.poisoned = true
                 clearSlot(slot, deleteSync = true)
                 continue
             }
             val copyStartedNs = System.nanoTime()
+            var mappedBuffer: ByteBuffer? = null
+            var unmapFailed = false
             try {
-                GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, slot.pbo)
-                val mapped = GLES30.glMapBufferRange(
-                    GLES30.GL_PIXEL_PACK_BUFFER,
-                    0,
-                    slot.byteCount,
-                    GLES30.GL_MAP_READ_BIT,
-                ) as? ByteBuffer ?: error("GPU_READBACK_FAILED:MAP_NULL:${request.captureId}")
+                gl.bindPixelPackBuffer(slot.pbo)
+                val mapped = gl.mapPixelPackBuffer(slot.byteCount)
+                    ?: error("GPU_READBACK_FAILED:MAP_NULL:${request.captureId}")
+                mappedBuffer = mapped
                 val pixels = ByteArray(slot.byteCount)
                 mapped.position(0)
                 mapped.get(pixels)
-                check(GLES30.glUnmapBuffer(GLES30.GL_PIXEL_PACK_BUFFER)) { "GPU_READBACK_FAILED:UNMAP:${request.captureId}" }
+                check(gl.unmapPixelPackBuffer()) { "GPU_READBACK_FAILED:UNMAP:${request.captureId}" }
+                mappedBuffer = null
                 val channelSemantic = if (slot.channels == 1) "R8_LINEAR_INTENSITY" else "RGBA8_LINEAR_LUMINANCE_REC709"
                 val result = TransitionMaskCaptureResult(
                     captureId = request.captureId,
@@ -148,17 +263,25 @@ internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FL
                     readbackChannels = slot.channels,
                     transitionId = request.transitionId,
                     readbackMode = "PBO_FENCE",
+                    captureIdentity = checkNotNull(slot.identity),
                 )
                 completedCount++
-                completed += Completion(request.captureId, Result.success(result))
+                completed += Completion(checkNotNull(slot.identity), Result.success(result))
             } catch (error: Throwable) {
                 failedCount++
-                completed += Completion(request.captureId, Result.failure(error))
+                recordEvent("CAPTURE_FAILED", checkNotNull(slot.identity), System.nanoTime(), mapOf("failure" to (error.message ?: error.javaClass.simpleName)))
+                completed += Completion(checkNotNull(slot.identity), Result.failure(error))
             } finally {
+                if (mappedBuffer != null) {
+                    unmapFailed = !runCatching { gl.unmapPixelPackBuffer() }.getOrDefault(false)
+                }
                 totalMapCopyNs += (System.nanoTime() - copyStartedNs).coerceAtLeast(0L)
                 clearSlot(slot, deleteSync = true)
-                GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+                if (unmapFailed) slot.poisoned = true
             }
+        }
+        } finally {
+            gl.bindPixelPackBuffer(previousPackBuffer)
         }
         return completed
     }
@@ -169,26 +292,51 @@ internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FL
             slot.pbo = 0
             slot.fence = 0L
             slot.request = null
+            slot.identity = null
             slot.capacityBytes = 0
+            slot.poisoned = false
             slot.byteCount = 0
+            slot.width = 0
+            slot.height = 0
+            slot.channels = 0
+            slot.format = 0
+            slot.sourceSha256 = null
+            slot.sourceTextureSha256 = null
+            slot.fenceSubmitNs = 0L
+            slot.fencePendingReported = false
         }
         allocatedBytes = 0L
     }
 
     fun release() {
         slots.forEach { slot ->
-            if (slot.fence != 0L) GLES30.glDeleteSync(slot.fence)
-            if (slot.pbo != 0) GLES30.glDeleteBuffers(1, intArrayOf(slot.pbo), 0)
+            if (slot.fence != 0L) gl.deleteFence(slot.fence)
+            if (slot.pbo != 0) gl.deleteBuffer(slot.pbo)
             slot.fence = 0L
             slot.pbo = 0
             slot.request = null
+            slot.identity = null
             slot.capacityBytes = 0
+            slot.poisoned = false
             slot.byteCount = 0
+            slot.width = 0
+            slot.height = 0
+            slot.channels = 0
+            slot.format = 0
+            slot.sourceSha256 = null
+            slot.sourceTextureSha256 = null
+            slot.fenceSubmitNs = 0L
+            slot.fencePendingReported = false
         }
         allocatedBytes = 0L
     }
 
-    fun metricsJson() = org.json.JSONObject()
+    fun metricsJson(): org.json.JSONObject {
+        val sorted = fenceLatencySamplesNs.sorted()
+        fun percentile(p: Double): Long? = sorted.getOrNull(
+            ((kotlin.math.ceil(sorted.size * p).toInt() - 1).coerceAtLeast(0)),
+        )
+        return org.json.JSONObject()
         .put("readbackMode", "PBO_FENCE")
         .put("pboSlotCount", slotCount)
         .put("maxInFlightReadbacks", maxInFlightObserved)
@@ -200,11 +348,41 @@ internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FL
         .put("glFinishUsed", false)
         .put("fencePollCpuNs", totalFenceWaitNs)
         .put("mapAndCopyCpuNs", totalMapCopyNs)
+        .put("fenceLatencySampleCount", sorted.size)
+        .put("fenceLatencyMeanNs", if (sorted.isEmpty()) org.json.JSONObject.NULL else totalFenceLatencyNs / sorted.size)
+        .put("fenceLatencyP50Ns", percentile(0.50) ?: org.json.JSONObject.NULL)
+        .put("fenceLatencyP95Ns", percentile(0.95) ?: org.json.JSONObject.NULL)
+        .put("fenceLatencyMaxNs", if (sorted.isEmpty()) org.json.JSONObject.NULL else maxFenceLatencyNs)
+        .put("runtimeEvents", org.json.JSONArray().also { events -> runtimeEvents.forEach(events::put) })
+    }
+
+    private fun recordEvent(
+        name: String,
+        identity: TransitionCaptureIdentity,
+        monotonicNs: Long,
+        details: Map<String, Any> = emptyMap(),
+    ) {
+        if (runtimeEvents.size == MAX_RUNTIME_EVENTS) runtimeEvents.removeFirst()
+        val event = JSONObject()
+            .put("event", name)
+            .put("timestampMonotonicNs", monotonicNs)
+            .put("timestampEpochMs", System.currentTimeMillis())
+            .put("attemptOrPrewarmId", identity.sessionId)
+            .put("captureId", identity.captureId)
+            .put("sceneGeneration", identity.sceneGeneration)
+            .put("glContextGeneration", identity.glContextGeneration)
+            .put("snapshotFingerprint", identity.snapshotFingerprint)
+            .put("captureSequence", identity.sequence)
+            .put("buildRevision", BuildConfig.BUILD_REVISION)
+        details.forEach(event::put)
+        runtimeEvents.addLast(event)
+    }
 
     private fun clearSlot(slot: Slot, deleteSync: Boolean) {
-        if (deleteSync && slot.fence != 0L) GLES30.glDeleteSync(slot.fence)
+        if (deleteSync && slot.fence != 0L) gl.deleteFence(slot.fence)
         slot.fence = 0L
         slot.request = null
+        slot.identity = null
         slot.width = 0
         slot.height = 0
         slot.channels = 0
@@ -212,6 +390,7 @@ internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FL
         slot.sourceSha256 = null
         slot.sourceTextureSha256 = null
         slot.fenceSubmitNs = 0L
+        slot.fencePendingReported = false
     }
 
     private object EGLThreadGuard {
@@ -222,5 +401,7 @@ internal class TransitionPboReadbackQueue(private val slotCount: Int = MAX_IN_FL
 
     companion object {
         const val MAX_IN_FLIGHT = 2
+        private const val MAX_FENCE_LATENCY_SAMPLES = 512
+        private const val MAX_RUNTIME_EVENTS = 512
     }
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldWork2StaticFidelityTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:27:30.157Z" hostname="b7daee6c6c88" time="0.137">
+  <properties/>
+  <testcase name="06_evidence_zip_packaging_bundles_manifest_and_files" classname="com.example.WaterWorldWork2StaticFidelityTest" time="0.067"/>
+  <testcase name="03b_t0_prewarm_routes_final_composite_to_its_dedicated_target" classname="com.example.WaterWorldWork2StaticFidelityTest" time="0.01"/>
+  <testcase name="02_work2_scene_bindings_four_fish_five_split_residents_and_gt_separation" classname="com.example.WaterWorldWork2StaticFidelityTest" time="0.01"/>
+  <testcase name="07_five_round_visual_convergence_progression_and_threshold" classname="com.example.WaterWorldWork2StaticFidelityTest" time="0.009"/>
+  <testcase name="05_saf_evidence_zip_intent_and_zero_storage_permissions" classname="com.example.WaterWorldWork2StaticFidelityTest" time="0.01"/>
+  <testcase name="03_fbo_pool_gpu_memory_accounting_is_accurate" classname="com.example.WaterWorldWork2StaticFidelityTest" time="0.009"/>
+  <testcase name="04_viewport_crop_rect_converts_gl_bottom_left_to_android_top_left" classname="com.example.WaterWorldWork2StaticFidelityTest" time="0.009"/>
+  <testcase name="01_work2_source_lock_and_honest_gpu_status" classname="com.example.WaterWorldWork2StaticFidelityTest" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -13,6 +13,10 @@ internal class OrbGlyphObjectDissolveRenderer {
     private var atlasTextures = IntArray(0)
     private var atlas: TransitionObjectMaskAtlas? = null
 
+    val hasUploadedAtlas: Boolean get() = atlas != null && atlasTextures.isNotEmpty()
+    val uploadedAtlasTextureIds: List<Int> get() = atlasTextures.toList()
+    val stencilProgramId: Int get() = stencilProgram?.id ?: 0
+
     fun uploadAtlas(maskAtlas: TransitionObjectMaskAtlas): Int {
         val maxTextureSize = IntArray(1)
         GLES30.glGetIntegerv(GLES30.GL_MAX_TEXTURE_SIZE, maxTextureSize, 0)
@@ -94,6 +98,13 @@ internal class OrbGlyphObjectDissolveRenderer {
         try {
             val bounds = layer.sourceBounds
             target.bind()
+            // Every object draw can cover pixels outside its source bounds through the live mesh.
+            // Clear the complete stencil plane before writing this object's retained pixels.
+            GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+            GLES30.glDisable(GLES30.GL_STENCIL_TEST)
+            GLES30.glStencilMask(0xff)
+            GLES30.glClearStencil(0)
+            GLES30.glClear(GLES30.GL_STENCIL_BUFFER_BIT)
             GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
             GLES30.glScissor(
                 bounds.left,
@@ -105,8 +116,6 @@ internal class OrbGlyphObjectDissolveRenderer {
             GLES30.glStencilMask(0xff)
             GLES30.glStencilFunc(GLES30.GL_ALWAYS, 1, 0xff)
             GLES30.glStencilOp(GLES30.GL_KEEP, GLES30.GL_KEEP, GLES30.GL_REPLACE)
-            GLES30.glClearStencil(0)
-            GLES30.glClear(GLES30.GL_STENCIL_BUFFER_BIT)
             GLES30.glColorMask(false, false, false, false)
             GLES30.glDisable(GLES30.GL_DEPTH_TEST)
             GLES30.glDepthMask(false)

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:35:13.755Z" hostname="b7daee6c6c88" time="0.003">
+  <properties/>
+  <testcase name="attemptLeaseRejectsLateResultsAfterRetriggerAndContextLoss" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.0"/>
+  <testcase name="pausedPlaybackStillSchedulesPrewarmAndStopsWhenItCompletes" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.0"/>
+  <testcase name="statusSnapshotDoesNotAdvanceBusinessClockAndPresentHasItsOwnDeadline" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.0"/>
+  <testcase name="blockedEvidenceFinalizerCannotDelayBusinessTerminalDelivery" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.001"/>
+  <testcase name="pausingAtT0FreezesItsIndependentCommitDeadline" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.0"/>
+  <testcase name="everyProductionReadyGateBlocksIndependently" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.001"/>
+  <testcase name="animationCannotCompleteUntilFinalFramePresentationReceipt" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.0"/>
+  <testcase name="preparationBudgetEndsAtReadyToCommitAndT0UsesItsOwnDeadline" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.0"/>
+  <testcase name="sameAttemptIdWithNewGenerationRejectsTheOldWorkerResult" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.0"/>
+  <testcase name="finalFrameWithoutSuccessfulPresentFailsOnItsOwnDeadline" classname="com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

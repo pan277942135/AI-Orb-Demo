@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.ExistingOrbTabRegressionTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:34:59.314Z" hostname="b7daee6c6c88" time="2.12">
+  <properties/>
+  <testcase name="tab1DefaultsAndFrozenV3OrbContractRemainUntouched" classname="com.example.ExistingOrbTabRegressionTest" time="1.952"/>
+  <testcase name="tab1RenderPassManifestHasZeroTaskPhotoOrPerimeterPasses" classname="com.example.ExistingOrbTabRegressionTest" time="0.029"/>
+  <testcase name="dualTabSwitchingPreservesTab1ParametersAndReusesSingleSharedScene" classname="com.example.ExistingOrbTabRegressionTest" time="0.063"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
