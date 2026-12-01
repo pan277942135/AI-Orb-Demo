@@ -36,7 +36,7 @@ The sole pre-existing full-suite failure is `AIOrbV32ReferenceFittingTest.v32_04
 | `E07_aquaAreaRelErr_le_15pct` | 0.2039 | ≤ 0.15 |
 | `E07_aquaCentroid_le_004D` | 0.1261 | ≤ 0.04 |
 
-R1 does not change that test, the visual-loss JSON, or the five frozen gates. The baseline failure evidence is the original Unit Test result XML plus these values in the Main baseline JSON; no device/GPU conclusion is implied.
+R1 does not change that test, the visual-loss JSON, or the five frozen gates. The baseline audit preserved the aggregate test result but did not archive the original JUnit XML. The failing assertion is independently identified from the test source, and the values above come from the unchanged Main JSON. No device/GPU conclusion is implied.
 
 ## Audited runtime gaps
 

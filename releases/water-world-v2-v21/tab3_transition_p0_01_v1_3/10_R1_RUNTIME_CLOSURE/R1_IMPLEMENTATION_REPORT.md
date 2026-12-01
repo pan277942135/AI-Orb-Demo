@@ -58,6 +58,8 @@ The current dissolve texture is a single RG8 owner/coverage map. When projected 
 
 The existing full-suite failure remains `AIOrbV32ReferenceFittingTest.v32_04_stageACameraAndStageEOpticsHardGatesPassInVisualLoss`: its first failed assertion is line 140, `E05_emeraldCentroid_le_004D` (`0.0413` versus `0.04`). The four other pre-existing failed gates and exact values are in the baseline audit.
 
+The original baseline JUnit XML was not retained. The baseline test totals were recorded before R1; the exact failing assertion is identified from the unchanged test source and its measured value from the unchanged baseline JSON.
+
 ## 4. APK delivery
 
 The Debug APK was inspected for package identity, resource contents, R1 runtime strings, and absence of a storyboard/master image. The matching final APK identity manifest in the static evidence ZIP records its filename, size, SHA-256, application ID, version, and Main SHA.
