@@ -5,6 +5,14 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      diagnostic_profile:
+        description: 'Run the full baseline and Candidate flow, or the single-variable E5 Candidate renderer experiment'
+        type: choice
+        required: true
+        default: full
+        options:
+          - full
+          - E5_SWANGLE_CANDIDATE
       archive_validated_zips_to_main:
         description: 'Create an additional Main commit for the legacy Phase 1 ZIP archive'
         type: boolean
@@ -39,6 +47,50 @@ jobs:
             printf 'production_baseline_sha=%s\n' "$baseline_sha"
             printf 'branch=main\n'
           } > api36-evidence/source-revisions.txt
+
+      - name: Download prior R1.3 Baseline and Candidate session evidence for E5
+        if: github.event_name == 'workflow_dispatch' && inputs.diagnostic_profile == 'E5_SWANGLE_CANDIDATE'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: tab3-transition-p0-01-api36-7bc1d8ddcda6c7175f68a17a14df86c2bc1f790b
+          run-id: 46919828326
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: prior-r1-3-download
+
+      - name: Preserve prior Baseline gates and the two SwiftShader exit sessions
+        if: github.event_name == 'workflow_dispatch' && inputs.diagnostic_profile == 'E5_SWANGLE_CANDIDATE'
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import pathlib, shutil
+          download = pathlib.Path('prior-r1-3-download')
+          reports = sorted(download.rglob('API36_STABILITY_GATE_REPORT.json'))
+          if not reports:
+              raise SystemExit('PRIOR_R1_3_GATE_REPORT_NOT_FOUND')
+          prior_evidence = reports[0].parent
+          archive_copy = pathlib.Path('api36-evidence/prior-run-46919828326')
+          for name in ('baseline-session', 'candidate-session', 'current', 'host_diagnostics', 'quality'):
+              source = prior_evidence / name
+              if source.is_dir():
+                  shutil.copytree(source, archive_copy / name, dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.apk'))
+          for name in (
+              'API36_STABILITY_GATE_REPORT.json', 'BASELINE_CANDIDATE_ISOLATION.json',
+              'BASELINE_CANDIDATE_ISOLATION_REPORT.md', 'BUILD_IDENTITY.json',
+              'QEMU_ROOT_CAUSE_REPORT.json', 'QEMU_EXIT_ROOT_CAUSE_REPORT.md',
+              'R1_3_EXECUTION_LEDGER.json', 'R1_3_EVIDENCE_COMPLETENESS.json',
+              'R1_3_FINAL_REPORT.md', 'R1_3_SOURCE_AND_FAILURE_AUDIT.md',
+          ):
+              source = prior_evidence / name
+              if source.is_file():
+                  shutil.copy2(source, archive_copy / name)
+          baseline = prior_evidence / 'baseline-session'
+          if not baseline.is_dir():
+              raise SystemExit('PRIOR_R1_3_BASELINE_SESSION_NOT_FOUND')
+          shutil.copytree(baseline, pathlib.Path('api36-evidence/baseline-session'), dirs_exist_ok=True)
+          print(f'Imported pinned Baseline gates from {baseline}')
+          print(f'Preserved previous Baseline and Candidate sessions under {archive_copy}')
+          PY
 
       - name: Run R1.3 instrumentation and process-evidence harness tests
         id: harness_tests
@@ -296,7 +348,9 @@ jobs:
 
       - name: Run pinned Main API36 stability gates D1-D4 in isolated session
         id: baseline_session
-        if: always() && steps.hosted_apk_build.outcome == 'success' && steps.sdk_verify.outcome == 'success'
+        if: >-
+          always() && steps.hosted_apk_build.outcome == 'success' && steps.sdk_verify.outcome == 'success' &&
+          (github.event_name != 'workflow_dispatch' || inputs.diagnostic_profile != 'E5_SWANGLE_CANDIDATE')
         run: |
           python3 tools/tab3_transition/api36_emulator_session.py \
             --avd-name api36-pixel2-baseline \
@@ -308,8 +362,11 @@ jobs:
       - name: Run exact-head Candidate six business gates in a fresh API36 session
         id: candidate_session
         if: always() && steps.hosted_apk_build.outcome == 'success' && steps.sdk_verify.outcome == 'success'
+        env:
+          API36_GPU_RENDERER: ${{ inputs.diagnostic_profile == 'E5_SWANGLE_CANDIDATE' && 'swangle' || 'swiftshader' }}
         run: |
           python3 tools/tab3_transition/api36_emulator_session.py \
+            --gpu-renderer "$API36_GPU_RENDERER" \
             --avd-name api36-pixel2-candidate \
             --evidence-dir "$GITHUB_WORKSPACE/api36-evidence/candidate-session" \
             --session-id "candidate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
@@ -618,6 +675,8 @@ jobs:
 
       - name: Generate requested R1.3 reports and final evidence archive
         if: always()
+        env:
+          R1_3_DIAGNOSTIC_PROFILE: ${{ inputs.diagnostic_profile || 'full' }}
         run: python3 tools/tab3_transition/generate_r1_3_reports.py
 
       - name: Upload API36 masks, parity, telemetry, and complete logs

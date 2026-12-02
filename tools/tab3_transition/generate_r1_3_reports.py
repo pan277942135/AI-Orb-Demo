@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
 import shutil
 import subprocess
 import zipfile
@@ -18,6 +19,8 @@ EVIDENCE = ROOT / "api36-evidence"
 APK_DIR = ROOT / "api36-debug-apk"
 BASELINE_DIR = EVIDENCE / "baseline-session"
 CANDIDATE_DIR = EVIDENCE / "candidate-session"
+PRIOR_R13_DIR = EVIDENCE / "prior-run-46919828326"
+PRIOR_CANDIDATE_DIR = PRIOR_R13_DIR / "candidate-session"
 ROUNDS_DIR = EVIDENCE / "current"
 BASELINE_SHA = "614f25495e22175526e68e84ec1ca32fc3707e16"
 PREVIOUS_RUN = "46852156576"
@@ -55,6 +58,30 @@ def sha256(path: Path) -> str | None:
         return None
 
 
+def process_tree_signal_details(directory: Path) -> list[dict]:
+    details = []
+    for trace in sorted(directory.glob("emulator_strace.log.*")):
+        try:
+            lines = trace.read_text(errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            match = re.search(
+                r"--- (SIG[A-Z0-9]+) \{si_signo=(SIG[A-Z0-9]+), si_code=([^,}]+)(?:, si_addr=([^}]+))?",
+                line,
+            )
+            if match:
+                detail = {
+                    "pidOrTid": trace.name.rsplit(".", 1)[-1],
+                    "signal": match.group(1),
+                    "signalCode": match.group(3).strip(),
+                }
+                if match.group(4):
+                    detail["faultAddress"] = match.group(4).strip()
+                details.append(detail)
+    return details
+
+
 def read_artifact_metadata(round_number: int, name: str):
     return read_json(ROUNDS_DIR / f"round_{round_number:02d}" / name, {}) or {}
 
@@ -67,6 +94,13 @@ def session_summary(directory: Path) -> dict:
     location = read_json(directory / "avd_location.json", {}) or {}
     avd_create = read_json(directory / "avdmanager_create.json", {}) or {}
     qemu_after = exit_status.get("qemuProcessAfterShutdown", [])
+    qemu_exit_code = exit_status.get("qemuExitCode")
+    qemu_exit_signal = exit_status.get("qemuExitSignal")
+    if qemu_exit_signal is None and isinstance(qemu_exit_code, int) and qemu_exit_code < 0:
+        try:
+            qemu_exit_signal = signal.Signals(-qemu_exit_code).name
+        except ValueError:
+            qemu_exit_signal = f"SIGNAL_{-qemu_exit_code}"
     failure_stage = exit_status.get("failureStage") or setup.get("failureStage")
     failure_result = setup.get("result") or {}
     failure_class = (
@@ -98,9 +132,12 @@ def session_summary(directory: Path) -> dict:
         "launcherPid": exit_status.get("launcherPid") or boot.get("launcherPid"),
         "launcherReturnCode": exit_status.get("launcherReturnCode"),
         "qemuPidAtLastSample": exit_status.get("qemuPidAtLastSample"),
-        "qemuReturnCode": exit_status.get("qemuExitCode"),
-        "qemuSignal": exit_status.get("qemuExitSignal"),
+        "qemuReturnCode": qemu_exit_code,
+        "qemuSignal": qemu_exit_signal,
+        "qemuSignalDetail": exit_status.get("qemuSignalDetail"),
+        "qemuProcessTreeSignalDetails": exit_status.get("qemuProcessTreeSignalDetails") or process_tree_signal_details(directory),
         "qemuExitStatusKind": exit_status.get("qemuExitStatusKind"),
+        "gpuRenderer": exit_status.get("gpuRenderer") or command.get("gpuRenderer"),
         "qemuProcessAfterShutdown": qemu_after,
         "workloadExitCode": exit_status.get("workloadExitCode"),
         "workloadAbortedForQemuExit": exit_status.get("workloadAbortedForQemuExit"),
@@ -119,6 +156,7 @@ def main() -> int:
     source_sha = git_sha()
     baseline_session = session_summary(BASELINE_DIR)
     candidate_session = session_summary(CANDIDATE_DIR)
+    prior_candidate_session = session_summary(PRIOR_CANDIDATE_DIR)
     candidate_mask_diagnostics = read_json(
         CANDIDATE_DIR / "candidate-preflight" / "diagnostic-mask-capture.json", {}
     ) or {}
@@ -148,6 +186,24 @@ def main() -> int:
             "lastSuccessfulStage": baseline_session.get("lastSuccessfulStage") or "NONE",
             "classification": baseline_session.get("classification") or "BASELINE_SESSION_NOT_STARTED",
         }
+    d3_dir = BASELINE_DIR / "stability" / "D3"
+    d3_result = read_json(d3_dir / "instrumentation.log.result.json", {}) or {}
+    if (
+        baseline_session.get("classification") == "EMULATOR_PROCESS_EXIT"
+        and (d3_dir / "instrumentation.log").is_file()
+        and d3_result.get("completedTests", 0) == 0
+    ):
+        d3_row = next((row for row in baseline_gate_source.get("gates", []) if row.get("gate") == "D3_ACTIVITY_READY_STABLE_60S"), None)
+        if d3_row is not None:
+            d3_row.update({
+                "status": "FAIL",
+                "classification": "EMULATOR_PROCESS_EXIT",
+                "lastSuccessfulStage": baseline_gate_source.get("lastSuccessfulStage", "D2_INSTALL_IDLE_60S"),
+                "failedStage": "D3_INSTRUMENTATION_STARTED_NO_TERMINAL_RESULT",
+                "instrumentationClassification": d3_result.get("failureClassification", "INSTRUMENTATION_INCOMPLETE"),
+                "completedTests": d3_result.get("completedTests", 0),
+                "incompleteTests": d3_result.get("incompleteTests", 1),
+            })
     baseline_gate_source["evidenceSource"] = str((BASELINE_DIR / "API36_STABILITY_GATE_REPORT.json").relative_to(ROOT))
     write_json(EVIDENCE / "API36_STABILITY_GATE_REPORT.json", baseline_gate_source)
 
@@ -164,6 +220,52 @@ def main() -> int:
             }
             for index in range(1, 7)
         ]
+    candidate_exit_receipt = read_json(CANDIDATE_DIR / "emulator_exit_status.json", {}) or {}
+    first_round_dir = ROUNDS_DIR / "round_01"
+    if (
+        candidate_exit_receipt.get("classification") == "EMULATOR_PROCESS_EXIT"
+        and (first_round_dir / "instrumentation.log").is_file()
+        and round_rows
+        and round_rows[0].get("roundStatus") != "PASS"
+    ):
+        instrumentation_result = read_json(first_round_dir / "instrumentation.log.result.json", {}) or {}
+        signal_detail = candidate_exit_receipt.get("qemuSignalDetail") or {}
+        round_rows[0] = round_rows[0] | {
+            "roundStatus": "INFRA_BLOCKED",
+            "failureClassification": "EMULATOR_PROCESS_EXIT",
+            "lastSuccessfulStage": "INSTRUMENTATION_STARTED" if instrumentation_result.get("startedAtMonotonic") else "MAIN_ACTIVITY_LAUNCHED",
+            "failedStage": "QEMU_EXIT_DURING_INSTRUMENTATION",
+            "rootCause": {
+                "qemuExitCode": candidate_exit_receipt.get("qemuExitCode"),
+                "qemuExitSignal": candidate_exit_receipt.get("qemuExitSignal"),
+                "qemuSignalDetail": signal_detail,
+                "underlyingFaultSite": "UNRESOLVED_NO_CORE_BACKTRACE",
+            },
+        }
+        round_report = first_round_dir / "round_report.md"
+        round_report.write_text(
+            "# Round 01 — Density Slice shader fix and first volume slice\n\n"
+            f"- Candidate source SHA: `{source_sha}`\n"
+            f"- Emulator Session: `{candidate_exit_receipt.get('sessionId', 'NOT_RECORDED')}`\n"
+            f"- Renderer: `{candidate_exit_receipt.get('gpuRenderer', 'NOT_RECORDED')}`\n"
+            f"- Last successful stage: `{round_rows[0]['lastSuccessfulStage']}`\n"
+            f"- Failed stage: `{round_rows[0]['failedStage']}`\n"
+            "- Shader compile/link receipt: **NOT_CAPTURED**\n"
+            "- First volume slice receipt: **NOT_CAPTURED**\n"
+            f"- QEMU termination: `{candidate_exit_receipt.get('qemuExitSignal', 'UNKNOWN')}` / "
+            f"`{signal_detail.get('signalCode', 'NOT_RECORDED')}`\n"
+            "- Result: **INFRA_BLOCKED**; the started Instrumentation is not counted as a business pass.\n"
+        )
+        write_json(first_round_dir / "round-metadata.json", round_rows[0])
+        write_json(first_round_dir / "failure_classification.json", {
+            "classification": "EMULATOR_PROCESS_EXIT",
+            "roundStatus": "INFRA_BLOCKED",
+            "failedStage": "QEMU_EXIT_DURING_INSTRUMENTATION",
+            "rootCause": round_rows[0]["rootCause"],
+        })
+        round_ledger["rounds"] = round_rows
+        round_ledger["sixRoundsPassed"] = False
+        write_json(ROUNDS_DIR / "SIX_ROUND_EXECUTION_LEDGER.json", round_ledger)
     six_rounds_passed = len(round_rows) == 6 and all(row.get("roundStatus") == "PASS" for row in round_rows)
     def round_status(round_number: int) -> str:
         row = next((item for item in round_rows if item.get("round") == f"round_{round_number:02d}"), {})
@@ -187,7 +289,8 @@ def main() -> int:
         main_activity_launched = "exit_code=0" in round1_launch_file.read_text()
     except OSError:
         pass
-    candidate_runtime_report_started = bool(round1_shader or first_slice_receipt or round1_instrumentation.is_file())
+    candidate_runtime_report_started = bool(round1_shader or first_slice_receipt)
+    candidate_instrumentation_started = round1_instrumentation.is_file()
     candidate_smoke_passed = round1_status == "PASS" and bool(density_receipt and first_slice_receipt)
     round3_pre = read_artifact_metadata(3, "prewarm_runtime_manifest.json")
     round3_evidence = read_artifact_metadata(3, "transition_mask_evidence_manifest.json")
@@ -226,6 +329,25 @@ def main() -> int:
     runtime_status = "APK_DELIVERED_RUNTIME_VERIFIED" if apk_ready and six_rounds_passed and candidate_smoke_passed else (
         "APK_DELIVERED_RUNTIME_UNVERIFIED" if apk_ready else "APK_NOT_DELIVERED"
     )
+    diagnostic_profile = os.environ.get("R1_3_DIAGNOSTIC_PROFILE", "full")
+    previous_r13_ledger = read_json(PRIOR_R13_DIR / "R1_3_EXECUTION_LEDGER.json", {}) or {}
+    if diagnostic_profile == "E5_SWANGLE_CANDIDATE":
+        infrastructure_session_count = int(previous_r13_ledger.get("infrastructureSessionCount", 2)) + int(candidate_attempted)
+        diagnostic_experiments = [{
+            "id": "E5",
+            "changedVariable": "software GLES renderer",
+            "from": "swiftshader",
+            "to": "swangle",
+            "candidateOnly": True,
+            "priorFullEmulatorSessions": int(previous_r13_ledger.get("infrastructureSessionCount", 2)),
+            "sessionId": candidate_session.get("sessionId"),
+        }]
+    else:
+        infrastructure_session_count = sum(
+            any((session_dir / name).is_file() for name in ("avdmanager_create.json", "emulator_command.json"))
+            for session_dir in (BASELINE_DIR, CANDIDATE_DIR)
+        )
+        diagnostic_experiments = []
 
     prior = {
         "runId": PREVIOUS_RUN,
@@ -242,9 +364,11 @@ def main() -> int:
         "candidateWasRun": False,
     }
     current_exits = [
-        {"role": "baseline", **baseline_session},
-        {"role": "candidate", **candidate_session},
+        {"role": "baseline-swiftshader", **baseline_session},
+        {"role": "candidate-e5-swangle" if candidate_session.get("gpuRenderer") == "swangle" else "candidate", **candidate_session},
     ]
+    if prior_candidate_session.get("exitReceiptPresent"):
+        current_exits.insert(1, {"role": "candidate-prior-swiftshader", **prior_candidate_session})
     observed_current_qemu_exits = [
         item for item in current_exits
         if (item.get("classification") == "EMULATOR_PROCESS_EXIT" and item.get("qemuLaunched") is True)
@@ -255,7 +379,7 @@ def main() -> int:
             item.get("qemuExitStatusKind") in {"QEMU_PROCESS_WAIT_STATUS", "STRACE_QEMU_PROCESS_STATUS"}
             for item in observed_current_qemu_exits
         )
-        root_cause_status = "R1_3_QEMU_EXIT_CAUSE_OBSERVED" if has_qemu_wait_status else "EMULATOR_EXIT_ROOT_CAUSE_UNRESOLVED"
+        root_cause_status = "EMULATOR_EXIT_ROOT_CAUSE_UNRESOLVED"
         root_cause_detail = []
         for item in observed_current_qemu_exits:
             if item.get("qemuExitStatusKind") in {"QEMU_PROCESS_WAIT_STATUS", "STRACE_QEMU_PROCESS_STATUS"}:
@@ -263,7 +387,10 @@ def main() -> int:
                     "session": item["role"],
                     "exitCode": item.get("qemuReturnCode"),
                     "signal": item.get("qemuSignal"),
+                    "signalDetail": item.get("qemuSignalDetail"),
+                    "processTreeSignalDetails": item.get("qemuProcessTreeSignalDetails"),
                     "statusProvenance": item.get("qemuExitStatusKind"),
+                    "underlyingFaultSite": "UNRESOLVED_NO_CORE_BACKTRACE",
                 })
             else:
                 root_cause_detail.append({
@@ -294,7 +421,7 @@ def main() -> int:
     oom_counter_deltas = []
     kernel_oom_events = []
     qemu_kernel_oom_events = []
-    for session_dir in (BASELINE_DIR, CANDIDATE_DIR):
+    for session_dir in (BASELINE_DIR, PRIOR_CANDIDATE_DIR, CANDIDATE_DIR):
         cgroup_file = session_dir / "cgroup_memory_events.log"
         try:
             content = cgroup_file.read_text(errors="replace")
@@ -327,6 +454,8 @@ def main() -> int:
         "previousRun": prior,
         "r1_3Sessions": current_exits,
         "currentQemuExitObserved": bool(observed_current_qemu_exits),
+        "qemuExitStatusObserved": has_qemu_wait_status if observed_current_qemu_exits else False,
+        "qemuTerminationSignalObserved": any(item.get("qemuSignal") for item in observed_current_qemu_exits),
         "currentQemuExitDetails": root_cause_detail,
         "rootCauseStatus": root_cause_status,
         "oomKillCounterDeltas": oom_counter_deltas,
@@ -358,10 +487,13 @@ def main() -> int:
         "emulatorApi": 36,
         "abi": "x86_64",
         "adbSerial": "emulator-5554",
+        "gpuBackend": candidate_session.get("gpuRenderer"),
         "glRenderer": round1_gl.get("glRenderer"),
         "candidateInstallAndLaunchEvidence": (CANDIDATE_DIR / "candidate-preflight" / "install-status.txt").is_file() and main_activity_launched,
         "mainActivityLaunched": main_activity_launched,
+        "instrumentationStarted": candidate_instrumentation_started,
         "waterWorldRuntimeEvidenceStarted": candidate_runtime_report_started,
+        "waterWorldReady": bool(round1_progress.get("readyBundleStatus") == "PASS" or round1_gl.get("pageReady") is True),
         "waterWorldSmokePassed": candidate_smoke_passed,
         "densityShaderReceipt": density_receipt or None,
         "firstVolumeSliceReceipt": first_slice_receipt or None,
@@ -426,17 +558,23 @@ def main() -> int:
         f"- Host OOM confirmed: **{bool(oom_counter_deltas and qemu_kernel_oom_events)}**",
         f"- Previous run: `{PREVIOUS_RUN}`; its QEMU exit cause remains unconfirmed from the retained evidence.",
         "",
-        "| Session | AVD | Classification | QEMU PID | Exit code | Signal | Status source |",
-        "|---|---|---|---:|---:|---|---|",
+        "| Session | AVD | Backend | Classification | QEMU PID | Exit code | Signal | Status source |",
+        "|---|---|---|---|---:|---:|---|---|",
     ]
-    for role, session in (("Baseline", baseline_session), ("Candidate", candidate_session)):
+    for role, session in (("Baseline", baseline_session), ("Prior Candidate", prior_candidate_session), ("Candidate", candidate_session)):
         qemu_lines.append(
-            f"| {role} | `{session.get('avdName') or 'NOT_STARTED'}` | `{session.get('classification') or 'NOT_RECORDED'}` | "
+            f"| {role} | `{session.get('avdName') or 'NOT_STARTED'}` | `{session.get('gpuRenderer') or 'NOT_RECORDED'}` | "
+            f"`{session.get('classification') or 'NOT_RECORDED'}` | "
             f"{session.get('qemuPidAtLastSample')} | {session.get('qemuReturnCode')} | "
             f"`{session.get('qemuSignal') or 'NONE'}` | `{session.get('qemuExitStatusKind') or 'NOT_AVAILABLE'}` |"
         )
+    observed_signals = [item for item in observed_current_qemu_exits if item.get("qemuSignal")]
     qemu_lines += [
         "",
+        f"- Infrastructure diagnostic sessions used: `{infrastructure_session_count}/3`.",
+        f"- Targeted experiment: `{json.dumps(diagnostic_experiments, ensure_ascii=False) if diagnostic_experiments else 'NONE'}`",
+        f"- Observed QEMU process-tree signal details: `{json.dumps([item.get('qemuProcessTreeSignalDetails') for item in observed_signals], ensure_ascii=False) if observed_signals else 'NONE'}`",
+        "- The process termination signal is observable; the underlying emulator faulting subsystem remains unconfirmed because no core backtrace was retained.",
         f"- QEMU-specific kernel OOM events: `{len(qemu_kernel_oom_events)}`",
         f"- cgroup oom_kill deltas associated with the QEMU process ancestry: `{len(oom_counter_deltas)}`",
         f"- Root-cause evidence detail: `{json.dumps(root_cause_detail, ensure_ascii=False) if root_cause_detail else 'No unexpected QEMU exit observed or current cause unavailable.'}`",
@@ -501,7 +639,7 @@ def main() -> int:
             shutil.copy2(source, EVIDENCE / destination_name)
 
     ledger = {
-        "taskId": "ORB_GLYPH_P0_V2_0_R1_3_API36_QEMU_ISOLATION_SIX_ROUND_CLOSURE",
+        "taskId": "ORB_GLYPH_P0_V2_0_R1_3_API36_RUNTIME_RECOVERY_CLOSURE",
         "workflowSha": source_sha,
         "baselineSha": BASELINE_SHA,
         "apkDeliveryStatus": runtime_status,
@@ -516,10 +654,10 @@ def main() -> int:
         "repairIterationCount": 0,
         "repairIterationBudget": 6,
         "businessGateRoundsAreNotRepairIterations": True,
-        "infrastructureSessionCount": sum(
-            any((session_dir / name).is_file() for name in ("avdmanager_create.json", "emulator_command.json"))
-            for session_dir in (BASELINE_DIR, CANDIDATE_DIR)
-        ),
+        "infrastructureSessionCount": infrastructure_session_count,
+        "diagnosticProfile": diagnostic_profile,
+        "targetedDiagnosticExperiments": diagnostic_experiments,
+        "priorR1_3WorkflowRun": {"runId": 46919828326, "artifact": "tab3-transition-p0-01-api36-7bc1d8ddcda6c7175f68a17a14df86c2bc1f790b"} if diagnostic_profile == "E5_SWANGLE_CANDIDATE" else None,
         "baselineGates": rows,
         "candidateRounds": round_rows,
         "buildIdentity": apk_metadata,
@@ -566,6 +704,8 @@ def main() -> int:
         f"- Candidate attempted in a separate sequential API36 AVD: **{'YES' if candidate_attempted else 'NO'}**",
         f"- Baseline setup failure: `{baseline_session.get('failureStage') or 'NONE'}` after `{baseline_session.get('lastSuccessfulStage') or 'NOT_RECORDED'}`",
         f"- Candidate setup failure: `{candidate_session.get('failureStage') or 'NONE'}` after `{candidate_session.get('lastSuccessfulStage') or 'NOT_RECORDED'}`",
+        f"- Candidate GLES backend: `{candidate_session.get('gpuRenderer') or 'NOT_RECORDED'}`",
+        f"- Infra diagnostic sessions: **{infrastructure_session_count}/3**",
         f"- Candidate WaterWorld smoke: **{'PASS' if candidate_smoke_passed else 'INCOMPLETE OR FAILED'}**",
         f"- Candidate six-round status: **{'PASS' if six_rounds_passed else 'INCOMPLETE OR FAILED'}**",
         f"- Candidate 78-mask GPU diagnostics: **{candidate_mask_diagnostics.get('status', 'NOT_RUN')}**",
@@ -623,7 +763,7 @@ def main() -> int:
         f"| R1.3 emulator setup | Baseline `{baseline_session.get('failureStage') or 'NO_SETUP_FAILURE'}`; Candidate `{candidate_session.get('failureStage') or 'NO_SETUP_FAILURE'}` |",
         f"| Four stability gates | `{'PASS' if baseline_passed else 'see gate table; failure stage recorded'}` |",
         f"| Did Baseline block Candidate? | **NO** — Candidate Session was independently attempted: `{candidate_attempted}` |",
-        f"| Candidate APK ran WaterWorld? | `{candidate_runtime_report_started}`; smoke result `{candidate_smoke.get('classification')}` |",
+        f"| Candidate APK ran WaterWorld? | MainActivity `{main_activity_launched}`; Instrumentation started `{candidate_instrumentation_started}`; shader/capture runtime evidence `{candidate_runtime_report_started}`; smoke `{candidate_smoke.get('classification')}` |",
         f"| Density Slice GLES shader | `{'PASS' if density_passed else 'NOT_VERIFIED_OR_FAILED'}` on `{round1_gl.get('glRenderer', 'NOT_CAPTURED')}` |",
         f"| 82 GPU captures | `{captures_seen}/82` completed evidence rows |",
         f"| 78 object/contribution GPU masks | `{candidate_mask_diagnostics.get('status', 'NOT_RUN')}`; separate API36 AVD sessions |",
@@ -632,12 +772,12 @@ def main() -> int:
         f"| 3200 ms animation and Evidence | Round05 `{round_status(5)}`, observed duration `{timing_actual if timing_actual is not None else 'NOT_REPORTED'}` |",
         f"| Three consecutive independent runs | Round06 `{round_status(6)}`, distinct Attempt IDs `{len(set(round6_attempts))}` |",
         f"| Production repairs during this run | `0` evidenced repair iterations; business gates are tracked separately |",
-        "| Huawei physical-device acceptance | **PENDING**; SwiftShader evidence does not substitute for a physical GPU run. |",
+        "| Huawei physical-device acceptance | **PENDING**; software-renderer evidence does not substitute for a physical GPU run. |",
         f"| Debug APK download | Artifact `AI-Orb-Demo-P0-V2.0-R1.3-debug-{source_sha}` in [this workflow run]({final_report_link}). |",
         "",
         "## Conclusion",
         "",
-        f"`{final_conclusion}`. `SOFTWARE_RENDERER_PASS_DEVICE_GPU_PENDING` requires all six Candidate gates, Baseline D1–D4, valid 78-mask evidence processing, and passing parity on SwiftShader; physical GPU acceptance remains pending. `CANDIDATE_RUNTIME_PASS_BASELINE_PARITY_PENDING` means Candidate passed all six gates but Baseline did not complete. `APP_DEFECT_NOT_CLOSED` records a Candidate business or evidence-closure failure after runtime execution. `INFRA_BLOCKED` means the environment prevented the required runtime check.",
+        f"`{final_conclusion}`. `SOFTWARE_RENDERER_PASS_DEVICE_GPU_PENDING` requires all six Candidate gates, Baseline D1–D4, valid 78-mask evidence processing, and passing parity on the selected software renderer; physical GPU acceptance remains pending. `CANDIDATE_RUNTIME_PASS_BASELINE_PARITY_PENDING` means Candidate passed all six gates but Baseline did not complete. `APP_DEFECT_NOT_CLOSED` records a Candidate business or evidence-closure failure after runtime execution. `INFRA_BLOCKED` means the environment prevented the required runtime check.",
         "",
         "The six business gates are not counted as source repair iterations. Repair iterations have a separate maximum budget of six; this run reports only repairs supported by source changes and a retest APK.",
     ]

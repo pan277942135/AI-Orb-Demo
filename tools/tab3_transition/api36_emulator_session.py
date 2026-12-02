@@ -21,9 +21,10 @@ from typing import Any
 API_LEVEL = 36
 SYSTEM_IMAGE = "system-images;android-36;google_apis;x86_64"
 EMULATOR_OPTIONS = [
-    "-no-window", "-gpu", "swiftshader", "-no-snapshot", "-noaudio",
-    "-no-boot-anim", "-camera-back", "none", "-camera-front", "none",
+    "-no-window", "-no-snapshot", "-noaudio", "-no-boot-anim",
+    "-camera-back", "none", "-camera-front", "none",
 ]
+SUPPORTED_GPU_RENDERERS = ("swiftshader", "swangle")
 HOST_SAMPLE_SECONDS = 5.0
 GUEST_SAMPLE_SECONDS = 15.0
 
@@ -273,6 +274,64 @@ def qemu_exit_from_trace(prefix: Path, pid: int | None) -> tuple[int | None, str
         if killed:
             return -int(getattr(signal, killed.group(1), 0)), killed.group(1)
     return None
+
+
+def qemu_signal_detail_from_trace(prefix: Path, pid: int | None) -> dict[str, str] | None:
+    if pid is None:
+        return None
+    try:
+        lines = Path(f"{prefix}.{pid}").read_text(errors="replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        match = re.search(
+            r"--- (SIG[A-Z0-9]+) \{si_signo=(SIG[A-Z0-9]+), si_code=([^,}]+)(?:, si_addr=([^}]+))?",
+            line,
+        )
+        if match:
+            detail = {"signal": match.group(1), "signalCode": match.group(3).strip()}
+            if match.group(4):
+                detail["faultAddress"] = match.group(4).strip()
+            return detail
+    return None
+
+
+def qemu_process_tree_signal_details(prefix: Path) -> list[dict[str, str | int]]:
+    details: list[dict[str, str | int]] = []
+    for trace in sorted(prefix.parent.glob(prefix.name + ".*")):
+        try:
+            lines = trace.read_text(errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            match = re.search(
+                r"--- (SIG[A-Z0-9]+) \{si_signo=(SIG[A-Z0-9]+), si_code=([^,}]+)(?:, si_addr=([^}]+))?",
+                line,
+            )
+            if match:
+                detail: dict[str, str | int] = {
+                    "pidOrTid": int(trace.name.rsplit(".", 1)[-1]),
+                    "signal": match.group(1),
+                    "signalCode": match.group(3).strip(),
+                }
+                if match.group(4):
+                    detail["faultAddress"] = match.group(4).strip()
+                details.append(detail)
+    return details
+
+
+def signal_name_for_exit(
+    traced_status: tuple[int | None, str | None] | None,
+    return_code: int | None,
+) -> str | None:
+    if traced_status is not None:
+        return traced_status[1]
+    if return_code is None or return_code >= 0:
+        return None
+    try:
+        return signal.Signals(-return_code).name
+    except ValueError:
+        return f"SIGNAL_{-return_code}"
 
 
 def collect_kernel_diagnostics(path: Path) -> None:
@@ -599,6 +658,7 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=5554)
     parser.add_argument("--boot-timeout-seconds", type=int, default=600)
     parser.add_argument("--workload-timeout-seconds", type=int, default=1500)
+    parser.add_argument("--gpu-renderer", choices=SUPPORTED_GPU_RENDERERS, default="swiftshader")
     parser.add_argument("workload", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.workload and args.workload[0] == "--":
@@ -707,7 +767,8 @@ def main() -> int:
         })
         return 31
 
-    emulator_command = [str(emulator), "-port", str(args.port), "-avd", args.avd_name, *EMULATOR_OPTIONS]
+    emulator_options = ["-gpu", args.gpu_renderer, *EMULATOR_OPTIONS]
+    emulator_command = [str(emulator), "-port", str(args.port), "-avd", args.avd_name, *emulator_options]
     tracer = shutil.which("strace")
     tracer_preflight = run_capture([tracer, "-e", "trace=exit", "--", "true"], timeout=10) if tracer else {
         "command": [], "returnCode": 127, "stdout": "", "stderr": "strace is not installed",
@@ -736,8 +797,9 @@ def main() -> int:
         "androidUserHome": str(android_user_home),
         "androidAvdHome": str(avd_home),
         "systemImage": SYSTEM_IMAGE,
+        "gpuRenderer": args.gpu_renderer,
         "hardware": {"cpu": 4, "ram": "4096M", "heap": "576M", "display": "360x640@160"},
-        "options": EMULATOR_OPTIONS,
+        "options": emulator_options,
     })
     stdout = (evidence_dir / "emulator_stdout.log").open("wb")
     stderr = (evidence_dir / "emulator_stderr.log").open("wb")
@@ -782,6 +844,7 @@ def main() -> int:
             "R13_SESSION_DIR": str(evidence_dir),
             "API36_EMULATOR_STATE_FILE": str(status_file),
             "API36_EMULATOR_SESSION_ID": args.session_id,
+            "API36_GPU_RENDERER": args.gpu_renderer,
         })
         workload_path = evidence_dir / "workload.log"
         workload_err_path = evidence_dir / "workload_stderr.log"
@@ -868,15 +931,9 @@ def main() -> int:
     else:
         actual_qemu_return_code = exit_code
         exit_status_kind = "PROCESS_STATUS_UNRESOLVED"
-    if traced_status is None and actual_qemu_return_code is None:
-        signal_name = None
-    elif traced_status is None and actual_qemu_return_code < 0:
-        try:
-            signal_name = signal.Signals(-actual_qemu_return_code).name
-        except ValueError:
-            signal_name = f"SIGNAL_{-actual_qemu_return_code}"
-    else:
-        signal_name = None
+    signal_name = signal_name_for_exit(traced_status, actual_qemu_return_code)
+    signal_detail = qemu_signal_detail_from_trace(trace_prefix, qemu_pid_for_trace)
+    signal_tree_details = qemu_process_tree_signal_details(trace_prefix)
     unexpected_qemu_exit = process_exited_unexpectedly or (
         actual_qemu_return_code not in (None, 0) and not monitor.shutdown_requested
     )
@@ -900,7 +957,10 @@ def main() -> int:
         "qemuProcessAfterShutdown": qemu_after_shutdown,
         "qemuExitCode": actual_qemu_return_code,
         "qemuExitSignal": signal_name,
+        "qemuSignalDetail": signal_detail,
+        "qemuProcessTreeSignalDetails": signal_tree_details,
         "qemuExitStatusKind": exit_status_kind,
+        "gpuRenderer": args.gpu_renderer,
         "classification": classification,
         "workloadCommand": args.workload,
         "processStatusTracer": "strace process/signal trace" if tracer else "NOT_AVAILABLE",

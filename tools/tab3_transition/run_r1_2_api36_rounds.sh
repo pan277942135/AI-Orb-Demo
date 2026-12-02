@@ -10,6 +10,7 @@ package_name=com.aistudio.aiorbdemo.vxkrmq
 test_package=com.aistudio.aiorbdemo.vxkrmq.test
 serial="${ANDROID_SERIAL:-emulator-5554}"
 session_id="${API36_EMULATOR_SESSION_ID:-candidate-session-unknown}"
+gpu_renderer="${API36_GPU_RENDERER:-swiftshader}"
 workflow_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-unknown}/actions/runs/${GITHUB_RUN_ID:-unknown}"
 runner="${repo_root}/tools/tab3_transition/run_android_instrumentation_method.py"
 methods=(
@@ -122,9 +123,9 @@ emulator_display="$(adb_bounded shell wm size 2>/dev/null | tr -d '\r' | tail -1
 emulator_density="$(adb_bounded shell wm density 2>/dev/null | tr -d '\r' | tail -1)"
 
 update_ledger() {
-  python3 - "$rounds_root" "$source_sha" "$apk_sha" "$test_apk_sha" "$session_id" "$emulator_api" "$emulator_abi" "$emulator_version" "$test_status" "$emulator_display" "$emulator_density" <<'PY'
+  python3 - "$rounds_root" "$source_sha" "$apk_sha" "$test_apk_sha" "$session_id" "$emulator_api" "$emulator_abi" "$emulator_version" "$test_status" "$emulator_display" "$emulator_density" "$gpu_renderer" <<'PY'
 import json, pathlib, sys
-root = pathlib.Path(sys.argv[1]); source, apk, test_apk, session, api, abi, emulator, exit_code, display, density = sys.argv[2:]
+root = pathlib.Path(sys.argv[1]); source, apk, test_apk, session, api, abi, emulator, exit_code, display, density, renderer = sys.argv[2:]
 rows = []
 for index in range(1, 7):
     directory = root / f"round_{index:02d}"
@@ -136,7 +137,7 @@ for index in range(1, 7):
         rows.append(json.loads(state.read_text()))
     else:
         rows.append({"round":f"round_{index:02d}","candidateSourceSha":source,"apkSha256":apk or None,"androidTestApkSha256":test_apk or None,"emulatorSessionId":session,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip(),"roundStatus":"NOT_RUN","reason":"Earlier round failed; inspect its evidence before retrying."})
-ledger = {"taskId":"ORB_GLYPH_P0_V2_0_R1_3_GLES_API36_SIX_ROUND_CLOSURE","sourceSha":source,"apkSha256":apk or None,"androidTestApkSha256":test_apk or None,"emulatorSessionId":session,"emulator":{"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"version":emulator.strip(),"gpu":"SwiftShader","displaySize":display,"displayDensity":density},"rounds":rows,"sixRoundsPassed":len(rows)==6 and all(row.get("roundStatus")=="PASS" for row in rows),"runnerExitCode":int(exit_code)}
+ledger = {"taskId":"ORB_GLYPH_P0_V2_0_R1_3_API36_RUNTIME_RECOVERY_CLOSURE","sourceSha":source,"apkSha256":apk or None,"androidTestApkSha256":test_apk or None,"emulatorSessionId":session,"emulator":{"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"version":emulator.strip(),"gpu":renderer,"gpuRenderer":renderer,"displaySize":display,"displayDensity":density},"rounds":rows,"sixRoundsPassed":len(rows)==6 and all(row.get("roundStatus")=="PASS" for row in rows),"runnerExitCode":int(exit_code)}
 (root / "SIX_ROUND_EXECUTION_LEDGER.json").write_text(json.dumps(ledger, indent=2) + "\n")
 if rows:
     (root / "BUILD_IDENTITY.json").write_text(json.dumps({"sourceSha":source,"apkSha256":apk or None,"androidTestApkSha256":test_apk or None,"emulatorSessionId":session,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip()},indent=2)+"\n")
@@ -198,16 +199,16 @@ for index in "${!methods[@]}"; do
   if [ "$sequence" -eq 1 ] && [ -s "$apk_path" ]; then
     cp "$apk_path" "$round_dir/AI-Orb-Demo-P0-V2.0-R1.3-debug.apk"
   fi
-  python3 - "$round_dir/emulator_config.json" "$round_dir/emulator_config.ini" "$emulator_api" "$emulator_abi" "$emulator_version" "$emulator_display" "$emulator_density" <<'PY'
+  python3 - "$round_dir/emulator_config.json" "$round_dir/emulator_config.ini" "$emulator_api" "$emulator_abi" "$emulator_version" "$emulator_display" "$emulator_density" "$gpu_renderer" <<'PY'
 import json, pathlib, sys
-destination, config, api, abi, version, display, density = sys.argv[1:]
+destination, config, api, abi, version, display, density, renderer = sys.argv[1:]
 values = {}
 if pathlib.Path(config).exists():
     for line in pathlib.Path(config).read_text(errors="replace").splitlines():
         if "=" in line:
             key, value = line.split("=", 1)
             values[key] = value
-json.dump({"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"emulatorVersion":version.strip(),"gpu":"SwiftShader","kvmRequired":True,"hw.ramSize":values.get("hw.ramSize"),"hw.heapSize":values.get("hw.heapSize"),"hw.cpu.ncore":values.get("hw.cpu.ncore"),"displaySize":display,"displayDensity":density}, open(destination,"w"), indent=2)
+json.dump({"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"emulatorVersion":version.strip(),"gpu":renderer,"gpuRenderer":renderer,"kvmRequired":True,"hw.ramSize":values.get("hw.ramSize"),"hw.heapSize":values.get("hw.heapSize"),"hw.cpu.ncore":values.get("hw.cpu.ncore"),"displaySize":display,"displayDensity":density}, open(destination,"w"), indent=2)
 open(destination,"a").write("\n")
 PY
   adb_bounded shell getprop > "$round_dir/emulator-properties.txt" 2>&1
@@ -227,9 +228,9 @@ PY
     install_status=$?
   fi
   printf 'exit_code=%s\n' "$install_status" > "$round_dir/apk-install-status.txt"
-  python3 - "$round_dir/build_identity.json" "$source_sha" "$apk_sha" "$test_apk_sha" "$round_name" "$session_id" "$emulator_api" "$emulator_abi" "$emulator_version" <<'PY'
+  python3 - "$round_dir/build_identity.json" "$source_sha" "$apk_sha" "$test_apk_sha" "$round_name" "$session_id" "$emulator_api" "$emulator_abi" "$emulator_version" "$gpu_renderer" <<'PY'
 import json, sys
-json.dump({"schema":"orb-glyph-build-identity/1.0","buildRevision":sys.argv[2],"apkSha256":sys.argv[3] or None,"androidTestApkSha256":sys.argv[4] or None,"round":sys.argv[5],"emulatorSessionId":sys.argv[6],"emulatorApi":int(sys.argv[7] or 0),"emulatorAbi":sys.argv[8],"emulatorVersion":sys.argv[9].strip()},open(sys.argv[1],"w"),indent=2)
+json.dump({"schema":"orb-glyph-build-identity/1.0","buildRevision":sys.argv[2],"apkSha256":sys.argv[3] or None,"androidTestApkSha256":sys.argv[4] or None,"round":sys.argv[5],"emulatorSessionId":sys.argv[6],"emulatorApi":int(sys.argv[7] or 0),"emulatorAbi":sys.argv[8],"emulatorVersion":sys.argv[9].strip(),"gpuRenderer":sys.argv[10]},open(sys.argv[1],"w"),indent=2)
 open(sys.argv[1],"a").write("\n")
 PY
   if [ "$install_status" -eq 0 ]; then
@@ -339,11 +340,11 @@ PY
     done
   fi
 
-  python3 - "$round_dir" "$round_name" "$title" "$method" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$build_status" "$install_status" "$launch_status" "$instrumentation_status" "$pull_status" "$record_status" "$junit_copy_status" "$source_base" "$repo_root" "$session_id" "$workflow_url" <<'PY'
+  python3 - "$round_dir" "$round_name" "$title" "$method" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$build_status" "$install_status" "$launch_status" "$instrumentation_status" "$pull_status" "$record_status" "$junit_copy_status" "$source_base" "$repo_root" "$session_id" "$workflow_url" "$gpu_renderer" <<'PY'
 import datetime, json, pathlib, re, subprocess, sys, xml.etree.ElementTree as ET
 (directory, round_name, title, method, source, apk, api, abi, emulator,
  build, install, launch, instrumentation, pull, recording, junit_copy, base, repo,
- session_id, workflow_url) = sys.argv[1:]
+ session_id, workflow_url, gpu_renderer) = sys.argv[1:]
 root = pathlib.Path(directory)
 codes = {"build":int(build), "install":int(install), "launch":int(launch), "instrumentation":int(instrumentation), "evidencePull":int(pull), "screenrecord":int(recording)}
 tests = failures = 0
@@ -432,6 +433,7 @@ report = {
     "apkSha256": apk or None, "retestApkSha256": apk or None,
     "emulatorSessionId": session_id, "emulatorApi": int(api or 0), "emulatorAbi": abi,
     "emulatorVersion": emulator.strip(), "renderer": None, "glRenderer": None,
+    "gpuBackend": gpu_renderer,
     "testObjective": title, "selector": "com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#" + method,
     "startedAt": round_started or None, "finishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "lastSuccessfulStage": last_stage, "failedStage": failed_stage,

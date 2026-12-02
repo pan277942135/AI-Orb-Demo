@@ -26,6 +26,34 @@ class QemuEvidenceTests(unittest.TestCase):
             Path(f"{prefix}.654").write_text("+++ killed by SIGSEGV (core dumped) +++\n")
             self.assertEqual(SESSION.qemu_exit_from_trace(prefix, 654), (-11, "SIGSEGV"))
 
+    def test_traced_signal_is_preserved_in_exit_receipt(self):
+        self.assertEqual(SESSION.signal_name_for_exit((-11, "SIGSEGV"), -11), "SIGSEGV")
+
+    def test_segv_code_and_fault_address_are_read_from_matched_trace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory) / "emulator_strace.log"
+            Path(f"{prefix}.654").write_text(
+                "--- SIGSEGV {si_signo=SIGSEGV, si_code=SEGV_MAPERR, si_addr=0xabc} ---\n"
+            )
+            self.assertEqual(
+                SESSION.qemu_signal_detail_from_trace(prefix, 654),
+                {"signal": "SIGSEGV", "signalCode": "SEGV_MAPERR", "faultAddress": "0xabc"},
+            )
+
+    def test_signal_details_include_emulator_process_tree_pid(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory) / "emulator_strace.log"
+            Path(f"{prefix}.654").write_text(
+                "--- SIGSEGV {si_signo=SIGSEGV, si_code=SEGV_MAPERR, si_addr=0xabc} ---\n"
+            )
+            self.assertEqual(
+                SESSION.qemu_process_tree_signal_details(prefix),
+                [{"pidOrTid": 654, "signal": "SIGSEGV", "signalCode": "SEGV_MAPERR", "faultAddress": "0xabc"}],
+            )
+
+    def test_supported_renderer_options_are_explicit(self):
+        self.assertIn("swangle", SESSION.SUPPORTED_GPU_RENDERERS)
+
     def test_missing_trace_is_unresolved_and_does_not_claim_launcher_status(self):
         with tempfile.TemporaryDirectory() as directory:
             prefix = Path(directory) / "emulator_strace.log"
