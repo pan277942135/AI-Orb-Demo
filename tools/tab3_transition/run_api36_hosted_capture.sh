@@ -3,6 +3,7 @@ set +e
 
 workspace="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
 baseline_dir="${TAB3_BASELINE_DIR:?TAB3_BASELINE_DIR is required}"
+source "$workspace/tools/tab3_transition/api36_host_diagnostics.sh"
 evidence="$workspace/api36-evidence"
 serial="${ANDROID_SERIAL:-emulator-5554}"
 target_package=com.aistudio.aiorbdemo.vxkrmq
@@ -65,11 +66,26 @@ run_instrumentation() {
 
 copy_instrumentation_pair() {
   local directory="$1" name="$2"
-  cp "$directory/$name.log" "$directory/instrumentation.log"
-  cp "$directory/$name.xml" "$directory/instrumentation.xml"
+  if [ "$directory/$name.log" != "$directory/instrumentation.log" ]; then
+    cp "$directory/$name.log" "$directory/instrumentation.log"
+  fi
+  if [ "$directory/$name.xml" != "$directory/instrumentation.xml" ]; then
+    cp "$directory/$name.xml" "$directory/instrumentation.xml"
+  fi
 }
 
 printf 'runtime_started=%s\n' "$(date -u +%FT%TZ)" > "$evidence/runtime-started.txt"
+config_file="$evidence/avd/config.ini"
+if [ ! -s "$config_file" ] || [ ! -s "$evidence/avd/config-receipt.json" ] || [ ! -s "$evidence/avd/emulator-version.txt" ]; then
+  write_failure EMULATOR_CONFIGURATION_FAILURE avd_hardware_configuration_receipt
+  exit 90
+fi
+for expected in 'hw.ramSize=4096M' 'hw.heapSize=576M' 'hw.cpu.ncore=4'; do
+  if ! grep -Fxq "$expected" "$config_file"; then
+    write_failure EMULATOR_CONFIGURATION_FAILURE avd_hardware_configuration_receipt
+    exit 90
+  fi
+done
 timeout --signal=TERM --kill-after=3s 180s adb wait-for-device > "$evidence/adb-wait-for-device.log" 2>&1
 if [ "$?" -ne 0 ] || ! wait_for_device_ready 180; then
   write_failure EMULATOR_BOOT_FAILURE api36_emulator_boot
@@ -117,14 +133,20 @@ baseline_selector=com.example.waterworld.Tab3BaselineRenderCaptureTest#captureOr
 baseline_test_status=1
 for attempt in 1 2; do
   attempt_dir="$evidence/baseline/attempt_$(printf '%02d' "$attempt")"
+  baseline_last_attempt="$attempt_dir"
   mkdir -p "$attempt_dir"
   adb_bounded shell am force-stop "$target_package" > "$attempt_dir/force-stop.log" 2>&1
   adb_bounded shell pm clear "$target_package" > "$attempt_dir/pm-clear.log" 2>&1
+  host_diag_dir="$evidence/host_diagnostics/baseline_attempt_$(printf '%02d' "$attempt")"
+  api36_capture_host_snapshot "$host_diag_dir/host-before-instrumentation.txt"
+  api36_start_host_monitor "$host_diag_dir" "$serial"
   run_instrumentation "$attempt_dir" "$baseline_selector" instrumentation
   baseline_test_status=$?
+  api36_stop_host_monitor "$host_diag_dir"
   copy_instrumentation_pair "$attempt_dir" instrumentation
   if [ "$baseline_test_status" -eq 0 ]; then break; fi
-  if ! grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE|INSTRUMENTATION_TIMEOUT' "$attempt_dir/instrumentation.log"; then
+  baseline_state="$(timeout --signal=TERM --kill-after=2s 8s adb -s "$serial" get-state 2>&1)"
+  if ! grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE|INSTRUMENTATION_TIMEOUT' "$attempt_dir/instrumentation.log" && [ "$baseline_state" = device ]; then
     break
   fi
   if [ "$attempt" -ge 2 ] || ! recover_adb_device; then
@@ -133,12 +155,15 @@ for attempt in 1 2; do
 done
 printf 'exit_code=%s\n' "$baseline_test_status" > "$evidence/baseline/exit-status.txt"
 if [ "$baseline_test_status" -ne 0 ]; then
-  if grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE|INSTRUMENTATION_TIMEOUT' "$evidence/baseline/instrumentation.log"; then
+  timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" devices -l > "$evidence/adb-devices-after-baseline.txt" 2>&1
+  baseline_state="$(timeout --signal=TERM --kill-after=2s 8s adb -s "$serial" get-state 2>&1)"
+  printf 'state=%s\n' "$baseline_state" > "$evidence/adb-state-after-baseline.txt"
+  if grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE|INSTRUMENTATION_TIMEOUT' \
+      "$baseline_last_attempt/instrumentation.log" "$evidence/adb-devices-after-baseline.txt" || [ "$baseline_state" != device ]; then
     write_failure ADB_DEVICE_FAILURE baseline_instrumentation_device
   else
     write_failure INSTRUMENTATION_FAILURE baseline_instrumentation
   fi
-  timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" devices -l > "$evidence/adb-devices-after-baseline.txt" 2>&1
   timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" logcat -d -v threadtime > "$evidence/baseline/logcat.txt" 2>&1 || true
   exit "$baseline_test_status"
 fi

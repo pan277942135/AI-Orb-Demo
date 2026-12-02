@@ -279,28 +279,9 @@ jobs:
             -no-boot-anim
             -camera-back none
             -camera-front none
-          pre-emulator-launch-script: |
-            set -eu
-            config="$HOME/.android/avd/api36-pixel2.avd/config.ini"
-            test -s "$config"
-            set_avd_value() {
-              key="$1"
-              value="$2"
-              if grep -q "^${key}=" "$config"; then
-                sed -i "s/^${key}=.*/${key}=${value}/" "$config"
-              else
-                printf '%s=%s\n' "$key" "$value" >> "$config"
-              fi
-            }
-            set_avd_value hw.ramSize 4096
-            set_avd_value hw.heapSize 576
-            set_avd_value hw.cpu.ncore 4
-            mkdir -p "$GITHUB_WORKSPACE/api36-evidence/avd"
-            cp "$config" "$GITHUB_WORKSPACE/api36-evidence/avd/config.ini"
-            "$ANDROID_HOME/emulator/emulator" -version > "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" 2>&1
-            grep -Fx 'hw.ramSize=4096' "$config"
-            grep -Fx 'hw.heapSize=576' "$config"
-            grep -Fx 'hw.cpu.ncore=4' "$config"
+          pre-emulator-launch-script: >-
+            python3 "$GITHUB_WORKSPACE/tools/tab3_transition/configure_api36_avd.py"
+            "$GITHUB_WORKSPACE/api36-evidence/avd"
           script: |
             bash "$GITHUB_WORKSPACE/tools/tab3_transition/run_api36_hosted_capture.sh"
       - name: Validate real GLES captures and derive resident unions

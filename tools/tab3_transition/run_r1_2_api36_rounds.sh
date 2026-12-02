@@ -137,14 +137,15 @@ trap 'test_status=1; update_ledger; exit 143' TERM
 trap 'test_status=1; update_ledger; exit 130' INT
 update_ledger
 
-if [ ! -s "$config_path" ] || [ ! -s "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" ]; then
+if [ ! -s "$config_path" ] || [ ! -s "$GITHUB_WORKSPACE/api36-evidence/avd/config-receipt.json" ] || \
+  [ ! -s "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" ]; then
   printf 'classification=EMULATOR_CONFIGURATION_FAILURE\nfailed_step=avd_hardware_configuration_receipt\n' \
     > "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
   test_status=1
   update_ledger
   exit 1
 fi
-for expected in 'hw.ramSize=4096' 'hw.heapSize=576' 'hw.cpu.ncore=4'; do
+for expected in 'hw.ramSize=4096M' 'hw.heapSize=576M' 'hw.cpu.ncore=4'; do
   if ! grep -Fxq "$expected" "$config_path"; then
     printf 'classification=EMULATOR_CONFIGURATION_FAILURE\nfailed_step=avd_hardware_configuration_receipt\n' \
       > "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
