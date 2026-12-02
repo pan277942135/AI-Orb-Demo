@@ -1,5 +1,31 @@
 #!/usr/bin/env bash
 
+api36_dump_process_cgroup() {
+  local pid="${1:-$$}" hierarchy controllers path group metric
+  [ -r "/proc/$pid/cgroup" ] || return 0
+  printf '\n--- cgroup for pid %s ---\n' "$pid"
+  cat "/proc/$pid/cgroup" 2>&1
+  while IFS=: read -r hierarchy controllers path; do
+    if [ "$hierarchy" = 0 ]; then
+      group="/sys/fs/cgroup${path}"
+      for metric in memory.current memory.max memory.high memory.events memory.events.local memory.swap.current memory.swap.max; do
+        if [ -r "$group/$metric" ]; then
+          printf '\n--- %s/%s ---\n' "$group" "$metric"
+          cat "$group/$metric"
+        fi
+      done
+    elif [[ ",$controllers," == *,memory,* ]]; then
+      group="/sys/fs/cgroup/memory${path}"
+      for metric in memory.usage_in_bytes memory.limit_in_bytes memory.failcnt memory.oom_control memory.memsw.usage_in_bytes memory.memsw.limit_in_bytes; do
+        if [ -r "$group/$metric" ]; then
+          printf '\n--- %s/%s ---\n' "$group" "$metric"
+          cat "$group/$metric"
+        fi
+      done
+    fi
+  done < "/proc/$pid/cgroup"
+}
+
 api36_capture_host_snapshot() {
   local output="$1"
   mkdir -p "$(dirname "$output")"
@@ -8,8 +34,7 @@ api36_capture_host_snapshot() {
     free -b
     awk '/MemTotal|MemAvailable|SwapTotal|SwapFree/ {print}' /proc/meminfo
     ps -eo pid,ppid,rss,vsz,%mem,comm --sort=-rss | head -20
-    printf '\n--- /proc/self/cgroup ---\n'
-    cat /proc/self/cgroup 2>&1
+    api36_dump_process_cgroup "$$"
     for metric in \
       /sys/fs/cgroup/memory.current \
       /sys/fs/cgroup/memory.max \
@@ -54,6 +79,7 @@ api36_start_host_monitor() {
           grep -E '^(Name|State|VmPeak|VmSize|VmRSS|VmSwap|Threads|Sig)' "/proc/$qemu_pid/status" || true
           tr '\0' ' ' < "/proc/$qemu_pid/cmdline" 2>/dev/null || true
           printf '\n'
+          api36_dump_process_cgroup "$qemu_pid"
         fi
         state="$(timeout --signal=TERM --kill-after=1s 2s adb -s "$serial" get-state 2>&1)"
         printf 'adb_state=%s\n' "$state"
