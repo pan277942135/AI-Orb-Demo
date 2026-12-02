@@ -1,0 +1,212 @@
+name: R1.3 evidence reconciliation and exact-head APK delivery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  reconcile-and-deliver:
+    name: Reconcile API36 evidence and build exact-head Debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout exact Main SHA
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Verify Main and candidate source boundaries
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          candidate_sha=2a9f32edadbf9734d96f582b1ec30ce93d0a54c7
+          git merge-base --is-ancestor "$candidate_sha" "$GITHUB_SHA"
+
+      - name: Download original API36 evidence without launching an emulator
+        uses: actions/download-artifact@v4
+        with:
+          name: tab3-transition-p0-01-api36-2a9f32edadbf9734d96f582b1ec30ce93d0a54c7
+          run-id: 46927234495
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/r13-original-api36
+
+      - name: Download original Candidate APK and build identity
+        uses: actions/download-artifact@v4
+        with:
+          name: AI-Orb-Demo-P0-V2.0-R1.3-debug-2a9f32edadbf9734d96f582b1ec30ce93d0a54c7
+          run-id: 46927234495
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/r13-original-apk
+
+      - name: Restore the original run evidence for reconciliation
+        run: |
+          set -euo pipefail
+          source_root="$(find "$RUNNER_TEMP/r13-original-api36" -type d -name api36-evidence -print -quit)"
+          test -n "$source_root"
+          mkdir -p api36-evidence api36-debug-apk
+          cp -a "$source_root/." api36-evidence/
+          cp -a "$RUNNER_TEMP/r13-original-apk/." api36-debug-apk/
+
+      - name: Run R1.3 reporting and instrumentation harness tests
+        run: |
+          set -euo pipefail
+          mkdir -p api36-evidence/quality
+          set +e
+          python3 -m unittest discover -s tools/tab3_transition/tests -v \
+            > api36-evidence/quality/instrumentation-harness-tests.log 2>&1
+          harness_status=$?
+          set -e
+          python3 - api36-evidence/quality/instrumentation-harness-tests-result.json \
+            api36-evidence/quality/instrumentation-harness-tests.log "$harness_status" <<'PY'
+          import json, pathlib, re, sys
+          result_path, log_path, exit_code = sys.argv[1:]
+          log = pathlib.Path(log_path).read_text(errors="replace")
+          match = re.search(r"Ran (\d+) tests?", log)
+          failures = re.search(r"failures=(\d+)", log)
+          errors = re.search(r"errors=(\d+)", log)
+          count = int(match.group(1)) if match else 0
+          failure_count = int(failures.group(1)) if failures else 0
+          error_count = int(errors.group(1)) if errors else 0
+          passed = int(exit_code) == 0 and count > 0 and failure_count == 0 and error_count == 0
+          pathlib.Path(result_path).write_text(json.dumps({
+              "command": "python3 -m unittest discover -s tools/tab3_transition/tests -v",
+              "status": "PASS" if passed else "FAIL",
+              "tests": count,
+              "passed": max(0, count - failure_count - error_count),
+              "failures": failure_count,
+              "errors": error_count,
+              "exitCode": int(exit_code),
+          }, indent=2) + "\n")
+          PY
+          test "$harness_status" -eq 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK build tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;36.0.0 platforms;android-36'
+          log-accepted-android-sdk-licenses: false
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and run the full Debug unit suite on exact Main
+        run: |
+          set -euo pipefail
+          ./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin \
+            :app:lintDebug :app:assembleDebug :app:assembleAndroidTest --stacktrace
+          set +e
+          ./gradlew :app:testDebugUnitTest --stacktrace \
+            > api36-evidence/quality/testDebugUnitTest.log 2>&1
+          unit_status=$?
+          set -e
+          printf 'exit_code=%s\n' "$unit_status" > api36-evidence/quality/testDebugUnitTest-exit.txt
+          if [ -d app/build/test-results/testDebugUnitTest ]; then
+            mkdir -p api36-evidence/quality/junit
+            find app/build/test-results/testDebugUnitTest -type f -name '*.xml' \
+              -exec cp --parents {} api36-evidence/quality/junit \;
+          fi
+          python3 tools/tab3_transition/summarize_r1_2_unit_tests.py \
+            > api36-evidence/quality/unit-test-summary.log
+          summary_status=$?
+          printf 'summary_exit_code=%s\n' "$summary_status" >> api36-evidence/quality/testDebugUnitTest-exit.txt
+          test "$summary_status" -eq 0
+          test "$unit_status" -eq 0 || \
+            python3 -c 'import json; d=json.load(open("api36-evidence/quality/unit-test-result.json")); raise SystemExit(0 if d.get("status") == "KNOWN_HISTORICAL_E05" else 1)'
+
+      - name: Stage and verify standalone exact-head Debug APK
+        run: |
+          set -euo pipefail
+          destination=exact-head-debug-apk
+          mkdir -p "$destination"
+          cp app/build/outputs/apk/debug/app-debug.apk \
+            "$destination/AI-Orb-Demo-P0-V2.0-R1.3-debug.apk"
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
+            "$destination/AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk"
+          apk="$destination/AI-Orb-Demo-P0-V2.0-R1.3-debug.apk"
+          test_apk="$destination/AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk"
+          sha256sum "$apk" | awk '{print $1 "  AI-Orb-Demo-P0-V2.0-R1.3-debug.apk"}' > "$destination/APK_SHA256"
+          sha256sum "$test_apk" | awk '{print $1 "  AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk"}' > "$destination/ANDROIDTEST_APK_SHA256"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk" > "$destination/apksigner-verify.txt"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$test_apk" > "$destination/androidtest-apksigner-verify.txt"
+          asset_manifest=app/src/main/assets/orb_v3/manifest/SHA256SUMS
+          asset_count=$(wc -l < "$asset_manifest")
+          (cd app/src/main/assets/orb_v3 && sha256sum -c manifest/SHA256SUMS) \
+            > "$destination/asset-sha256-verification.txt"
+          build_config=app/build/generated/source/buildConfig/debug/com/example/BuildConfig.java
+          revision=$(sed -n 's/.*BUILD_REVISION = "\([^"]*\)".*/\1/p' "$build_config" | head -1)
+          python3 - "$destination" "$GITHUB_SHA" "$revision" "$asset_manifest" "$asset_count" <<'PY'
+          import hashlib, json, pathlib, sys
+          directory, source, revision, manifest, count = sys.argv[1:]
+          root = pathlib.Path(directory)
+          digest = lambda p: hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
+          data = {
+              "schema": "r1_3-debug-apk-build-identity/1.0",
+              "sourceSha": source,
+              "buildConfigRevision": revision,
+              "apkFile": "AI-Orb-Demo-P0-V2.0-R1.3-debug.apk",
+              "apkSha256": digest(root / "AI-Orb-Demo-P0-V2.0-R1.3-debug.apk"),
+              "androidTestApkSha256": digest(root / "AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk"),
+              "assetManifest": manifest,
+              "assetManifestSha256": digest(manifest),
+              "assetManifestRows": int(count),
+              "assetSha256VerificationExitCode": 0,
+              "apksignerVerificationExitCode": 0,
+              "androidTestApksignerVerificationExitCode": 0,
+          }
+          (root / "BUILD_IDENTITY.json").write_text(json.dumps(data, indent=2) + "\n")
+          PY
+          test "$revision" = "$GITHUB_SHA"
+          test "$asset_count" -eq 35
+
+      - name: Rebuild complete evidence reports from the original run
+        env:
+          R1_3_CANDIDATE_SHA: 2a9f32edadbf9734d96f582b1ec30ce93d0a54c7
+          R1_3_APK_ARTIFACT_RUN_ID: 46927234495
+          R1_3_EXACT_HEAD_APK_IDENTITY: exact-head-debug-apk/BUILD_IDENTITY.json
+          R1_3_DIAGNOSTIC_PROFILE: E5_SWANGLE_CANDIDATE
+        run: python3 tools/tab3_transition/generate_r1_3_reports.py
+
+      - name: Upload standalone exact-head Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Orb-Demo-P0-V2.0-R1.3-exact-head-debug-${{ github.sha }}
+          path: exact-head-debug-apk/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload complete reconciled R1.3 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Orb-Demo-P0-V2.0-R1.3-reconciled-evidence-${{ github.sha }}
+          path: api36-evidence/
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish source, result, and artifact checksums
+        if: always()
+        run: |
+          {
+            printf '# R1.3 reconciliation and delivery\n\n'
+            printf -- '- Reported Candidate SHA: `%s`\n' '2a9f32edadbf9734d96f582b1ec30ce93d0a54c7'
+            printf -- '- Report generator / exact-head APK SHA: `%s`\n' "$GITHUB_SHA"
+            printf -- '- Original API36 Candidate run: [%s](%s/%s/actions/runs/46927234495)\n' \
+              '46927234495' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY"
+            if [ -s api36-evidence/FINAL_EVIDENCE.zip.sha256 ]; then
+              printf -- '- Reconciled FINAL_EVIDENCE.zip: `%s`\n' "$(cut -d' ' -f1 api36-evidence/FINAL_EVIDENCE.zip.sha256)"
+            fi
+            if [ -s exact-head-debug-apk/APK_SHA256 ]; then
+              printf -- '- Exact-head APK: `%s`\n' "$(cut -d' ' -f1 exact-head-debug-apk/APK_SHA256)"
+            fi
+            printf '\nThe API36 Candidate test result remains APP_ANR; this workflow does not start an emulator.\n'
+          } >> "$GITHUB_STEP_SUMMARY"

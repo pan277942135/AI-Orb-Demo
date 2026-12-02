@@ -346,6 +346,11 @@ import datetime, json, pathlib, re, subprocess, sys, xml.etree.ElementTree as ET
  build, install, launch, instrumentation, pull, recording, junit_copy, base, repo,
  session_id, workflow_url, gpu_renderer) = sys.argv[1:]
 root = pathlib.Path(directory)
+runner_result = root / "instrumentation.log.result.json"
+runner_result_data = {}
+if runner_result.is_file():
+    try: runner_result_data = json.loads(runner_result.read_text())
+    except (ValueError, OSError): pass
 codes = {"build":int(build), "install":int(install), "launch":int(launch), "instrumentation":int(instrumentation), "evidencePull":int(pull), "screenrecord":int(recording)}
 tests = failures = 0
 for path in (root / "junit").rglob("*.xml"):
@@ -355,19 +360,24 @@ for path in (root / "junit").rglob("*.xml"):
     for suite in suites:
         tests += int(suite.get("tests", 0))
         failures += int(suite.get("failures", 0)) + int(suite.get("errors", 0))
+expected_tests = int(runner_result_data.get("expectedTests", 0) or 0)
+completed_tests = int(runner_result_data.get("completedTests", 0) or 0)
+incomplete_tests = int(runner_result_data.get("incompleteTests", 0) or 0)
+if expected_tests:
+    tests = expected_tests
+    failures = min(expected_tests, int(runner_result_data.get("failedTests", 0) or 0) + incomplete_tests)
 status = "PASS" if all(value == 0 for value in codes.values()) and tests == 1 and failures == 0 else "FAIL"
 text = ""
 for name in ("instrumentation.log", "logcat_all.txt", "build.log", "adb-pull.log", "host_diagnostics/host-monitor.log"):
     path = root / name
     if path.exists(): text += path.read_text(errors="replace") + "\n"
 category = "NONE" if status == "PASS" else "APP_CODE_DEFECT"
-runner_result = root / "instrumentation.log.result.json"
-if status != "PASS" and runner_result.is_file():
-    try: category = json.loads(runner_result.read_text()).get("failureClassification", category)
-    except (ValueError, OSError): pass
+if status != "PASS":
+    category = runner_result_data.get("failureClassification", category)
 if status != "PASS":
     if int(install) != 0: category = "APK_INSTALL_FAILURE"
     elif int(launch) != 0: category = "APP_LAUNCH_FAILURE"
+    elif re.search(r"Input dispatching timed out|ANR in Window|Application Not Responding", text, re.I): category = "APP_ANR"
     elif category == "APP_CODE_DEFECT":
         if re.search(r"S0032|Shader compile failed|GLSL.*compile", text, re.I): category = "SHADER_COMPILE_FAILURE"
         elif re.search(r"Program link failed|GLSL.*link", text, re.I): category = "SHADER_LINK_FAILURE"
@@ -402,18 +412,23 @@ try: round_started = (root / "round-start.txt").read_text().split("started_at=",
 except (OSError, IndexError): pass
 last_stage = "BUSINESS_GATE_PASS" if status == "PASS" else (
     "GPU_CAPTURE_PROGRESS" if progress else "SHADER_ADMISSION" if shader else
+    "INSTRUMENTATION_STARTED" if runner_result_data.get("startedAtMonotonic") else
     "APK_LAUNCH" if int(launch) == 0 else "APK_INSTALL" if int(install) == 0 else "BUILD"
 )
 failed_stage = None if status == "PASS" else (
     "APK_INSTALL" if int(install) != 0 else "APP_LAUNCH" if int(launch) != 0 else
+    "APP_ANR_DURING_INSTRUMENTATION" if category == "APP_ANR" else
     "SHADER_ADMISSION" if category == "SHADER_COMPILE_FAILURE" else
     "GPU_CAPTURE" if "VOLUME_SLICE" in text or "CAPTURE" in text else
     "INSTRUMENTATION_OR_BUSINESS_GATE"
 )
+anr_message = re.search(r"INSTRUMENTATION_RESULT: longMsg=([^\r\n]+)", text)
 root_cause = None if status == "PASS" else (";".join(identity_errors) if identity_errors else
+    f"Android app ANR: {anr_message.group(1).strip()}" if category == "APP_ANR" and anr_message else
     "See the recorded round evidence, instrumentation terminal classification, live Guest logcat, and API36 session exit receipt.")
 evidence_names = (
     "build_identity.json", "emulator_config.json", "instrumentation.log", "instrumentation.xml",
+    "instrumentation.log.result.json", "crash_tombstones/lastanr.txt",
     "host_diagnostics/host-monitor.log", "logcat_all.txt", "gl_device_info.json",
     "shader_compile_report.json", "prewarm_runtime_manifest.json", "transition_capture_progress.json",
     "transition_runtime_diagnostics.json", "animation_timing_report.json", "failure_classification.json", "round_report.md",
@@ -438,6 +453,9 @@ report = {
     "startedAt": round_started or None, "finishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "lastSuccessfulStage": last_stage, "failedStage": failed_stage,
     "testsExecuted": tests, "testsPassed": max(0, tests - failures), "testsFailed": failures,
+    "instrumentationExpectedTests": expected_tests or None,
+    "instrumentationCompletedTests": completed_tests,
+    "instrumentationIncompleteTests": incomplete_tests,
     "failureClassification": category, "rootCause": root_cause, "failureRootCause": root_cause,
     "rootCauseEvidence": evidence_files, "retestResult": "PASS_ON_THIS_CANDIDATE" if status == "PASS" else "PENDING_TARGETED_REPAIR_OR_INFRA_REVIEW",
     "progressDelta": title + (" passed on API36" if status == "PASS" else " remains the earliest unclosed business gate"),

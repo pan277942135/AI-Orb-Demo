@@ -39,5 +39,62 @@ class PrelaunchSessionReceiptTests(unittest.TestCase):
         self.assertIsNone(result["qemuStoppedAfterSession"])
 
 
+class E5SessionAndRuntimeConclusionTests(unittest.TestCase):
+    def test_e5_session_count_includes_candidate_attempt_without_unbound_state(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            baseline = root / "baseline"
+            candidate = root / "candidate"
+            candidate.mkdir()
+            (candidate / "emulator_command.json").write_text("{}\n")
+
+            attempted = REPORTS.candidate_session_attempted(candidate)
+            count = REPORTS.diagnostic_session_count(
+                "E5_SWANGLE_CANDIDATE", {"infrastructureSessionCount": 2}, attempted,
+                baseline, candidate,
+            )
+
+        self.assertTrue(attempted)
+        self.assertEqual(3, count)
+
+    def test_instrumentation_app_anr_is_not_reported_as_infrastructure_block(self):
+        conclusion = REPORTS.derive_final_conclusion(
+            baseline_passed=False,
+            six_rounds_passed=False,
+            gpu_evidence_passed=False,
+            candidate_mask_diagnostics_passed=False,
+            apk_ready=True,
+            candidate_smoke_passed=False,
+            candidate_infra_blocked=False,
+            candidate_attempted=True,
+            candidate_instrumentation_started=True,
+        )
+
+        self.assertEqual("APP_DEFECT_NOT_CLOSED", conclusion)
+
+    def test_missing_candidate_instrumentation_remains_infrastructure_blocked(self):
+        conclusion = REPORTS.derive_final_conclusion(
+            baseline_passed=False,
+            six_rounds_passed=False,
+            gpu_evidence_passed=False,
+            candidate_mask_diagnostics_passed=False,
+            apk_ready=True,
+            candidate_smoke_passed=False,
+            candidate_infra_blocked=False,
+            candidate_attempted=True,
+            candidate_instrumentation_started=False,
+        )
+
+        self.assertEqual("INFRA_BLOCKED", conclusion)
+
+    def test_anr_long_message_is_preserved_in_report_detail(self):
+        detail = REPORTS.instrumentation_failure_detail(
+            "INSTRUMENTATION_RESULT: longMsg=Input dispatching timed out on preview activity\n",
+            "INSTRUMENTATION_INCOMPLETE",
+        )
+
+        self.assertEqual("Android app ANR: Input dispatching timed out on preview activity", detail)
+
+
 if __name__ == "__main__":
     unittest.main()

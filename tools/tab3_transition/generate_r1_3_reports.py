@@ -86,6 +86,45 @@ def read_artifact_metadata(round_number: int, name: str):
     return read_json(ROUNDS_DIR / f"round_{round_number:02d}" / name, {}) or {}
 
 
+def candidate_session_attempted(directory: Path) -> bool:
+    return any((directory / name).is_file() for name in (
+        "avdmanager_create.json", "emulator_process_status.json",
+        "emulator_command.json", "emulator_boot_result.json",
+    ))
+
+
+def diagnostic_session_count(profile: str, previous_ledger: dict, candidate_attempted: bool,
+                             baseline_dir: Path, candidate_dir: Path) -> int:
+    if profile == "E5_SWANGLE_CANDIDATE":
+        return int(previous_ledger.get("infrastructureSessionCount", 2)) + int(candidate_attempted)
+    return sum(
+        any((session_dir / name).is_file() for name in ("avdmanager_create.json", "emulator_command.json"))
+        for session_dir in (baseline_dir, candidate_dir)
+    )
+
+
+def derive_final_conclusion(*, baseline_passed: bool, six_rounds_passed: bool,
+                            gpu_evidence_passed: bool, candidate_mask_diagnostics_passed: bool,
+                            apk_ready: bool, candidate_smoke_passed: bool,
+                            candidate_infra_blocked: bool, candidate_attempted: bool,
+                            candidate_instrumentation_started: bool) -> str:
+    if baseline_passed and six_rounds_passed and gpu_evidence_passed and candidate_mask_diagnostics_passed:
+        return "SOFTWARE_RENDERER_PASS_DEVICE_GPU_PENDING"
+    if apk_ready and six_rounds_passed and candidate_smoke_passed and not baseline_passed:
+        return "CANDIDATE_RUNTIME_PASS_BASELINE_PARITY_PENDING"
+    if candidate_infra_blocked or not candidate_attempted or not candidate_instrumentation_started:
+        return "INFRA_BLOCKED"
+    return "APP_DEFECT_NOT_CLOSED"
+
+
+def instrumentation_failure_detail(text: str, classification: str) -> str | None:
+    if classification in {"APP_ANR", "INSTRUMENTATION_INCOMPLETE"}:
+        match = re.search(r"INSTRUMENTATION_RESULT: longMsg=([^\r\n]+)", text)
+        if match and re.search(r"input dispatching timed out|application not responding|\bANR\b", match.group(1), re.IGNORECASE):
+            return f"Android app ANR: {match.group(1).strip()}"
+    return None
+
+
 def session_summary(directory: Path) -> dict:
     exit_status = read_json(directory / "emulator_exit_status.json", {}) or {}
     boot = read_json(directory / "emulator_boot_result.json", {}) or {}
@@ -153,9 +192,11 @@ def session_summary(directory: Path) -> dict:
 
 def main() -> int:
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    source_sha = git_sha()
+    report_generator_sha = git_sha()
+    source_sha = os.environ.get("R1_3_CANDIDATE_SHA", report_generator_sha).strip()
     baseline_session = session_summary(BASELINE_DIR)
     candidate_session = session_summary(CANDIDATE_DIR)
+    candidate_attempted = candidate_session_attempted(CANDIDATE_DIR)
     prior_candidate_session = session_summary(PRIOR_CANDIDATE_DIR)
     candidate_mask_diagnostics = read_json(
         CANDIDATE_DIR / "candidate-preflight" / "diagnostic-mask-capture.json", {}
@@ -211,11 +252,24 @@ def main() -> int:
     baseline_passed = len(rows) == 4 and all(row.get("status") == "PASS" for row in rows)
     round_ledger = read_json(ROUNDS_DIR / "SIX_ROUND_EXECUTION_LEDGER.json", {}) or {}
     round_rows = round_ledger.get("rounds", [])
+    round_objectives = (
+        "Density Slice shader fix and first volume slice",
+        "All required production programs are admitted",
+        "82 real GPU captures including Z31",
+        "Atlas, ReadyBundle, and click-to-running",
+        "3200ms animation and full/partial Evidence",
+        "Lifecycle, three independent runs, viewport, and memory",
+    )
+    for index, row in enumerate(round_rows, start=1):
+        row.setdefault("round", f"round_{index:02d}")
+        if not row.get("testObjective"):
+            row["testObjective"] = round_objectives[index - 1]
     if not round_rows:
         round_rows = [
             {
                 "round": f"round_{index:02d}",
                 "roundStatus": "NOT_RUN",
+                "testObjective": round_objectives[index - 1],
                 "reason": "Candidate session did not produce a per-round report.",
             }
             for index in range(1, 7)
@@ -266,6 +320,7 @@ def main() -> int:
         round_ledger["rounds"] = round_rows
         round_ledger["sixRoundsPassed"] = False
         write_json(ROUNDS_DIR / "SIX_ROUND_EXECUTION_LEDGER.json", round_ledger)
+    first_round = next((row for row in round_rows if row.get("round") == "round_01"), {})
     six_rounds_passed = len(round_rows) == 6 and all(row.get("roundStatus") == "PASS" for row in round_rows)
     def round_status(round_number: int) -> str:
         row = next((item for item in round_rows if item.get("round") == f"round_{round_number:02d}"), {})
@@ -292,6 +347,54 @@ def main() -> int:
     candidate_runtime_report_started = bool(round1_shader or first_slice_receipt)
     candidate_instrumentation_started = round1_instrumentation.is_file()
     candidate_smoke_passed = round1_status == "PASS" and bool(density_receipt and first_slice_receipt)
+    round1_failure_detail = instrumentation_failure_detail(
+        round1_instrumentation.read_text(encoding="utf-8", errors="replace") if round1_instrumentation.is_file() else "",
+        first_round.get("failureClassification", ""),
+    )
+    if round1_failure_detail and round_rows:
+        round_rows[0].update({
+            "failureClassification": "APP_ANR",
+            "lastSuccessfulStage": "INSTRUMENTATION_STARTED",
+            "failedStage": "APP_ANR_DURING_INSTRUMENTATION",
+            "rootCause": round1_failure_detail,
+            "failureRootCause": round1_failure_detail,
+            "testsExecuted": int((read_json(round1_dir / "instrumentation.log.result.json", {}) or {}).get("expectedTests", 1)),
+            "testsPassed": 0,
+            "testsFailed": max(1, int((read_json(round1_dir / "instrumentation.log.result.json", {}) or {}).get("incompleteTests", 1))),
+        })
+        first_round = round_rows[0]
+        write_json(round1_dir / "round-metadata.json", first_round)
+        write_json(round1_dir / "failure_classification.json", {
+            "classification": "APP_ANR",
+            "roundStatus": first_round.get("roundStatus", "FAIL"),
+            "failedStage": "APP_ANR_DURING_INSTRUMENTATION",
+            "rootCause": round1_failure_detail,
+        })
+        source_round_report = round1_dir / "round_report.md"
+        if source_round_report.is_file():
+            round_text = source_round_report.read_text(encoding="utf-8", errors="replace")
+            round_text = re.sub(r"^- Last successful stage:.*$", "- Last successful stage: `INSTRUMENTATION_STARTED`", round_text, flags=re.MULTILINE)
+            round_text = re.sub(r"^- Failed stage:.*$", "- Failed stage: `APP_ANR_DURING_INSTRUMENTATION`", round_text, flags=re.MULTILINE)
+            round_text = re.sub(r"^- JUnit:.*$", "- AndroidJUnitRunner: 1 expected, 0 completed, 1 incomplete", round_text, flags=re.MULTILINE)
+            round_text = re.sub(r"^- Classification:.*$", "- Classification: `APP_ANR`", round_text, flags=re.MULTILINE)
+            round_text += f"\n## Observed failure detail\n\n{round1_failure_detail}\n"
+            source_round_report.write_text(round_text, encoding="utf-8")
+        round_ledger["rounds"] = round_rows
+        round_ledger["sixRoundsPassed"] = False
+        write_json(ROUNDS_DIR / "SIX_ROUND_EXECUTION_LEDGER.json", round_ledger)
+        failure_path = EVIDENCE / "failure-classification.json"
+        failure_report = read_json(failure_path, {}) or {}
+        failure_report["workflowFailureClassification"] = failure_report.get("classification")
+        failure_report["classification"] = "APP_ANR"
+        failure_report["first_failed_step"] = "candidate_api36_six_business_gates"
+        failure_report["candidateFailureDetail"] = round1_failure_detail
+        write_json(failure_path, failure_report)
+        (EVIDENCE / "failure-classification.txt").write_text(
+            "classification=APP_ANR\n"
+            "first_failed_step=candidate_api36_six_business_gates\n"
+            f"detail={round1_failure_detail}\n",
+            encoding="utf-8",
+        )
     round3_pre = read_artifact_metadata(3, "prewarm_runtime_manifest.json")
     round3_evidence = read_artifact_metadata(3, "transition_mask_evidence_manifest.json")
     round4_pre = read_artifact_metadata(4, "prewarm_runtime_manifest.json")
@@ -312,6 +415,11 @@ def main() -> int:
     apk_path = APK_DIR / "AI-Orb-Demo-P0-V2.0-R1.3-debug.apk"
     android_test_apk_path = APK_DIR / "AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk"
     apk_metadata = read_json(APK_DIR / "BUILD_IDENTITY.json", {}) or {}
+    delivery_identity_path = os.environ.get("R1_3_EXACT_HEAD_APK_IDENTITY", "").strip()
+    exact_head_delivery = read_json(ROOT / delivery_identity_path, {}) if delivery_identity_path else {}
+    exact_head_delivery = exact_head_delivery or {}
+    if exact_head_delivery:
+        write_json(EVIDENCE / "EXACT_HEAD_DEBUG_APK_DELIVERY.json", exact_head_delivery)
     apk_sha = sha256(apk_path)
     android_test_apk_sha = sha256(android_test_apk_path)
     apk_ready = bool(
@@ -331,8 +439,10 @@ def main() -> int:
     )
     diagnostic_profile = os.environ.get("R1_3_DIAGNOSTIC_PROFILE", "full")
     previous_r13_ledger = read_json(PRIOR_R13_DIR / "R1_3_EXECUTION_LEDGER.json", {}) or {}
+    infrastructure_session_count = diagnostic_session_count(
+        diagnostic_profile, previous_r13_ledger, candidate_attempted, BASELINE_DIR, CANDIDATE_DIR,
+    )
     if diagnostic_profile == "E5_SWANGLE_CANDIDATE":
-        infrastructure_session_count = int(previous_r13_ledger.get("infrastructureSessionCount", 2)) + int(candidate_attempted)
         diagnostic_experiments = [{
             "id": "E5",
             "changedVariable": "software GLES renderer",
@@ -341,12 +451,9 @@ def main() -> int:
             "candidateOnly": True,
             "priorFullEmulatorSessions": int(previous_r13_ledger.get("infrastructureSessionCount", 2)),
             "sessionId": candidate_session.get("sessionId"),
+            "outcome": "QEMU_BOOTED_AND_REMAINED_ALIVE_CANDIDATE_ROUND01_APP_ANR",
         }]
     else:
-        infrastructure_session_count = sum(
-            any((session_dir / name).is_file() for name in ("avdmanager_create.json", "emulator_command.json"))
-            for session_dir in (BASELINE_DIR, CANDIDATE_DIR)
-        )
         diagnostic_experiments = []
 
     prior = {
@@ -466,12 +573,7 @@ def main() -> int:
     }
     write_json(EVIDENCE / "QEMU_ROOT_CAUSE_REPORT.json", qemu_report)
 
-    candidate_attempted = any((CANDIDATE_DIR / name).is_file() for name in (
-        "avdmanager_create.json", "emulator_process_status.json",
-        "emulator_command.json", "emulator_boot_result.json",
-    ))
     candidate_exit_class = candidate_session.get("classification")
-    first_round = next((row for row in round_rows if row.get("round") == "round_01"), {})
     infra_classes = {
         "EMULATOR_PROCESS_EXIT", "ADB_TRANSPORT_FAILURE", "INSTRUMENTATION_TIMEOUT",
         "EMULATOR_BOOT_FAILURE", "BOOT_FAILURE", "EMULATOR_CONFIGURATION_FAILURE",
@@ -499,16 +601,29 @@ def main() -> int:
         "firstVolumeSliceReceipt": first_slice_receipt or None,
         "gpuMaskDiagnostics": candidate_mask_diagnostics or None,
         "classification": first_round.get("failureClassification") or ("NONE" if candidate_smoke_passed else candidate_exit_class or "NOT_RUN"),
+        "failureDetail": round1_failure_detail,
+        "failedActivity": "com.example.waterworld.WaterWorldPreviewActivity" if round1_failure_detail else None,
+        "sourceFileBoundary": "app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt" if round1_failure_detail else None,
+        "exactBlockingCall": "UNRESOLVED_ANR_THREAD_STACK_NOT_CAPTURED" if round1_failure_detail else None,
+        "qemuProcessStayedAliveThroughCandidateFailure": bool(
+            candidate_session.get("qemuReturnCode") == 0
+            and candidate_session.get("workloadAbortedForQemuExit") is False
+            and candidate_session.get("qemuLaunched") is True
+        ),
     }
     write_json(EVIDENCE / "R1_3_CANDIDATE_SMOKE_REPORT.json", candidate_smoke)
-    if baseline_passed and six_rounds_passed and gpu_evidence_passed and candidate_mask_diagnostics_passed:
-        final_conclusion = "SOFTWARE_RENDERER_PASS_DEVICE_GPU_PENDING"
-    elif apk_ready and six_rounds_passed and candidate_smoke_passed and not baseline_passed:
-        final_conclusion = "CANDIDATE_RUNTIME_PASS_BASELINE_PARITY_PENDING"
-    elif candidate_infra_blocked or not candidate_attempted or not candidate_runtime_report_started:
-        final_conclusion = "INFRA_BLOCKED"
-    else:
-        final_conclusion = "APP_DEFECT_NOT_CLOSED"
+    final_conclusion_value = derive_final_conclusion(
+        baseline_passed=baseline_passed,
+        six_rounds_passed=six_rounds_passed,
+        gpu_evidence_passed=gpu_evidence_passed,
+        candidate_mask_diagnostics_passed=candidate_mask_diagnostics_passed,
+        apk_ready=apk_ready,
+        candidate_smoke_passed=candidate_smoke_passed,
+        candidate_infra_blocked=candidate_infra_blocked,
+        candidate_attempted=candidate_attempted,
+        candidate_instrumentation_started=candidate_instrumentation_started,
+    )
+    final_conclusion = final_conclusion_value
     runtime_status = "APK_DELIVERED_RUNTIME_VERIFIED" if apk_ready and baseline_passed and six_rounds_passed else (
         "APK_DELIVERED_RUNTIME_UNVERIFIED" if apk_ready else "APK_NOT_DELIVERED"
     )
@@ -615,6 +730,8 @@ def main() -> int:
                 f"- Candidate source SHA: `{source_sha}`\n"
                 f"- Reason: {reason}\n"
             )
+        if name == "round_01" and round1_failure_detail and round1_failure_detail not in text:
+            text += f"\n## Observed failure detail\n\n{round1_failure_detail}\n"
         (EVIDENCE / f"ROUND_{index:02d}_REPORT.md").write_text(text, encoding="utf-8")
 
     harness_result = read_json(EVIDENCE / "quality" / "instrumentation-harness-tests-result.json", {}) or {}
@@ -641,6 +758,7 @@ def main() -> int:
     ledger = {
         "taskId": "ORB_GLYPH_P0_V2_0_R1_3_API36_RUNTIME_RECOVERY_CLOSURE",
         "workflowSha": source_sha,
+        "reportGeneratorSha": report_generator_sha,
         "baselineSha": BASELINE_SHA,
         "apkDeliveryStatus": runtime_status,
         "baselineStabilityGatesPassed": baseline_passed,
@@ -661,6 +779,7 @@ def main() -> int:
         "baselineGates": rows,
         "candidateRounds": round_rows,
         "buildIdentity": apk_metadata,
+        "exactHeadDebugApkDelivery": exact_head_delivery or None,
         "e05FrozenAcceptance": e05,
         "qemuRootCauseStatus": root_cause_status,
     }
@@ -698,6 +817,7 @@ def main() -> int:
         "# Work P0 V2.0 R1.3 — Final Report",
         "",
         f"- Workflow source SHA: `{source_sha}`",
+        f"- Report generator SHA: `{report_generator_sha}`",
         f"- Pinned production baseline: `{BASELINE_SHA}`",
         f"- Result: **{runtime_status}**",
         f"- Baseline D1–D4: **{'PASS' if baseline_passed else 'NOT FULLY PASSED'}**",
@@ -707,11 +827,15 @@ def main() -> int:
         f"- Candidate GLES backend: `{candidate_session.get('gpuRenderer') or 'NOT_RECORDED'}`",
         f"- Infra diagnostic sessions: **{infrastructure_session_count}/3**",
         f"- Candidate WaterWorld smoke: **{'PASS' if candidate_smoke_passed else 'INCOMPLETE OR FAILED'}**",
+        f"- Candidate Round 01 failure detail: `{round1_failure_detail or first_round.get('failureClassification', 'NOT_RECORDED')}`",
+        f"- Candidate failure source boundary: `{candidate_smoke.get('sourceFileBoundary') or 'NOT_IDENTIFIED'}`; exact blocking call `{candidate_smoke.get('exactBlockingCall') or 'NOT_RECORDED'}`",
         f"- Candidate six-round status: **{'PASS' if six_rounds_passed else 'INCOMPLETE OR FAILED'}**",
         f"- Candidate 78-mask GPU diagnostics: **{candidate_mask_diagnostics.get('status', 'NOT_RUN')}**",
         f"- Strict GPU evidence processing: **{gpu_processing.get('status', 'NOT_RUN')}**; Baseline parity: **{gpu_parity_status}**",
         f"- Final conclusion: **{final_conclusion}**",
         f"- Candidate Debug APK SHA-256: `{apk_sha or 'NOT_AVAILABLE'}`",
+        f"- Latest exact-HEAD delivery APK SHA-256: `{exact_head_delivery.get('apkSha256', 'NOT_REBUILT')}`",
+        f"- Latest exact-HEAD delivery runtime verification: `NOT_RUN` (Candidate API36 evidence belongs to `{source_sha}`)",
         f"- QEMU root-cause status: **{root_cause_status}**",
         "",
         "## API36 stability gates",
@@ -742,7 +866,8 @@ def main() -> int:
     density_passed = all(density_receipt.get(key) == "PASS" for key in ("compileStatus", "linkStatus", "requiredUniformStatus", "textureUnitStatus"))
     atlas_difference = round4_pre.get("atlasRoundTripDifferencePixelCount")
     timing_actual = round5_timing.get("actualDurationMs")
-    final_report_link = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ.get('GITHUB_REPOSITORY', 'unknown')}/actions/runs/{os.environ.get('GITHUB_RUN_ID', 'unknown')}"
+    apk_artifact_run_id = os.environ.get("R1_3_APK_ARTIFACT_RUN_ID", os.environ.get("GITHUB_RUN_ID", "unknown"))
+    final_report_link = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ.get('GITHUB_REPOSITORY', 'unknown')}/actions/runs/{apk_artifact_run_id}"
     baseline_last = baseline_gate_source.get("lastSuccessfulStage", "NONE")
     if root_cause_status == "QEMU_ROOT_CAUSE_NOT_TESTED_EMULATOR_NOT_LAUNCHED":
         qemu_answer = "R1.3 did not launch QEMU because AVD setup failed. The historical QEMU disappearance cause remains unconfirmed."
@@ -764,6 +889,7 @@ def main() -> int:
         f"| Four stability gates | `{'PASS' if baseline_passed else 'see gate table; failure stage recorded'}` |",
         f"| Did Baseline block Candidate? | **NO** — Candidate Session was independently attempted: `{candidate_attempted}` |",
         f"| Candidate APK ran WaterWorld? | MainActivity `{main_activity_launched}`; Instrumentation started `{candidate_instrumentation_started}`; shader/capture runtime evidence `{candidate_runtime_report_started}`; smoke `{candidate_smoke.get('classification')}` |",
+        f"| First failed Candidate gate and source | Round 01 `round01DensitySliceShaderIsAdmittedBeforeCapture`; Activity `{candidate_smoke.get('failedActivity') or 'NOT_IDENTIFIED'}`; source boundary `{candidate_smoke.get('sourceFileBoundary') or 'NOT_IDENTIFIED'}`; exact blocked call `{candidate_smoke.get('exactBlockingCall') or 'NOT_CAPTURED'}` |",
         f"| Density Slice GLES shader | `{'PASS' if density_passed else 'NOT_VERIFIED_OR_FAILED'}` on `{round1_gl.get('glRenderer', 'NOT_CAPTURED')}` |",
         f"| 82 GPU captures | `{captures_seen}/82` completed evidence rows |",
         f"| 78 object/contribution GPU masks | `{candidate_mask_diagnostics.get('status', 'NOT_RUN')}`; separate API36 AVD sessions |",
@@ -774,6 +900,7 @@ def main() -> int:
         f"| Production repairs during this run | `0` evidenced repair iterations; business gates are tracked separately |",
         "| Huawei physical-device acceptance | **PENDING**; software-renderer evidence does not substitute for a physical GPU run. |",
         f"| Debug APK download | Artifact `AI-Orb-Demo-P0-V2.0-R1.3-debug-{source_sha}` in [this workflow run]({final_report_link}). |",
+        f"| Latest exact-HEAD APK delivery | Artifact `AI-Orb-Demo-P0-V2.0-R1.3-exact-head-debug-{exact_head_delivery.get('sourceSha', 'NOT_BUILT')}`; runtime verification `NOT_RUN`. |",
         "",
         "## Conclusion",
         "",

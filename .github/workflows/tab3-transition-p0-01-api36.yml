@@ -545,6 +545,15 @@ jobs:
             classification="$(python3 - <<'PY'
           import json
           from pathlib import Path
+          round_path = Path("api36-evidence/current/round_01/round-metadata.json")
+          try:
+              round_result = json.loads(round_path.read_text())
+              round_classification = round_result.get("failureClassification")
+              if round_result.get("roundStatus") != "PASS" and round_classification:
+                  print(round_classification)
+                  raise SystemExit(0)
+          except (OSError, ValueError):
+              pass
           root = Path("api36-evidence/candidate-session")
           try:
               print(json.loads((root / "emulator_exit_status.json").read_text()).get("classification", "CANDIDATE_RUNTIME_FAILURE"))
