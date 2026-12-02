@@ -94,9 +94,16 @@ fi
 
 timeout --signal=TERM --kill-after=3s 15s adb -s "$serial" shell getprop > "$evidence/emulator-properties.txt" 2>&1
 timeout --signal=TERM --kill-after=3s 20s adb -s "$serial" shell dumpsys SurfaceFlinger > "$evidence/surfaceflinger-before.txt" 2>&1
+{
+  printf '%s\n' '--- wm size ---'
+  timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell wm size 2>&1
+  printf '%s\n' '--- wm density ---'
+  timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" shell wm density 2>&1
+} > "$evidence/avd/runtime-display.txt"
 api_level="$(timeout --signal=TERM --kill-after=3s 10s adb -s "$serial" shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')"
 abi="$(timeout --signal=TERM --kill-after=3s 10s adb -s "$serial" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
 printf 'api=%s\nabi=%s\n' "$api_level" "$abi" > "$evidence/avd/device-config.txt"
+cat "$evidence/avd/runtime-display.txt" >> "$evidence/avd/device-config.txt"
 timeout --signal=TERM --kill-after=3s 10s adb devices -l > "$evidence/avd/adb-devices.txt" 2>&1
 if [ "$api_level" != 36 ]; then
   write_failure API_LEVEL_MISMATCH api36_api_level_gate
@@ -104,6 +111,11 @@ if [ "$api_level" != 36 ]; then
 fi
 if [ "$abi" != x86_64 ]; then
   write_failure ABI_MISMATCH api36_abi_gate
+  exit 93
+fi
+if ! grep -Fq 'Physical size: 360x640' "$evidence/avd/runtime-display.txt" || \
+   ! grep -Fq 'Physical density: 160' "$evidence/avd/runtime-display.txt"; then
+  write_failure EMULATOR_CONFIGURATION_FAILURE api36_display_profile_gate
   exit 93
 fi
 

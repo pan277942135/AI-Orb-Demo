@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record and strictly validate the API36 AVD hardware settings before launch."""
+"""Configure the API36 Pixel 2 AVD to the historically verified display profile."""
 
 from __future__ import annotations
 
@@ -17,13 +17,36 @@ def main() -> int:
     if not config.is_file():
         raise SystemExit(f"AVD_CONFIG_MISSING:{config}")
 
+    expected = {
+        "hw.ramSize": "4096M",
+        "hw.heapSize": "576M",
+        "hw.cpu.ncore": "4",
+        "hw.lcd.width": "360",
+        "hw.lcd.height": "640",
+        "hw.lcd.density": "160",
+    }
+    # Reuse the Pixel 2 M04 display dimensions from the successful Yujian_App
+    # API28 workflow while keeping the API36 image and GLES workload unchanged.
+    output: list[str] = []
+    inserted: set[str] = set()
+    for line in config.read_text(encoding="utf-8", errors="replace").splitlines():
+        key = line.split("=", 1)[0].strip() if "=" in line else ""
+        if key in expected:
+            if key not in inserted:
+                output.append(f"{key}={expected[key]}")
+                inserted.add(key)
+            continue
+        output.append(line)
+    for key, value in expected.items():
+        if key not in inserted:
+            output.append(f"{key}={value}")
+    config.write_text("\n".join(output) + "\n", encoding="utf-8")
+
     values: dict[str, str] = {}
     for line in config.read_text(encoding="utf-8", errors="replace").splitlines():
         if "=" in line:
             key, value = line.split("=", 1)
             values[key.strip()] = value.strip()
-
-    expected = {"hw.ramSize": "4096M", "hw.heapSize": "576M", "hw.cpu.ncore": "4"}
     mismatches = {
         key: {"expected": value, "actual": values.get(key)}
         for key, value in expected.items()
@@ -41,6 +64,7 @@ def main() -> int:
                 "avdHome": str(avd_home),
                 "configPath": str(config),
                 "hardware": expected,
+                "displayProfile": "Pixel 2 M04 360x640@160dpi (historically verified)",
                 "status": "PASS",
             },
             indent=2,

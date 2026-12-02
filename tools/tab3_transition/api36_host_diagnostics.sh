@@ -8,12 +8,24 @@ api36_capture_host_snapshot() {
     free -b
     awk '/MemTotal|MemAvailable|SwapTotal|SwapFree/ {print}' /proc/meminfo
     ps -eo pid,ppid,rss,vsz,%mem,comm --sort=-rss | head -20
-    for metric in /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events /proc/pressure/memory; do
+    printf '\n--- /proc/self/cgroup ---\n'
+    cat /proc/self/cgroup 2>&1
+    for metric in \
+      /sys/fs/cgroup/memory.current \
+      /sys/fs/cgroup/memory.max \
+      /sys/fs/cgroup/memory.events \
+      /sys/fs/cgroup/memory/memory.usage_in_bytes \
+      /sys/fs/cgroup/memory/memory.limit_in_bytes \
+      /sys/fs/cgroup/memory/memory.failcnt \
+      /sys/fs/cgroup/memory/memory.oom_control \
+      /proc/pressure/memory; do
       if [ -r "$metric" ]; then
         printf '\n--- %s ---\n' "$metric"
         cat "$metric"
       fi
     done
+    printf '\n--- cgroup memory mounts ---\n'
+    grep -E ' - cgroup2? .*memory' /proc/self/mountinfo 2>&1 || true
   } > "$output" 2>&1
 }
 
@@ -28,7 +40,21 @@ api36_start_host_monitor() {
         printf '\n--- sample %s ---\n' "$(date -u +%FT%TZ)"
         free -b
         ps -eo pid,ppid,rss,vsz,%mem,comm --sort=-rss | head -12
-        if [ -r /sys/fs/cgroup/memory.events ]; then cat /sys/fs/cgroup/memory.events; fi
+        for metric in \
+          /sys/fs/cgroup/memory.events \
+          /sys/fs/cgroup/memory/memory.usage_in_bytes \
+          /sys/fs/cgroup/memory/memory.limit_in_bytes \
+          /sys/fs/cgroup/memory/memory.failcnt \
+          /sys/fs/cgroup/memory/memory.oom_control; do
+          if [ -r "$metric" ]; then printf '%s=' "$metric"; tr '\n' ';' < "$metric"; printf '\n'; fi
+        done
+        qemu_pid="$(pgrep -xo qemu-system-x86 || true)"
+        if [ -n "$qemu_pid" ] && [ -r "/proc/$qemu_pid/status" ]; then
+          printf 'qemu_pid=%s\n' "$qemu_pid"
+          grep -E '^(Name|State|VmPeak|VmSize|VmRSS|VmSwap|Threads|Sig)' "/proc/$qemu_pid/status" || true
+          tr '\0' ' ' < "/proc/$qemu_pid/cmdline" 2>/dev/null || true
+          printf '\n'
+        fi
         state="$(timeout --signal=TERM --kill-after=1s 2s adb -s "$serial" get-state 2>&1)"
         printf 'adb_state=%s\n' "$state"
         if [ "$state" != device ]; then
@@ -53,6 +79,13 @@ api36_stop_host_monitor() {
     wait "$monitor_pid" 2>/dev/null || true
   fi
   api36_capture_host_snapshot "$directory/host-after-instrumentation.txt"
+  mkdir -p "$directory/emulator_crash"
+  {
+    printf 'captured_at=%s\n' "$(date -u +%FT%TZ)"
+    find /tmp/android-runner -maxdepth 1 -type f -name 'emu-crash*' -printf '%p %s bytes\n' 2>/dev/null || true
+  } > "$directory/emulator_crash/index.txt"
+  find /tmp/android-runner -maxdepth 1 -type f -name 'emu-crash*' \
+    -exec cp -- {} "$directory/emulator_crash/" \; 2>/dev/null || true
   {
     dmesg --ctime 2>&1 | grep -Ei 'out of memory|oom-kill|killed process' || true
     journalctl -k -b --no-pager 2>&1 | grep -Ei 'out of memory|oom-kill|killed process' || true

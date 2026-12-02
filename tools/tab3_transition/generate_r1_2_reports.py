@@ -59,6 +59,88 @@ def round_row(index: int, ledger: dict) -> dict:
     return {"round": wanted, "roundStatus": "NOT_RUN", "reason": "No round metadata was produced."}
 
 
+def key_values(path: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "=" in line:
+                key, value = line.split("=", 1)
+                values[key.strip()] = value.strip()
+    except OSError:
+        pass
+    return values
+
+
+def blocked_ledger(failure: dict) -> dict:
+    source_sha = os.environ.get("GITHUB_SHA")
+    apk_path = ROOT / "app/build/outputs/apk/debug/app-debug.apk"
+    apk_digest = sha256(apk_path) if apk_path.is_file() else None
+    device = key_values(EVIDENCE / "avd/device-config.txt")
+    version_text = (EVIDENCE / "avd/emulator-version.txt").read_text(encoding="utf-8", errors="replace") if (EVIDENCE / "avd/emulator-version.txt").is_file() else ""
+    version = version_text.splitlines()[0] if version_text.splitlines() else ""
+    failure_code = failure.get("classification", "API36_PRECHECK_FAILED")
+    failed_step = failure.get("first_failed_step", failure.get("failed_step", "api36_precheck"))
+    baseline_attempted = failed_step == "baseline_instrumentation_device" or failed_step == "baseline_instrumentation"
+    detail = (
+        f"API36 preflight stopped with {failure_code} at {failed_step}. "
+        + (
+            "The emulator QEMU process disappeared during baseline instrumentation and ADB lost the device; "
+            "no host kernel OOM record was captured, so the underlying QEMU exit cause remains unconfirmed."
+            if baseline_attempted
+            else "Candidate acceptance rounds were not started, so no business-runtime result is inferred."
+        )
+    )
+    rows = [
+        {
+            "round": f"round_{index:02d}",
+            "baseCommitSha": "2a21a7b3ad0ab9986a94d06ad00df44a2fc7f3cc",
+            "candidateSourceSha": source_sha,
+            "apkSha256": apk_digest,
+            "emulatorApi": int(device.get("api", 0) or 0),
+            "emulatorAbi": device.get("abi", "NOT_RECORDED"),
+            "emulatorVersion": version.strip(),
+            "glRenderer": None,
+            "testObjective": ROUND_TITLES[index - 1],
+            "testsExecuted": 0,
+            "testsPassed": 0,
+            "testsFailed": 0,
+            "failureRootCause": detail,
+            "failureClassification": "BLOCKED_BY_BASELINE_PRECHECK" if baseline_attempted else "BLOCKED_BY_API36_PREFLIGHT",
+            "roundStatus": "NOT_RUN",
+            "blockedBy": failed_step,
+            "progressDelta": "No candidate round was executed; API36 baseline instrumentation stopped before candidate acceptance.",
+        }
+        for index in range(1, 7)
+    ]
+    return {
+        "taskId": TASK_ID,
+        "sourceSha": source_sha,
+        "apkSha256": apk_digest,
+        "emulator": {
+            "runner": "ubuntu-24.04",
+            "api": int(device.get("api", 0) or 0),
+            "abi": device.get("abi", "NOT_RECORDED"),
+            "version": version.strip(),
+            "gpu": "SwiftShader (emulator startup selection; app EGL receipt not captured)",
+            "display": (EVIDENCE / "avd/runtime-display.txt").read_text(encoding="utf-8", errors="replace") if (EVIDENCE / "avd/runtime-display.txt").is_file() else "NOT_CAPTURED",
+        },
+        "acceptancePreflight": {
+            "status": "FAIL",
+            "failureClassification": failure_code,
+            "failedStep": failed_step,
+            "baselineInstrumentation": {
+                "executed": 1 if baseline_attempted else 0,
+                "passed": 0,
+                "failed": 1 if baseline_attempted else 0,
+                "reason": detail,
+            },
+        },
+        "rounds": rows,
+        "sixRoundsPassed": False,
+        "runnerExitCode": 1,
+    }
+
+
 def details_for(index: int, directory: Path, row: dict) -> list[str]:
     lines: list[str] = []
     prewarm = read_json(directory / "prewarm_runtime_manifest.json", {})
@@ -109,12 +191,15 @@ def main() -> None:
     PACKAGE.mkdir(parents=True, exist_ok=True)
     (PACKAGE / "R1_2_SOURCE_AUDIT.md").write_text((ROOT / "R1_2_SOURCE_AUDIT.md").read_text(encoding="utf-8"), encoding="utf-8")
     (PACKAGE / "R1_2_SHADER_AUDIT.md").write_text((ROOT / "R1_2_SHADER_AUDIT.md").read_text(encoding="utf-8"), encoding="utf-8")
+    failure = read_json(EVIDENCE / "failure-classification.json", {})
     ledger = read_json(ROUNDS / "SIX_ROUND_EXECUTION_LEDGER.json", {
         "taskId": TASK_ID,
         "sourceSha": os.environ.get("GITHUB_SHA"),
         "rounds": [],
         "sixRoundsPassed": False,
     })
+    if not ledger.get("rounds"):
+        ledger = blocked_ledger(failure)
     (PACKAGE / "SIX_ROUND_EXECUTION_LEDGER.json").write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     statuses = []
     for index, filename in enumerate(ROUND_FILES, 1):
@@ -139,7 +224,10 @@ def main() -> None:
             "## Runtime evidence",
             "",
         ]
-        lines.extend(details_for(index, directory, row) if metadata_exists else ["- Round was not executed; no runtime result is inferred."])
+        lines.extend(details_for(index, directory, row) if metadata_exists else [
+            "- Candidate round instrumentation was not run; no production result is inferred.",
+            f"- Blocked by preflight: `{row.get('blockedBy', 'NOT_RECORDED')}`.",
+        ])
         lines += [
             "",
             "## Failure and source-change record",
@@ -158,7 +246,6 @@ def main() -> None:
 
     passed = ledger.get("sixRoundsPassed") is True and statuses == ["PASS"] * 6
     renderer = next((row.get("glRenderer") for row in ledger.get("rounds", []) if row.get("glRenderer")), None)
-    failure = read_json(EVIDENCE / "failure-classification.json", {})
     unit = read_json(EVIDENCE / "quality/unit-test-result.json", {})
     unit_status = unit.get("status", "NOT_RUN")
     infra_words = ("KVM", "SDK", "EMULATOR", "ADB", "INFRA")
@@ -217,6 +304,12 @@ Round status is read from per-round AndroidJUnitRunner exit codes and JUnit XML.
 The hosted `:app:testDebugUnitTest` summary is read from Gradle JUnit XML. `KNOWN_HISTORICAL_E05` means its sole failed assertion is the unchanged `0.0413 > 0.04` E05 centroid gate; any additional failure is classified separately.
 
 SwiftShader is software GLES coverage and does not establish the Huawei CMS-AL20 GPU result.
+
+## Preflight failure
+
+- API36 baseline gate: `{failure.get('classification', 'NOT_RECORDED')}` at `{failure.get('first_failed_step', failure.get('failed_step', 'NOT_RECORDED'))}`.
+- Emulator booted and reported API36/x86_64, but the QEMU process exited during baseline instrumentation and ADB lost the device. No kernel OOM record was captured, so the underlying exit cause is unconfirmed.
+- The baseline test reports one started instrumentation test without a final status code; it is retained as a harness/emulator failure, not counted as a candidate-round app result.
 """
     (PACKAGE / "R1_2_FINAL_TEST_REPORT.md").write_text(test_report, encoding="utf-8")
 
@@ -231,7 +324,7 @@ SwiftShader is software GLES coverage and does not establish the Huawei CMS-AL20
 - Click-to-RUNNING: `{'asserted <= 1000ms and passed' if passed else 'NOT_ESTABLISHED'}`.
 - 3200ms animation: `{'asserted and passed' if passed else 'NOT_ESTABLISHED'}`.
 - Three continuous attempts: `{'asserted and passed in Round 6' if passed else 'NOT_ESTABLISHED'}`.
-- Evidence ZIP integrity: `{'full and Partial ZIP assertions passed' if passed else 'NOT_ESTABLISHED'}`.
+- Evidence package: `{'full/Partial runtime Evidence assertions passed' if passed else 'failure diagnostics and exact-head APK packaged; full business-runtime Evidence remains incomplete'}`; the job generates a SHA-256 sidecar for the archive.
 - Full unit suite: `{unit.get('passed', 'NOT_RECORDED')}/{unit.get('tests', 'NOT_RECORDED')} passed; status `{unit_status}`; E05 gate `{json.dumps(unit.get('e05Gate'), ensure_ascii=False) if unit.get('e05Gate') else 'NOT_CAPTURED'}`.
 - Huawei CMS-AL20 GPU acceptance: **PENDING**; the hosted renderer is `{renderer or 'not captured'}`.
 
@@ -267,7 +360,28 @@ The API36 workflow installs the exact candidate APK it builds. Downloaded-artifa
                 if path.name == APK_NAME:
                     continue  # The exact APK is delivered beside the evidence archive.
                 archive.write(path, path.relative_to(ROOT).as_posix())
-    checksum_path.write_text(f"{sha256(zip_path)}  FINAL_EVIDENCE.zip\n", encoding="utf-8")
+    archive_digest = sha256(zip_path)
+    checksum_path.write_text(f"{archive_digest}  FINAL_EVIDENCE.zip\n", encoding="utf-8")
+    with zipfile.ZipFile(zip_path) as archive:
+        corrupt_member = archive.testzip()
+    if corrupt_member:
+        raise SystemExit(f"FINAL_EVIDENCE_ZIP_CORRUPT:{corrupt_member}")
+    if sha256(zip_path) != archive_digest:
+        raise SystemExit("FINAL_EVIDENCE_ZIP_SHA256_MISMATCH")
+    (PACKAGE / "FINAL_EVIDENCE.zip.validation.json").write_text(
+        json.dumps(
+            {
+                "status": "PASS",
+                "sha256": archive_digest,
+                "zipStructure": "PASS",
+                "checksumSidecar": "PASS",
+                "checkedBy": "generate_r1_2_reports.py",
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":

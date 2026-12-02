@@ -33,7 +33,7 @@ git -C "$repo_root" merge-base --is-ancestor "$source_base" "$source_sha" || {
   exit 1
 }
 apk_sha=""
-emulator_version="$(cat "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" 2>/dev/null || cat "$GITHUB_WORKSPACE/api36-evidence/emulator-version.txt" 2>/dev/null || true)"
+emulator_version="$(head -n 1 "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" 2>/dev/null || true)"
 config_path="$GITHUB_WORKSPACE/api36-evidence/avd/config.ini"
 test_status=0
 
@@ -110,11 +110,13 @@ stop_host_monitor() {
 
 emulator_api="$(adb_bounded shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')"
 emulator_abi="$(adb_bounded shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
+emulator_display="$(adb_bounded shell wm size 2>/dev/null | tr -d '\r' | tail -1)"
+emulator_density="$(adb_bounded shell wm density 2>/dev/null | tr -d '\r' | tail -1)"
 
 update_ledger() {
-  python3 - "$rounds_root" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$test_status" <<'PY'
+  python3 - "$rounds_root" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$test_status" "$emulator_display" "$emulator_density" <<'PY'
 import json, pathlib, sys
-root = pathlib.Path(sys.argv[1]); source, apk, api, abi, emulator, exit_code = sys.argv[2:]
+root = pathlib.Path(sys.argv[1]); source, apk, api, abi, emulator, exit_code, display, density = sys.argv[2:]
 rows = []
 for index in range(1, 7):
     directory = root / f"round_{index:02d}"
@@ -126,7 +128,7 @@ for index in range(1, 7):
         rows.append(json.loads(state.read_text()))
     else:
         rows.append({"round":f"round_{index:02d}","candidateSourceSha":source,"apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip(),"roundStatus":"NOT_RUN","reason":"Earlier round failed; inspect its evidence before retrying."})
-ledger = {"taskId":"ORB_GLYPH_P0_V2_0_R1_2_GLES_API36_SIX_ROUND_CLOSURE","sourceSha":source,"apkSha256":apk or None,"emulator":{"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"version":emulator.strip(),"gpu":"SwiftShader"},"rounds":rows,"sixRoundsPassed":len(rows)==6 and all(row.get("roundStatus")=="PASS" for row in rows),"runnerExitCode":int(exit_code)}
+ledger = {"taskId":"ORB_GLYPH_P0_V2_0_R1_2_GLES_API36_SIX_ROUND_CLOSURE","sourceSha":source,"apkSha256":apk or None,"emulator":{"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"version":emulator.strip(),"gpu":"SwiftShader","displaySize":display,"displayDensity":density},"rounds":rows,"sixRoundsPassed":len(rows)==6 and all(row.get("roundStatus")=="PASS" for row in rows),"runnerExitCode":int(exit_code)}
 (root / "SIX_ROUND_EXECUTION_LEDGER.json").write_text(json.dumps(ledger, indent=2) + "\n")
 if rows:
     (root / "BUILD_IDENTITY.json").write_text(json.dumps({"sourceSha":source,"apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip()},indent=2)+"\n")
@@ -188,16 +190,16 @@ for index in "${!methods[@]}"; do
   if [ "$sequence" -eq 1 ] && [ -s "$apk_path" ]; then
     cp "$apk_path" "$round_dir/AI-Orb-Demo-P0-V2.0-R1.2-debug.apk"
   fi
-  python3 - "$round_dir/emulator_config.json" "$round_dir/emulator_config.ini" "$emulator_api" "$emulator_abi" "$emulator_version" <<'PY'
+  python3 - "$round_dir/emulator_config.json" "$round_dir/emulator_config.ini" "$emulator_api" "$emulator_abi" "$emulator_version" "$emulator_display" "$emulator_density" <<'PY'
 import json, pathlib, sys
-destination, config, api, abi, version = sys.argv[1:]
+destination, config, api, abi, version, display, density = sys.argv[1:]
 values = {}
 if pathlib.Path(config).exists():
     for line in pathlib.Path(config).read_text(errors="replace").splitlines():
         if "=" in line:
             key, value = line.split("=", 1)
             values[key] = value
-json.dump({"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"emulatorVersion":version.strip(),"gpu":"SwiftShader","kvmRequired":True,"hw.ramSize":values.get("hw.ramSize"),"hw.heapSize":values.get("hw.heapSize"),"hw.cpu.ncore":values.get("hw.cpu.ncore")}, open(destination,"w"), indent=2)
+json.dump({"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"emulatorVersion":version.strip(),"gpu":"SwiftShader","kvmRequired":True,"hw.ramSize":values.get("hw.ramSize"),"hw.heapSize":values.get("hw.heapSize"),"hw.cpu.ncore":values.get("hw.cpu.ncore"),"displaySize":display,"displayDensity":density}, open(destination,"w"), indent=2)
 open(destination,"a").write("\n")
 PY
   adb_bounded shell getprop > "$round_dir/emulator-properties.txt" 2>&1
