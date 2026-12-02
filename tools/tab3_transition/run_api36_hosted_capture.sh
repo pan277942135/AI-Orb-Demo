@@ -27,7 +27,9 @@ device_ready() {
 }
 
 wait_for_device_ready() {
-  local duration="$1" deadline=$((SECONDS + duration))
+  local duration deadline
+  duration="$1"
+  deadline=$((SECONDS + duration))
   timeout --signal=TERM --kill-after=3s 180s adb wait-for-device >/dev/null 2>&1 || true
   while [ "$SECONDS" -lt "$deadline" ]; do
     if device_ready; then return 0; fi
