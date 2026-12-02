@@ -96,7 +96,9 @@ def compare(reference: Path, candidate: Path, diff_out: Path, overlay_out: Path)
         return {
             "referenceSha256": sha256(reference),
             "candidateSha256": sha256(candidate),
-            "sameApi36Emulator": True,
+            "sameApi36Emulator": False,
+            "sameApi36EmulatorProfile": True,
+            "baselineAndCandidateSessionsSeparated": True,
             "snapshotTimeSeconds": 0.0,
             "meanAbsoluteErrorRgba": mean_absolute_error,
             "maximumChannelError": max_channel_error,
@@ -207,7 +209,7 @@ def copy_ci_logs(source: Path, destination: Path, instrumentation: Path) -> None
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("capture_root", type=Path, help="adb pull of the app external-files evidence directory")
-    parser.add_argument("--baseline", required=True, type=Path, help="Original Main FINAL_SCENE FBO PNG captured on the same emulator")
+    parser.add_argument("--baseline", required=True, type=Path, help="Pinned Main FINAL_SCENE FBO PNG captured in the isolated API36 baseline AVD session")
     parser.add_argument("--ci-logs", type=Path)
     parser.add_argument("--workflow-sha", required=True)
     parser.add_argument("--baseline-sha", required=True)

@@ -40,6 +40,40 @@ jobs:
             printf 'branch=main\n'
           } > api36-evidence/source-revisions.txt
 
+      - name: Run R1.3 instrumentation and process-evidence harness tests
+        id: harness_tests
+        continue-on-error: true
+        run: |
+          mkdir -p api36-evidence/quality
+          set +e
+          python3 -m unittest discover -s tools/tab3_transition/tests -v \
+            > api36-evidence/quality/instrumentation-harness-tests.log 2>&1
+          test_status=$?
+          set -e
+          python3 - api36-evidence/quality/instrumentation-harness-tests-result.json \
+            api36-evidence/quality/instrumentation-harness-tests.log "$test_status" <<'PY'
+          import json, pathlib, re, sys
+          result_path, log_path, exit_code = sys.argv[1:]
+          log = pathlib.Path(log_path).read_text(errors="replace")
+          match = re.search(r"Ran (\d+) tests?", log)
+          tests = int(match.group(1)) if match else 0
+          failed_match = re.search(r"failures=(\d+)", log)
+          error_match = re.search(r"errors=(\d+)", log)
+          failures = int(failed_match.group(1)) if failed_match else 0
+          errors = int(error_match.group(1)) if error_match else 0
+          passed = int(exit_code) == 0 and tests > 0 and failures == 0 and errors == 0
+          pathlib.Path(result_path).write_text(json.dumps({
+              "command": "python3 -m unittest discover -s tools/tab3_transition/tests -v",
+              "status": "PASS" if passed else "FAIL",
+              "tests": tests,
+              "passed": max(0, tests - failures - errors),
+              "failures": failures,
+              "errors": errors,
+              "exitCode": int(exit_code),
+          }, indent=2) + "\n")
+          PY
+          exit "$test_status"
+
       - name: Set up JDK 21
         id: setup_java
         uses: actions/setup-java@v4
@@ -184,7 +218,7 @@ jobs:
         run: |
           set -o pipefail
           sudo apt-get update
-          sudo apt-get install -y cpu-checker libpulse0
+          sudo apt-get install -y cpu-checker libpulse0 strace
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -255,42 +289,34 @@ jobs:
             cat /proc/meminfo
           } > api36-evidence/host_diagnostics/pre-emulator-memory.txt
 
-      - name: Run original Main then P0-01 GPU capture on one API36 emulator
-        id: runtime_capture
+      - name: Run pinned Main API36 stability gates D1-D4 in isolated session
+        id: baseline_session
         if: always() && steps.hosted_apk_build.outcome == 'success' && steps.sdk_verify.outcome == 'success'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          avd-name: api36-pixel2
-          cores: 4
-          ram-size: 4096M
-          heap-size: 576M
-          emulator-boot-timeout: 600
-          disable-linux-hw-accel: false
-          disable-animations: true
-          emulator-options: >-
-            -no-window
-            -gpu swiftshader
-            -no-snapshot
-            -noaudio
-            -no-boot-anim
-            -camera-back none
-            -camera-front none
-          pre-emulator-launch-script: >-
-            python3 "$GITHUB_WORKSPACE/tools/tab3_transition/configure_api36_avd.py"
-            "$GITHUB_WORKSPACE/api36-evidence/avd"
-          script: |
-            bash "$GITHUB_WORKSPACE/tools/tab3_transition/run_api36_hosted_capture.sh"
+        run: |
+          python3 tools/tab3_transition/api36_emulator_session.py \
+            --avd-name api36-pixel2-baseline \
+            --evidence-dir "$GITHUB_WORKSPACE/api36-evidence/baseline-session" \
+            --session-id "baseline-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --boot-timeout-seconds 600 --workload-timeout-seconds 1200 -- \
+            bash "$GITHUB_WORKSPACE/tools/tab3_transition/run_api36_baseline_gates.sh"
+
+      - name: Run exact-head Candidate six business gates in a fresh API36 session
+        id: candidate_session
+        if: always() && steps.hosted_apk_build.outcome == 'success' && steps.sdk_verify.outcome == 'success'
+        run: |
+          python3 tools/tab3_transition/api36_emulator_session.py \
+            --avd-name api36-pixel2-candidate \
+            --evidence-dir "$GITHUB_WORKSPACE/api36-evidence/candidate-session" \
+            --session-id "candidate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --boot-timeout-seconds 600 --workload-timeout-seconds 9000 -- \
+            bash "$GITHUB_WORKSPACE/tools/tab3_transition/run_api36_candidate_session.sh"
       - name: Validate real GLES captures and derive resident unions
-        if: success()
+        if: always() && steps.baseline_session.outcome == 'success' && steps.candidate_session.outcome == 'success'
         id: process_gpu_evidence
         run: |
           .venv/bin/python tools/tab3_transition/process_gpu_evidence.py \
             api36-evidence/current/instrumentation \
-            --baseline api36-evidence/baseline/final_scene.png \
+            --baseline api36-evidence/baseline-session/stability/D4/final_scene.png \
             --ci-logs api36-evidence \
             --workflow-sha "$GITHUB_SHA" \
             --baseline-sha "614f25495e22175526e68e84ec1ca32fc3707e16" \
@@ -298,7 +324,7 @@ jobs:
 
       - name: Build exact-head Resource and Evidence ZIPs
         id: build_package
-        if: always() && steps.runtime_capture.outcome == 'success' && steps.sdk_verify.outcome == 'success'
+        if: always() && steps.baseline_session.outcome == 'success' && steps.candidate_session.outcome == 'success' && steps.sdk_verify.outcome == 'success'
         run: |
           set -euo pipefail
           summary=api36-processed/processing_summary.json
@@ -322,7 +348,7 @@ jobs:
       - name: Archive validated Phase 1 ZIPs to Main
         id: archive_main
         if: >-
-          always() && steps.runtime_capture.outcome == 'success' && steps.sdk_verify.outcome == 'success' &&
+          always() && steps.baseline_session.outcome == 'success' && steps.candidate_session.outcome == 'success' && steps.sdk_verify.outcome == 'success' &&
           github.event_name == 'workflow_dispatch' && inputs.archive_validated_zips_to_main == true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -390,7 +416,7 @@ jobs:
           if [ "$summary_status" -ne 0 ]; then exit "$summary_status"; fi
           exit "$test_status"
 
-      - name: Classify hosted API36 infrastructure or capture failure
+      - name: Classify R1.3 baseline, candidate, and evidence outcomes
         if: always()
         env:
           JAVA_SETUP_OUTCOME: ${{ steps.setup_java.outcome }}
@@ -400,11 +426,13 @@ jobs:
           GRADLE_SETUP_OUTCOME: ${{ steps.setup_gradle.outcome }}
           KVM_VERIFY_OUTCOME: ${{ steps.kvm_verify.outcome }}
           APK_BUILD_OUTCOME: ${{ steps.hosted_apk_build.outcome }}
-          RUNTIME_CAPTURE_OUTCOME: ${{ steps.runtime_capture.outcome }}
+          BASELINE_SESSION_OUTCOME: ${{ steps.baseline_session.outcome }}
+          CANDIDATE_SESSION_OUTCOME: ${{ steps.candidate_session.outcome }}
           PROCESS_EVIDENCE_OUTCOME: ${{ steps.process_gpu_evidence.outcome }}
           PACKAGE_BUILD_OUTCOME: ${{ steps.build_package.outcome }}
           ARCHIVE_OUTCOME: ${{ steps.archive_main.outcome }}
           UNIT_TEST_OUTCOME: ${{ steps.unit_tests.outcome }}
+          HARNESS_OUTCOME: ${{ steps.harness_tests.outcome }}
         run: |
           mkdir -p api36-evidence
           classification=NONE
@@ -430,50 +458,39 @@ jobs:
           elif [ "$APK_BUILD_OUTCOME" = failure ]; then
             classification=APK_BUILD_FAILURE
             failed_step=build_exact_head_apks
-          elif [ "$RUNTIME_CAPTURE_OUTCOME" = cancelled ]; then
-            if [ -f api36-evidence/failure-classification.txt ]; then
-              classification="$(sed -n '1p' api36-evidence/failure-classification.txt | sed 's/^classification=//')"
-              failed_step="$(sed -n 's/^failed_step=//p' api36-evidence/failure-classification.txt | head -1)"
-            elif grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE' \
-              api36-evidence/baseline/instrumentation.log api36-evidence/current/diagnostics/*.log 2>/dev/null; then
-              classification=ADB_DEVICE_FAILURE
-              failed_step=api36_emulator_disconnected
-            else
-              classification=EMULATOR_RUNTIME_TIMEOUT
-              failed_step=api36_runtime_capture_timeout
-            fi
-          elif [ "$RUNTIME_CAPTURE_OUTCOME" = failure ]; then
-            if [ -f api36-evidence/failure-classification.txt ]; then
-              classification="$(sed -n '1p' api36-evidence/failure-classification.txt | sed 's/^classification=//')"
-              failed_step="$(sed -n 's/^failed_step=//p' api36-evidence/failure-classification.txt | head -1)"
-            elif [ ! -f api36-evidence/runtime-started.txt ]; then
-              classification=EMULATOR_BOOT_FAILURE
-              failed_step=api36_emulator_boot
-            elif grep -Eqi 'INSTALL_FAILED|install.*failed' api36-evidence/baseline/gradle-instrumentation.log 2>/dev/null; then
-              classification=APK_INSTALL_FAILURE
-              failed_step=baseline_apk_install
-            elif grep -Eqi 'EGL_BAD|EGL context|OpenGL ES context|shader compile|shader link' api36-evidence/current/logcat.txt 2>/dev/null; then
-              classification=GL_CONTEXT_FAILURE
-              failed_step=diagnostic_gl_context
-            elif grep -Eqi 'MASK.*(FAILED|ERROR)|GPU_CAPTURE_TIMEOUT|T0_FINAL_SCENE_PIXEL_REGRESSION|BASELINE_FINAL_SCENE_MISSING' api36-evidence/current/gradle-instrumentation.log 2>/dev/null; then
-              classification=MASK_CAPTURE_FAILURE
-              failed_step=diagnostic_instrumentation
-            elif [ -f api36-evidence/emulator-properties.txt ] && ! grep -Eq 'sys.boot_completed(: \[1\]|=1)' api36-evidence/emulator-properties.txt; then
-              classification=EMULATOR_BOOT_FAILURE
-              failed_step=api36_emulator_boot
-            elif [ -f api36-evidence/adb-devices.txt ] && ! grep -Eq 'emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' api36-evidence/adb-devices.txt; then
-              classification=ADB_DEVICE_FAILURE
-              failed_step=adb_device_connection
-            else
-              if grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE' \
-                api36-evidence/baseline/instrumentation.log api36-evidence/current/diagnostics/*.log 2>/dev/null; then
-                classification=ADB_DEVICE_FAILURE
-                failed_step=api36_emulator_disconnected
-              else
-                classification=INSTRUMENTATION_FAILURE
-                failed_step=api36_runtime_capture
-              fi
-            fi
+          elif [ "$BASELINE_SESSION_OUTCOME" = failure ] || [ "$BASELINE_SESSION_OUTCOME" = cancelled ]; then
+            classification="$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("api36-evidence/baseline-session")
+          for name in ("failure_classification.json", "emulator_exit_status.json"):
+              try:
+                  value = json.loads((root / name).read_text())
+              except (OSError, ValueError):
+                  continue
+              print(value.get("classification", "EMULATOR_RUNTIME_FAILURE"))
+              break
+          else:
+              print("EMULATOR_RUNTIME_FAILURE")
+          PY
+          )"
+            failed_step=baseline_api36_stability_gates
+          elif [ "$CANDIDATE_SESSION_OUTCOME" = failure ] || [ "$CANDIDATE_SESSION_OUTCOME" = cancelled ]; then
+            classification="$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("api36-evidence/candidate-session")
+          try:
+              print(json.loads((root / "emulator_exit_status.json").read_text()).get("classification", "CANDIDATE_RUNTIME_FAILURE"))
+          except (OSError, ValueError):
+              try:
+                  fields = dict(line.split("=", 1) for line in Path("api36-evidence/failure-classification.txt").read_text().splitlines())
+                  print(fields.get("classification", "CANDIDATE_RUNTIME_FAILURE"))
+              except (OSError, ValueError):
+                  print("CANDIDATE_RUNTIME_FAILURE")
+          PY
+          )"
+            failed_step=candidate_api36_six_business_gates
           elif [ "$PROCESS_EVIDENCE_OUTCOME" = failure ]; then
             summary=api36-processed/processing_summary.json
             if [ -s "$summary" ]; then
@@ -503,6 +520,9 @@ jobs:
               classification=UNIT_TEST_FAILURE
             fi
             failed_step=full_debug_unit_suite
+          elif [ "$HARNESS_OUTCOME" = failure ]; then
+            classification=INSTRUMENTATION_HARNESS_FAILURE
+            failed_step=r1_3_instrumentation_harness_tests
           fi
           {
             printf 'classification=%s\n' "$classification"
@@ -513,10 +533,12 @@ jobs:
             printf 'python_dependencies_outcome=%s\n' "$PYTHON_DEPS_OUTCOME"
             printf 'kvm_verify_outcome=%s\n' "$KVM_VERIFY_OUTCOME"
             printf 'apk_build_outcome=%s\n' "$APK_BUILD_OUTCOME"
-            printf 'runtime_capture_outcome=%s\n' "$RUNTIME_CAPTURE_OUTCOME"
+            printf 'baseline_session_outcome=%s\n' "$BASELINE_SESSION_OUTCOME"
+            printf 'candidate_session_outcome=%s\n' "$CANDIDATE_SESSION_OUTCOME"
             printf 'package_build_outcome=%s\n' "$PACKAGE_BUILD_OUTCOME"
             printf 'archive_writeback_outcome=%s\n' "$ARCHIVE_OUTCOME"
             printf 'unit_test_outcome=%s\n' "$UNIT_TEST_OUTCOME"
+            printf 'harness_test_outcome=%s\n' "$HARNESS_OUTCOME"
           } | tee api36-evidence/failure-classification.txt
           python3 - <<'PY'
           import json
@@ -525,9 +547,66 @@ jobs:
           Path("api36-evidence/failure-classification.json").write_text(json.dumps(fields, indent=2) + "\n")
           PY
 
-      - name: Generate requested R1.2 reports and final evidence archive
+      - name: Verify and stage standalone exact-head Debug APK
+        id: stage_debug_apk
+        if: always() && steps.hosted_apk_build.outcome == 'success'
+        run: |
+          set +e
+          destination=api36-debug-apk
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test_apk=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          mkdir -p "$destination"
+          cp "$apk" "$destination/AI-Orb-Demo-P0-V2.0-R1.3-debug.apk"
+          cp "$test_apk" "$destination/AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk"
+          cd "$destination"
+          sha256sum AI-Orb-Demo-P0-V2.0-R1.3-debug.apk > APK_SHA256
+          sha256sum AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk > ANDROIDTEST_APK_SHA256
+          apksigner verify --verbose AI-Orb-Demo-P0-V2.0-R1.3-debug.apk > apksigner-verify.txt 2>&1
+          signature_status=$?
+          apksigner verify --verbose AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk > androidtest-apksigner-verify.txt 2>&1
+          androidtest_signature_status=$?
+          cd ..
+          build_config=app/build/generated/source/buildConfig/debug/com/example/BuildConfig.java
+          revision=$(sed -n 's/.*BUILD_REVISION = "\([^"]*\)".*/\1/p' "$build_config" | head -1)
+          asset_manifest=app/src/main/assets/orb_v3/manifest/SHA256SUMS
+          asset_count=$(wc -l < "$asset_manifest")
+          (cd app/src/main/assets/orb_v3 && sha256sum -c manifest/SHA256SUMS) > "$destination/asset-sha256-verification.txt" 2>&1
+          asset_status=$?
+          python3 - "$destination/BUILD_IDENTITY.json" "$GITHUB_SHA" "$revision" "$asset_count" "$asset_manifest" "$signature_status" "$androidtest_signature_status" "$asset_status" <<'PY'
+          import hashlib, json, pathlib, sys
+          path, source, revision, count, manifest, signature, androidtest_signature, assets = sys.argv[1:]
+          manifest_bytes = pathlib.Path(manifest).read_bytes()
+          data = {
+              "schema": "r1_3-debug-apk-build-identity/1.0",
+              "sourceSha": source,
+              "buildConfigRevision": revision or "MISSING",
+              "apkFile": "AI-Orb-Demo-P0-V2.0-R1.3-debug.apk",
+              "apkSha256": hashlib.sha256(pathlib.Path("api36-debug-apk/AI-Orb-Demo-P0-V2.0-R1.3-debug.apk").read_bytes()).hexdigest(),
+              "androidTestApkSha256": hashlib.sha256(pathlib.Path("api36-debug-apk/AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk").read_bytes()).hexdigest(),
+              "assetManifest": manifest,
+              "assetManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
+              "assetManifestRows": int(count),
+              "assetSha256VerificationExitCode": int(assets),
+              "apksignerVerificationExitCode": int(signature),
+              "androidTestApksignerVerificationExitCode": int(androidtest_signature),
+          }
+          pathlib.Path(path).write_text(json.dumps(data, indent=2) + "\n")
+          PY
+          test "$revision" = "$GITHUB_SHA" && test "$asset_count" -eq 35 && test "$asset_status" -eq 0 && test "$signature_status" -eq 0 && test "$androidtest_signature_status" -eq 0
+
+      - name: Upload exact-head Debug APK independently
+        id: upload_debug_apk
+        if: always() && steps.stage_debug_apk.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Orb-Demo-P0-V2.0-R1.3-debug-${{ github.sha }}
+          path: api36-debug-apk/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Generate requested R1.3 reports and final evidence archive
         if: always()
-        run: python3 tools/tab3_transition/generate_r1_2_reports.py
+        run: python3 tools/tab3_transition/generate_r1_3_reports.py
 
       - name: Upload API36 masks, parity, telemetry, and complete logs
         id: upload_api36_artifact
@@ -544,13 +623,49 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-      - name: Publish artifact links in the workflow summary
+      - name: Upload standalone R1.3 final evidence archive
+        id: upload_r1_3_final_evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Orb-Demo-P0-V2.0-R1.3-FINAL-EVIDENCE-${{ github.sha }}
+          path: |
+            api36-evidence/FINAL_EVIDENCE.zip
+            api36-evidence/FINAL_EVIDENCE.zip.sha256
+            api36-evidence/R1_3_FINAL_REPORT.md
+            api36-evidence/R1_3_CANDIDATE_SMOKE_REPORT.json
+            api36-evidence/R1_3_EVIDENCE_COMPLETENESS.json
+            api36-evidence/API36_STABILITY_GATE_REPORT.json
+            api36-evidence/QEMU_ROOT_CAUSE_REPORT.json
+            api36-evidence/BASELINE_CANDIDATE_ISOLATION.json
+            api36-evidence/R1_3_EXECUTION_LEDGER.json
+            api36-evidence/BUILD_IDENTITY.json
+            api36-evidence/APK_SHA256
+            api36-evidence/SIX_ROUND_EXECUTION_LEDGER.json
+            api36-evidence/QEMU_EXIT_ROOT_CAUSE_REPORT.md
+            api36-evidence/BASELINE_CANDIDATE_ISOLATION_REPORT.md
+            api36-evidence/INSTRUMENTATION_HARNESS_TEST_REPORT.md
+            api36-evidence/ROUND_01_REPORT.md
+            api36-evidence/ROUND_02_REPORT.md
+            api36-evidence/ROUND_03_REPORT.md
+            api36-evidence/ROUND_04_REPORT.md
+            api36-evidence/ROUND_05_REPORT.md
+            api36-evidence/ROUND_06_REPORT.md
+            api36-evidence/FINAL_EVIDENCE.validation.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Publish R1.3 artifact links in the workflow summary
         if: always() && steps.upload_api36_artifact.outcome == 'success'
         env:
           ARTIFACT_URL: ${{ steps.upload_api36_artifact.outputs.artifact-url }}
+          DEBUG_APK_ARTIFACT_URL: ${{ steps.upload_debug_apk.outputs.artifact-url }}
+          FINAL_EVIDENCE_ARTIFACT_URL: ${{ steps.upload_r1_3_final_evidence.outputs.artifact-url }}
         run: |
           {
-            printf '## R1.2 hosted artifact\n\n'
+            printf '## R1.3 hosted artifacts\n\n'
             printf -- '- Exact-head run: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
-            printf -- '- API36 evidence, Debug APK, reports, and FINAL_EVIDENCE.zip: %s\n' "$ARTIFACT_URL"
+            printf -- '- API36 session evidence and logs: %s\n' "$ARTIFACT_URL"
+            printf -- '- Standalone exact-head Debug APK: %s\n' "$DEBUG_APK_ARTIFACT_URL"
+            printf -- '- Standalone FINAL_EVIDENCE.zip and R1.3 reports: %s\n' "$FINAL_EVIDENCE_ARTIFACT_URL"
           } >> "$GITHUB_STEP_SUMMARY"

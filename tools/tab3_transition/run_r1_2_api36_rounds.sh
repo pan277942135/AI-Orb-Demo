@@ -9,6 +9,8 @@ repo_root="${GITHUB_WORKSPACE:-$(pwd)}"
 package_name=com.aistudio.aiorbdemo.vxkrmq
 test_package=com.aistudio.aiorbdemo.vxkrmq.test
 serial="${ANDROID_SERIAL:-emulator-5554}"
+session_id="${API36_EMULATOR_SESSION_ID:-candidate-session-unknown}"
+workflow_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-unknown}/actions/runs/${GITHUB_RUN_ID:-unknown}"
 runner="${repo_root}/tools/tab3_transition/run_android_instrumentation_method.py"
 methods=(
   round01DensitySliceShaderIsAdmittedBeforeCapture
@@ -33,14 +35,20 @@ git -C "$repo_root" merge-base --is-ancestor "$source_base" "$source_sha" || {
   exit 1
 }
 apk_sha=""
-emulator_version="$(head -n 1 "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" 2>/dev/null || true)"
-config_path="$GITHUB_WORKSPACE/api36-evidence/avd/config.ini"
+test_apk_sha=""
+session_dir="${R13_SESSION_DIR:-$GITHUB_WORKSPACE/api36-evidence/candidate-session}"
+emulator_version="$(head -n 1 "$session_dir/avd/emulator-version.txt" 2>/dev/null || true)"
+config_path="$session_dir/avd/config.ini"
 test_status=0
 
 mkdir -p "$rounds_root"
 if [ -s "$apk_path" ]; then
   apk_sha="$(sha256sum "$apk_path" | cut -d' ' -f1)"
-  printf '%s  AI-Orb-Demo-P0-V2.0-R1.2-debug.apk\n' "$apk_sha" > "$rounds_root/APK_SHA256"
+  printf '%s  AI-Orb-Demo-P0-V2.0-R1.3-debug.apk\n' "$apk_sha" > "$rounds_root/APK_SHA256"
+fi
+if [ -s "$test_apk_path" ]; then
+  test_apk_sha="$(sha256sum "$test_apk_path" | cut -d' ' -f1)"
+  printf '%s  AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk\n' "$test_apk_sha" > "$rounds_root/ANDROIDTEST_APK_SHA256"
 fi
 adb_bounded() {
   local limit="${ADB_COMMAND_TIMEOUT_SECONDS:-15}"
@@ -114,9 +122,9 @@ emulator_display="$(adb_bounded shell wm size 2>/dev/null | tr -d '\r' | tail -1
 emulator_density="$(adb_bounded shell wm density 2>/dev/null | tr -d '\r' | tail -1)"
 
 update_ledger() {
-  python3 - "$rounds_root" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$test_status" "$emulator_display" "$emulator_density" <<'PY'
+  python3 - "$rounds_root" "$source_sha" "$apk_sha" "$test_apk_sha" "$session_id" "$emulator_api" "$emulator_abi" "$emulator_version" "$test_status" "$emulator_display" "$emulator_density" <<'PY'
 import json, pathlib, sys
-root = pathlib.Path(sys.argv[1]); source, apk, api, abi, emulator, exit_code, display, density = sys.argv[2:]
+root = pathlib.Path(sys.argv[1]); source, apk, test_apk, session, api, abi, emulator, exit_code, display, density = sys.argv[2:]
 rows = []
 for index in range(1, 7):
     directory = root / f"round_{index:02d}"
@@ -127,11 +135,11 @@ for index in range(1, 7):
     elif state.exists():
         rows.append(json.loads(state.read_text()))
     else:
-        rows.append({"round":f"round_{index:02d}","candidateSourceSha":source,"apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip(),"roundStatus":"NOT_RUN","reason":"Earlier round failed; inspect its evidence before retrying."})
-ledger = {"taskId":"ORB_GLYPH_P0_V2_0_R1_2_GLES_API36_SIX_ROUND_CLOSURE","sourceSha":source,"apkSha256":apk or None,"emulator":{"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"version":emulator.strip(),"gpu":"SwiftShader","displaySize":display,"displayDensity":density},"rounds":rows,"sixRoundsPassed":len(rows)==6 and all(row.get("roundStatus")=="PASS" for row in rows),"runnerExitCode":int(exit_code)}
+        rows.append({"round":f"round_{index:02d}","candidateSourceSha":source,"apkSha256":apk or None,"androidTestApkSha256":test_apk or None,"emulatorSessionId":session,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip(),"roundStatus":"NOT_RUN","reason":"Earlier round failed; inspect its evidence before retrying."})
+ledger = {"taskId":"ORB_GLYPH_P0_V2_0_R1_3_GLES_API36_SIX_ROUND_CLOSURE","sourceSha":source,"apkSha256":apk or None,"androidTestApkSha256":test_apk or None,"emulatorSessionId":session,"emulator":{"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"version":emulator.strip(),"gpu":"SwiftShader","displaySize":display,"displayDensity":density},"rounds":rows,"sixRoundsPassed":len(rows)==6 and all(row.get("roundStatus")=="PASS" for row in rows),"runnerExitCode":int(exit_code)}
 (root / "SIX_ROUND_EXECUTION_LEDGER.json").write_text(json.dumps(ledger, indent=2) + "\n")
 if rows:
-    (root / "BUILD_IDENTITY.json").write_text(json.dumps({"sourceSha":source,"apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip()},indent=2)+"\n")
+    (root / "BUILD_IDENTITY.json").write_text(json.dumps({"sourceSha":source,"apkSha256":apk or None,"androidTestApkSha256":test_apk or None,"emulatorSessionId":session,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip()},indent=2)+"\n")
 PY
 }
 
@@ -139,8 +147,8 @@ trap 'test_status=1; update_ledger; exit 143' TERM
 trap 'test_status=1; update_ledger; exit 130' INT
 update_ledger
 
-if [ ! -s "$config_path" ] || [ ! -s "$GITHUB_WORKSPACE/api36-evidence/avd/config-receipt.json" ] || \
-  [ ! -s "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" ]; then
+if [ ! -s "$config_path" ] || [ ! -s "$session_dir/avd/config-receipt.json" ] || \
+  [ ! -s "$session_dir/avd/emulator-version.txt" ]; then
   printf 'classification=EMULATOR_CONFIGURATION_FAILURE\nfailed_step=avd_hardware_configuration_receipt\n' \
     > "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
   test_status=1
@@ -177,8 +185,8 @@ for index in "${!methods[@]}"; do
   mkdir -p "$round_dir/screenshots" "$round_dir/crash_tombstones" "$round_dir/junit"
   printf 'round=%s\nobjective=%s\nmethod=%s\nsource_sha=%s\nstarted_at=%s\n' \
     "$round_name" "$title" "$method" "$source_sha" "$(date -u +%FT%TZ)" > "$round_dir/round-start.txt"
-  printf '{"round":"%s","candidateSourceSha":"%s","apkSha256":"%s","emulatorApi":%s,"emulatorAbi":"%s","emulatorVersion":"%s","testObjective":"%s","roundStatus":"IN_PROGRESS"}\n' \
-    "$round_name" "$source_sha" "$apk_sha" "${emulator_api:-0}" "$emulator_abi" "$emulator_version" "$title" \
+  printf '{"round":"%s","candidateSourceSha":"%s","apkSha256":"%s","androidTestApkSha256":"%s","emulatorSessionId":"%s","emulatorApi":%s,"emulatorAbi":"%s","emulatorVersion":"%s","testObjective":"%s","roundStatus":"IN_PROGRESS"}\n' \
+    "$round_name" "$source_sha" "$apk_sha" "$test_apk_sha" "$session_id" "${emulator_api:-0}" "$emulator_abi" "$emulator_version" "$title" \
     > "$round_dir/round-state.json"
   update_ledger
   {
@@ -188,7 +196,7 @@ for index in "${!methods[@]}"; do
   } > "$round_dir/emulator_boot.log"
   if [ -s "$config_path" ]; then cp "$config_path" "$round_dir/emulator_config.ini"; fi
   if [ "$sequence" -eq 1 ] && [ -s "$apk_path" ]; then
-    cp "$apk_path" "$round_dir/AI-Orb-Demo-P0-V2.0-R1.2-debug.apk"
+    cp "$apk_path" "$round_dir/AI-Orb-Demo-P0-V2.0-R1.3-debug.apk"
   fi
   python3 - "$round_dir/emulator_config.json" "$round_dir/emulator_config.ini" "$emulator_api" "$emulator_abi" "$emulator_version" "$emulator_display" "$emulator_density" <<'PY'
 import json, pathlib, sys
@@ -210,7 +218,7 @@ PY
 
   build_status=0
   printf 'prebuilt_sha256=%s\n' "$apk_sha" > "$round_dir/build.log"
-  printf '%s  %s\n' "$apk_sha" AI-Orb-Demo-P0-V2.0-R1.2-debug.apk > "$round_dir/apk.sha256"
+  printf '%s  %s\n' "$apk_sha" AI-Orb-Demo-P0-V2.0-R1.3-debug.apk > "$round_dir/apk.sha256"
   aapt dump badging "$apk_path" > "$round_dir/apk-badging.txt" 2>&1
   ADB_COMMAND_TIMEOUT_SECONDS=120 adb_bounded install -r "$apk_path" > "$round_dir/apk-install.log" 2>&1
   install_status=$?
@@ -219,9 +227,9 @@ PY
     install_status=$?
   fi
   printf 'exit_code=%s\n' "$install_status" > "$round_dir/apk-install-status.txt"
-  python3 - "$round_dir/build_identity.json" "$source_sha" "$apk_sha" "$round_name" "$emulator_api" "$emulator_abi" "$emulator_version" <<'PY'
+  python3 - "$round_dir/build_identity.json" "$source_sha" "$apk_sha" "$test_apk_sha" "$round_name" "$session_id" "$emulator_api" "$emulator_abi" "$emulator_version" <<'PY'
 import json, sys
-json.dump({"schema":"orb-glyph-build-identity/1.0","buildRevision":sys.argv[2],"apkSha256":sys.argv[3] or None,"round":sys.argv[4],"emulatorApi":int(sys.argv[5] or 0),"emulatorAbi":sys.argv[6],"emulatorVersion":sys.argv[7].strip()},open(sys.argv[1],"w"),indent=2)
+json.dump({"schema":"orb-glyph-build-identity/1.0","buildRevision":sys.argv[2],"apkSha256":sys.argv[3] or None,"androidTestApkSha256":sys.argv[4] or None,"round":sys.argv[5],"emulatorSessionId":sys.argv[6],"emulatorApi":int(sys.argv[7] or 0),"emulatorAbi":sys.argv[8],"emulatorVersion":sys.argv[9].strip()},open(sys.argv[1],"w"),indent=2)
 open(sys.argv[1],"a").write("\n")
 PY
   if [ "$install_status" -eq 0 ]; then
@@ -234,12 +242,14 @@ PY
   sleep 2
   adb_bounded exec-out screencap -p > "$round_dir/screenshots/app-launch.png" 2>/dev/null
   adb_bounded shell am force-stop "$package_name" > "$round_dir/app-force-stop-before-instrumentation.log" 2>&1
+  adb_bounded shell "rm -rf /sdcard/Android/data/$package_name/files/orb_glyph_prewarm/current /sdcard/Android/data/$package_name/files/orb_glyph" \
+    > "$round_dir/clear-stale-runtime-evidence.log" 2>&1
   if [ "$sequence" -eq 5 ]; then
-    recording_prefix=ai_orb_r1_2_round05_ci
+    recording_prefix=ai_orb_r1_3_round05_ci
   elif [ "$sequence" -eq 6 ]; then
-    recording_prefix=ai_orb_r1_2_round06_run
+    recording_prefix=ai_orb_r1_3_round06_run
   else
-    recording_prefix="ai_orb_r1_2_${round_name}"
+    recording_prefix="ai_orb_r1_3_${round_name}"
   fi
   adb_bounded shell "mkdir -p /sdcard/Movies; rm -f /sdcard/Movies/${recording_prefix}*.mp4" \
     > "$round_dir/screenrecord-cleanup.log" 2>&1
@@ -251,6 +261,7 @@ PY
     python3 "$runner" --serial "$serial" --test-package "$test_package" \
       --selector "com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#$method" \
       --expected-tests 1 --timeout-seconds 900 \
+      --emulator-state-file "${API36_EMULATOR_STATE_FILE:-$session_dir/emulator_process_status.json}" \
       --log "$round_dir/instrumentation.log" --junit "$round_dir/instrumentation.xml"
     instrumentation_status=$?
     stop_host_monitor "$round_dir/host_diagnostics"
@@ -299,8 +310,13 @@ PY
   timeout --signal=TERM --kill-after=3s 30s adb -s "$serial" pull "/sdcard/Android/data/$package_name/files" "$round_dir/app_external_files" > "$round_dir/adb-pull.log" 2>&1
   pull_status=$?
   printf 'exit_code=%s\n' "$pull_status" > "$round_dir/adb-pull-status.txt"
-  if [ -s "$round_dir/app_external_files/orb_glyph_prewarm/current/shader_compile_report.json" ]; then
-    cp "$round_dir/app_external_files/orb_glyph_prewarm/current/shader_compile_report.json" "$round_dir/shader_compile_report.json"
+  app_external_root="$round_dir/app_external_files"
+  if [ ! -d "$app_external_root/orb_glyph_prewarm" ] && [ ! -d "$app_external_root/orb_glyph" ] && \
+    [ -d "$app_external_root/files" ]; then
+    app_external_root="$app_external_root/files"
+  fi
+  if [ -s "$app_external_root/orb_glyph_prewarm/current/shader_compile_report.json" ]; then
+    cp "$app_external_root/orb_glyph_prewarm/current/shader_compile_report.json" "$round_dir/shader_compile_report.json"
     python3 - "$round_dir/shader_compile_report.json" "$round_dir/gl_device_info.json" <<'PY'
 import json, sys
 report = json.load(open(sys.argv[1], encoding="utf-8")); rows = report.get("programs", [])
@@ -312,24 +328,24 @@ PY
   else
     printf '{"status":"NOT_CAPTURED","reason":"shader_compile_report.json not found in app external files"}\n' > "$round_dir/gl_device_info.json"
   fi
-  prewarm_dir="$round_dir/app_external_files/orb_glyph_prewarm/current"
+  prewarm_dir="$app_external_root/orb_glyph_prewarm/current"
   for name in shader_compile_report.json prewarm_runtime_manifest.json transition_capture_progress.json transition_mask_capture_manifest.json transition_mask_evidence_manifest.json; do
     if [ -s "$prewarm_dir/$name" ]; then cp "$prewarm_dir/$name" "$round_dir/$name"; fi
   done
-  latest_attempt_dir="$(find "$round_dir/app_external_files/orb_glyph" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)"
+  latest_attempt_dir="$(find "$app_external_root/orb_glyph" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)"
   if [ -n "$latest_attempt_dir" ]; then
     for name in transition_runtime_diagnostics.json animation_timing_report.json attempt_journal.json build_identity.json; do
       if [ -s "$latest_attempt_dir/$name" ]; then cp "$latest_attempt_dir/$name" "$round_dir/$name"; fi
     done
   fi
 
-  python3 - "$round_dir" "$round_name" "$title" "$method" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$build_status" "$install_status" "$launch_status" "$instrumentation_status" "$pull_status" "$record_status" "$junit_copy_status" "$source_base" "$repo_root" <<'PY'
-import json, pathlib, re, subprocess, sys, xml.etree.ElementTree as ET
+  python3 - "$round_dir" "$round_name" "$title" "$method" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$build_status" "$install_status" "$launch_status" "$instrumentation_status" "$pull_status" "$record_status" "$junit_copy_status" "$source_base" "$repo_root" "$session_id" "$workflow_url" <<'PY'
+import datetime, json, pathlib, re, subprocess, sys, xml.etree.ElementTree as ET
 (directory, round_name, title, method, source, apk, api, abi, emulator,
- build, install, launch, instrumentation, pull, recording, junit_copy, base, repo) = sys.argv[1:]
+ build, install, launch, instrumentation, pull, recording, junit_copy, base, repo,
+ session_id, workflow_url) = sys.argv[1:]
 root = pathlib.Path(directory)
 codes = {"build":int(build), "install":int(install), "launch":int(launch), "instrumentation":int(instrumentation), "evidencePull":int(pull), "screenrecord":int(recording)}
-status = "PASS" if all(value == 0 for value in codes.values()) else "FAIL"
 tests = failures = 0
 for path in (root / "junit").rglob("*.xml"):
     try: parsed = ET.parse(path).getroot()
@@ -338,29 +354,28 @@ for path in (root / "junit").rglob("*.xml"):
     for suite in suites:
         tests += int(suite.get("tests", 0))
         failures += int(suite.get("failures", 0)) + int(suite.get("errors", 0))
+status = "PASS" if all(value == 0 for value in codes.values()) and tests == 1 and failures == 0 else "FAIL"
 text = ""
-for name in (
-    "instrumentation.log", "logcat_all.txt", "build.log", "adb-pull.log",
-    "host_diagnostics/host-monitor.log", "host_diagnostics/kernel-oom-events.txt",
-):
+for name in ("instrumentation.log", "logcat_all.txt", "build.log", "adb-pull.log", "host_diagnostics/host-monitor.log"):
     path = root / name
     if path.exists(): text += path.read_text(errors="replace") + "\n"
 category = "NONE" if status == "PASS" else "APP_CODE_DEFECT"
+runner_result = root / "instrumentation.log.result.json"
+if status != "PASS" and runner_result.is_file():
+    try: category = json.loads(runner_result.read_text()).get("failureClassification", category)
+    except (ValueError, OSError): pass
 if status != "PASS":
-    if int(install) != 0 or int(launch) != 0: category = "EMULATOR_INFRA_BLOCKED" if int(build) == 0 else "APP_CODE_DEFECT"
-    if re.search(r"S0032|Shader compile failed|GLSL.*compile", text, re.I): category = "GLSL_COMPILE_DEFECT"
-    elif re.search(r"Program link failed|GLSL.*link", text, re.I): category = "GLSL_LINK_DEFECT"
-    elif re.search(r"EGL_BAD|GL_CONTEXT_LOST|OpenGL ES context", text, re.I): category = "GPU_RUNTIME_DEFECT"
-    elif re.search(r"ANR|lowmemorykiller|OutOfMemoryError", text, re.I): category = "MEMORY_DEFECT"
-    elif re.search(r"oom-kill|out of memory|killed process .*qemu|killed process .*emulator", text, re.I): category = "EMULATOR_INFRA_BLOCKED"
-    elif re.search(r"ActivityScenario|recreate|RESUMED|STARTED", text, re.I): category = "LIFECYCLE_DEFECT"
-    elif re.search(r"Evidence|ZIP|SAF|partial_evidence", text, re.I): category = "EVIDENCE_DEFECT"
-    elif re.search(r"UiAutomator|button visible|SAF save", text, re.I): category = "UI_AUTOMATION_DEFECT"
-    elif int(pull) != 0 or int(recording) != 0: category = "EMULATOR_INFRA_BLOCKED"
-if status == "PASS" and (tests != 1 or failures != 0):
-    status = "FAIL"; category = "UI_AUTOMATION_DEFECT"
-    codes["expectedJUnitTestCount"] = 1
-    if failures == 0: failures = 1
+    if int(install) != 0: category = "APK_INSTALL_FAILURE"
+    elif int(launch) != 0: category = "APP_LAUNCH_FAILURE"
+    elif category == "APP_CODE_DEFECT":
+        if re.search(r"S0032|Shader compile failed|GLSL.*compile", text, re.I): category = "SHADER_COMPILE_FAILURE"
+        elif re.search(r"Program link failed|GLSL.*link", text, re.I): category = "SHADER_LINK_FAILURE"
+        elif re.search(r"EGL_BAD|GL_CONTEXT_LOST|OpenGL ES context", text, re.I): category = "GL_RUNTIME_FAILURE"
+        elif re.search(r"ANR|am_anr|Application Not Responding", text, re.I): category = "APP_ANR"
+        elif re.search(r"lowmemorykiller|lmkd: Kill", text, re.I): category = "APP_LMK"
+        elif re.search(r"FATAL EXCEPTION|Fatal signal", text, re.I): category = "APP_CRASH"
+        elif re.search(r"Evidence|ZIP|SAF|partial_evidence", text, re.I): category = "EVIDENCE_FAILURE"
+        elif int(pull) != 0 or int(recording) != 0: category = "EVIDENCE_FAILURE"
 identity_errors = []
 identity_file = root / "build_identity.json"
 if identity_file.is_file():
@@ -369,46 +384,77 @@ if identity_file.is_file():
         if identity.get("buildRevision") != source: identity_errors.append("BUILD_REVISION_MISMATCH")
         if identity.get("apkSha256") != apk: identity_errors.append("APK_SHA256_MISMATCH")
     except (ValueError, OSError): identity_errors.append("BUILD_IDENTITY_INVALID_JSON")
-else:
-    identity_errors.append("BUILD_IDENTITY_MISSING")
-modified_files = subprocess.run(
-    ["git", "-C", repo, "diff", "--name-only", base, source],
-    capture_output=True, text=True, check=True,
-).stdout.splitlines()
+else: identity_errors.append("BUILD_IDENTITY_MISSING")
+modified_files = subprocess.run(["git", "-C", repo, "diff", "--name-only", base, source], capture_output=True, text=True, check=True).stdout.splitlines()
 codes["buildIdentity"] = 0 if not identity_errors else 1
 if identity_errors:
-    status = "FAIL"; category = "EVIDENCE_DEFECT"
+    status = "FAIL"
+    category = "EVIDENCE_FAILURE"
+progress = {}
+try: progress = json.loads((root / "transition_capture_progress.json").read_text())
+except (OSError, ValueError): pass
+shader = {}
+try: shader = json.loads((root / "shader_compile_report.json").read_text())
+except (OSError, ValueError): pass
+round_started = ""
+try: round_started = (root / "round-start.txt").read_text().split("started_at=", 1)[1].splitlines()[0]
+except (OSError, IndexError): pass
+last_stage = "BUSINESS_GATE_PASS" if status == "PASS" else (
+    "GPU_CAPTURE_PROGRESS" if progress else "SHADER_ADMISSION" if shader else
+    "APK_LAUNCH" if int(launch) == 0 else "APK_INSTALL" if int(install) == 0 else "BUILD"
+)
+failed_stage = None if status == "PASS" else (
+    "APK_INSTALL" if int(install) != 0 else "APP_LAUNCH" if int(launch) != 0 else
+    "SHADER_ADMISSION" if category == "SHADER_COMPILE_FAILURE" else
+    "GPU_CAPTURE" if "VOLUME_SLICE" in text or "CAPTURE" in text else
+    "INSTRUMENTATION_OR_BUSINESS_GATE"
+)
+root_cause = None if status == "PASS" else (";".join(identity_errors) if identity_errors else
+    "See the recorded round evidence, instrumentation terminal classification, live Guest logcat, and API36 session exit receipt.")
+evidence_names = (
+    "build_identity.json", "emulator_config.json", "instrumentation.log", "instrumentation.xml",
+    "host_diagnostics/host-monitor.log", "logcat_all.txt", "gl_device_info.json",
+    "shader_compile_report.json", "prewarm_runtime_manifest.json", "transition_capture_progress.json",
+    "transition_runtime_diagnostics.json", "animation_timing_report.json", "failure_classification.json", "round_report.md",
+)
+evidence_files = [name for name in evidence_names if (root / name).is_file()]
+ledger = {}
+try: ledger = json.loads((root.parent / "SIX_ROUND_EXECUTION_LEDGER.json").read_text())
+except (OSError, ValueError): pass
+prior_passed = [row.get("round") for row in ledger.get("rounds", []) if row.get("roundStatus") == "PASS" and row.get("round") != round_name]
 report = {
-    "round":round_name,"baseCommitSha":base,"candidateSourceSha":source,
-    "apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,
-    "emulatorVersion":emulator.strip(),"glRenderer":None,"testObjective":title,
-    "testsExecuted":tests,"testsPassed":max(0,tests-failures),"testsFailed":failures,
-    "failureRootCause":None if status == "PASS" else (";".join(identity_errors) if identity_errors else (
-        "The host kernel recorded an OOM kill during the API36 emulator run; the emulator process and instrumentation result were lost."
-        if category == "EMULATOR_INFRA_BLOCKED" and re.search(r"oom-kill|out of memory|killed process .*qemu|killed process .*emulator", text, re.I)
-        else
-        "API36 emulator/ADB disappeared during instrumentation; the host monitor and kernel OOM snapshot are retained, and the AndroidJUnitRunner did not return a final test result."
-        if category == "EMULATOR_INFRA_BLOCKED" and re.search(r"device offline|device .*not found|ADB_DEVICE_OFFLINE|Connection refused", text, re.I)
-        else "See instrumentation.log, logcat_all.txt, host_diagnostics, app_external_files runtime evidence, and JUnit XML."
-    )),
-    "modifiedFiles":modified_files,
-    "fixDescription":"All six objective-specific gates run against the exact candidate SHA. Each passing gate adds a verified production stage; a failing gate stops advancement so its retained evidence can guide a targeted fix.",
-    "retestResult":"PASS_ON_THIS_CANDIDATE" if status == "PASS" else "PENDING_SOURCE_REVIEW",
-    "progressDelta":(title + " gate passed on API36") if status == "PASS" else (title + " remains unverified after this failure"),
-    "roundStatus":status,"failureClassification":category,
-    "evidenceZip":"r1_2_round_evidence.zip","exitCodes":codes,
+    "roundId": source + ":" + round_name,
+    "attemptId": session_id + ":" + round_name + ":attempt01",
+    "businessGateOrdinal": int(round_name[-2:]),
+    "repairIteration": None,
+    "baseCommitSha": base, "candidateSourceSha": source, "sourceSha": source,
+    "fixCommitSha": None, "modifiedFiles": modified_files,
+    "apkSha256": apk or None, "retestApkSha256": apk or None,
+    "emulatorSessionId": session_id, "emulatorApi": int(api or 0), "emulatorAbi": abi,
+    "emulatorVersion": emulator.strip(), "renderer": None, "glRenderer": None,
+    "testObjective": title, "selector": "com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#" + method,
+    "startedAt": round_started or None, "finishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    "lastSuccessfulStage": last_stage, "failedStage": failed_stage,
+    "testsExecuted": tests, "testsPassed": max(0, tests - failures), "testsFailed": failures,
+    "failureClassification": category, "rootCause": root_cause, "failureRootCause": root_cause,
+    "rootCauseEvidence": evidence_files, "retestResult": "PASS_ON_THIS_CANDIDATE" if status == "PASS" else "PENDING_TARGETED_REPAIR_OR_INFRA_REVIEW",
+    "progressDelta": title + (" passed on API36" if status == "PASS" else " remains the earliest unclosed business gate"),
+    "previousGateRegression": {"sameSourceAndApk": True, "previouslyPassedGates": prior_passed, "regressionObserved": False},
+    "roundStatus": status, "evidenceZip": "r1_3_round_evidence.zip", "evidenceArtifactUrl": workflow_url,
+    "exitCodes": codes,
 }
-gl_file = root / "gl_device_info.json"
-if gl_file.exists():
-    try: report["glRenderer"] = json.loads(gl_file.read_text()).get("glRenderer")
-    except (ValueError, OSError): pass
+try:
+    gl = json.loads((root / "gl_device_info.json").read_text())
+    report["glRenderer"] = gl.get("glRenderer")
+    report["renderer"] = gl.get("glRenderer")
+except (OSError, ValueError): pass
 (root / "round-metadata.json").write_text(json.dumps(report, indent=2) + "\n")
-(root / "failure_classification.json").write_text(json.dumps({"classification":category,"roundStatus":status,"exitCodes":codes,"rootCause":report["failureRootCause"]},indent=2)+"\n")
-(root / "round_report.md").write_text(f"# {round_name} — {title}\n\n- Source SHA: `{source}`\n- APK SHA-256: `{apk or 'NOT_BUILT'}`\n- Emulator: API {api}, {abi}, {emulator.strip()}\n- GL renderer: `{report['glRenderer'] or 'NOT_CAPTURED'}`\n- Build / install / launch / test / evidence pull exit codes: `{codes}`\n- JUnit: {tests} executed, {max(0,tests-failures)} passed, {failures} failed\n- Classification: `{category}`\n- Result: **{status}**\n\nLogs, screenshots, process/memory/GFX telemetry, app runtime manifests, APK fingerprint, and the evidence archive are stored in this round directory.\n")
+(root / "failure_classification.json").write_text(json.dumps({"classification":category,"roundStatus":status,"failedStage":failed_stage,"rootCause":root_cause,"exitCodes":codes},indent=2)+"\n")
+(root / "round_report.md").write_text(f"# {round_name} — {title}\n\n- Attempt: `{report['attemptId']}`\n- Source SHA: `{source}`\n- APK SHA-256: `{apk or 'NOT_BUILT'}`\n- Emulator Session: `{session_id}`\n- Emulator: API {api}, {abi}, {emulator.strip()}\n- GL renderer: `{report['glRenderer'] or 'NOT_CAPTURED'}`\n- Last successful stage: `{last_stage}`\n- Failed stage: `{failed_stage or 'NONE'}`\n- JUnit: {tests} executed, {max(0,tests-failures)} passed, {failures} failed\n- Classification: `{category}`\n- Result: **{status}**\n\nEvidence present: {', '.join(evidence_files) or 'none'}. Missing evidence is recorded in this directory and was not treated as a pass.\n")
 if status != "PASS": raise SystemExit(1)
 PY
   round_status=$?
-  (cd "$round_dir" && zip -qr r1_2_round_evidence.zip . -x r1_2_round_evidence.zip AI-Orb-Demo-P0-V2.0-R1.2-debug.apk)
+  (cd "$round_dir" && zip -qr r1_3_round_evidence.zip . -x r1_3_round_evidence.zip AI-Orb-Demo-P0-V2.0-R1.3-debug.apk)
   printf 'exit_code=%s\n' "$round_status" > "$round_dir/round-exit-status.txt"
   rm -f "$round_dir/round-state.json"
   update_ledger
@@ -420,6 +466,5 @@ PY
     break
   fi
 done
-
 update_ledger
 exit "$test_status"

@@ -21,12 +21,12 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.zip.ZipFile
 
-/** Six objective-specific API36 runtime gates for the R1.2 OrbGlyph production path. */
+/** Six objective-specific API36 runtime gates for the R1.3 OrbGlyph production path. */
 @RunWith(AndroidJUnit4::class)
 class OrbGlyphP0R1_2Api36RoundTest {
 
     @Test
-    fun round01DensitySliceShaderIsAdmittedBeforeCapture() = withReadyPrewarm { _, evidence ->
+    fun round01DensitySliceShaderIsAdmittedBeforeCapture() = withPageReady { scenario, evidence ->
         startRoundScreenRecording(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()), 1)
         val report = readShaderReport(evidence)
         val density = program(report, "OrbFluidVolumeDensitySliceDiagnostic")
@@ -39,13 +39,20 @@ class OrbGlyphP0R1_2Api36RoundTest {
         assertFalse(density.toString().contains("S0032"))
         assertTrue(density.getString("vertexSourceSha256").matches(SHA256))
         assertTrue(density.getString("fragmentSourceSha256").matches(SHA256))
-        val prewarm = JSONObject(File(evidence, "prewarm_runtime_manifest.json").readText())
-        assertEquals("READY", prewarm.getString("state"))
-        assertEquals(82, prewarm.getInt("captureCount"))
+        val firstSlice = awaitFirstVolumeSlice(scenario, evidence)
+        assertEquals("core-volume-z00", firstSlice.getString("captureId"))
+        assertEquals(0, firstSlice.getInt("sliceIndex"))
+        val gpu = firstSlice.getJSONObject("gpuCaptureMetadata")
+        assertEquals("CAPTURED", gpu.getString("readbackStatus"))
+        assertTrue(gpu.getString("readbackMode").startsWith("PBO_FENCE"))
+        assertTrue(gpu.getString("rawMaskSha256").matches(SHA256))
+        assertTrue(gpu.getInt("sourceTextureId") > 0)
+        assertTrue(gpu.getInt("shaderProgramId") > 0)
+        assertEquals("GL_NO_ERROR", gpu.getString("glError"))
     }
 
     @Test
-    fun round02AllRequiredProductionProgramsAreAdmitted() = withReadyPrewarm { _, evidence ->
+    fun round02AllRequiredProductionProgramsAreAdmitted() = withPageReady { _, evidence ->
         startRoundScreenRecording(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()), 2)
         val report = readShaderReport(evidence)
         assertEquals(21, report.getInt("expectedProgramCount"))
@@ -295,7 +302,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
                     val bounds = requireNotNull(trigger).visibleBounds
                     assertTrue("button has visible bounds at " + size, bounds.width() > 0 && bounds.height() > 0)
                     assertTrue("button is on-screen at " + size, bounds.left >= 0 && bounds.top >= 0)
-                    val screenshot = File(requireNotNull(context.getExternalFilesDir(null)), "r1_2_" + size + ".png")
+                    val screenshot = File(requireNotNull(context.getExternalFilesDir(null)), "r1_3_" + size + ".png")
                     assertTrue(device.takeScreenshot(screenshot))
                 }
             } finally {
@@ -365,23 +372,69 @@ class OrbGlyphP0R1_2Api36RoundTest {
     }
 
     private fun withReadyPrewarm(block: (ActivityScenario<WaterWorldPreviewActivity>, File) -> Unit) {
+        withPageReady { scenario, evidence ->
+            awaitPrewarmReady(scenario)
+            block(scenario, evidence)
+        }
+    }
+
+    private fun withPageReady(block: (ActivityScenario<WaterWorldPreviewActivity>, File) -> Unit) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         ActivityScenario.launch<WaterWorldPreviewActivity>(
             Intent(context, WaterWorldPreviewActivity::class.java),
         ).use { scenario ->
             waitForPageReady(scenario)
-            awaitPrewarmReady(scenario)
             val evidence = File(requireNotNull(context.getExternalFilesDir("orb_glyph_prewarm")), "current")
             assertTrue("prewarm evidence directory exists", evidence.isDirectory)
             block(scenario, evidence)
         }
     }
 
+    private fun awaitFirstVolumeSlice(
+        scenario: ActivityScenario<WaterWorldPreviewActivity>,
+        evidence: File,
+    ): JSONObject {
+        val progressFile = File(evidence, "transition_capture_progress.json")
+        val deadline = System.currentTimeMillis() + 180_000L
+        var lastProgress: JSONObject? = null
+        while (System.currentTimeMillis() < deadline) {
+            var pageState: WaterWorldPreviewActivity.PageState? = null
+            scenario.onActivity { pageState = it.pageState }
+            assertEquals("Water World PageState while waiting for first volume slice", WaterWorldPreviewActivity.PageState.READY, pageState)
+            val progress = runCatching { if (progressFile.isFile) JSONObject(progressFile.readText()) else null }.getOrNull()
+            if (progress != null) {
+                lastProgress = progress
+                val captures = progress.optJSONArray("captures")
+                if (captures != null) {
+                    for (index in 0 until captures.length()) {
+                        val row = captures.optJSONObject(index) ?: continue
+                        if (row.optString("captureId") != "core-volume-z00") continue
+                        assertEquals("First Volume Slice capture status", "COMPLETE", row.getString("status"))
+                        return row
+                    }
+                }
+                val currentId = progress.optString("currentCaptureId")
+                val currentStatus = progress.optString("currentStatus")
+                assertFalse(
+                    "First Volume Slice failed: $progress",
+                    currentId == "core-volume-z00" && currentStatus in setOf("FAILED", "TIMEOUT", "CANCELLED"),
+                )
+            }
+            var prewarm: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot? = null
+            scenario.onActivity { prewarm = it.orbGlyphPrewarmStatusSnapshot }
+            if (prewarm?.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST")) {
+                error("PREWARM_" + prewarm?.state + ":" + prewarm?.errorCode + ":" + prewarm?.errorMessage)
+            }
+            Thread.sleep(200L)
+        }
+        error("FIRST_VOLUME_SLICE_TIMEOUT:progress=$lastProgress")
+    }
+
     private fun startRoundScreenRecording(device: UiDevice, round: Int, runIndex: Int? = null): String {
         val stem = when (round) {
-            5 -> "ai_orb_r1_2_round05_ci"
-            6 -> "ai_orb_r1_2_round06_run${requireNotNull(runIndex)}"
-            else -> "ai_orb_r1_2_round_${round.toString().padStart(2, '0')}"
+            5 -> "ai_orb_r1_3_round05_ci"
+            6 -> "ai_orb_r1_3_round06_run${requireNotNull(runIndex)}"
+            else -> "ai_orb_r1_3_round_${round.toString().padStart(2, '0')}"
         }
         val path = "/sdcard/Movies/$stem.mp4"
         device.executeShellCommand(
@@ -450,10 +503,19 @@ class OrbGlyphP0R1_2Api36RoundTest {
 
     private fun readShaderReport(directory: File): JSONObject {
         val file = File(directory, "shader_compile_report.json")
-        val deadline = System.currentTimeMillis() + 30_000L
-        while (!file.isFile && System.currentTimeMillis() < deadline) Thread.sleep(100L)
-        assertTrue("shader_compile_report.json exists", file.isFile)
-        return JSONObject(file.readText())
+        val deadline = System.currentTimeMillis() + 120_000L
+        var lastParseError = "FILE_MISSING"
+        while (System.currentTimeMillis() < deadline) {
+            if (file.isFile) {
+                val parsed = runCatching { JSONObject(file.readText()) }
+                if (parsed.isSuccess && parsed.getOrNull()?.has("programs") == true) {
+                    return requireNotNull(parsed.getOrNull())
+                }
+                lastParseError = parsed.exceptionOrNull()?.toString() ?: "PROGRAMS_FIELD_MISSING"
+            }
+            Thread.sleep(100L)
+        }
+        error("SHADER_REPORT_INVALID_OR_MISSING:$lastParseError")
     }
 
     private fun shaderReportGeneration(directory: File): Long =

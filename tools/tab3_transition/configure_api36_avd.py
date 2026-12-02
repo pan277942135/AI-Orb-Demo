@@ -12,8 +12,9 @@ import sys
 
 def main() -> int:
     evidence = Path(sys.argv[1])
+    avd_name = sys.argv[2] if len(sys.argv) > 2 else "api36-pixel2"
     avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android" / "avd"))
-    config = avd_home / "api36-pixel2.avd" / "config.ini"
+    config = avd_home / f"{avd_name}.avd" / "config.ini"
     if not config.is_file():
         raise SystemExit(f"AVD_CONFIG_MISSING:{config}")
 
@@ -60,7 +61,7 @@ def main() -> int:
     (evidence / "config-receipt.json").write_text(
         json.dumps(
             {
-                "avdName": "api36-pixel2",
+                "avdName": avd_name,
                 "avdHome": str(avd_home),
                 "configPath": str(config),
                 "hardware": expected,
@@ -78,7 +79,7 @@ def main() -> int:
         text=True, check=True,
     ).stdout
     (evidence / "emulator-version.txt").write_text(version, encoding="utf-8")
-    print(f"AVD_CONFIG_PASS:{config}:{expected}")
+    print(f"AVD_CONFIG_PASS:{avd_name}:{config}:{expected}")
     return 0
 
 
