@@ -233,8 +233,9 @@ jobs:
         id: hosted_apk_build
         run: |
           set -euo pipefail
-          mkdir -p api36-evidence/baseline api36-evidence/current
-          ./gradlew :app:assembleDebug :app:assembleAndroidTest --stacktrace \
+          mkdir -p api36-evidence/baseline api36-evidence/current api36-evidence/host_diagnostics
+          ./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin \
+            :app:compileReleaseKotlin :app:lintDebug :app:assembleDebug :app:assembleAndroidTest --stacktrace \
             > api36-evidence/current/candidate-build.log 2>&1
           test -s app/build/outputs/apk/debug/app-debug.apk
           test -s app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -244,6 +245,15 @@ jobs:
           ) > api36-evidence/baseline/gradle-build.log 2>&1
           test -s "$TAB3_BASELINE_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$TAB3_BASELINE_DIR/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          ./gradlew --stop > api36-evidence/host_diagnostics/gradle-daemon-stop.log 2>&1
+          ps -eo pid,ppid,rss,vsz,%mem,comm --sort=-rss \
+            > api36-evidence/host_diagnostics/pre-emulator-processes.txt
+          {
+            printf 'captured_at=%s\n' "$(date -u +%FT%TZ)"
+            free -b
+            head -20 api36-evidence/host_diagnostics/pre-emulator-processes.txt
+            cat /proc/meminfo
+          } > api36-evidence/host_diagnostics/pre-emulator-memory.txt
 
       - name: Run original Main then P0-01 GPU capture on one API36 emulator
         id: runtime_capture
@@ -270,7 +280,7 @@ jobs:
             -camera-back none
             -camera-front none
           pre-emulator-launch-script: |
-            set -euo pipefail
+            set -eu
             config="$HOME/.android/avd/api36-pixel2.avd/config.ini"
             test -s "$config"
             set_avd_value() {

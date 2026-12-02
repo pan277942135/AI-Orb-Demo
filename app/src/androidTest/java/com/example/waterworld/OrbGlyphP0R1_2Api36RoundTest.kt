@@ -27,6 +27,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
 
     @Test
     fun round01DensitySliceShaderIsAdmittedBeforeCapture() = withReadyPrewarm { _, evidence ->
+        startRoundScreenRecording(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()), 1)
         val report = readShaderReport(evidence)
         val density = program(report, "OrbFluidVolumeDensitySliceDiagnostic")
         assertEquals("PASS", density.getString("compileStatus"))
@@ -45,6 +46,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
 
     @Test
     fun round02AllRequiredProductionProgramsAreAdmitted() = withReadyPrewarm { _, evidence ->
+        startRoundScreenRecording(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()), 2)
         val report = readShaderReport(evidence)
         assertEquals(21, report.getInt("expectedProgramCount"))
         assertEquals(21, report.getInt("programCount"))
@@ -73,6 +75,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
 
     @Test
     fun round03AllFiftyMasksAndThirtyTwoVolumeSlicesAreCaptured() = withReadyPrewarm { _, evidence ->
+        startRoundScreenRecording(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()), 3)
         val manifest = awaitJson(File(evidence, "transition_mask_evidence_manifest.json")) {
             JSONObject(it.readText()).optString("status") == "COMPLETE"
         }
@@ -116,6 +119,8 @@ class OrbGlyphP0R1_2Api36RoundTest {
 
     @Test
     fun round04ReadyBundleAndClickToRunningPass() = withReadyPrewarm { scenario, evidence ->
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        startRoundScreenRecording(device, 4)
         val prewarm = JSONObject(File(evidence, "prewarm_runtime_manifest.json").readText())
         assertEquals(46, prewarm.getInt("independentDissolveObjectCount"))
         assertEquals(13, prewarm.getInt("residentSegmentCount"))
@@ -124,7 +129,6 @@ class OrbGlyphP0R1_2Api36RoundTest {
         assertEquals("PASS", prewarm.getString("atlasGpuUpload"))
         assertEquals("VALID", prewarm.getString("prewarmIdentity"))
         assertTrue(prewarm.getBoolean("atlasUploadedBeforeUserClick"))
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val trigger = device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)
         assertNotNull("OrbGlyph button visible", trigger)
         val clickNs = System.nanoTime()
@@ -155,9 +159,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val trigger = device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)
         assertNotNull("OrbGlyph button visible", trigger)
-        device.executeShellCommand(
-            "mkdir -p /sdcard/Movies; screenrecord --time-limit 60 /sdcard/Movies/ai_orb_r1_2_round05_ci.mp4 >/dev/null 2>&1 &",
-        )
+        val recordingPath = startRoundScreenRecording(device, 5)
         Thread.sleep(1_000L)
         trigger!!.click()
         val complete = awaitTransition(scenario) {
@@ -228,11 +230,11 @@ class OrbGlyphP0R1_2Api36RoundTest {
                 "round05_final_present.png",
             )))
         }
-        device.executeShellCommand("kill -2 $(pidof screenrecord) 2>/dev/null || true")
+        stopRoundScreenRecording(device)
         Thread.sleep(1_000L)
         assertTrue(
             "animation screenrecord saved",
-            device.executeShellCommand("test -s /sdcard/Movies/ai_orb_r1_2_round05_ci.mp4 && echo PASS").contains("PASS"),
+            device.executeShellCommand("test -s $recordingPath && echo PASS").contains("PASS"),
         )
         val failedTrigger = device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)
         assertNotNull("retry button visible after success", failedTrigger)
@@ -326,6 +328,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
                 }
                 val trigger = device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)
                 assertNotNull("run button visible", trigger)
+                val recordingPath = startRoundScreenRecording(device, 6, runIndex + 1)
                 requireNotNull(trigger).click()
                 val complete = awaitTransition(scenario) {
                     it.state == OrbGlyphTransitionController.TransitionState.COMPLETE &&
@@ -336,6 +339,11 @@ class OrbGlyphP0R1_2Api36RoundTest {
                 assertEquals("run " + (runIndex + 1) + " duration", 3200L, complete.elapsedMs)
                 assertTrue("run " + (runIndex + 1) + " transition identity", !complete.transitionId.isNullOrBlank())
                 attemptIds += requireNotNull(complete.transitionId)
+                stopRoundScreenRecording(device)
+                assertTrue(
+                    "run " + (runIndex + 1) + " screenrecord saved",
+                    device.executeShellCommand("test -s $recordingPath && echo PASS").contains("PASS"),
+                )
             }
             assertEquals("three independent Attempt IDs", 3, attemptIds.distinct().size)
             val finalPssKb = Debug.getPss()
@@ -367,6 +375,25 @@ class OrbGlyphP0R1_2Api36RoundTest {
             assertTrue("prewarm evidence directory exists", evidence.isDirectory)
             block(scenario, evidence)
         }
+    }
+
+    private fun startRoundScreenRecording(device: UiDevice, round: Int, runIndex: Int? = null): String {
+        val stem = when (round) {
+            5 -> "ai_orb_r1_2_round05_ci"
+            6 -> "ai_orb_r1_2_round06_run${requireNotNull(runIndex)}"
+            else -> "ai_orb_r1_2_round_${round.toString().padStart(2, '0')}"
+        }
+        val path = "/sdcard/Movies/$stem.mp4"
+        device.executeShellCommand(
+            "mkdir -p /sdcard/Movies; screenrecord --time-limit 60 $path >/dev/null 2>&1 &",
+        )
+        Thread.sleep(300L)
+        return path
+    }
+
+    private fun stopRoundScreenRecording(device: UiDevice) {
+        device.executeShellCommand("kill -2 $(pidof screenrecord) 2>/dev/null || true")
+        Thread.sleep(1_000L)
     }
 
     private fun waitForPageReady(scenario: ActivityScenario<WaterWorldPreviewActivity>) {

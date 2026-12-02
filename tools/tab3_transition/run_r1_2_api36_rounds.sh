@@ -26,7 +26,12 @@ titles=(
   "3200ms animation and full/partial Evidence"
   "Lifecycle, three independent runs, viewport and memory"
 )
-source_base="$(git -C "$repo_root" rev-parse "$source_sha"^ 2>/dev/null)"
+source_base=2a21a7b3ad0ab9986a94d06ad00df44a2fc7f3cc
+git -C "$repo_root" merge-base --is-ancestor "$source_base" "$source_sha" || {
+  printf 'classification=SOURCE_BASELINE_MISMATCH\nfailed_step=source_revision_boundary\n' \
+    > "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
+  exit 1
+}
 apk_sha=""
 emulator_version="$(cat "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" 2>/dev/null || cat "$GITHUB_WORKSPACE/api36-evidence/emulator-version.txt" 2>/dev/null || true)"
 config_path="$GITHUB_WORKSPACE/api36-evidence/avd/config.ini"
@@ -40,6 +45,67 @@ fi
 adb_bounded() {
   local limit="${ADB_COMMAND_TIMEOUT_SECONDS:-15}"
   timeout --signal=TERM --kill-after=3s "${limit}s" adb -s "$serial" "$@"
+}
+
+capture_host_snapshot() {
+  local output="$1"
+  mkdir -p "$(dirname "$output")"
+  {
+    printf 'captured_at=%s\n' "$(date -u +%FT%TZ)"
+    free -b
+    awk '/MemTotal|MemAvailable|SwapTotal|SwapFree/ {print}' /proc/meminfo
+    ps -eo pid,ppid,rss,vsz,%mem,comm --sort=-rss | head -20
+    for metric in /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events /proc/pressure/memory; do
+      if [ -r "$metric" ]; then
+        printf '\n--- %s ---\n' "$metric"
+        cat "$metric"
+      fi
+    done
+  } > "$output" 2>&1
+}
+
+start_host_monitor() {
+  local directory="$1"
+  local active="$directory/monitor.active"
+  touch "$active"
+  (
+    sample=0
+    while [ -f "$active" ]; do
+      sample=$((sample + 1))
+      {
+        printf '\n--- sample %s ---\n' "$(date -u +%FT%TZ)"
+        free -b
+        ps -eo pid,ppid,rss,vsz,%mem,comm --sort=-rss | head -12
+        if [ -r /sys/fs/cgroup/memory.events ]; then cat /sys/fs/cgroup/memory.events; fi
+        state="$(timeout --signal=TERM --kill-after=1s 2s adb -s "$serial" get-state 2>&1)"
+        printf 'adb_state=%s\n' "$state"
+        if [ "$state" != device ]; then
+          timeout --signal=TERM --kill-after=2s 8s adb devices -l \
+            > "$directory/adb-devices-at-disconnect.txt" 2>&1 || true
+        elif [ $((sample % 3)) -eq 0 ]; then
+          timeout --signal=TERM --kill-after=2s 8s adb -s "$serial" logcat -d -v threadtime -t 300 \
+            > "$directory/guest-logcat-recent.txt" 2>&1 || true
+        fi
+      } >> "$directory/host-monitor.log" 2>&1
+      sleep 5
+    done
+  ) &
+  printf '%s\n' "$!" > "$directory/monitor.pid"
+}
+
+stop_host_monitor() {
+  local directory="$1"
+  rm -f "$directory/monitor.active"
+  if [ -s "$directory/monitor.pid" ]; then
+    local monitor_pid
+    monitor_pid="$(cat "$directory/monitor.pid")"
+    wait "$monitor_pid" 2>/dev/null || true
+  fi
+  capture_host_snapshot "$directory/host-after-instrumentation.txt"
+  {
+    dmesg --ctime 2>&1 | grep -Ei 'out of memory|oom-kill|killed process' || true
+    journalctl -k -b --no-pager 2>&1 | grep -Ei 'out of memory|oom-kill|killed process' || true
+  } > "$directory/kernel-oom-events.txt"
 }
 
 emulator_api="$(adb_bounded shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')"
@@ -70,6 +136,23 @@ PY
 trap 'test_status=1; update_ledger; exit 143' TERM
 trap 'test_status=1; update_ledger; exit 130' INT
 update_ledger
+
+if [ ! -s "$config_path" ] || [ ! -s "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" ]; then
+  printf 'classification=EMULATOR_CONFIGURATION_FAILURE\nfailed_step=avd_hardware_configuration_receipt\n' \
+    > "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
+  test_status=1
+  update_ledger
+  exit 1
+fi
+for expected in 'hw.ramSize=4096' 'hw.heapSize=576' 'hw.cpu.ncore=4'; do
+  if ! grep -Fxq "$expected" "$config_path"; then
+    printf 'classification=EMULATOR_CONFIGURATION_FAILURE\nfailed_step=avd_hardware_configuration_receipt\n' \
+      > "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
+    test_status=1
+    update_ledger
+    exit 1
+  fi
+done
 
 device_state="$(timeout --signal=TERM --kill-after=2s 8s adb -s "$serial" get-state 2>&1)"
 printf 'serial=%s\nstate=%s\n' "$serial" "$device_state" > "$rounds_root/adb-state-before-rounds.txt"
@@ -147,24 +230,27 @@ PY
   printf 'exit_code=%s\n' "$launch_status" > "$round_dir/app-launch-status.txt"
   sleep 2
   adb_bounded exec-out screencap -p > "$round_dir/screenshots/app-launch.png" 2>/dev/null
-  recording_path="/sdcard/Movies/ai_orb_r1_2_${round_name}.mp4"
-  record_status=1
-  if [ "$launch_status" -eq 0 ]; then
-    if [ "$sequence" -eq 5 ]; then
-      recording_path=/sdcard/Movies/ai_orb_r1_2_round05_ci.mp4
-      echo 'Round 5 starts recording after prewarm, immediately before the real animation tap.' > "$round_dir/screenrecord-start.log"
-    else
-      adb_bounded shell "mkdir -p /sdcard/Movies; screenrecord --time-limit 60 $recording_path >/dev/null 2>&1 &" \
-        > "$round_dir/screenrecord-start.log" 2>&1
-    fi
-    echo "$recording_path" > "$round_dir/screenrecord-device-path.txt"
+  adb_bounded shell am force-stop "$package_name" > "$round_dir/app-force-stop-before-instrumentation.log" 2>&1
+  if [ "$sequence" -eq 5 ]; then
+    recording_prefix=ai_orb_r1_2_round05_ci
+  elif [ "$sequence" -eq 6 ]; then
+    recording_prefix=ai_orb_r1_2_round06_run
+  else
+    recording_prefix="ai_orb_r1_2_${round_name}"
   fi
+  adb_bounded shell "mkdir -p /sdcard/Movies; rm -f /sdcard/Movies/${recording_prefix}*.mp4" \
+    > "$round_dir/screenrecord-cleanup.log" 2>&1
+  printf 'recording_prefix=%s\n' "$recording_prefix" > "$round_dir/screenrecord-device-path.txt"
+  mkdir -p "$round_dir/host_diagnostics"
   if [ "$build_status" -eq 0 ] && [ "$install_status" -eq 0 ] && [ "$launch_status" -eq 0 ]; then
+    capture_host_snapshot "$round_dir/host_diagnostics/host-before-instrumentation.txt"
+    start_host_monitor "$round_dir/host_diagnostics"
     python3 "$runner" --serial "$serial" --test-package "$test_package" \
       --selector "com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#$method" \
       --expected-tests 1 --timeout-seconds 900 \
       --log "$round_dir/instrumentation.log" --junit "$round_dir/instrumentation.xml"
     instrumentation_status=$?
+    stop_host_monitor "$round_dir/host_diagnostics"
   else
     instrumentation_status=1
     echo 'BUILD_INSTALL_OR_LAUNCH_GATE_FAILED' > "$round_dir/instrumentation.log"
@@ -172,13 +258,29 @@ PY
       "$method" "com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest" "$method" > "$round_dir/instrumentation.xml"
   fi
   printf 'exit_code=%s\n' "$instrumentation_status" > "$round_dir/instrumentation-status.txt"
-  if [ "$launch_status" -eq 0 ]; then
-    adb_bounded shell 'kill -2 $(pidof screenrecord) 2>/dev/null || true' >/dev/null 2>&1
-    sleep 1
-    timeout --signal=TERM --kill-after=3s 30s adb -s "$serial" pull "$recording_path" "$round_dir/screenrecord.mp4" > "$round_dir/screenrecord-pull.log" 2>&1
-    record_status=$?
-    if [ ! -s "$round_dir/screenrecord.mp4" ]; then record_status=1; fi
+  recording_list="$(adb_bounded shell "ls /sdcard/Movies/${recording_prefix}*.mp4" 2>/dev/null | tr -d '\r')"
+  if [ -z "$recording_list" ] && [ "$(timeout --signal=TERM --kill-after=2s 8s adb -s "$serial" get-state 2>/dev/null)" = device ]; then
+    adb_bounded shell "screenrecord --time-limit 5 /sdcard/Movies/${recording_prefix}_failure.mp4 >/dev/null 2>&1 &" \
+      > "$round_dir/screenrecord-failure-fallback.log" 2>&1
+    sleep 6
   fi
+  adb_bounded shell 'kill -2 $(pidof screenrecord) 2>/dev/null || true' >/dev/null 2>&1
+  sleep 1
+  mkdir -p "$round_dir/screenrecordings"
+  recording_list="$(adb_bounded shell "ls /sdcard/Movies/${recording_prefix}*.mp4" 2>/dev/null | tr -d '\r')"
+  record_status=1
+  recording_count=0
+  while IFS= read -r device_recording; do
+    [ -n "$device_recording" ] || continue
+    recording_name="$(basename "$device_recording")"
+    timeout --signal=TERM --kill-after=3s 30s adb -s "$serial" pull "$device_recording" \
+      "$round_dir/screenrecordings/$recording_name" > "$round_dir/screenrecord-pull-${recording_count}.log" 2>&1
+    if [ -s "$round_dir/screenrecordings/$recording_name" ]; then
+      recording_count=$((recording_count + 1))
+      if [ ! -s "$round_dir/screenrecord.mp4" ]; then cp "$round_dir/screenrecordings/$recording_name" "$round_dir/screenrecord.mp4"; fi
+    fi
+  done <<< "$recording_list"
+  if [ "$recording_count" -gt 0 ]; then record_status=0; fi
   printf 'exit_code=%s\n' "$record_status" > "$round_dir/screenrecord-status.txt"
 
   mkdir -p "$round_dir/junit"
@@ -218,10 +320,10 @@ PY
     done
   fi
 
-  python3 - "$round_dir" "$round_name" "$title" "$method" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$build_status" "$install_status" "$launch_status" "$instrumentation_status" "$pull_status" "$record_status" "$junit_copy_status" "$source_base" <<'PY'
-import json, pathlib, re, sys, xml.etree.ElementTree as ET
+  python3 - "$round_dir" "$round_name" "$title" "$method" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$build_status" "$install_status" "$launch_status" "$instrumentation_status" "$pull_status" "$record_status" "$junit_copy_status" "$source_base" "$repo_root" <<'PY'
+import json, pathlib, re, subprocess, sys, xml.etree.ElementTree as ET
 (directory, round_name, title, method, source, apk, api, abi, emulator,
- build, install, launch, instrumentation, pull, recording, junit_copy, base) = sys.argv[1:]
+ build, install, launch, instrumentation, pull, recording, junit_copy, base, repo) = sys.argv[1:]
 root = pathlib.Path(directory)
 codes = {"build":int(build), "install":int(install), "launch":int(launch), "instrumentation":int(instrumentation), "evidencePull":int(pull), "screenrecord":int(recording)}
 status = "PASS" if all(value == 0 for value in codes.values()) else "FAIL"
@@ -234,7 +336,10 @@ for path in (root / "junit").rglob("*.xml"):
         tests += int(suite.get("tests", 0))
         failures += int(suite.get("failures", 0)) + int(suite.get("errors", 0))
 text = ""
-for name in ("instrumentation.log", "logcat_all.txt", "build.log"):
+for name in (
+    "instrumentation.log", "logcat_all.txt", "build.log", "adb-pull.log",
+    "host_diagnostics/host-monitor.log", "host_diagnostics/kernel-oom-events.txt",
+):
     path = root / name
     if path.exists(): text += path.read_text(errors="replace") + "\n"
 category = "NONE" if status == "PASS" else "APP_CODE_DEFECT"
@@ -244,6 +349,7 @@ if status != "PASS":
     elif re.search(r"Program link failed|GLSL.*link", text, re.I): category = "GLSL_LINK_DEFECT"
     elif re.search(r"EGL_BAD|GL_CONTEXT_LOST|OpenGL ES context", text, re.I): category = "GPU_RUNTIME_DEFECT"
     elif re.search(r"ANR|lowmemorykiller|OutOfMemoryError", text, re.I): category = "MEMORY_DEFECT"
+    elif re.search(r"oom-kill|out of memory|killed process .*qemu|killed process .*emulator", text, re.I): category = "EMULATOR_INFRA_BLOCKED"
     elif re.search(r"ActivityScenario|recreate|RESUMED|STARTED", text, re.I): category = "LIFECYCLE_DEFECT"
     elif re.search(r"Evidence|ZIP|SAF|partial_evidence", text, re.I): category = "EVIDENCE_DEFECT"
     elif re.search(r"UiAutomator|button visible|SAF save", text, re.I): category = "UI_AUTOMATION_DEFECT"
@@ -262,6 +368,10 @@ if identity_file.is_file():
     except (ValueError, OSError): identity_errors.append("BUILD_IDENTITY_INVALID_JSON")
 else:
     identity_errors.append("BUILD_IDENTITY_MISSING")
+modified_files = subprocess.run(
+    ["git", "-C", repo, "diff", "--name-only", base, source],
+    capture_output=True, text=True, check=True,
+).stdout.splitlines()
 codes["buildIdentity"] = 0 if not identity_errors else 1
 if identity_errors:
     status = "FAIL"; category = "EVIDENCE_DEFECT"
@@ -270,9 +380,16 @@ report = {
     "apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,
     "emulatorVersion":emulator.strip(),"glRenderer":None,"testObjective":title,
     "testsExecuted":tests,"testsPassed":max(0,tests-failures),"testsFailed":failures,
-    "failureRootCause":None if status == "PASS" else (";".join(identity_errors) if identity_errors else "See instrumentation.log, logcat_all.txt, app_external_files runtime evidence, and JUnit XML."),
-    "modifiedFiles":[],
-    "fixDescription":"No source mutation between objective-specific acceptance rounds; all gates use this exact candidate SHA. A failing gate stops later rounds for root-cause review before another exact-head run.",
+    "failureRootCause":None if status == "PASS" else (";".join(identity_errors) if identity_errors else (
+        "The host kernel recorded an OOM kill during the API36 emulator run; the emulator process and instrumentation result were lost."
+        if category == "EMULATOR_INFRA_BLOCKED" and re.search(r"oom-kill|out of memory|killed process .*qemu|killed process .*emulator", text, re.I)
+        else
+        "API36 emulator/ADB disappeared during instrumentation; the host monitor and kernel OOM snapshot are retained, and the AndroidJUnitRunner did not return a final test result."
+        if category == "EMULATOR_INFRA_BLOCKED" and re.search(r"device offline|device .*not found|ADB_DEVICE_OFFLINE|Connection refused", text, re.I)
+        else "See instrumentation.log, logcat_all.txt, host_diagnostics, app_external_files runtime evidence, and JUnit XML."
+    )),
+    "modifiedFiles":modified_files,
+    "fixDescription":"All six objective-specific gates run against the exact candidate SHA. Each passing gate adds a verified production stage; a failing gate stops advancement so its retained evidence can guide a targeted fix.",
     "retestResult":"PASS_ON_THIS_CANDIDATE" if status == "PASS" else "PENDING_SOURCE_REVIEW",
     "progressDelta":(title + " gate passed on API36") if status == "PASS" else (title + " remains unverified after this failure"),
     "roundStatus":status,"failureClassification":category,
