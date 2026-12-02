@@ -8,6 +8,7 @@ import com.example.orb.geometry.OrbGeometryBuilder
 import com.example.orb.gl.CoreFluidShaders
 import com.example.orb.gl.GlMesh
 import com.example.orb.gl.GlShaderProgram
+import com.example.orb.gl.ShaderProgramReadinessReceipt
 import com.example.orb.v3.CoreVolumeLifecycleState
 import com.example.orb.v3.MasterFidelityV32
 import com.example.orb.v3.OrbVolumeTelemetry
@@ -29,6 +30,13 @@ import kotlin.math.abs
  *   with ZERO duplicate glass shell, ZERO duplicate Bloom, and ZERO Tab 1/Tab 2 regression.
  */
 class OrbFluidVolumeRenderer {
+
+  data class DensitySliceCaptureBinding(
+    val sliceIndex: Int,
+    val zCoordinate: Float,
+    val sourceTextureId: Int,
+    val shaderProgramId: Int,
+  )
 
   enum class CoreRenderMode(val shaderId: Int) {
     FULL_ORB(0),
@@ -119,6 +127,7 @@ class OrbFluidVolumeRenderer {
   private var volumeDensitySliceProgram: GlShaderProgram? = null
   private var mesh: GlMesh? = null
   private var currentSubdivisions: Int = -1
+  private var activeGlContextGeneration: Long = 0L
   private val volumeTextures = OrbVolumeTexture3D()
   @Volatile private var lastInspection: CoreGpuInspection? = null
 
@@ -148,18 +157,21 @@ class OrbFluidVolumeRenderer {
 
   fun handleContextLost(contextGeneration: Long? = null) {
     volumeTextures.markContextLost(contextGeneration)
+    activeGlContextGeneration = contextGeneration ?: activeGlContextGeneration + 1L
     program = null
     volumeDensitySliceProgram = null
     mesh = null
     currentSubdivisions = -1
   }
 
-  fun init(subdivisions: Int, assetManager: AssetManager? = null) {
+  fun init(subdivisions: Int, assetManager: AssetManager? = null, glContextGeneration: Long = 0L) {
     release()
+    activeGlContextGeneration = glContextGeneration
     program = GlShaderProgram(
       CoreFluidShaders.CORE_GLASS_VERT,
       CoreFluidShaders.CORE_GLASS_FRAG,
       "OrbFluidVolumeRenderer",
+      glContextGeneration,
     )
     rebuildMesh(subdivisions)
     // Non-blocking: kicks off background decode if not already started and uploads immediately if ready.
@@ -177,6 +189,33 @@ class OrbFluidVolumeRenderer {
     mesh?.release()
     mesh = OrbGeometryBuilder.createIcosphere(subdivisions)
     currentSubdivisions = subdivisions
+  }
+
+  /** Compile and validate every Core Volume shader before the first T=0 mask capture. */
+  fun prepareProductionShaderReadiness(): List<ShaderProgramReadinessReceipt> {
+    val contextGeneration = activeGlContextGeneration
+    check(contextGeneration > 0L) { "CORE_VOLUME_GL_CONTEXT_GENERATION_MISSING" }
+    val coreProgram = checkNotNull(program) { "CORE_VOLUME_SHADER_PROGRAM_NOT_INITIALIZED" }
+    val coreReceipt = coreProgram.readinessReceipt(
+      contextGeneration,
+      requiredUniforms = listOf("uRefractionTex", "uFluidVolume", "uFluidDetailMap", "uCausticsMap", "uGlassEnvMap"),
+      samplerUnitBindings = mapOf(
+        "uRefractionTex" to 0, "uFluidVolume" to 1, "uFluidDetailMap" to 2,
+        "uCausticsMap" to 3, "uGlassEnvMap" to 4,
+      ),
+    )
+    val densityProgram = volumeDensitySliceProgram ?: GlShaderProgram(
+      VOLUME_DENSITY_SLICE_VERTEX,
+      VOLUME_DENSITY_SLICE_FRAGMENT,
+      "OrbFluidVolumeDensitySliceDiagnostic",
+      contextGeneration,
+    ).also { volumeDensitySliceProgram = it }
+    val densityReceipt = densityProgram.readinessReceipt(
+      contextGeneration,
+      requiredUniforms = listOf("uFluidVolume", "uSliceZ"),
+      samplerUnitBindings = mapOf("uFluidVolume" to 0),
+    )
+    return listOf(coreReceipt, densityReceipt)
   }
 
   /**
@@ -367,23 +406,22 @@ class OrbFluidVolumeRenderer {
   }
 
   /** Binds a diagnostic-only shader that samples one exact Z slice from the live GL_TEXTURE_3D. */
-  internal fun prepareVolumeDensitySlice(sliceIndex: Int) {
+  internal fun prepareVolumeDensitySlice(sliceIndex: Int): DensitySliceCaptureBinding {
     require(sliceIndex in 0 until volumeTextures.telemetry.volumeDepth) { "Invalid Core Volume Z slice: $sliceIndex" }
     check(volumeTextures.isReady) { "Core 3D volume is not ready for density slice capture" }
     val dimensions = volumeTextures.telemetry
     check(dimensions.volumeWidth == 256 && dimensions.volumeHeight == 256 && dimensions.volumeDepth == 32) {
       "Frozen Core Volume dimensions changed: ${dimensions.dimensionsLabel}"
     }
-    val sliceProgram = volumeDensitySliceProgram ?: GlShaderProgram(
-      VOLUME_DENSITY_SLICE_VERTEX,
-      VOLUME_DENSITY_SLICE_FRAGMENT,
-      "OrbFluidVolumeDensitySliceDiagnostic",
-    ).also { volumeDensitySliceProgram = it }
+    val sliceProgram = checkNotNull(volumeDensitySliceProgram) { "DENSITY_SLICE_SHADER_NOT_ADMITTED_BEFORE_CAPTURE" }
+    check(sliceProgram.glContextGeneration == activeGlContextGeneration) { "DENSITY_SLICE_SHADER_CONTEXT_GENERATION_STALE" }
     sliceProgram.use()
     GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
     GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, volumeTextures.volumeTexId)
     sliceProgram.setInt("uFluidVolume", 0)
-    sliceProgram.setFloat("uSliceZ", (sliceIndex + 0.5f) / dimensions.volumeDepth.toFloat())
+    val zCoordinate = (sliceIndex + 0.5f) / dimensions.volumeDepth.toFloat()
+    sliceProgram.setFloat("uSliceZ", zCoordinate)
+    return DensitySliceCaptureBinding(sliceIndex, zCoordinate, volumeTextures.volumeTexId, sliceProgram.programId)
   }
 
   private fun applyCommonUniforms(
@@ -538,6 +576,7 @@ class OrbFluidVolumeRenderer {
 
     private val VOLUME_DENSITY_SLICE_FRAGMENT = """#version 300 es
       precision highp float;
+      precision highp sampler3D;
       in vec2 vUv;
       uniform sampler3D uFluidVolume;
       uniform float uSliceZ;

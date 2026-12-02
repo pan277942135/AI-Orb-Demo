@@ -19,6 +19,7 @@ import com.example.waterworld.transition.TransitionMaskCapturePipeline
 import com.example.waterworld.transition.TransitionAssetFingerprintRegistry
 import com.example.waterworld.transition.TransitionAssetStageCache
 import com.example.waterworld.transition.TransitionWorkerPool
+import com.example.orb.gl.ShaderProgramReadinessReceipt
 import com.example.orb.v3.OrbV3AssetPathResolver
 import com.example.orb.v3.OrbWebpAssetLoader
 import org.json.JSONArray
@@ -138,6 +139,7 @@ internal class WaterWorldStaticRenderer(
     private val transitionMaskCapture = TransitionMaskCapture()
     private val transitionPboReadbackQueue = TransitionPboReadbackQueue()
     private val transitionArtifactCopyExecutor = TransitionWorkerPool.single("OrbGlyphSourceEvidenceCopy", queueCapacity = 1)
+    private val evidenceInputStager = TransitionWorkerPool.single("OrbGlyphEvidenceInputStager", queueCapacity = 4)
     private var environmentOnlyCapture = false
     private var sceneGeneration = 0L
     private var glContextGeneration = 0L
@@ -243,11 +245,42 @@ internal class WaterWorldStaticRenderer(
     internal fun startTransitionPrewarm(prewarmId: String, evidenceDirectory: File): WaterWorldDynamicFrameSnapshot {
         require(prewarmId.isNotBlank())
         orbGlyphTransitionRenderer.markLiveSceneReady()
-        orbGlyphTransitionRenderer.markT0OffscreenStarted()
         val snapshot = transitionMaskSnapshot()
         val prewarmScene = lockTransitionSceneSnapshot(prewarmId, snapshot, presentedFrameId = null)
         transitionPrewarmSceneSnapshot = prewarmScene
+        stageEvidenceInputs(evidenceDirectory, prewarmId, prewarmScene)
         val pool = checkNotNull(targetPool)
+        val shaderReceipts = mutableListOf<ShaderProgramReadinessReceipt>()
+        try {
+            shaderReceipts += checkNotNull(shaders) { "WATER_WORLD_SHADERS_NOT_INITIALIZED" }
+                .readinessReceipts()
+            shaderReceipts += checkNotNull(coreVolumeRenderer) { "CORE_VOLUME_RENDERER_NOT_INITIALIZED" }
+                .prepareProductionShaderReadiness()
+            shaderReceipts += transitionMaskCapture.prepareRequiredPrograms(glContextGeneration)
+            shaderReceipts += orbGlyphTransitionRenderer.prepareRequiredPrograms(glContextGeneration)
+            orbGlyphTransitionRenderer.recordShaderAdmissionReport(
+                evidenceDirectory = evidenceDirectory,
+                prewarmId = prewarmId,
+                sceneSnapshot = prewarmScene,
+                receipts = shaderReceipts,
+            )
+            check(shaderReceipts.size == REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT) {
+                "REQUIRED_SHADER_PROGRAM_COUNT_MISMATCH:${shaderReceipts.size}/$REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT"
+            }
+            check(shaderReceipts.all { it.isReady && it.glContextGeneration == glContextGeneration }) {
+                "REQUIRED_SHADER_ADMISSION_FAILED:${shaderReceipts.filterNot { it.isReady }.joinToString { it.programLabel }}"
+            }
+        } catch (failure: Throwable) {
+            orbGlyphTransitionRenderer.recordShaderAdmissionReport(
+                evidenceDirectory = evidenceDirectory,
+                prewarmId = prewarmId,
+                sceneSnapshot = prewarmScene,
+                receipts = shaderReceipts,
+                failure = failure,
+            )
+            throw failure
+        }
+        orbGlyphTransitionRenderer.markT0OffscreenStarted()
         renderDynamic(
             snapshot = snapshot,
             mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
@@ -256,8 +289,53 @@ internal class WaterWorldStaticRenderer(
         )
         orbGlyphTransitionRenderer.markT0OffscreenComplete()
         transitionT0SceneFingerprint = prewarmScene.snapshotFingerprint
-        orbGlyphTransitionRenderer.requestPrewarm(prewarmId, evidenceDirectory, prewarmScene)
+        orbGlyphTransitionRenderer.requestPrewarm(prewarmId, evidenceDirectory, prewarmScene, shaderReceipts)
         return snapshot
+    }
+
+    /** Copies asset/decode evidence from cache off the GL thread before it is bundled with a transition. */
+    private fun stageEvidenceInputs(
+        evidenceDirectory: File,
+        prewarmId: String,
+        sceneSnapshot: TransitionSceneSnapshot,
+    ) {
+        val expected = listOf(
+            "asset_stage_report.json",
+            "orb_v3_asset_validation.json",
+            "core_volume_decode_report.json",
+            "core_volume_upload_report.json",
+        )
+        val task = Runnable {
+            val rows = JSONArray()
+            var copiedReportCount = 0
+            expected.forEach { name ->
+                val source = File(root, name)
+                val outcome = runCatching {
+                    check(source.isFile && source.length() > 0L) { "SOURCE_REPORT_NOT_PRESENT:${source.path}" }
+                    val target = File(evidenceDirectory, name)
+                    check(target.parentFile?.isDirectory == true || target.parentFile?.mkdirs() == true)
+                    source.copyTo(target, overwrite = true)
+                    copiedReportCount++
+                    "COPIED"
+                }.getOrElse { error -> "MISSING:${error.message ?: error.javaClass.simpleName}" }
+                rows.put(JSONObject().put("name", name).put("status", outcome))
+            }
+            runCatching {
+                evidenceDirectory.mkdirs()
+                File(evidenceDirectory, "evidence_input_stage_report.json").writeText(JSONObject()
+                    .put("schema", "orb-glyph-evidence-input-stage/1.0")
+                    .put("buildRevision", com.example.BuildConfig.BUILD_REVISION)
+                    .put("prewarmId", prewarmId)
+                    .put("sceneGeneration", sceneSnapshot.sceneGeneration)
+                    .put("glContextGeneration", sceneSnapshot.glContextGeneration)
+                    .put("expectedReports", expected.size)
+                    .put("copiedReports", copiedReportCount)
+                    .put("reports", rows)
+                    .toString(2) + "\n")
+            }.onFailure { error -> android.util.Log.e("WaterWorldRenderer", "Evidence input manifest write failed", error) }
+        }
+        runCatching { evidenceInputStager.execute(task) }
+            .onFailure { error -> android.util.Log.e("WaterWorldRenderer", "Evidence input staging rejected", error) }
     }
 
     internal fun lockTransitionSceneSnapshot(
@@ -624,7 +702,7 @@ internal class WaterWorldStaticRenderer(
             loader.resetUploadedStats()
             motionProfile = stagedMotionProfile ?: WaterWorldMotionProfile.loadFromAssetRoot(root)
             opticalConfig = scene.opticalConfig
-            shaders = WaterWorldShaders()
+            shaders = WaterWorldShaders(glContextGeneration)
             targetPool = WaterWorldRenderTargetPool(scene.canvasSize)
 
             val vaoArr = IntArray(1)
@@ -740,7 +818,7 @@ internal class WaterWorldStaticRenderer(
                 check(stagedParticleSourceContract != null) { "TRANSITION_SOURCE_CONTRACT_NOT_STAGED" }
                 val volRenderer = OrbFluidVolumeRenderer()
                 volRenderer.configureRuntimeEvidence(root, sceneGeneration, glContextGeneration)
-                volRenderer.init(subdivisions = 4, assetManager = assetManager)
+                volRenderer.init(subdivisions = 4, assetManager = assetManager, glContextGeneration = glContextGeneration)
                 coreVolumeRenderer = volRenderer
             }
             checkError("initialize")
@@ -1469,7 +1547,13 @@ internal class WaterWorldStaticRenderer(
     private fun drawCoreDensitySlice(request: TransitionMaskCaptureRequest) {
         require(request.maskType == TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE)
         val renderer = checkNotNull(coreVolumeRenderer) { "Core 3D renderer is unavailable" }
-        renderer.prepareVolumeDensitySlice(checkNotNull(request.sliceIndex))
+        val binding = renderer.prepareVolumeDensitySlice(checkNotNull(request.sliceIndex))
+        request.gpuCaptureMetadata = TransitionMaskGpuCaptureMetadata(
+            sliceIndex = binding.sliceIndex,
+            zCoordinate = binding.zCoordinate,
+            sourceTextureId = binding.sourceTextureId,
+            shaderProgramId = binding.shaderProgramId,
+        )
         GLES30.glBindVertexArray(fullscreenVao)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         val error = GLES30.glGetError()
@@ -1987,6 +2071,7 @@ internal class WaterWorldStaticRenderer(
     fun release() {
         transitionPboReadbackQueue.release()
         transitionArtifactCopyExecutor.shutdown()
+        evidenceInputStager.shutdown()
         orbGlyphTransitionRenderer.release()
         transitionMaskCapture.release()
         for (draw in allDraws) draw.mesh.release()
@@ -2030,6 +2115,7 @@ internal class WaterWorldStaticRenderer(
     }
 
     internal companion object {
+        private const val REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT = 21
         private val NEXT_GL_CONTEXT_GENERATION = AtomicLong(0L)
         private val ENVIRONMENT_KEEP_DRAW_IDS = buildSet {
             add("background")

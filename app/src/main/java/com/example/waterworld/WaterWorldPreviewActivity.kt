@@ -28,6 +28,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.R
+import com.example.BuildConfig
 import com.example.waterworld.transition.DemoSpeciesCatalog
 import com.example.waterworld.transition.OrbGlyphTextMaskFactory
 import com.example.waterworld.transition.OrbGlyphTransitionController
@@ -304,6 +305,15 @@ class WaterWorldPreviewActivity : Activity() {
     internal val isOrbGlyphAnimating: Boolean get() = orbGlyphTransitionAnimating
     internal val lastSelectedSpecies: DemoSpeciesCatalog.DemoSpecies? get() = lastTriggeredSpecies
     internal val orbGlyphTransitionStatus: OrbGlyphTransitionRenderer.TransitionStatusSnapshot? get() = latestTransitionStatus
+    internal val orbGlyphPrewarmStatusSnapshot: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot?
+        get() = transitionPrewarmStatus
+    internal val latestOrbGlyphEvidenceZipForTest: File?
+        get() = latestOrbGlyphEvidenceZipFile
+
+    internal fun retryOrbGlyphPrewarmForTest() {
+        surface.queueEvent { preview.retryTransitionPrewarm() }
+        surface.requestRender()
+    }
 
     internal fun transitionMaskBindingsForTest(): List<TransitionMaskBindingKey> =
         preview.transitionMaskBindings()
@@ -955,6 +965,15 @@ class WaterWorldPreviewActivity : Activity() {
         activeAttemptStartedNs = attemptStartedNs
         lastAttemptStartedNs = attemptStartedNs
         activeAttemptEvidenceDirectory = evidenceDirectory
+        stageBuildIdentity(
+            evidenceDirectory,
+            transitionId,
+            transitionPrewarmStatus?.prewarmId,
+            transitionPrewarmStatus?.sceneGeneration,
+            transitionPrewarmStatus?.glContextGeneration,
+            transitionPrewarmStatus?.snapshotFingerprint,
+            transitionPrewarmStatus?.completedCaptureCount,
+        )
         activeAttemptStage = "GLYPH_PREPARATION"
         activeAttemptSeed = seed
         activeAttemptSpeciesKey = species.speciesKey
@@ -1180,6 +1199,8 @@ class WaterWorldPreviewActivity : Activity() {
                     completedCaptureCount = completed,
                     prewarmId = prewarmId,
                     snapshotFingerprint = snapshotFingerprint,
+                    sceneGeneration = transitionPrewarmStatus?.sceneGeneration?.takeIf { it > 0L },
+                    glContextGeneration = transitionPrewarmStatus?.glContextGeneration?.takeIf { it > 0L },
                     errorCode = errorCode,
                     errorDetail = errorDetail,
                     nativeHeapBytes = android.os.Debug.getNativeHeapAllocatedSize(),
@@ -1230,6 +1251,12 @@ class WaterWorldPreviewActivity : Activity() {
         }
         runOnUiThread {
             if (isActivityDestroyed || isFinishing) return@runOnUiThread
+            if (status.state in setOf("FAILED", "TIMEOUT", "CANCELLED") &&
+                attemptId != null && species != null && activeAttemptStartedNs > 0L &&
+                activeAttemptStage in setOf("GLYPH_PREPARATION", "T0_PREWARM_WAIT", "T0_OFFSCREEN_PREPARATION")
+            ) {
+                failPendingAttemptForPrewarm(status, attemptId, species)
+            }
             syncOrbGlyphButtonState()
             syncSurfaceRenderMode()
             if (status.state == "READY") maybeStartPendingOrbGlyphTransition()
@@ -1237,6 +1264,60 @@ class WaterWorldPreviewActivity : Activity() {
                 Toast.makeText(this, "场景预热失败 (${status.errorCode ?: status.state})，实时播放未冻结；再次点击可重试。", Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    /** A failed prewarm closes a pending click immediately instead of waiting for the 30s preparation watchdog. */
+    private fun failPendingAttemptForPrewarm(
+        prewarm: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot,
+        transitionId: String,
+        species: DemoSpeciesCatalog.DemoSpecies,
+    ) {
+        if (transitionId != activeOrbGlyphTransitionId || activeAttemptStartedNs <= 0L) return
+        val pending = pendingOrbGlyphTransitionRequest?.takeIf { it.transitionId == transitionId }
+        if (pending != null) pending.glyphMask.recycle()
+        pendingOrbGlyphTransitionRequest = null
+        val code = when {
+            prewarm.errorCode.orEmpty().contains("SHADER_COMPILE", ignoreCase = true) ||
+                prewarm.errorMessage.orEmpty().contains("shader compile", ignoreCase = true) ->
+                OrbGlyphTransitionController.TransitionErrorCode.SHADER_COMPILE_FAILED
+            prewarm.errorCode.orEmpty().contains("SHADER_LINK", ignoreCase = true) ||
+                prewarm.errorMessage.orEmpty().contains("program link", ignoreCase = true) ->
+                OrbGlyphTransitionController.TransitionErrorCode.SHADER_LINK_FAILED
+            prewarm.state == "TIMEOUT" || prewarm.errorCode.orEmpty().contains("TIMEOUT", ignoreCase = true) ->
+                OrbGlyphTransitionController.TransitionErrorCode.SOURCE_CAPTURE_TIMEOUT
+            prewarm.state == "CANCELLED" -> OrbGlyphTransitionController.TransitionErrorCode.CAPTURE_CANCELLED
+            else -> OrbGlyphTransitionController.TransitionErrorCode.SOURCE_CAPTURE_FAILED
+        }
+        val detail = "${prewarm.errorCode ?: prewarm.state}: ${prewarm.errorMessage ?: "prewarm failed"}"
+        val directory = activeAttemptEvidenceDirectory
+        val seed = activeAttemptSeed
+        try {
+            evidencePackagingExecutor.execute {
+                if (directory != null && directory.isDirectory) {
+                    writeOrbGlyphPreGlFailure(directory, transitionId, species, seed, code, detail)
+                }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            android.util.Log.e("WaterWorldPreview", "Prewarm failure Evidence task was rejected", error)
+        }
+        activeAttemptStage = "FAILED"
+        orbGlyphTransitionAnimating = false
+        restoreTransitionPlayback()
+        persistAttemptJournal(
+            transitionId,
+            species,
+            "T0_PREWARM",
+            "FAILED",
+            "PARTIAL",
+            completed = prewarm.completedCaptureCount,
+            prewarmId = prewarm.prewarmId,
+            snapshotFingerprint = prewarm.snapshotFingerprint,
+            errorCode = code.name,
+            errorDetail = detail,
+        )
+        finishAttemptWatchdog()
+        syncOrbGlyphButtonState()
+        syncSurfaceRenderMode()
     }
 
     private fun maybeStartPendingOrbGlyphTransition() {
@@ -1474,6 +1555,7 @@ class WaterWorldPreviewActivity : Activity() {
     ) {
         runCatching {
             check(directory.mkdirs() || directory.isDirectory)
+            copyAssetReportsToEvidence(directory)
             File(directory, "transition_runtime_log_${transitionId}.json").writeText(
                 JSONObject()
                     .put("schemaVersion", 2)
@@ -1497,6 +1579,63 @@ class WaterWorldPreviewActivity : Activity() {
             }
         }.onFailure { failure ->
             android.util.Log.e("WaterWorldPreview", "OrbGlyph pre-GL evidence packaging failed", failure)
+        }
+    }
+
+    /** Hashes the installed debug APK on a worker and binds the source/build identity to this Attempt. */
+    private fun stageBuildIdentity(
+        directory: File,
+        transitionId: String,
+        prewarmId: String?,
+        sceneGeneration: Long?,
+        glContextGeneration: Long?,
+        snapshotFingerprint: String?,
+        prewarmCaptureCount: Int?,
+    ) {
+        try {
+            evidencePackagingExecutor.execute {
+                runCatching {
+                    val apk = File(applicationInfo.sourceDir)
+                    val apkSha256 = if (apk.isFile) MessageDigest.getInstance("SHA-256")
+                        .digest(apk.readBytes()).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+                    else null
+                    val packageInfo = packageManager.getPackageInfo(packageName, 0)
+                    directory.mkdirs()
+                    File(directory, "build_identity.json").writeText(JSONObject()
+                        .put("schema", "orb-glyph-build-identity/1.0")
+                        .put("buildRevision", BuildConfig.BUILD_REVISION)
+                        .put("packageName", packageName)
+                        .put("versionCode", packageInfo.versionCode)
+                        .put("versionName", packageInfo.versionName ?: "")
+                        .put("apiLevel", android.os.Build.VERSION.SDK_INT)
+                        .put("apkPath", apk.name)
+                        .put("apkSha256", apkSha256 ?: JSONObject.NULL)
+                        .put("attemptId", transitionId)
+                        .put("prewarmId", prewarmId ?: JSONObject.NULL)
+                        .put("sceneGeneration", sceneGeneration ?: JSONObject.NULL)
+                        .put("glContextGeneration", glContextGeneration ?: JSONObject.NULL)
+                        .put("snapshotFingerprint", snapshotFingerprint ?: JSONObject.NULL)
+                        .put("prewarmCaptureCount", prewarmCaptureCount ?: JSONObject.NULL)
+                        .toString(2) + "\n")
+                }.onFailure { error -> android.util.Log.e("WaterWorldPreview", "Build identity write failed", error) }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            android.util.Log.e("WaterWorldPreview", "Build identity task was rejected", error)
+        }
+    }
+
+    private fun copyAssetReportsToEvidence(directory: File) {
+        val sourceRoot = File(cacheDir, "water_world_v2_1")
+        listOf(
+            "asset_stage_report.json",
+            "orb_v3_asset_validation.json",
+            "core_volume_decode_report.json",
+            "core_volume_upload_report.json",
+        ).forEach { name ->
+            val source = File(sourceRoot, name)
+            val target = File(directory, name)
+            if (source.isFile) runCatching { source.copyTo(target, overwrite = true) }
+                .onFailure { error -> android.util.Log.e("WaterWorldPreview", "Unable to attach $name", error) }
         }
     }
 

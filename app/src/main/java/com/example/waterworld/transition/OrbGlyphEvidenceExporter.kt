@@ -116,6 +116,25 @@ internal object OrbGlyphEvidenceExporter {
                             .put("error", error.message ?: error.javaClass.simpleName))
                     }
                 }
+                val requiredDiagnostics = listOf(
+                    "build_identity.json",
+                    "attempt_journal.json",
+                    "asset_stage_report.json",
+                    "orb_v3_asset_validation.json",
+                    "core_volume_decode_report.json",
+                    "core_volume_upload_report.json",
+                    "shader_compile_report.json",
+                    "prewarm_runtime_manifest.json",
+                    "transition_capture_progress.json",
+                    "transition_mask_evidence_manifest.json",
+                    "transition_mask_capture_manifest.json",
+                    "transition_runtime_diagnostics.json",
+                    "animation_timing_report.json",
+                )
+                val includedPaths = (0 until included.length()).map { included.getJSONObject(it).getString("path") }.toSet()
+                requiredDiagnostics.filterNot(includedPaths::contains).forEach { path ->
+                    unavailable.put(JSONObject().put("path", path).put("reason", "NOT_PRESENT_AT_EXPORT"))
+                }
                 val manifest = JSONObject()
                     .put("schemaVersion", 1)
                     .put("evidenceKind", "PARTIAL")
@@ -226,6 +245,15 @@ internal object OrbGlyphEvidenceExporter {
             require(hasKf06 && matchingLog.optDouble("lastFrameElapsedMs", 0.0) >= 3200.0) {
                 "COMPLETE runtime log is missing the final KF06 frame"
             }
+            val requiredFiles = listOf(
+                "build_identity.json", "attempt_journal.json", "asset_stage_report.json",
+                "orb_v3_asset_validation.json", "core_volume_decode_report.json", "core_volume_upload_report.json",
+                "shader_compile_report.json", "prewarm_runtime_manifest.json", "transition_capture_progress.json",
+                "transition_mask_evidence_manifest.json", "transition_runtime_diagnostics.json", "animation_timing_report.json",
+            )
+            val missing = requiredFiles.filterNot { File(directory, it).isFile }
+            require(missing.isEmpty()) { "COMPLETE Evidence ZIP is missing diagnostics: ${missing.joinToString(",")}" }
+            validateCompleteEvidenceIdentity(directory, matchingLog, manifest)
         } else {
             require(matchingLog.optString("errorCode").isNotBlank() || matchingLog.optString("errorMessage").isNotBlank()) {
                 "$terminal runtime log is missing the terminal error"
@@ -240,6 +268,69 @@ internal object OrbGlyphEvidenceExporter {
             require(file.isFile && file.length() == row.getLong("bytes")) { "SHA256 manifest file missing or size changed: ${file.path}" }
             require(sha256(file) == row.getString("sha256")) { "SHA256 manifest mismatch: ${file.path}" }
         }
+    }
+
+    private fun validateCompleteEvidenceIdentity(directory: File, runtimeLog: JSONObject, phase2: JSONObject) {
+        val build = JSONObject(File(directory, "build_identity.json").readText())
+        val journal = JSONObject(File(directory, "attempt_journal.json").readText())
+        val shader = JSONObject(File(directory, "shader_compile_report.json").readText())
+        val prewarm = JSONObject(File(directory, "prewarm_runtime_manifest.json").readText())
+        val diagnostics = JSONObject(File(directory, "transition_runtime_diagnostics.json").readText())
+        val timing = JSONObject(File(directory, "animation_timing_report.json").readText())
+        val snapshot = runtimeLog.optJSONObject("snapshot") ?: JSONObject()
+
+        val attemptId = runtimeLog.optString("transitionId")
+        require(attemptId.isNotBlank()) { "COMPLETE Evidence has no Attempt ID" }
+        listOf(
+            "build_identity.json" to build.optString("attemptId"),
+            "attempt_journal.json" to journal.optString("attemptId"),
+            "phase2_runtime_manifest.json" to phase2.optString("transitionId"),
+            "transition_runtime_diagnostics.json" to diagnostics.optString("attemptId"),
+            "animation_timing_report.json" to timing.optString("attemptId"),
+        ).forEach { (name, value) -> require(value == attemptId) { "Evidence Attempt ID mismatch in $name" } }
+
+        val prewarmId = prewarm.optString("prewarmId")
+        require(prewarmId.isNotBlank()) { "COMPLETE Evidence has no Prewarm ID" }
+        listOf(
+            "build_identity.json" to build.optString("prewarmId"),
+            "attempt_journal.json" to journal.optString("prewarmId"),
+            "shader_compile_report.json" to shader.optString("prewarmId"),
+            "transition_runtime_diagnostics.json" to diagnostics.optString("prewarmId"),
+            "animation_timing_report.json" to timing.optString("prewarmId"),
+        ).forEach { (name, value) -> require(value == prewarmId) { "Evidence Prewarm ID mismatch in $name" } }
+
+        val sceneGeneration = prewarm.optLong("sceneGeneration", -1L)
+        val contextGeneration = prewarm.optLong("glContextGeneration", -1L)
+        require(sceneGeneration > 0L && contextGeneration > 0L) { "COMPLETE Evidence has no Scene/GL Context generation" }
+        listOf(
+            "build_identity.json" to build,
+            "attempt_journal.json" to journal,
+            "shader_compile_report.json" to shader,
+            "transition_runtime_diagnostics.json" to diagnostics,
+            "animation_timing_report.json" to timing,
+            "runtime log snapshot" to snapshot,
+        ).forEach { (name, json) ->
+            require(json.optLong("sceneGeneration", -1L) == sceneGeneration) { "Evidence Scene Generation mismatch in $name" }
+            require(json.optLong("glContextGeneration", -1L) == contextGeneration) { "Evidence GL Context Generation mismatch in $name" }
+        }
+
+        val revision = build.optString("buildRevision")
+        require(revision.isNotBlank() && revision != "LOCAL") { "COMPLETE Evidence build revision is missing" }
+        listOf("shader_compile_report.json" to shader, "prewarm_runtime_manifest.json" to prewarm,
+            "transition_runtime_diagnostics.json" to diagnostics).forEach { (name, json) ->
+            require(json.optString("buildRevision") == revision) { "Evidence build revision mismatch in $name" }
+        }
+        require(build.optString("apkSha256").matches(Regex("[0-9a-f]{64}"))) {
+            "COMPLETE Evidence has no APK SHA-256"
+        }
+        val fingerprint = prewarm.optString("snapshotFingerprint")
+        require(fingerprint.isNotBlank() && listOf(
+            "build_identity.json" to build.optString("snapshotFingerprint"),
+            "attempt_journal.json" to journal.optString("snapshotFingerprint"),
+            "transition_runtime_diagnostics.json" to diagnostics.optString("snapshotFingerprint"),
+            "runtime log" to runtimeLog.optString("snapshotFingerprint"),
+            "runtime log snapshot" to snapshot.optString("snapshotFingerprint"),
+        ).all { (_, value) -> value == fingerprint }) { "Evidence Snapshot fingerprint mismatch" }
     }
 
     private fun sha256(file: File): String {

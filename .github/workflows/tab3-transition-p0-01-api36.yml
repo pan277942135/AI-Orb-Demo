@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      archive_validated_zips_to_main:
+        description: 'Create an additional Main commit for the legacy Phase 1 ZIP archive'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -13,7 +19,7 @@ jobs:
   api36-gpu-capture:
     name: API36 baseline parity and real GLES mask capture
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - name: Checkout exact workflow SHA
         uses: actions/checkout@v4
@@ -78,7 +84,24 @@ jobs:
           if [ -s "$installed_file" ]; then
             while IFS= read -r package; do
               installed_paths+=("$package")
-            done < <(awk -F'|' 'tolower($0) ~ /^[[:space:]]*installed packages:/ {inside=1; next} tolower($0) ~ /^[[:space:]]*available packages:/ {inside=0} inside && index($0,"|") {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); if ($1 != "") print $1}' "$installed_file")
+            done < <(python3 - "$installed_file" <<'PY'
+          import re, sys
+          output = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+          output = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", output).replace("\r", "\n")
+          inside = False
+          for line in output.splitlines():
+              folded = line.strip().lower()
+              if folded == "installed packages:":
+                  inside = True
+                  continue
+              if folded.startswith("available packages:"):
+                  inside = False
+              if inside and "|" in line:
+                  package = line.split("|", 1)[0].strip()
+                  if package and package.lower() != "path" and set(package) != {"-"}:
+                      print(package)
+          PY
+          )
           fi
           package_xml_paths=()
           if [ -s "$sdk_root/packages.xml" ]; then
@@ -133,7 +156,7 @@ jobs:
             printf 'sdkmanager='; cat api36-evidence/sdk/sdkmanager-version.txt 2>/dev/null || true
             printf 'platform='; test -f "$sdk_root/platforms/android-36/source.properties" && sed -n 's/^AndroidVersion.ApiLevel=//p' "$sdk_root/platforms/android-36/source.properties" | head -1 || echo MISSING
             printf 'build_tools='; test -f "$sdk_root/build-tools/36.0.0/source.properties" && sed -n 's/^Pkg.Revision=//p' "$sdk_root/build-tools/36.0.0/source.properties" | head -1 || echo MISSING
-            printf 'emulator='; test -x "$sdk_root/emulator/emulator" && "$sdk_root/emulator/emulator" -version 2>&1 | head -1 || echo MISSING
+            printf 'emulator_revision='; test -f "$sdk_root/emulator/source.properties" && sed -n 's/^Pkg.Revision=//p' "$sdk_root/emulator/source.properties" | head -1 || echo MISSING
           } > api36-evidence/sdk/toolchain-summary.txt
           {
             printf '### API36 SDK preflight\n\n'
@@ -161,10 +184,12 @@ jobs:
         run: |
           set -o pipefail
           sudo apt-get update
-          sudo apt-get install -y cpu-checker
+          sudo apt-get install -y cpu-checker libpulse0
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm > api36-evidence/kvm-device-list.txt 2>&1 || true
+          "$ANDROID_HOME/emulator/emulator" -version > api36-evidence/emulator-version.txt 2>&1
           {
             printf 'kvm_device='; test -c /dev/kvm && echo PASS || echo FAIL
             printf 'kvm_readable='; test -r /dev/kvm && echo PASS || echo FAIL
@@ -211,30 +236,66 @@ jobs:
           api-level: 36
           target: google_apis
           arch: x86_64
-          profile: pixel_7
-          cores: 2
+          profile: pixel_2
+          avd-name: api36-pixel2
+          cores: 4
           ram-size: 4096M
-          heap-size: 768M
+          heap-size: 576M
           emulator-boot-timeout: 600
           disable-linux-hw-accel: false
           disable-animations: true
           emulator-options: >-
             -no-window
-            -gpu auto
+            -gpu swiftshader
             -no-snapshot
             -noaudio
             -no-boot-anim
             -camera-back none
             -camera-front none
+          pre-emulator-launch-script: |
+            set -euo pipefail
+            config="$HOME/.android/avd/api36-pixel2.avd/config.ini"
+            test -s "$config"
+            set_avd_value() {
+              key="$1"
+              value="$2"
+              if grep -q "^${key}=" "$config"; then
+                sed -i "s/^${key}=.*/${key}=${value}/" "$config"
+              else
+                printf '%s=%s\n' "$key" "$value" >> "$config"
+              fi
+            }
+            set_avd_value hw.ramSize 4096
+            set_avd_value hw.heapSize 576
+            set_avd_value hw.cpu.ncore 4
+            mkdir -p "$GITHUB_WORKSPACE/api36-evidence/avd"
+            cp "$config" "$GITHUB_WORKSPACE/api36-evidence/avd/config.ini"
+            "$ANDROID_HOME/emulator/emulator" -version > "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" 2>&1
+            grep -Fx 'hw.ramSize=4096' "$config"
+            grep -Fx 'hw.heapSize=576' "$config"
+            grep -Fx 'hw.cpu.ncore=4' "$config"
           script: |
             set +e
             mkdir -p "$GITHUB_WORKSPACE/api36-evidence/baseline" "$GITHUB_WORKSPACE/api36-evidence/current"
+            mkdir -p "$GITHUB_WORKSPACE/api36-evidence/avd"
             printf 'runtime_started=%s\n' "$(date -u +%FT%TZ)" > "$GITHUB_WORKSPACE/api36-evidence/runtime-started.txt"
             adb wait-for-device
+            boot_deadline=$((SECONDS + 180))
+            boot_completed="$(adb shell getprop sys.boot_completed | tr -d '\r')"
+            while [ "$boot_completed" != 1 ] && [ "$SECONDS" -lt "$boot_deadline" ]; do
+              sleep 2
+              boot_completed="$(adb shell getprop sys.boot_completed | tr -d '\r')"
+            done
+            printf 'sys.boot_completed=%s\n' "$boot_completed" > "$GITHUB_WORKSPACE/api36-evidence/avd/boot-completed.txt"
+            test "$boot_completed" = 1 || exit 91
             adb shell getprop > "$GITHUB_WORKSPACE/api36-evidence/emulator-properties.txt"
             adb shell dumpsys SurfaceFlinger > "$GITHUB_WORKSPACE/api36-evidence/surfaceflinger-before.txt"
             api_level="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
             test "$api_level" = 36
+            abi="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
+            printf 'api=%s\nabi=%s\n' "$api_level" "$abi" > "$GITHUB_WORKSPACE/api36-evidence/avd/device-config.txt"
+            test "$abi" = x86_64
+            adb devices -l > "$GITHUB_WORKSPACE/api36-evidence/avd/adb-devices.txt"
 
             cd "$TAB3_BASELINE_DIR"
             bash ./gradlew :app:connectedDebugAndroidTest \
@@ -256,6 +317,11 @@ jobs:
             adb logcat -d -v threadtime > "$GITHUB_WORKSPACE/api36-evidence/baseline/logcat.txt" 2>&1
 
             cd "$GITHUB_WORKSPACE"
+            bash ./tools/tab3_transition/run_r1_2_api36_rounds.sh \
+              "$GITHUB_WORKSPACE/api36-evidence/current" "$GITHUB_SHA" \
+              > "$GITHUB_WORKSPACE/api36-evidence/r1_2_six_round_runner.log" 2>&1
+            rounds_status=$?
+            printf 'exit_code=%s\n' "$rounds_status" > "$GITHUB_WORKSPACE/api36-evidence/current/six-round-runner-status.txt"
             bash ./gradlew :app:connectedDebugAndroidTest \
               -Pandroid.testInstrumentationRunnerArguments.class=com.example.waterworld.TransitionMaskCaptureGpuTest,com.example.waterworld.TransitionMaskDiagnosticContractTest \
               --stacktrace > api36-evidence/current/gradle-instrumentation.log 2>&1
@@ -292,6 +358,16 @@ jobs:
               echo 'ADB_DEVICE_FAILURE' > api36-evidence/failure-classification.txt
               echo 'failed_step=diagnostic_capture_pull' >> api36-evidence/failure-classification.txt
               exit "$current_pull_status"
+            fi
+            if [ "$rounds_status" -ne 0 ]; then
+              if [ -s api36-evidence/current/SIX_ROUND_EXECUTION_LEDGER.json ]; then
+                echo 'SIX_ROUND_API36_FAILURE' > api36-evidence/failure-classification.txt
+                echo 'failed_step=orb_glyph_r1_2_six_rounds' >> api36-evidence/failure-classification.txt
+              else
+                echo 'INSTRUMENTATION_FAILURE' > api36-evidence/failure-classification.txt
+                echo 'failed_step=orb_glyph_r1_2_round_harness' >> api36-evidence/failure-classification.txt
+              fi
+              exit "$rounds_status"
             fi
 
       - name: Validate real GLES captures and derive resident unions
@@ -331,7 +407,9 @@ jobs:
 
       - name: Archive validated Phase 1 ZIPs to Main
         id: archive_main
-        if: always() && steps.runtime_capture.outcome == 'success' && steps.sdk_verify.outcome == 'success'
+        if: >-
+          always() && steps.runtime_capture.outcome == 'success' && steps.sdk_verify.outcome == 'success' &&
+          github.event_name == 'workflow_dispatch' && inputs.archive_validated_zips_to_main == true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -376,6 +454,28 @@ jobs:
           git commit -m "chore: archive P0-01 API36 evidence [skip ci]"
           git push origin HEAD:refs/heads/main
 
+      - name: Run full Debug unit suite and record frozen E05 result
+        id: unit_tests
+        if: always() && steps.setup_gradle.outcome == 'success'
+        run: |
+          mkdir -p api36-evidence/quality
+          rm -rf app/build/test-results/testDebugUnitTest
+          set +e
+          ./gradlew :app:testDebugUnitTest --stacktrace > api36-evidence/quality/testDebugUnitTest.log 2>&1
+          test_status=$?
+          printf 'exit_code=%s\n' "$test_status" > api36-evidence/quality/testDebugUnitTest-exit.txt
+          if [ -d app/build/test-results/testDebugUnitTest ]; then
+            mkdir -p api36-evidence/quality/junit
+            find app/build/test-results/testDebugUnitTest -type f -name '*.xml' \
+              -exec cp --parents {} api36-evidence/quality/junit \;
+          fi
+          python3 tools/tab3_transition/summarize_r1_2_unit_tests.py \
+            > api36-evidence/quality/unit-test-summary.log 2>&1
+          summary_status=$?
+          printf 'summary_exit_code=%s\n' "$summary_status" >> api36-evidence/quality/testDebugUnitTest-exit.txt
+          if [ "$summary_status" -ne 0 ]; then exit "$summary_status"; fi
+          exit "$test_status"
+
       - name: Classify hosted API36 infrastructure or capture failure
         if: always()
         env:
@@ -389,6 +489,7 @@ jobs:
           PROCESS_EVIDENCE_OUTCOME: ${{ steps.process_gpu_evidence.outcome }}
           PACKAGE_BUILD_OUTCOME: ${{ steps.build_package.outcome }}
           ARCHIVE_OUTCOME: ${{ steps.archive_main.outcome }}
+          UNIT_TEST_OUTCOME: ${{ steps.unit_tests.outcome }}
         run: |
           mkdir -p api36-evidence
           classification=NONE
@@ -458,6 +559,14 @@ jobs:
           elif [ "$ARCHIVE_OUTCOME" = failure ]; then
             classification=MAIN_ARCHIVE_WRITEBACK_FAILURE
             failed_step=archive_validated_zips_to_main
+          elif [ "$UNIT_TEST_OUTCOME" = failure ]; then
+            unit_status="$(python3 -c 'import json; print(json.load(open("api36-evidence/quality/unit-test-result.json")).get("status", "UNIT_TEST_FAILURE"))' 2>/dev/null || echo UNIT_TEST_FAILURE)"
+            if [ "$unit_status" = KNOWN_HISTORICAL_E05 ]; then
+              classification=KNOWN_HISTORICAL_E05
+            else
+              classification=UNIT_TEST_FAILURE
+            fi
+            failed_step=full_debug_unit_suite
           fi
           {
             printf 'classification=%s\n' "$classification"
@@ -470,6 +579,7 @@ jobs:
             printf 'runtime_capture_outcome=%s\n' "$RUNTIME_CAPTURE_OUTCOME"
             printf 'package_build_outcome=%s\n' "$PACKAGE_BUILD_OUTCOME"
             printf 'archive_writeback_outcome=%s\n' "$ARCHIVE_OUTCOME"
+            printf 'unit_test_outcome=%s\n' "$UNIT_TEST_OUTCOME"
           } | tee api36-evidence/failure-classification.txt
           python3 - <<'PY'
           import json
@@ -478,7 +588,12 @@ jobs:
           Path("api36-evidence/failure-classification.json").write_text(json.dumps(fields, indent=2) + "\n")
           PY
 
+      - name: Generate requested R1.2 reports and final evidence archive
+        if: always()
+        run: python3 tools/tab3_transition/generate_r1_2_reports.py
+
       - name: Upload API36 masks, parity, telemetry, and complete logs
+        id: upload_api36_artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -491,3 +606,14 @@ jobs:
             app/build/outputs/androidTest-results/connected/debug/
           if-no-files-found: warn
           retention-days: 90
+
+      - name: Publish artifact links in the workflow summary
+        if: always() && steps.upload_api36_artifact.outcome == 'success'
+        env:
+          ARTIFACT_URL: ${{ steps.upload_api36_artifact.outputs.artifact-url }}
+        run: |
+          {
+            printf '## R1.2 hosted artifact\n\n'
+            printf -- '- Exact-head run: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf -- '- API36 evidence, Debug APK, reports, and FINAL_EVIDENCE.zip: %s\n' "$ARTIFACT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

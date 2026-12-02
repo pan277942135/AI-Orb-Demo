@@ -9,34 +9,168 @@ import java.nio.IntBuffer
 
 private const val TAG = "AIOrbGL"
 
-class GlShaderProgram(vertexSrc: String, fragmentSrc: String, val label: String) {
+class GlShaderProgram(
+  vertexSrc: String,
+  fragmentSrc: String,
+  val label: String,
+  val glContextGeneration: Long = 0L,
+) {
   val programId: Int
+  val vertexSourceSha256 = ShaderProgramReadinessReceipt.sha256(vertexSrc)
+  val fragmentSourceSha256 = ShaderProgramReadinessReceipt.sha256(fragmentSrc)
+  val compileDurationMs: Double
+  val linkDurationMs: Double
+  val driverInfoLog: String
   private val uniformCache = HashMap<String, Int>(32)
 
   init {
-    val vs = compileShader(GLES30.GL_VERTEX_SHADER, vertexSrc, "$label.vert")
-    val fs = compileShader(GLES30.GL_FRAGMENT_SHADER, fragmentSrc, "$label.frag")
-    val pid = GLES30.glCreateProgram()
-    GLES30.glAttachShader(pid, vs)
-    GLES30.glAttachShader(pid, fs)
-    GLES30.glLinkProgram(pid)
+    var vertexShader = 0
+    var fragmentShader = 0
+    var candidateProgram = 0
+    var vertexCompileMs = 0.0
+    var fragmentCompileMs = 0.0
+    var candidateLinkMs = 0.0
+    val logs = mutableListOf<String>()
+    try {
+      val vertex = compileShader(GLES30.GL_VERTEX_SHADER, vertexSrc, "$label.vert")
+      vertexShader = vertex.id
+      vertexCompileMs = vertex.durationMs
+      if (vertex.log.isNotBlank()) logs += "$label.vert: ${vertex.log}"
 
-    val linkStatus = IntArray(1)
-    GLES30.glGetProgramiv(pid, GLES30.GL_LINK_STATUS, linkStatus, 0)
-    if (linkStatus[0] == 0) {
-      val log = GLES30.glGetProgramInfoLog(pid)
-      GLES30.glDeleteShader(vs)
-      GLES30.glDeleteShader(fs)
-      GLES30.glDeleteProgram(pid)
-      Log.e(TAG, "Program link failed [$label]: $log")
-      throw IllegalStateException("Program link failed [$label]: $log")
+      val fragment = compileShader(GLES30.GL_FRAGMENT_SHADER, fragmentSrc, "$label.frag")
+      fragmentShader = fragment.id
+      fragmentCompileMs = fragment.durationMs
+      if (fragment.log.isNotBlank()) logs += "$label.frag: ${fragment.log}"
+
+      candidateProgram = GLES30.glCreateProgram()
+      check(candidateProgram != 0) { "Program allocation failed [$label]" }
+      GLES30.glAttachShader(candidateProgram, vertexShader)
+      GLES30.glAttachShader(candidateProgram, fragmentShader)
+      val linkStartedNs = System.nanoTime()
+      GLES30.glLinkProgram(candidateProgram)
+      candidateLinkMs = ((System.nanoTime() - linkStartedNs).coerceAtLeast(0L)) / 1_000_000.0
+
+      val linkStatus = IntArray(1)
+      GLES30.glGetProgramiv(candidateProgram, GLES30.GL_LINK_STATUS, linkStatus, 0)
+      val programLog = GLES30.glGetProgramInfoLog(candidateProgram).orEmpty()
+      if (programLog.isNotBlank()) logs += "$label.link: $programLog"
+      check(linkStatus[0] != 0) {
+        Log.e(TAG, "Program link failed [$label]: $programLog")
+        "Program link failed [$label]: $programLog"
+      }
+      GLES30.glDetachShader(candidateProgram, vertexShader)
+      GLES30.glDetachShader(candidateProgram, fragmentShader)
+      programId = candidateProgram
+      compileDurationMs = vertexCompileMs + fragmentCompileMs
+      linkDurationMs = candidateLinkMs
+      driverInfoLog = logs.joinToString("\n")
+      candidateProgram = 0 // ownership transfers to this instance only after a successful link.
+    } catch (failure: Throwable) {
+      if (candidateProgram != 0) GLES30.glDeleteProgram(candidateProgram)
+      throw failure
+    } finally {
+      if (vertexShader != 0) GLES30.glDeleteShader(vertexShader)
+      if (fragmentShader != 0) GLES30.glDeleteShader(fragmentShader)
     }
-    GLES30.glDetachShader(pid, vs)
-    GLES30.glDetachShader(pid, fs)
-    GLES30.glDeleteShader(vs)
-    GLES30.glDeleteShader(fs)
-    programId = pid
   }
+
+  /** Rechecks a linked program on the owning GL context before prewarm can advance. */
+  fun readinessReceipt(
+    contextGeneration: Long,
+    requiredUniforms: List<String> = emptyList(),
+    samplerUnitBindings: Map<String, Int> = emptyMap(),
+  ): ShaderProgramReadinessReceipt {
+    val preexistingError = GLES30.glGetError()
+    val linkStatus = IntArray(1)
+    GLES30.glGetProgramiv(programId, GLES30.GL_LINK_STATUS, linkStatus, 0)
+    val activeCount = IntArray(1)
+    GLES30.glGetProgramiv(programId, GLES30.GL_ACTIVE_UNIFORMS, activeCount, 0)
+    val activeUniforms = mutableMapOf<String, Int>()
+    repeat(activeCount[0].coerceAtLeast(0)) { index ->
+      val size = IntArray(1)
+      val type = IntArray(1)
+      val name = GLES30.glGetActiveUniform(programId, index, size, 0, type, 0).orEmpty()
+      if (name.isNotBlank()) activeUniforms[name] = type[0]
+    }
+
+    val uniformsToCheck = (requiredUniforms + activeUniforms.keys).distinct()
+    val missing = uniformsToCheck.filter { uniformLocation(it) < 0 }
+    val maxTextureUnits = IntArray(1)
+    GLES30.glGetIntegerv(GLES30.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, maxTextureUnits, 0)
+    val samplerUniforms = activeUniforms.filterValues(::isSamplerType)
+    val oldProgram = IntArray(1)
+    GLES30.glGetIntegerv(GLES30.GL_CURRENT_PROGRAM, oldProgram, 0)
+    val invalidSamplers = mutableListOf<String>()
+    GLES30.glUseProgram(programId)
+    try {
+      samplerUnitBindings.forEach { (name, unit) ->
+        val location = uniformLocation(name)
+        if (location < 0 || activeUniforms[name]?.let(::isSamplerType) != true) {
+          invalidSamplers += "$name:not-an-active-sampler"
+        } else if (unit !in 0 until maxTextureUnits[0]) {
+          invalidSamplers += "$name:unit=$unit:max=${maxTextureUnits[0]}"
+        } else {
+          GLES30.glUniform1i(location, unit)
+        }
+      }
+      samplerUniforms.forEach { (name, _) ->
+        val location = uniformLocation(name)
+        val unit = IntArray(1)
+        GLES30.glGetUniformiv(programId, location, unit, 0)
+        if (unit[0] !in 0 until maxTextureUnits[0]) {
+          invalidSamplers += "$name:unit=${unit[0]}:max=${maxTextureUnits[0]}"
+        }
+      }
+    } finally {
+      GLES30.glUseProgram(oldProgram[0])
+    }
+    val glError = GLES30.glGetError()
+    val glStatus = when {
+      preexistingError != GLES30.GL_NO_ERROR -> "PREEXISTING_GL_ERROR_0x${preexistingError.toString(16)}"
+      glError != GLES30.GL_NO_ERROR -> "GL_ERROR_0x${glError.toString(16)}"
+      else -> "GL_NO_ERROR"
+    }
+    val uniformStatus = if (missing.isEmpty()) "PASS" else "FAIL:${missing.joinToString(",")}"
+    val samplerStatus = if (invalidSamplers.isEmpty()) "PASS" else "FAIL:${invalidSamplers.joinToString(",")}"
+    return ShaderProgramReadinessReceipt(
+      programLabel = label,
+      vertexSourceSha256 = vertexSourceSha256,
+      fragmentSourceSha256 = fragmentSourceSha256,
+      compileStatus = "PASS",
+      linkStatus = when {
+        glContextGeneration <= 0L || contextGeneration != glContextGeneration -> "FAIL:GL_CONTEXT_GENERATION_MISMATCH"
+        linkStatus[0] != 0 -> "PASS"
+        else -> "FAIL"
+      },
+      requiredUniformStatus = uniformStatus,
+      textureUnitStatus = samplerStatus,
+      glErrorStatus = glStatus,
+      glContextGeneration = contextGeneration,
+      compileDurationMs = compileDurationMs,
+      linkDurationMs = linkDurationMs,
+      driverInfoLog = buildString {
+        if (driverInfoLog.isNotBlank()) append(driverInfoLog)
+        if (glContextGeneration <= 0L || contextGeneration != glContextGeneration) {
+          append("\nProgram context generation=$glContextGeneration receipt generation=$contextGeneration")
+        }
+        if (missing.isNotEmpty()) append("\nMissing uniforms: ${missing.joinToString(",")}")
+        if (invalidSamplers.isNotEmpty()) append("\nSampler validation: ${invalidSamplers.joinToString(",")}")
+      }.trim(),
+      glVendor = GLES30.glGetString(GLES30.GL_VENDOR).orEmpty(),
+      glRenderer = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty(),
+      glVersion = GLES30.glGetString(GLES30.GL_VERSION).orEmpty(),
+    )
+  }
+
+  private fun isSamplerType(type: Int): Boolean = type in setOf(
+    GLES30.GL_SAMPLER_2D, GLES30.GL_SAMPLER_3D, GLES30.GL_SAMPLER_CUBE,
+    GLES30.GL_SAMPLER_2D_SHADOW, GLES30.GL_SAMPLER_2D_ARRAY,
+    GLES30.GL_SAMPLER_2D_ARRAY_SHADOW, GLES30.GL_SAMPLER_CUBE_SHADOW,
+    GLES30.GL_INT_SAMPLER_2D, GLES30.GL_INT_SAMPLER_3D, GLES30.GL_INT_SAMPLER_CUBE,
+    GLES30.GL_INT_SAMPLER_2D_ARRAY, GLES30.GL_UNSIGNED_INT_SAMPLER_2D,
+    GLES30.GL_UNSIGNED_INT_SAMPLER_3D, GLES30.GL_UNSIGNED_INT_SAMPLER_CUBE,
+    GLES30.GL_UNSIGNED_INT_SAMPLER_2D_ARRAY,
+  )
 
   fun use() {
     GLES30.glUseProgram(programId)
@@ -100,19 +234,24 @@ class GlShaderProgram(vertexSrc: String, fragmentSrc: String, val label: String)
   }
 
   companion object {
-    private fun compileShader(type: Int, source: String, name: String): Int {
+    private data class CompiledShader(val id: Int, val durationMs: Double, val log: String)
+
+    private fun compileShader(type: Int, source: String, name: String): CompiledShader {
       val shader = GLES30.glCreateShader(type)
+      check(shader != 0) { "Shader allocation failed [$name]" }
       GLES30.glShaderSource(shader, source)
+      val startedNs = System.nanoTime()
       GLES30.glCompileShader(shader)
+      val durationMs = (System.nanoTime() - startedNs).coerceAtLeast(0L) / 1_000_000.0
       val compiled = IntArray(1)
       GLES30.glGetShaderiv(shader, GLES30.GL_COMPILE_STATUS, compiled, 0)
+      val log = GLES30.glGetShaderInfoLog(shader).orEmpty()
       if (compiled[0] == 0) {
-        val log = GLES30.glGetShaderInfoLog(shader)
         GLES30.glDeleteShader(shader)
         Log.e(TAG, "Shader compile failed [$name]: $log")
         throw IllegalStateException("Shader compile failed [$name]: $log")
       }
-      return shader
+      return CompiledShader(shader, durationMs, log)
     }
   }
 }

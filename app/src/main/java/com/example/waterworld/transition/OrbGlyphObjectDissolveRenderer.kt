@@ -4,6 +4,7 @@ import android.opengl.GLES30
 import com.example.waterworld.TransitionGlStateSnapshot
 import com.example.waterworld.WaterWorldProgram
 import com.example.waterworld.WaterWorldRenderTarget
+import com.example.orb.gl.ShaderProgramReadinessReceipt
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -16,6 +17,21 @@ internal class OrbGlyphObjectDissolveRenderer {
     val hasUploadedAtlas: Boolean get() = atlas != null && atlasTextures.isNotEmpty()
     val uploadedAtlasTextureIds: List<Int> get() = atlasTextures.toList()
     val stencilProgramId: Int get() = stencilProgram?.id ?: 0
+
+    fun prepareProgram(glContextGeneration: Long): ShaderProgramReadinessReceipt {
+        val program = stencilProgram ?: OrbGlyphShaders.compileProgram(
+            fragmentSource = OrbGlyphShaders.OBJECT_DISSOLVE_STENCIL_FRAGMENT,
+            programLabel = "OrbGlyph.ObjectDissolveStencil",
+            glContextGeneration = glContextGeneration,
+            requiredUniforms = listOf("uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress", "uSeed"),
+            samplerUnitBindings = mapOf("uMaskAtlas" to 0),
+        ).also { stencilProgram = it }
+        return program.readinessReceipt(
+            glContextGeneration,
+            requiredUniforms = listOf("uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress", "uSeed"),
+            samplerUnitBindings = mapOf("uMaskAtlas" to 0),
+        )
+    }
 
     fun uploadAtlas(maskAtlas: TransitionObjectMaskAtlas): Int {
         val maxTextureSize = IntArray(1)
@@ -30,9 +46,7 @@ internal class OrbGlyphObjectDissolveRenderer {
         val state = TransitionGlStateSnapshot.capture()
         try {
             releaseTextures()
-            stencilProgram = stencilProgram ?: WaterWorldProgram(
-                fragmentSource = OrbGlyphShaders.OBJECT_DISSOLVE_STENCIL_FRAGMENT,
-            )
+            checkNotNull(stencilProgram) { "ORB_GLYPH_DISSOLVE_SHADER_NOT_ADMITTED" }
             atlasTextures = IntArray(maskAtlas.pages.size)
             GLES30.glGenTextures(atlasTextures.size, atlasTextures, 0)
             GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)

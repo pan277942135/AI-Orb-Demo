@@ -1,5 +1,6 @@
 package com.example.waterworld.transition
 
+import com.example.orb.gl.ShaderProgramReadinessReceipt
 import java.security.MessageDigest
 
 /** Named, immutable READY gates shared by the production renderer and its negative tests. */
@@ -12,6 +13,7 @@ internal object OrbGlyphReadyBundleGate {
         "G13_PARTICLE_CPU_32768", "G14_SOURCE_LINEAGE_VALID", "G15_ENERGY_STREAMS_38",
         "G16_ATLAS_GPU_READY", "G17_PARTICLE_GPU_READY", "G18_STREAM_GPU_READY",
         "G19_GLYPH_GPU_READY", "G20_ENVIRONMENT_PROGRAMS_DEADLINE_AND_LIVE_ATTEMPT",
+        "G21_REQUIRED_SHADER_PROGRAMS_ADMITTED",
     )
 
     data class Result(val passed: Boolean, val failedGates: List<String>)
@@ -66,6 +68,7 @@ internal data class TransitionReadyBundle(
     val particleData: TransitionParticleBufferData,
     val lineageReceipt: TransitionParticleLineageValidator.Receipt,
     val gpuResources: TransitionGpuResourceReceipt,
+    val shaderReadinessReceipts: List<ShaderProgramReadinessReceipt>,
     val passedGateNames: List<String>,
     val createdAtNs: Long,
 ) {
@@ -76,6 +79,9 @@ internal data class TransitionReadyBundle(
                 sceneSnapshot.sceneGeneration, sceneSnapshot.glContextGeneration,
                 sceneSnapshot.snapshotFingerprint, sources.assetFingerprintSha256,
                 lineageReceipt.validationSha256, gpuResources.hashCode(), passedGateNames.joinToString(","), createdAtNs,
+                shaderReadinessReceipts.sortedBy { it.programLabel }.joinToString("|") {
+                    "${it.programLabel}:${it.vertexSourceSha256}:${it.fragmentSourceSha256}:${it.glContextGeneration}"
+                },
             ).joinToString("|").toByteArray(Charsets.UTF_8),
         ).joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
@@ -102,6 +108,8 @@ internal data class TransitionReadyBundle(
         lineageReceipt.sourceObjectCount == 46 && lineageReceipt.sourceGroupCount == 38 &&
         lineageReceipt.residentSegmentCount == 13 && lineageReceipt.volumeSliceCount == 32 &&
         lineageReceipt.energyStreamCount == 38 && lineageReceipt.validationSha256.matches(Regex("[0-9a-f]{64}")) &&
+        shaderReadinessReceipts.size == 21 &&
+        shaderReadinessReceipts.all { it.isReady && it.glContextGeneration == currentGlContextGeneration } &&
         gpuResources.isValid
 }
 

@@ -5,6 +5,7 @@ import android.opengl.GLES30
 import android.os.Build
 import android.os.Debug
 import com.example.BuildConfig
+import com.example.orb.gl.ShaderProgramReadinessReceipt
 import com.example.waterworld.TransitionGlStateSnapshot
 import com.example.waterworld.WaterWorldDynamicFrameSnapshot
 import com.example.waterworld.WaterWorldGpuRendererClassifier
@@ -49,6 +50,8 @@ internal class OrbGlyphTransitionRenderer {
         val snapshotFingerprint: String?,
         val errorCode: String?,
         val errorMessage: String?,
+        val sceneGeneration: Long = 0L,
+        val glContextGeneration: Long = 0L,
         val snapshot: WaterWorldDynamicFrameSnapshot? = null,
     ) {
         val progress: Float get() = (completedCaptureCount.toFloat() / totalCaptureCount.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -186,6 +189,7 @@ internal class OrbGlyphTransitionRenderer {
         val evidenceDirectory: File,
         val sceneSnapshot: TransitionSceneSnapshot,
         val deadlineNs: Long,
+        val shaderReadinessReceipts: List<ShaderProgramReadinessReceipt>,
     )
     @Volatile private var onPrewarmStateChanged: ((PrewarmStatusSnapshot) -> Unit)? = null
     @Volatile private var prewarmRequest: PrewarmRequest? = null
@@ -248,9 +252,23 @@ internal class OrbGlyphTransitionRenderer {
     }
 
     /** Called on the GL thread after the deterministic T=0 scene was rendered off-screen. */
-    fun requestPrewarm(prewarmId: String, evidenceDirectory: File, sceneSnapshot: TransitionSceneSnapshot) {
+    fun requestPrewarm(
+        prewarmId: String,
+        evidenceDirectory: File,
+        sceneSnapshot: TransitionSceneSnapshot,
+        shaderReadinessReceipts: List<ShaderProgramReadinessReceipt>,
+    ) {
         require(prewarmId.isNotBlank() && sceneSnapshot.transitionId == prewarmId)
         require(sceneSnapshot.presentedFrameId == null) { "PREWARM_MUST_NOT_USE_PRESENTED_FRAME_ID" }
+        check(shaderReadinessReceipts.size == REQUIRED_SHADER_PROGRAM_COUNT) {
+            "PREWARM_REQUIRED_SHADER_RECEIPTS_MISSING:${shaderReadinessReceipts.size}/$REQUIRED_SHADER_PROGRAM_COUNT"
+        }
+        check(shaderReadinessReceipts.map { it.programLabel }.distinct().size == shaderReadinessReceipts.size) {
+            "PREWARM_DUPLICATE_SHADER_RECEIPT"
+        }
+        check(shaderReadinessReceipts.all {
+            it.isReady && it.glContextGeneration == sceneSnapshot.glContextGeneration
+        }) { "PREWARM_SHADER_ADMISSION_FAILED" }
         val existing = prewarmRequest
         if (existing?.prewarmId == prewarmId && prewarmState in setOf("CAPTURING_MASKS", "UPLOADING_ATLAS", "READY")) return
         prewarmStartedNs = System.nanoTime()
@@ -261,6 +279,7 @@ internal class OrbGlyphTransitionRenderer {
             evidenceDirectory = evidenceDirectory,
             sceneSnapshot = sceneSnapshot,
             deadlineNs = System.nanoTime() + PREWARM_TIMEOUT_MS * 1_000_000L,
+            shaderReadinessReceipts = shaderReadinessReceipts.toList(),
         )
         prewarmBridge?.cancel("PREWARM_REPLACED")
         prewarmBridge = null
@@ -273,6 +292,50 @@ internal class OrbGlyphTransitionRenderer {
         prewarmProgressReportNs = System.nanoTime()
         writePrewarmProgress(prewarmRequest!!)
         notifyPrewarmListener(force = true)
+    }
+
+    /** Compile all animation-only programs before source capture begins. Must be called on the owning GL thread. */
+    fun prepareRequiredPrograms(glContextGeneration: Long): List<ShaderProgramReadinessReceipt> {
+        check(glContextGeneration > 0L) { "ORB_GLYPH_GL_CONTEXT_GENERATION_MISSING" }
+        return listOf(
+            objectDissolveRenderer.prepareProgram(glContextGeneration),
+            particleRenderer.prepareProgram(glContextGeneration),
+            energyStreamRenderer.prepareProgram(glContextGeneration),
+            finalGlyphRenderer.prepareProgram(glContextGeneration),
+        )
+    }
+
+    /** Persist admission receipts away from the GL thread, including partial results on failure. */
+    fun recordShaderAdmissionReport(
+        evidenceDirectory: File,
+        prewarmId: String,
+        sceneSnapshot: TransitionSceneSnapshot,
+        receipts: List<ShaderProgramReadinessReceipt>,
+        failure: Throwable? = null,
+    ) {
+        val rows = JSONArray()
+        receipts.forEach { rows.put(it.toJson()) }
+        val report = JSONObject()
+            .put("schema", "orb-glyph-shader-admission/1.0")
+            .put("buildRevision", BuildConfig.BUILD_REVISION)
+            .put("prewarmId", prewarmId)
+            .put("sceneGeneration", sceneSnapshot.sceneGeneration)
+            .put("glContextGeneration", sceneSnapshot.glContextGeneration)
+            .put("expectedProgramCount", REQUIRED_SHADER_PROGRAM_COUNT)
+            .put("programCount", receipts.size)
+            .put("readyProgramCount", receipts.count { it.isReady })
+            .put("failure", failure?.let { it.message ?: it.javaClass.simpleName } ?: JSONObject.NULL)
+            .put("programs", rows)
+        val write = Runnable {
+            runCatching {
+                evidenceDirectory.mkdirs()
+                writeJson(evidenceDirectory, "shader_compile_report.json", report)
+            }.onFailure { error ->
+                android.util.Log.e("OrbGlyphTransition", "Shader admission evidence write failed", error)
+            }
+        }
+        runCatching { evidenceWorker.execute(write) }
+            .onFailure { error -> android.util.Log.e("OrbGlyphTransition", "Shader admission queue unavailable", error) }
     }
 
     private fun prewarmStatus(): PrewarmStatusSnapshot {
@@ -289,6 +352,8 @@ internal class OrbGlyphTransitionRenderer {
             snapshotFingerprint = identity?.snapshotFingerprint ?: request?.sceneSnapshot?.snapshotFingerprint,
             errorCode = prewarmErrorCode,
             errorMessage = prewarmErrorMessage,
+            sceneGeneration = request?.sceneSnapshot?.sceneGeneration ?: 0L,
+            glContextGeneration = request?.sceneSnapshot?.glContextGeneration ?: 0L,
             snapshot = request?.sceneSnapshot?.frame.takeIf { prewarmState == "READY" },
         )
     }
@@ -435,9 +500,16 @@ internal class OrbGlyphTransitionRenderer {
             .put("apiLevel", Build.VERSION.SDK_INT)
             .put("glVendor", GLES30.glGetString(GLES30.GL_VENDOR) ?: "UNKNOWN")
             .put("glRenderer", GLES30.glGetString(GLES30.GL_RENDERER) ?: "UNKNOWN")
+            .put("prewarmId", request.prewarmId)
+            .put("sceneGeneration", request.sceneSnapshot.sceneGeneration)
+            .put("glContextGeneration", request.sceneSnapshot.glContextGeneration)
+            .put("snapshotFingerprint", request.sceneSnapshot.snapshotFingerprint)
             .put("prewarm", identity.toJson())
             .put("assetFingerprintSha256", identity.assetFingerprintSha256)
             .put("captureCount", sources.sourceMaskCount)
+            .put("requiredShaderProgramCount", request.shaderReadinessReceipts.size)
+            .put("requiredShaderProgramReadyCount", request.shaderReadinessReceipts.count { it.isReady })
+            .put("shaderProgramReadinessReceipts", shaderReceiptsJson(request))
             .put("plannedNonVolumeSourceMaskCount", 50)
             .put("completedNonVolumeGpuMaskCaptureCount", sources.sourceMaskCount - sources.coreVolumeSliceCount)
             .put("plannedCoreVolumeSliceCaptureCount", 32)
@@ -490,6 +562,8 @@ internal class OrbGlyphTransitionRenderer {
             .put("presentedFrameId", JSONObject.NULL)
             .put("errorCode", code)
             .put("errorMessage", detail)
+            .put("requiredShaderProgramCount", request.shaderReadinessReceipts.size)
+            .put("shaderProgramReadinessReceipts", shaderReceiptsJson(request))
             .put("completedCaptureCount", prewarmBridge?.completedCount ?: 0)
             .put("totalCaptureCount", 82)
             .put("plannedNonVolumeSourceMaskCount", 50)
@@ -534,6 +608,8 @@ internal class OrbGlyphTransitionRenderer {
             .put("prewarmIdentity", if (status.state == "READY") "VALID" else "PENDING")
             .put("errorCode", status.errorCode ?: JSONObject.NULL)
             .put("errorMessage", status.errorMessage ?: JSONObject.NULL)
+            .put("requiredShaderProgramCount", request.shaderReadinessReceipts.size)
+            .put("shaderProgramReadinessReceipts", shaderReceiptsJson(request))
         val write = Runnable {
             runCatching {
                 if (prewarmRequest?.prewarmId != request.prewarmId) return@runCatching
@@ -553,6 +629,9 @@ internal class OrbGlyphTransitionRenderer {
         val safeId = request.prewarmId.replace(Regex("[^A-Za-z0-9_.-]"), "_")
         writeJson(request.evidenceDirectory, "prewarm_runtime_manifest_$safeId.json", json)
     }
+
+    private fun shaderReceiptsJson(request: PrewarmRequest): JSONArray =
+        JSONArray().also { array -> request.shaderReadinessReceipts.forEach { array.put(it.toJson()) } }
 
     fun pauseClock(nowNs: Long = System.nanoTime()) = controller.pauseClock(nowNs)
 
@@ -1372,6 +1451,14 @@ internal class OrbGlyphTransitionRenderer {
                                 EGL14.eglGetCurrentContext() != EGL14.EGL_NO_CONTEXT &&
                                 controller.preparationRemainingMs(nowNs) > 0L && isCurrentAttempt(request)
                             ),
+                        "G21_REQUIRED_SHADER_PROGRAMS_ADMITTED" to (
+                            prewarmRequest?.takeIf { it.prewarmId == prewarm?.prewarmId }
+                                ?.shaderReadinessReceipts
+                                ?.let { receipts ->
+                                    receipts.size == REQUIRED_SHADER_PROGRAM_COUNT &&
+                                        receipts.all { it.isReady && it.glContextGeneration == scene.glContextGeneration }
+                                } == true
+                        ),
                     )
                     val gateResult = OrbGlyphReadyBundleGate.evaluate(gates)
                     val readyBundle = if (gateResult.passed) TransitionReadyBundle(
@@ -1384,6 +1471,8 @@ internal class OrbGlyphTransitionRenderer {
                         particleData = particleData,
                         lineageReceipt = lineageReceipt,
                         gpuResources = gpuReceipt,
+                        shaderReadinessReceipts = checkNotNull(prewarmRequest)
+                            .takeIf { it.prewarmId == request.prewarmId }?.shaderReadinessReceipts.orEmpty(),
                         passedGateNames = OrbGlyphReadyBundleGate.gateNames.toList(),
                         createdAtNs = nowNs,
                     ) else null
@@ -2221,6 +2310,7 @@ internal class OrbGlyphTransitionRenderer {
         glSnapshot: JSONObject,
         completedCaptureCount: Int,
     ): Boolean {
+        copyPrewarmEvidenceToAttempt(request)
         val writeResult = runCatching {
             val gpuSnapshot = glSnapshot.optJSONObject("gpu") ?: JSONObject()
             val glesSnapshot = glSnapshot.optJSONObject("gles") ?: JSONObject()
@@ -2360,6 +2450,18 @@ internal class OrbGlyphTransitionRenderer {
                 })
             writeJson(request.evidenceDirectory, "transition_runtime_log_${request.transitionId}.json", runtimeLog)
             writeJson(request.evidenceDirectory, "transition_runtime_diagnostics.json", diagnosticsJson)
+            writeJson(request.evidenceDirectory, "animation_timing_report.json", JSONObject()
+                .put("schema", "orb-glyph-animation-timing/1.0")
+                .put("attemptId", request.transitionId)
+                .put("prewarmId", request.prewarmId ?: JSONObject.NULL)
+                .put("sceneGeneration", request.preparationSceneSnapshot?.sceneGeneration ?: JSONObject.NULL)
+                .put("glContextGeneration", request.preparationSceneSnapshot?.glContextGeneration ?: JSONObject.NULL)
+                .put("terminalState", terminal)
+                .put("expectedDurationMs", OrbGlyphTransitionController.DEFAULT_DURATION_MS)
+                .put("actualDurationMs", frame.elapsedMs.toDouble())
+                .put("durationContractPassed", terminal == "COMPLETE" && frame.elapsedMs.toLong() == OrbGlyphTransitionController.DEFAULT_DURATION_MS)
+                .put("timings", runtimeLog.optJSONObject("timings") ?: JSONObject())
+                .put("runtimeDiagnostics", diagnosticsJson))
             writeJson(request.evidenceDirectory, "orb_glyph_implementation_report.json", JSONObject()
                 .put("taskId", "AI_ORB_GLYPH_P0_FULL_TRANSITION_CLOSURE_V2")
                 .put("terminalState", terminal)
@@ -2376,6 +2478,39 @@ internal class OrbGlyphTransitionRenderer {
             if (activeRequest?.transitionId == request.transitionId) evidenceWriteFailure.set(failure)
         }
         return writeResult.isSuccess
+    }
+
+    /** Copies the complete T0 prewarm evidence tree off the GL thread into the Attempt's export folder. */
+    private fun copyPrewarmEvidenceToAttempt(request: TransitionRequest) {
+        val prewarm = prewarmRequest?.takeIf { it.prewarmId == request.prewarmId } ?: return
+        val sourceRoot = prewarm.evidenceDirectory
+        val copied = JSONArray()
+        val missing = JSONArray()
+        sourceRoot.walkTopDown()
+            .filter { it.isFile && !it.name.endsWith(".zip", ignoreCase = true) && !it.name.endsWith(".tmp", ignoreCase = true) }
+            .sortedBy { it.relativeTo(sourceRoot).path }
+            .forEach { source ->
+                val relative = source.relativeTo(sourceRoot)
+                val destination = File(request.evidenceDirectory, relative.path)
+                runCatching {
+                    check(destination.absoluteFile.normalize() != source.absoluteFile.normalize())
+                    check(destination.parentFile?.isDirectory == true || destination.parentFile?.mkdirs() == true)
+                    if (!destination.exists()) source.copyTo(destination, overwrite = false)
+                    copied.put(JSONObject().put("path", relative.path).put("status", if (destination.length() == source.length()) "COPIED_OR_PRESENT" else "SIZE_MISMATCH"))
+                }.onFailure { error ->
+                    missing.put(JSONObject().put("path", relative.path).put("reason", error.message ?: error.javaClass.simpleName))
+                }
+            }
+        runCatching {
+            request.evidenceDirectory.mkdirs()
+            writeJson(request.evidenceDirectory, "evidence_artifact_copy_report.json", JSONObject()
+                .put("prewarmId", request.prewarmId ?: JSONObject.NULL)
+                .put("sourceDirectory", sourceRoot.name)
+                .put("copiedOrPresentCount", copied.length())
+                .put("missingCount", missing.length())
+                .put("copiedOrPresent", copied)
+                .put("missing", missing))
+        }.onFailure { error -> android.util.Log.e("OrbGlyphTransition", "Prewarm evidence copy report failed", error) }
     }
 
     private fun activeTargetStatus(targetName: String): String = try {
@@ -2558,6 +2693,7 @@ internal class OrbGlyphTransitionRenderer {
 
     companion object {
         const val PREWARM_TIMEOUT_MS = 90_000L
+        private const val REQUIRED_SHADER_PROGRAM_COUNT = 21
         private const val FINAL_EVIDENCE_DEADLINE_MS = 90_000L
         private const val STATUS_NOTIFICATION_INTERVAL_NS = 250_000_000L
     }

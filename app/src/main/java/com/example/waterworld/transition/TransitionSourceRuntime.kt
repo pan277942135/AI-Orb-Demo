@@ -387,6 +387,16 @@ internal object TransitionSourceCaptureCoordinator {
                     .put("totalCaptureDurationNs", (System.nanoTime() - startedAtNs).coerceAtLeast(0L))
                     .put("resultSha256", result.rawMaskSha256 ?: JSONObject.NULL)
                     .put("rawMaskSha256", result.rawMaskSha256 ?: JSONObject.NULL)
+                    .put("readbackMode", result.readbackMode ?: JSONObject.NULL)
+                    .put("gpuCaptureMetadata", request.gpuCaptureMetadata?.toJson(
+                        captureId = captureId,
+                        readbackStatus = result.status,
+                        readbackMode = result.readbackMode,
+                        rawMaskSha256 = result.rawMaskSha256,
+                        glError = result.glError,
+                        fboComplete = result.fboComplete,
+                        durationNs = (System.nanoTime() - startedAtNs).coerceAtLeast(0L),
+                    ) ?: JSONObject.NULL)
                     .put("pngSha256", JSONObject.NULL)
                     .put("evidencePngStatus", evidencePngStatus)
                     .put("sourceTransform", binding?.modelMatrix?.let(::floatJson) ?: JSONObject.NULL)
@@ -423,6 +433,16 @@ internal object TransitionSourceCaptureCoordinator {
                     .put("finishedAtEpochMs", finishedAtEpochMs)
                     .put("durationMs", finishedAtEpochMs - startedAtEpochMs)
                     .put("errorMessage", error.message ?: error.javaClass.simpleName)
+                    .put("gpuCaptureMetadata", request.gpuCaptureMetadata?.toJson(
+                        captureId = captureId,
+                        readbackStatus = status,
+                        readbackMode = null,
+                        rawMaskSha256 = null,
+                        glError = null,
+                        fboComplete = null,
+                        durationNs = (System.nanoTime() - startedAtNs).coerceAtLeast(0L),
+                        errorMessage = error.message ?: error.javaClass.simpleName,
+                    ) ?: JSONObject.NULL)
                 writeCaptureProgress(maskEvidenceWriter, records, current, error.message, remainingDeadlineMs())
                 throw error
             }

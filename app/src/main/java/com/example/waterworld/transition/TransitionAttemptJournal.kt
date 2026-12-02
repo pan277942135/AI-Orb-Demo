@@ -22,11 +22,12 @@ internal data class TransitionAttemptJournalEntry(
     val totalCaptureCount: Int = 82,
     val prewarmId: String? = null,
     val snapshotFingerprint: String? = null,
+    val sceneGeneration: Long? = null,
+    val glContextGeneration: Long? = null,
     val errorCode: String? = null,
     val errorDetail: String? = null,
     val nativeHeapBytes: Long? = null,
     val javaHeapUsedBytes: Long? = null,
-    val glContextGeneration: Long? = null,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("schemaVersion", 1)
@@ -44,11 +45,12 @@ internal data class TransitionAttemptJournalEntry(
         .put("totalCaptureCount", totalCaptureCount)
         .put("prewarmId", prewarmId ?: JSONObject.NULL)
         .put("snapshotFingerprint", snapshotFingerprint ?: JSONObject.NULL)
+        .put("sceneGeneration", sceneGeneration ?: JSONObject.NULL)
+        .put("glContextGeneration", glContextGeneration ?: JSONObject.NULL)
         .put("errorCode", errorCode ?: JSONObject.NULL)
         .put("errorDetail", errorDetail ?: JSONObject.NULL)
         .put("nativeHeapBytes", nativeHeapBytes ?: JSONObject.NULL)
         .put("javaHeapUsedBytes", javaHeapUsedBytes ?: JSONObject.NULL)
-        .put("glContextGeneration", glContextGeneration ?: JSONObject.NULL)
 }
 
 internal class TransitionAttemptJournal(

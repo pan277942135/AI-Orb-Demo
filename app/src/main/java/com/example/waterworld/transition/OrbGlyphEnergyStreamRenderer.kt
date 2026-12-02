@@ -2,6 +2,7 @@ package com.example.waterworld.transition
 
 import android.opengl.GLES30
 import com.example.waterworld.WaterWorldProgram
+import com.example.orb.gl.ShaderProgramReadinessReceipt
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -18,6 +19,26 @@ internal class OrbGlyphEnergyStreamRenderer {
     val uploadedVaoId: Int get() = vaoId
     val uploadedBufferId: Int get() = vboId
     val uploadedProgramId: Int get() = program?.id ?: 0
+
+    fun prepareProgram(glContextGeneration: Long): ShaderProgramReadinessReceipt {
+        val prepared = program ?: OrbGlyphShaders.compileProgram(
+            vertexSource = OrbGlyphShaders.ENERGY_STREAM_VERTEX,
+            fragmentSource = OrbGlyphShaders.ENERGY_STREAM_FRAGMENT,
+            programLabel = "OrbGlyph.EnergyStream",
+            glContextGeneration = glContextGeneration,
+            requiredUniforms = listOf(
+                "uCanvas", "uSource", "uControlA", "uControlB", "uTargetRect", "uTargetGlyphRange",
+                "uFlowWidth", "uElapsedMs", "uReleaseStartMs", "uTravelDurationMs", "uSourceColor", "uFlowOpacity",
+            ),
+        ).also { program = it }
+        return prepared.readinessReceipt(
+            glContextGeneration,
+            requiredUniforms = listOf(
+                "uCanvas", "uSource", "uControlA", "uControlB", "uTargetRect", "uTargetGlyphRange",
+                "uFlowWidth", "uElapsedMs", "uReleaseStartMs", "uTravelDurationMs", "uSourceColor", "uFlowOpacity",
+            ),
+        )
+    }
 
     fun upload(streams: List<TransitionEnergyStream>) {
         require(streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT)
@@ -48,10 +69,7 @@ internal class OrbGlyphEnergyStreamRenderer {
 
     private fun ensureInitialized() {
         if (program == null) {
-            program = OrbGlyphShaders.compileProgram(
-                vertexSource = OrbGlyphShaders.ENERGY_STREAM_VERTEX,
-                fragmentSource = OrbGlyphShaders.ENERGY_STREAM_FRAGMENT,
-            )
+            error("ORB_GLYPH_ENERGY_STREAM_SHADER_NOT_ADMITTED")
         }
         if (vaoId == 0) {
             val ids = IntArray(1)

@@ -210,10 +210,24 @@ internal object OrbGlyphShaders {
         }
     """.trimIndent()
 
-    fun compileProgram(vertexSource: String = WaterWorldShaders.FULLSCREEN_VERTEX, fragmentSource: String): WaterWorldProgram {
+    fun compileProgram(
+        vertexSource: String = WaterWorldShaders.FULLSCREEN_VERTEX,
+        fragmentSource: String,
+        programLabel: String,
+        glContextGeneration: Long,
+        requiredUniforms: List<String> = emptyList(),
+        samplerUnitBindings: Map<String, Int> = emptyMap(),
+    ): WaterWorldProgram {
+        var program: WaterWorldProgram? = null
         try {
-            return WaterWorldProgram(vertexSource, fragmentSource)
+            check(glContextGeneration > 0L) { "GL_CONTEXT_GENERATION_REQUIRED_FOR_SHADER_ADMISSION" }
+            val candidate = WaterWorldProgram(vertexSource, fragmentSource, programLabel, glContextGeneration)
+            program = candidate
+            val receipt = candidate.readinessReceipt(glContextGeneration, requiredUniforms, samplerUnitBindings)
+            check(receipt.isReady) { "${receipt.programLabel} shader admission failed: ${receipt.toJson()}" }
+            return candidate
         } catch (error: Throwable) {
+            program?.release()
             val message = error.message.orEmpty()
             val code = if (message.contains("link", ignoreCase = true)) {
                 OrbGlyphTransitionController.TransitionErrorCode.SHADER_LINK_FAILED

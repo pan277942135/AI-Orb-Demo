@@ -15,6 +15,7 @@ import java.util.zip.DeflaterOutputStream
 import kotlin.math.roundToInt
 import com.example.waterworld.transition.TransitionPboReadbackQueue
 import com.example.waterworld.transition.TransitionCaptureIdentity
+import com.example.orb.gl.ShaderProgramReadinessReceipt
 
 internal data class TransitionMaskBindingKey(
     val objectId: String,
@@ -51,6 +52,8 @@ internal data class TransitionMaskCaptureRequest(
     val glContextGeneration: Long = 0L,
     val captureSequence: Long = 0L,
 ) {
+    @Volatile var gpuCaptureMetadata: TransitionMaskGpuCaptureMetadata? = null
+
     enum class MaskType {
         SOURCE_ALPHA_MASK,
         PROJECTED_COVERAGE_MASK,
@@ -89,6 +92,36 @@ internal data class TransitionMaskCaptureRequest(
             snapshotFingerprint = snapshotFingerprint.orEmpty(),
             sequence = captureSequence,
         )
+}
+
+internal data class TransitionMaskGpuCaptureMetadata(
+    val sliceIndex: Int,
+    val zCoordinate: Float,
+    val sourceTextureId: Int,
+    val shaderProgramId: Int,
+) {
+    fun toJson(
+        captureId: String,
+        readbackStatus: String,
+        readbackMode: String?,
+        rawMaskSha256: String?,
+        glError: String?,
+        fboComplete: Boolean?,
+        durationNs: Long,
+        errorMessage: String? = null,
+    ): JSONObject = JSONObject()
+        .put("captureId", captureId)
+        .put("sliceIndex", sliceIndex)
+        .put("zCoordinate", zCoordinate.toDouble())
+        .put("sourceTextureId", sourceTextureId)
+        .put("shaderProgramId", shaderProgramId)
+        .put("readbackStatus", readbackStatus)
+        .put("readbackMode", readbackMode ?: JSONObject.NULL)
+        .put("rawMaskSha256", rawMaskSha256 ?: JSONObject.NULL)
+        .put("glError", glError ?: JSONObject.NULL)
+        .put("fboComplete", fboComplete ?: JSONObject.NULL)
+        .put("durationNs", durationNs)
+        .put("errorMessage", errorMessage ?: JSONObject.NULL)
 }
 
 internal data class TransitionMaskCaptureResult(
@@ -381,17 +414,26 @@ internal class TransitionMaskCapture {
     private var residentMaskProgram: WaterWorldProgram? = null
     private var fullscreenMaskProgram: WaterWorldProgram? = null
 
-    fun meshProgram(): WaterWorldProgram =
-        meshMaskProgram ?: WaterWorldProgram(WaterWorldShaders.MESH_VERTEX, MESH_MASK_FRAGMENT)
-            .also { meshMaskProgram = it }
+    fun meshProgram(contextGeneration: Long? = null): WaterWorldProgram =
+        meshMaskProgram?.also { contextGeneration?.let { generation -> check(it.glContextGeneration == generation) } }
+            ?: WaterWorldProgram(WaterWorldShaders.MESH_VERTEX, MESH_MASK_FRAGMENT, "TransitionMask.Mesh", contextGeneration ?: 0L)
+                .also { meshMaskProgram = it }
 
-    fun residentProgram(): WaterWorldProgram =
-        residentMaskProgram ?: WaterWorldProgram(WaterWorldShaders.RESIDENT_RIBBON_VERTEX, RESIDENT_MASK_FRAGMENT)
-            .also { residentMaskProgram = it }
+    fun residentProgram(contextGeneration: Long? = null): WaterWorldProgram =
+        residentMaskProgram?.also { contextGeneration?.let { generation -> check(it.glContextGeneration == generation) } }
+            ?: WaterWorldProgram(WaterWorldShaders.RESIDENT_RIBBON_VERTEX, RESIDENT_MASK_FRAGMENT, "TransitionMask.Resident", contextGeneration ?: 0L)
+                .also { residentMaskProgram = it }
 
-    fun fullscreenProgram(): WaterWorldProgram =
-        fullscreenMaskProgram ?: WaterWorldProgram(WaterWorldShaders.FULLSCREEN_VERTEX, FULLSCREEN_MASK_FRAGMENT)
-            .also { fullscreenMaskProgram = it }
+    fun fullscreenProgram(contextGeneration: Long? = null): WaterWorldProgram =
+        fullscreenMaskProgram?.also { contextGeneration?.let { generation -> check(it.glContextGeneration == generation) } }
+            ?: WaterWorldProgram(WaterWorldShaders.FULLSCREEN_VERTEX, FULLSCREEN_MASK_FRAGMENT, "TransitionMask.Fullscreen", contextGeneration ?: 0L)
+                .also { fullscreenMaskProgram = it }
+
+    fun prepareRequiredPrograms(glContextGeneration: Long): List<ShaderProgramReadinessReceipt> = listOf(
+        meshProgram(glContextGeneration).readinessReceipt(glContextGeneration),
+        residentProgram(glContextGeneration).readinessReceipt(glContextGeneration),
+        fullscreenProgram(glContextGeneration).readinessReceipt(glContextGeneration),
+    )
 
     fun capture(
         request: TransitionMaskCaptureRequest,

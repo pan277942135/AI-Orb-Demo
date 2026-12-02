@@ -3,6 +3,7 @@ package com.example.waterworld.transition
 import android.opengl.GLES30
 import android.opengl.GLUtils
 import com.example.waterworld.WaterWorldProgram
+import com.example.orb.gl.ShaderProgramReadinessReceipt
 
 /**
  * Renders the final Chinese species glyph mask texture with a soft cyan-white glow inside [uTargetRect].
@@ -20,9 +21,24 @@ internal class OrbGlyphFinalRenderer {
     val uploadedTextureId: Int get() = glyphTextureId
     val uploadedProgramId: Int get() = program?.id ?: 0
 
+    fun prepareProgram(glContextGeneration: Long): ShaderProgramReadinessReceipt {
+        val prepared = program ?: OrbGlyphShaders.compileProgram(
+            fragmentSource = OrbGlyphShaders.FINAL_GLYPH_FRAGMENT,
+            programLabel = "OrbGlyph.FinalGlyph",
+            glContextGeneration = glContextGeneration,
+            requiredUniforms = listOf("uGlyphTex", "uSdfTex", "uCanvas", "uTargetRect", "uGlyphOpacity"),
+            samplerUnitBindings = mapOf("uGlyphTex" to 0, "uSdfTex" to 1),
+        ).also { program = it }
+        return prepared.readinessReceipt(
+            glContextGeneration,
+            requiredUniforms = listOf("uGlyphTex", "uSdfTex", "uCanvas", "uTargetRect", "uGlyphOpacity"),
+            samplerUnitBindings = mapOf("uGlyphTex" to 0, "uSdfTex" to 1),
+        )
+    }
+
     fun ensureInitialized() {
         if (program == null) {
-            program = OrbGlyphShaders.compileProgram(fragmentSource = OrbGlyphShaders.FINAL_GLYPH_FRAGMENT)
+            error("ORB_GLYPH_FINAL_GLYPH_SHADER_NOT_ADMITTED")
         }
     }
 

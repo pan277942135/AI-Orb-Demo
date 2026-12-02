@@ -17,20 +17,20 @@ package com.example.waterworld
  * `uCausticsPhase=0`, `uLightingShimmer=1`, `uGlassRefractionScale=1`, `uGlassFresnelScale=1`,
  * `uCoreFluidParams=(0,0,0,0)`), shader evaluation is mathematically identical to Work 2 T=0.
  */
-internal class WaterWorldShaders {
+internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
 
-    val opaque = WaterWorldProgram(MESH_VERTEX, OPAQUE_FRAGMENT)
-    val transparent = WaterWorldProgram(MESH_VERTEX, TRANSPARENT_FRAGMENT)
-    val residentRibbon = WaterWorldProgram(RESIDENT_RIBBON_VERTEX, RESIDENT_RIBBON_FRAGMENT)
-    val water = WaterWorldProgram(FULLSCREEN_VERTEX, WATER_FRAGMENT)
-    val glass = WaterWorldProgram(FULLSCREEN_VERTEX, GLASS_FRAGMENT)
-    val caustics = WaterWorldProgram(FULLSCREEN_VERTEX, CAUSTICS_FRAGMENT)
-    val bloomBright = WaterWorldProgram(FULLSCREEN_VERTEX, BLOOM_BRIGHT_FRAGMENT)
-    val bloomBlur = WaterWorldProgram(FULLSCREEN_VERTEX, BLOOM_BLUR_FRAGMENT)
-    val bloomComposite = WaterWorldProgram(FULLSCREEN_VERTEX, BLOOM_COMPOSITE_FRAGMENT)
-    val particleBokeh = WaterWorldProgram(MESH_VERTEX, PARTICLE_BOKEH_FRAGMENT)
-    val bokehOrb = WaterWorldProgram(FULLSCREEN_VERTEX, BOKEH_ORB_FRAGMENT)
-    val present = WaterWorldProgram(FULLSCREEN_VERTEX, PRESENT_FRAGMENT)
+    val opaque = WaterWorldProgram(MESH_VERTEX, OPAQUE_FRAGMENT, "WaterWorld.OPAQUE", glContextGeneration)
+    val transparent = WaterWorldProgram(MESH_VERTEX, TRANSPARENT_FRAGMENT, "WaterWorld.TRANSPARENT", glContextGeneration)
+    val residentRibbon = WaterWorldProgram(RESIDENT_RIBBON_VERTEX, RESIDENT_RIBBON_FRAGMENT, "WaterWorld.RESIDENT_RIBBON", glContextGeneration)
+    val water = WaterWorldProgram(FULLSCREEN_VERTEX, WATER_FRAGMENT, "WaterWorld.WATER", glContextGeneration)
+    val glass = WaterWorldProgram(FULLSCREEN_VERTEX, GLASS_FRAGMENT, "WaterWorld.GLASS", glContextGeneration)
+    val caustics = WaterWorldProgram(FULLSCREEN_VERTEX, CAUSTICS_FRAGMENT, "WaterWorld.CAUSTICS", glContextGeneration)
+    val bloomBright = WaterWorldProgram(FULLSCREEN_VERTEX, BLOOM_BRIGHT_FRAGMENT, "WaterWorld.BLOOM_BRIGHT", glContextGeneration)
+    val bloomBlur = WaterWorldProgram(FULLSCREEN_VERTEX, BLOOM_BLUR_FRAGMENT, "WaterWorld.BLOOM_BLUR", glContextGeneration)
+    val bloomComposite = WaterWorldProgram(FULLSCREEN_VERTEX, BLOOM_COMPOSITE_FRAGMENT, "WaterWorld.BLOOM_COMPOSITE", glContextGeneration)
+    val particleBokeh = WaterWorldProgram(MESH_VERTEX, PARTICLE_BOKEH_FRAGMENT, "WaterWorld.PARTICLE_BOKEH", glContextGeneration)
+    val bokehOrb = WaterWorldProgram(FULLSCREEN_VERTEX, BOKEH_ORB_FRAGMENT, "WaterWorld.BOKEH_ORB", glContextGeneration)
+    val present = WaterWorldProgram(FULLSCREEN_VERTEX, PRESENT_FRAGMENT, "WaterWorld.PRESENT", glContextGeneration)
 
     fun allPrograms(): List<WaterWorldProgram> = listOf(
         opaque,
@@ -46,6 +46,9 @@ internal class WaterWorldShaders {
         bokehOrb,
         present
     )
+
+    fun readinessReceipts(): List<com.example.orb.gl.ShaderProgramReadinessReceipt> =
+        allPrograms().map { it.readinessReceipt(glContextGeneration) }
 
     fun release() {
         allPrograms().forEach { it.release() }
