@@ -63,13 +63,38 @@ def session_summary(directory: Path) -> dict:
     exit_status = read_json(directory / "emulator_exit_status.json", {}) or {}
     boot = read_json(directory / "emulator_boot_result.json", {}) or {}
     command = read_json(directory / "emulator_command.json", {}) or {}
+    setup = read_json(directory / "emulator_process_status.json", {}) or {}
+    location = read_json(directory / "avd_location.json", {}) or {}
+    avd_create = read_json(directory / "avdmanager_create.json", {}) or {}
     qemu_after = exit_status.get("qemuProcessAfterShutdown", [])
+    failure_stage = exit_status.get("failureStage") or setup.get("failureStage")
+    failure_result = setup.get("result") or {}
+    failure_class = (
+        exit_status.get("classification")
+        or setup.get("classification")
+        or ("EMULATOR_CONFIGURATION_FAILURE" if failure_stage in {"AVD_CREATE", "AVD_CONFIGURE"} else None)
+        or ("EMULATOR_LAUNCH_FAILURE" if failure_stage == "EMULATOR_LAUNCH" else None)
+    )
+    qemu_state = setup.get("qemuProcess") or {}
+    qemu_seen = bool(
+        exit_status.get("qemuPidAtLastSample")
+        or exit_status.get("qemuProcessBeforeShutdown")
+        or qemu_state.get("observedBefore")
+    )
     return {
-        "sessionId": exit_status.get("sessionId") or boot.get("sessionId"),
-        "avdName": exit_status.get("avdName") or command.get("avdName"),
+        "sessionId": exit_status.get("sessionId") or boot.get("sessionId") or setup.get("sessionId"),
+        "avdName": exit_status.get("avdName") or command.get("avdName") or setup.get("avdName"),
         "startedAt": exit_status.get("startedAt") or boot.get("startedAt"),
         "finishedAt": exit_status.get("finishedAt"),
         "bootPassed": boot.get("passed"),
+        "failureStage": failure_stage,
+        "lastSuccessfulStage": exit_status.get("lastSuccessfulStage") or setup.get("lastSuccessfulStage"),
+        "failureDetail": failure_result.get("stderr") or setup.get("error") or setup.get("expectedConfigPath"),
+        "androidUserHome": location.get("androidUserHome") or avd_create.get("androidUserHome"),
+        "androidAvdHome": location.get("androidAvdHome") or avd_create.get("androidAvdHome"),
+        "avdmanagerCreateExitCode": avd_create.get("returnCode"),
+        "avdmanagerListExitCode": location.get("avdmanagerListExitCode") or setup.get("avdmanagerListExitCode"),
+        "avdmanagerListedPaths": location.get("avdmanagerListedPaths") or setup.get("avdmanagerListedPaths", []),
         "launcherPid": exit_status.get("launcherPid") or boot.get("launcherPid"),
         "launcherReturnCode": exit_status.get("launcherReturnCode"),
         "qemuPidAtLastSample": exit_status.get("qemuPidAtLastSample"),
@@ -79,12 +104,13 @@ def session_summary(directory: Path) -> dict:
         "qemuProcessAfterShutdown": qemu_after,
         "workloadExitCode": exit_status.get("workloadExitCode"),
         "workloadAbortedForQemuExit": exit_status.get("workloadAbortedForQemuExit"),
-        "classification": exit_status.get("classification"),
+        "classification": failure_class,
         "crashpadStatus": (exit_status.get("crashpad") or {}).get("status"),
         "evidenceDirectory": str(directory.relative_to(ROOT)) if directory.exists() else None,
         "commandReceiptPresent": (directory / "emulator_command.json").is_file(),
         "exitReceiptPresent": (directory / "emulator_exit_status.json").is_file(),
-        "qemuStoppedAfterSession": len(qemu_after) == 0 if isinstance(qemu_after, list) else None,
+        "qemuLaunched": qemu_seen,
+        "qemuStoppedAfterSession": (len(qemu_after) == 0 if qemu_seen else None) if isinstance(qemu_after, list) else None,
     }
 
 
@@ -105,8 +131,13 @@ def main() -> int:
             "abi": "x86_64",
             "gpu": "SwiftShader",
             "avdName": baseline_session.get("avdName"),
+            "failureStage": baseline_session.get("failureStage"),
             "gates": [
-                {"gate": name, "status": "NOT_RUN"}
+                {
+                    "gate": name,
+                    "status": "NOT_RUN",
+                    "classification": baseline_session.get("classification") or "NOT_RUN",
+                }
                 for name in (
                     "D1_IDLE_180S",
                     "D2_INSTALL_IDLE_60S",
@@ -114,7 +145,7 @@ def main() -> int:
                     "D4_STATIC_T0_CAPTURE",
                 )
             ],
-            "lastSuccessfulStage": "NONE",
+            "lastSuccessfulStage": baseline_session.get("lastSuccessfulStage") or "NONE",
             "classification": baseline_session.get("classification") or "BASELINE_SESSION_NOT_STARTED",
         }
     baseline_gate_source["evidenceSource"] = str((BASELINE_DIR / "API36_STABILITY_GATE_REPORT.json").relative_to(ROOT))
@@ -216,7 +247,7 @@ def main() -> int:
     ]
     observed_current_qemu_exits = [
         item for item in current_exits
-        if item.get("classification") == "EMULATOR_PROCESS_EXIT"
+        if (item.get("classification") == "EMULATOR_PROCESS_EXIT" and item.get("qemuLaunched") is True)
         or item.get("workloadAbortedForQemuExit") is True
     ]
     if observed_current_qemu_exits:
@@ -240,6 +271,19 @@ def main() -> int:
                     "statusProvenance": item.get("qemuExitStatusKind"),
                     "note": "QEMU disappeared; launcher status does not prove the QEMU exit code.",
                 })
+    elif any(item.get("failureStage") in {"AVD_CREATE", "AVD_CONFIGURE", "EMULATOR_LAUNCH"} for item in current_exits):
+        root_cause_status = "QEMU_ROOT_CAUSE_NOT_TESTED_EMULATOR_NOT_LAUNCHED"
+        root_cause_detail = [
+            {
+                "session": item["role"],
+                "failureStage": item.get("failureStage"),
+                "lastSuccessfulStage": item.get("lastSuccessfulStage"),
+                "classification": item.get("classification"),
+                "detail": item.get("failureDetail"),
+            }
+            for item in current_exits
+            if item.get("failureStage") in {"AVD_CREATE", "AVD_CONFIGURE", "EMULATOR_LAUNCH"}
+        ]
     elif baseline_session.get("exitReceiptPresent") and candidate_session.get("exitReceiptPresent"):
         root_cause_status = "NOT_REPRODUCED_DURING_R1_3"
         root_cause_detail = []
@@ -293,13 +337,16 @@ def main() -> int:
     }
     write_json(EVIDENCE / "QEMU_ROOT_CAUSE_REPORT.json", qemu_report)
 
-    candidate_attempted = (CANDIDATE_DIR / "emulator_command.json").is_file() or (CANDIDATE_DIR / "emulator_boot_result.json").is_file()
+    candidate_attempted = any((CANDIDATE_DIR / name).is_file() for name in (
+        "avdmanager_create.json", "emulator_process_status.json",
+        "emulator_command.json", "emulator_boot_result.json",
+    ))
     candidate_exit_class = candidate_session.get("classification")
     first_round = next((row for row in round_rows if row.get("round") == "round_01"), {})
     infra_classes = {
         "EMULATOR_PROCESS_EXIT", "ADB_TRANSPORT_FAILURE", "INSTRUMENTATION_TIMEOUT",
         "EMULATOR_BOOT_FAILURE", "BOOT_FAILURE", "EMULATOR_CONFIGURATION_FAILURE",
-        "EMULATOR_PROCESS_STATUS_UNAVAILABLE", "APK_INSTALL_FAILURE",
+        "EMULATOR_PROCESS_STATUS_UNAVAILABLE", "EMULATOR_LAUNCH_FAILURE", "APK_INSTALL_FAILURE",
     }
     candidate_infra_blocked = candidate_exit_class in infra_classes or first_round.get("failureClassification") in infra_classes
     candidate_smoke = {
@@ -469,7 +516,10 @@ def main() -> int:
         "repairIterationCount": 0,
         "repairIterationBudget": 6,
         "businessGateRoundsAreNotRepairIterations": True,
-        "infrastructureSessionCount": sum((BASELINE_DIR / "emulator_command.json").is_file() for _ in [0]) + sum((CANDIDATE_DIR / "emulator_command.json").is_file() for _ in [0]),
+        "infrastructureSessionCount": sum(
+            any((session_dir / name).is_file() for name in ("avdmanager_create.json", "emulator_command.json"))
+            for session_dir in (BASELINE_DIR, CANDIDATE_DIR)
+        ),
         "baselineGates": rows,
         "candidateRounds": round_rows,
         "buildIdentity": apk_metadata,
@@ -514,6 +564,8 @@ def main() -> int:
         f"- Result: **{runtime_status}**",
         f"- Baseline D1–D4: **{'PASS' if baseline_passed else 'NOT FULLY PASSED'}**",
         f"- Candidate attempted in a separate sequential API36 AVD: **{'YES' if candidate_attempted else 'NO'}**",
+        f"- Baseline setup failure: `{baseline_session.get('failureStage') or 'NONE'}` after `{baseline_session.get('lastSuccessfulStage') or 'NOT_RECORDED'}`",
+        f"- Candidate setup failure: `{candidate_session.get('failureStage') or 'NONE'}` after `{candidate_session.get('lastSuccessfulStage') or 'NOT_RECORDED'}`",
         f"- Candidate WaterWorld smoke: **{'PASS' if candidate_smoke_passed else 'INCOMPLETE OR FAILED'}**",
         f"- Candidate six-round status: **{'PASS' if six_rounds_passed else 'INCOMPLETE OR FAILED'}**",
         f"- Candidate 78-mask GPU diagnostics: **{candidate_mask_diagnostics.get('status', 'NOT_RUN')}**",
@@ -552,7 +604,9 @@ def main() -> int:
     timing_actual = round5_timing.get("actualDurationMs")
     final_report_link = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ.get('GITHUB_REPOSITORY', 'unknown')}/actions/runs/{os.environ.get('GITHUB_RUN_ID', 'unknown')}"
     baseline_last = baseline_gate_source.get("lastSuccessfulStage", "NONE")
-    if root_cause_status == "NOT_REPRODUCED_DURING_R1_3":
+    if root_cause_status == "QEMU_ROOT_CAUSE_NOT_TESTED_EMULATOR_NOT_LAUNCHED":
+        qemu_answer = "R1.3 did not launch QEMU because AVD setup failed. The historical QEMU disappearance cause remains unconfirmed."
+    elif root_cause_status == "NOT_REPRODUCED_DURING_R1_3":
         qemu_answer = "Not reproduced by R1.3; the historical run's exact QEMU cause remains unconfirmed."
     elif root_cause_detail:
         qemu_answer = json.dumps(root_cause_detail, ensure_ascii=False)
@@ -566,6 +620,7 @@ def main() -> int:
         "|---|---|",
         f"| Why did QEMU disappear? | {qemu_answer} |",
         f"| Last baseline stage reached | `{baseline_last}` |",
+        f"| R1.3 emulator setup | Baseline `{baseline_session.get('failureStage') or 'NO_SETUP_FAILURE'}`; Candidate `{candidate_session.get('failureStage') or 'NO_SETUP_FAILURE'}` |",
         f"| Four stability gates | `{'PASS' if baseline_passed else 'see gate table; failure stage recorded'}` |",
         f"| Did Baseline block Candidate? | **NO** — Candidate Session was independently attempted: `{candidate_attempted}` |",
         f"| Candidate APK ran WaterWorld? | `{candidate_runtime_report_started}`; smoke result `{candidate_smoke.get('classification')}` |",

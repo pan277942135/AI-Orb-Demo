@@ -9,6 +9,7 @@ candidate_apk="$workspace/app/build/outputs/apk/debug/app-debug.apk"
 candidate_test_apk="$workspace/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
 package_name=com.aistudio.aiorbdemo.vxkrmq
 test_package=com.aistudio.aiorbdemo.vxkrmq.test
+apksigner="${APKSIGNER:-${ANDROID_HOME:?ANDROID_HOME is required}/build-tools/36.0.0/apksigner}"
 rounds_root="$workspace/api36-evidence/current"
 mkdir -p "$session_dir/candidate-preflight" "$rounds_root"
 
@@ -59,9 +60,9 @@ printf '%s  AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk\n' "$test_apk_sha" > "$sess
 printf 'sourceSha=%s\napkSha256=%s\nandroidTestApkSha256=%s\nemulatorSessionId=%s\n' \
   "$source_sha" "$apk_sha" "$test_apk_sha" "${API36_EMULATOR_SESSION_ID:-candidate-unknown}" \
   > "$session_dir/candidate-preflight/build-identity.txt"
-apksigner verify --verbose "$candidate_apk" > "$session_dir/candidate-preflight/apksigner-verify.txt" 2>&1 || \
+"$apksigner" verify --verbose "$candidate_apk" > "$session_dir/candidate-preflight/apksigner-verify.txt" 2>&1 || \
   fail APK_SIGNATURE_FAILURE exact_head_apk_signature "apksigner rejected the exact-head Debug APK" 83
-apksigner verify --verbose "$candidate_test_apk" > "$session_dir/candidate-preflight/androidtest-apksigner-verify.txt" 2>&1 || \
+"$apksigner" verify --verbose "$candidate_test_apk" > "$session_dir/candidate-preflight/androidtest-apksigner-verify.txt" 2>&1 || \
   fail APK_SIGNATURE_FAILURE exact_head_androidtest_apk_signature "apksigner rejected the exact-head AndroidTest APK" 83
 
 timeout --signal=TERM --kill-after=3s 120s adb -s "$serial" install -r "$candidate_apk" \

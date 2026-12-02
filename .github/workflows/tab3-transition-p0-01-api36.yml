@@ -113,6 +113,11 @@ jobs:
             version_status=127
             list_status=127
           fi
+          if [ -n "$sdk_root" ] && [ -x "$sdk_root/build-tools/36.0.0/apksigner" ]; then
+            printf '%s\n' "$sdk_root/build-tools/36.0.0" >> "$GITHUB_PATH"
+          else
+            sdk_check_failed=1
+          fi
           installed_file=api36-evidence/sdk/sdkmanager-list-installed.txt
           installed_paths=()
           if [ -s "$installed_file" ]; then
@@ -175,7 +180,7 @@ jobs:
           }
           : > api36-evidence/sdk/package-verification.txt
           check_package 'platform-tools' "$(test -x "$sdk_root/platform-tools/adb" && echo PASS || echo FAIL)" "$sdk_root/platform-tools/source.properties"
-          if [ -x "$sdk_root/build-tools/36.0.0/aapt" ] || [ -x "$sdk_root/build-tools/36.0.0/aapt2" ]; then
+          if { [ -x "$sdk_root/build-tools/36.0.0/aapt" ] || [ -x "$sdk_root/build-tools/36.0.0/aapt2" ]; } && [ -x "$sdk_root/build-tools/36.0.0/apksigner" ]; then
             build_tool_status=PASS
           else
             build_tool_status=FAIL
@@ -471,7 +476,11 @@ jobs:
               print(value.get("classification", "EMULATOR_RUNTIME_FAILURE"))
               break
           else:
-              print("EMULATOR_RUNTIME_FAILURE")
+              try:
+                  value = json.loads((root / "emulator_process_status.json").read_text())
+                  print(value.get("classification", "EMULATOR_RUNTIME_FAILURE"))
+              except (OSError, ValueError):
+                  print("EMULATOR_RUNTIME_FAILURE")
           PY
           )"
             failed_step=baseline_api36_stability_gates
@@ -484,10 +493,13 @@ jobs:
               print(json.loads((root / "emulator_exit_status.json").read_text()).get("classification", "CANDIDATE_RUNTIME_FAILURE"))
           except (OSError, ValueError):
               try:
-                  fields = dict(line.split("=", 1) for line in Path("api36-evidence/failure-classification.txt").read_text().splitlines())
-                  print(fields.get("classification", "CANDIDATE_RUNTIME_FAILURE"))
+                  print(json.loads((root / "emulator_process_status.json").read_text()).get("classification", "CANDIDATE_RUNTIME_FAILURE"))
               except (OSError, ValueError):
-                  print("CANDIDATE_RUNTIME_FAILURE")
+                  try:
+                      fields = dict(line.split("=", 1) for line in Path("api36-evidence/failure-classification.txt").read_text().splitlines())
+                      print(fields.get("classification", "CANDIDATE_RUNTIME_FAILURE"))
+                  except (OSError, ValueError):
+                      print("CANDIDATE_RUNTIME_FAILURE")
           PY
           )"
             failed_step=candidate_api36_six_business_gates
@@ -561,9 +573,9 @@ jobs:
           cd "$destination"
           sha256sum AI-Orb-Demo-P0-V2.0-R1.3-debug.apk > APK_SHA256
           sha256sum AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk > ANDROIDTEST_APK_SHA256
-          apksigner verify --verbose AI-Orb-Demo-P0-V2.0-R1.3-debug.apk > apksigner-verify.txt 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose AI-Orb-Demo-P0-V2.0-R1.3-debug.apk > apksigner-verify.txt 2>&1
           signature_status=$?
-          apksigner verify --verbose AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk > androidtest-apksigner-verify.txt 2>&1
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose AI-Orb-Demo-P0-V2.0-R1.3-androidTest.apk > androidtest-apksigner-verify.txt 2>&1
           androidtest_signature_status=$?
           cd ..
           build_config=app/build/generated/source/buildConfig/debug/com/example/BuildConfig.java

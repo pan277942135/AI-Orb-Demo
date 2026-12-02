@@ -28,6 +28,13 @@ The pinned `reactivecircus/android-emulator-runner@v2` source at `a421e43855164a
 - The 35-entry Orb V3 asset SHA manifest is verified in the Debug APK staging step.
 - Baseline failures and Candidate failures are reported independently. An APK can be delivered with runtime status `APK_DELIVERED_RUNTIME_UNVERIFIED` when API36 acceptance remains blocked.
 
+## First R1.3 workflow attempt (`46915512473`)
+
+- Both isolated session setup attempts reached `avdmanager create` with exit 0, then stopped at `AVD_CONFIGURE`; neither emulator process nor QEMU was launched. The retained `emulator_process_status.json` and `config-command.json` show that the expected `config.ini` was absent. This run therefore does not reproduce or explain the historical QEMU disappearance.
+- The exact-head APK and AndroidTest APK were built and uploaded as artifact `15625521117`. The staging step did not find `apksigner` on `PATH` and recorded exit 127; independent verification with the installed SDK Build Tools `36.0.0/apksigner` confirmed both APK signatures use APK Signature Scheme v2. The 35-row asset manifest passed SHA-256 verification.
+- Unit tests reported 278/279; the single failure was the frozen E05 metric `0.0413 > 0.04`. The 16 R1.3 harness tests passed.
+- Targeted follow-up aligns `ANDROID_USER_HOME` and `ANDROID_AVD_HOME` in a fresh per-session runner temporary directory, retains `avdmanager list avd` discovery evidence, places build tools on `PATH`, invokes `apksigner` by its SDK path, and records pre-launch failures in the generated reports.
+
 ## Current run result
 
 The generated `api36-evidence/R1_3_FINAL_REPORT.md`, gate reports, per-round ledger, emulator exit receipts, and `FINAL_EVIDENCE.zip` are authoritative for the run attached to the workflow SHA. The source audit above records the historical evidence and the corrected test topology; it does not predict the result of the new API36 sessions.

@@ -608,7 +608,18 @@ def main() -> int:
 
     evidence_dir = args.evidence_dir.resolve()
     evidence_dir.mkdir(parents=True, exist_ok=True)
-    avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android" / "avd"))
+    session_key = re.sub(r"[^A-Za-z0-9_.-]", "_", args.session_id)
+    runner_temp = Path(os.environ.get("RUNNER_TEMP", "/tmp")).expanduser().resolve()
+    android_user_home = runner_temp / f"r1_3_android_user_{session_key}"
+    avd_home = android_user_home / "avd"
+    # Give each session a clean Android user home and align the CLI tools'
+    # user-home and AVD-home contracts. Newer command-line tools consult
+    # ANDROID_USER_HOME while older emulator tools consult ANDROID_AVD_HOME;
+    # inherited runner values can otherwise make avdmanager report success
+    # while writing config.ini somewhere the emulator cannot see.
+    android_user_home.mkdir(parents=True, exist_ok=True)
+    avd_home.mkdir(parents=True, exist_ok=True)
+    os.environ["ANDROID_USER_HOME"] = str(android_user_home)
     os.environ["ANDROID_AVD_HOME"] = str(avd_home)
     os.environ["AVD_NAME"] = args.avd_name
     os.environ["EMULATOR_PORT"] = str(args.port)
@@ -628,10 +639,56 @@ def main() -> int:
         str(avdmanager), "create", "avd", "--force", "-n", args.avd_name,
         "--package", SYSTEM_IMAGE, "--device", "pixel_2",
     ], timeout=180, input_text="no\n")
+    create["androidUserHome"] = str(android_user_home)
+    create["androidAvdHome"] = str(avd_home)
     write_json(evidence_dir / "avdmanager_create.json", create)
     if create["returnCode"] != 0:
-        write_json(status_file, {"sessionId": args.session_id, "processAlive": False, "failureStage": "AVD_CREATE", "result": create})
+        write_json(status_file, {
+            "sessionId": args.session_id, "avdName": args.avd_name,
+            "processAlive": False, "failureStage": "AVD_CREATE",
+            "lastSuccessfulStage": "SESSION_INITIALIZED",
+            "classification": "EMULATOR_CONFIGURATION_FAILURE", "result": create,
+        })
         return 30
+
+    listing = run_capture([str(avdmanager), "list", "avd"], timeout=60)
+    listing["androidUserHome"] = str(android_user_home)
+    listing["androidAvdHome"] = str(avd_home)
+    write_json(evidence_dir / "avdmanager_list_avd.json", listing)
+    config_path = avd_home / f"{args.avd_name}.avd" / "config.ini"
+    discovered_paths = re.findall(r"(?m)^\s*Path:\s*(.+?)\s*$", listing.get("stdout", ""))
+    for raw_path in discovered_paths:
+        discovered = Path(raw_path).expanduser()
+        candidate = discovered if discovered.name == "config.ini" else discovered / "config.ini"
+        if candidate.is_file():
+            config_path = candidate.resolve()
+            avd_home = config_path.parent.parent
+            android_user_home = avd_home.parent
+            os.environ["ANDROID_USER_HOME"] = str(android_user_home)
+            os.environ["ANDROID_AVD_HOME"] = str(avd_home)
+            break
+    write_json(evidence_dir / "avd_location.json", {
+        "avdName": args.avd_name,
+        "androidUserHome": str(android_user_home),
+        "androidAvdHome": str(avd_home),
+        "expectedConfigPath": str(config_path),
+        "configExists": config_path.is_file(),
+        "avdmanagerListExitCode": listing["returnCode"],
+        "avdmanagerListedPaths": discovered_paths,
+    })
+    if not config_path.is_file():
+        write_json(status_file, {
+            "sessionId": args.session_id,
+            "avdName": args.avd_name,
+            "processAlive": False,
+            "failureStage": "AVD_CONFIGURE",
+            "lastSuccessfulStage": "AVD_MANAGER_CREATE",
+            "classification": "EMULATOR_CONFIGURATION_FAILURE",
+            "expectedConfigPath": str(config_path),
+            "avdmanagerListExitCode": listing["returnCode"],
+            "avdmanagerListedPaths": discovered_paths,
+        })
+        return 31
 
     config = run_capture([
         sys.executable,
@@ -642,7 +699,12 @@ def main() -> int:
     (evidence_dir / "avd").mkdir(parents=True, exist_ok=True)
     write_json(evidence_dir / "avd" / "config-command.json", config)
     if config["returnCode"] != 0:
-        write_json(status_file, {"sessionId": args.session_id, "processAlive": False, "failureStage": "AVD_CONFIGURE", "result": config})
+        write_json(status_file, {
+            "sessionId": args.session_id, "avdName": args.avd_name,
+            "processAlive": False, "failureStage": "AVD_CONFIGURE",
+            "lastSuccessfulStage": "AVD_MANAGER_CREATE",
+            "classification": "EMULATOR_CONFIGURATION_FAILURE", "result": config,
+        })
         return 31
 
     emulator_command = [str(emulator), "-port", str(args.port), "-avd", args.avd_name, *EMULATOR_OPTIONS]
@@ -671,6 +733,8 @@ def main() -> int:
         "startedAt": now(),
         "avdName": args.avd_name,
         "port": args.port,
+        "androidUserHome": str(android_user_home),
+        "androidAvdHome": str(avd_home),
         "systemImage": SYSTEM_IMAGE,
         "hardware": {"cpu": 4, "ram": "4096M", "heap": "576M", "display": "360x640@160"},
         "options": EMULATOR_OPTIONS,
@@ -683,7 +747,12 @@ def main() -> int:
     except OSError as error:
         stdout.close()
         stderr.close()
-        write_json(status_file, {"sessionId": args.session_id, "processAlive": False, "failureStage": "EMULATOR_LAUNCH", "error": str(error)})
+        write_json(status_file, {
+            "sessionId": args.session_id, "avdName": args.avd_name,
+            "processAlive": False, "failureStage": "EMULATOR_LAUNCH",
+            "lastSuccessfulStage": "AVD_CONFIGURE",
+            "classification": "EMULATOR_PROCESS_EXIT", "error": str(error),
+        })
         return 32
 
     monitor = SessionMonitor(
