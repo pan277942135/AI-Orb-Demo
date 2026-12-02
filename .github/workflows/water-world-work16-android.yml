@@ -68,6 +68,7 @@ jobs:
             --tests "com.example.AIOrbIntegrationRobolectricTest" --tests "com.example.waterworld.*" \
             --tests "com.example.AIOrbV3ReferenceAndAssetTest" --tests "com.example.AIOrbV3VolumeShaderAndLoaderTest" \
             --tests "com.example.orb.v3.OrbV3AssetPathResolverTest" --tests "com.example.orb.v3.OrbV3AssetManifestContractTest" \
+            --tests "com.example.orb.v3.OrbVolumeTexture3DGenerationTest" \
             --tests "com.example.waterworld.WaterWorldAssetStagingIntegrationTest" \
             --tests "com.example.waterworld.transition.TransitionAssetFingerprintRegistryTest" \
             --tests "com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" \
