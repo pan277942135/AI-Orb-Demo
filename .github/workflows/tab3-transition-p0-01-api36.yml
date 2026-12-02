@@ -229,8 +229,25 @@ jobs:
           cp debug.keystore "$baseline_dir/debug.keystore"
           echo "TAB3_BASELINE_DIR=$baseline_dir" >> "$GITHUB_ENV"
 
+      - name: Build baseline and exact-head APKs before emulator launch
+        id: hosted_apk_build
+        run: |
+          set -euo pipefail
+          mkdir -p api36-evidence/baseline api36-evidence/current
+          ./gradlew :app:assembleDebug :app:assembleAndroidTest --stacktrace \
+            > api36-evidence/current/candidate-build.log 2>&1
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          (
+            cd "$TAB3_BASELINE_DIR"
+            bash ./gradlew :app:assembleDebug :app:assembleAndroidTest --stacktrace
+          ) > api36-evidence/baseline/gradle-build.log 2>&1
+          test -s "$TAB3_BASELINE_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$TAB3_BASELINE_DIR/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+
       - name: Run original Main then P0-01 GPU capture on one API36 emulator
         id: runtime_capture
+        if: always() && steps.hosted_apk_build.outcome == 'success' && steps.sdk_verify.outcome == 'success'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -391,6 +408,7 @@ jobs:
           PYTHON_DEPS_OUTCOME: ${{ steps.python_deps.outcome }}
           GRADLE_SETUP_OUTCOME: ${{ steps.setup_gradle.outcome }}
           KVM_VERIFY_OUTCOME: ${{ steps.kvm_verify.outcome }}
+          APK_BUILD_OUTCOME: ${{ steps.hosted_apk_build.outcome }}
           RUNTIME_CAPTURE_OUTCOME: ${{ steps.runtime_capture.outcome }}
           PROCESS_EVIDENCE_OUTCOME: ${{ steps.process_gpu_evidence.outcome }}
           PACKAGE_BUILD_OUTCOME: ${{ steps.build_package.outcome }}
@@ -418,9 +436,24 @@ jobs:
           elif [ "$KVM_VERIFY_OUTCOME" = failure ]; then
             classification=KVM_UNAVAILABLE
             failed_step=verify_hosted_kvm
+          elif [ "$APK_BUILD_OUTCOME" = failure ]; then
+            classification=APK_BUILD_FAILURE
+            failed_step=build_exact_head_apks
+          elif [ "$RUNTIME_CAPTURE_OUTCOME" = cancelled ]; then
+            if [ -f api36-evidence/failure-classification.txt ]; then
+              classification="$(sed -n '1p' api36-evidence/failure-classification.txt | sed 's/^classification=//')"
+              failed_step="$(sed -n 's/^failed_step=//p' api36-evidence/failure-classification.txt | head -1)"
+            elif grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE' \
+              api36-evidence/baseline/instrumentation.log api36-evidence/current/diagnostics/*.log 2>/dev/null; then
+              classification=ADB_DEVICE_FAILURE
+              failed_step=api36_emulator_disconnected
+            else
+              classification=EMULATOR_RUNTIME_TIMEOUT
+              failed_step=api36_runtime_capture_timeout
+            fi
           elif [ "$RUNTIME_CAPTURE_OUTCOME" = failure ]; then
             if [ -f api36-evidence/failure-classification.txt ]; then
-              classification="$(sed -n '1p' api36-evidence/failure-classification.txt)"
+              classification="$(sed -n '1p' api36-evidence/failure-classification.txt | sed 's/^classification=//')"
               failed_step="$(sed -n 's/^failed_step=//p' api36-evidence/failure-classification.txt | head -1)"
             elif [ ! -f api36-evidence/runtime-started.txt ]; then
               classification=EMULATOR_BOOT_FAILURE
@@ -441,8 +474,14 @@ jobs:
               classification=ADB_DEVICE_FAILURE
               failed_step=adb_device_connection
             else
-              classification=INSTRUMENTATION_FAILURE
-              failed_step=api36_runtime_capture
+              if grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE' \
+                api36-evidence/baseline/instrumentation.log api36-evidence/current/diagnostics/*.log 2>/dev/null; then
+                classification=ADB_DEVICE_FAILURE
+                failed_step=api36_emulator_disconnected
+              else
+                classification=INSTRUMENTATION_FAILURE
+                failed_step=api36_runtime_capture
+              fi
             fi
           elif [ "$PROCESS_EVIDENCE_OUTCOME" = failure ]; then
             summary=api36-processed/processing_summary.json
@@ -482,6 +521,7 @@ jobs:
             printf 'sdk_verify_outcome=%s\n' "$SDK_VERIFY_OUTCOME"
             printf 'python_dependencies_outcome=%s\n' "$PYTHON_DEPS_OUTCOME"
             printf 'kvm_verify_outcome=%s\n' "$KVM_VERIFY_OUTCOME"
+            printf 'apk_build_outcome=%s\n' "$APK_BUILD_OUTCOME"
             printf 'runtime_capture_outcome=%s\n' "$RUNTIME_CAPTURE_OUTCOME"
             printf 'package_build_outcome=%s\n' "$PACKAGE_BUILD_OUTCOME"
             printf 'archive_writeback_outcome=%s\n' "$ARCHIVE_OUTCOME"

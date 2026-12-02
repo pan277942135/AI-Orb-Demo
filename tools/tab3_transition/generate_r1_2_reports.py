@@ -175,7 +175,10 @@ def main() -> None:
     else:
         grade = "INFRA_BLOCKED" if not any(status == "PASS" for status in statuses) else "APP_DEFECT_NOT_CLOSED"
 
-    final_apk = ROUNDS / "round_06" / APK_NAME
+    final_apk = next(
+        (path for path in sorted(ROUNDS.glob(f"round_*/{APK_NAME}")) if path.is_file()),
+        ROOT / "app/build/outputs/apk/debug/app-debug.apk",
+    )
     apk_digest = sha256(final_apk) if final_apk.is_file() else None
     if final_apk.is_file():
         (PACKAGE / APK_NAME).write_bytes(final_apk.read_bytes())
@@ -209,7 +212,7 @@ def main() -> None:
 
 ## Verification basis
 
-Round status is read from per-round connected instrumentation exit codes and JUnit XML. The six instrumentation methods assert production shader admission, actual 82-item capture including all 32 Z slices, Atlas/ReadyBundle readiness, click-to-RUNNING, 3200ms animation and Evidence exports, then lifecycle, three independent completed runs, memory and viewport gates. Missing data remains NOT_CAPTURED/NOT_RUN.
+Round status is read from per-round AndroidJUnitRunner exit codes and JUnit XML. The six instrumentation methods assert production shader admission, actual 82-item capture including all 32 Z slices, Atlas/ReadyBundle readiness, click-to-RUNNING, 3200ms animation and Evidence exports, then lifecycle, three independent completed runs, memory and viewport gates. Missing data remains NOT_CAPTURED/NOT_RUN.
 
 The hosted `:app:testDebugUnitTest` summary is read from Gradle JUnit XML. `KNOWN_HISTORICAL_E05` means its sole failed assertion is the unchanged `0.0413 > 0.04` E05 centroid gate; any additional failure is classified separately.
 
@@ -261,8 +264,8 @@ The API36 workflow installs the exact candidate APK it builds. Downloaded-artifa
             for path in sorted(p for p in base.rglob("*") if p.is_file()):
                 if path == zip_path or path.name.endswith(".tmp"):
                     continue
-                if base == EVIDENCE and path.name == APK_NAME:
-                    continue  # The exact APK is stored once in api36-final-package.
+                if path.name == APK_NAME:
+                    continue  # The exact APK is delivered beside the evidence archive.
                 archive.write(path, path.relative_to(ROOT).as_posix())
     checksum_path.write_text(f"{sha256(zip_path)}  FINAL_EVIDENCE.zip\n", encoding="utf-8")
 

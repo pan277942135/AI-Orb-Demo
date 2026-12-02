@@ -3,8 +3,13 @@ set +e
 
 rounds_root="${1:?rounds root required}"
 source_sha="${2:?source SHA required}"
+apk_path="${3:?candidate debug APK required}"
+test_apk_path="${4:?candidate androidTest APK required}"
 repo_root="${GITHUB_WORKSPACE:-$(pwd)}"
 package_name=com.aistudio.aiorbdemo.vxkrmq
+test_package=com.aistudio.aiorbdemo.vxkrmq.test
+serial="${ANDROID_SERIAL:-emulator-5554}"
+runner="${repo_root}/tools/tab3_transition/run_android_instrumentation_method.py"
 methods=(
   round01DensitySliceShaderIsAdmittedBeforeCapture
   round02AllRequiredProductionProgramsAreAdmitted
@@ -24,12 +29,59 @@ titles=(
 source_base="$(git -C "$repo_root" rev-parse "$source_sha"^ 2>/dev/null)"
 apk_sha=""
 emulator_version="$(cat "$GITHUB_WORKSPACE/api36-evidence/avd/emulator-version.txt" 2>/dev/null || cat "$GITHUB_WORKSPACE/api36-evidence/emulator-version.txt" 2>/dev/null || true)"
-emulator_api="$(adb shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')"
-emulator_abi="$(adb shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
 config_path="$GITHUB_WORKSPACE/api36-evidence/avd/config.ini"
 test_status=0
 
 mkdir -p "$rounds_root"
+if [ -s "$apk_path" ]; then
+  apk_sha="$(sha256sum "$apk_path" | cut -d' ' -f1)"
+  printf '%s  AI-Orb-Demo-P0-V2.0-R1.2-debug.apk\n' "$apk_sha" > "$rounds_root/APK_SHA256"
+fi
+adb_bounded() {
+  local limit="${ADB_COMMAND_TIMEOUT_SECONDS:-15}"
+  timeout --signal=TERM --kill-after=3s "${limit}s" adb -s "$serial" "$@"
+}
+
+emulator_api="$(adb_bounded shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')"
+emulator_abi="$(adb_bounded shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
+
+update_ledger() {
+  python3 - "$rounds_root" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$test_status" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1]); source, apk, api, abi, emulator, exit_code = sys.argv[2:]
+rows = []
+for index in range(1, 7):
+    directory = root / f"round_{index:02d}"
+    metadata = directory / "round-metadata.json"
+    state = directory / "round-state.json"
+    if metadata.exists():
+        rows.append(json.loads(metadata.read_text()))
+    elif state.exists():
+        rows.append(json.loads(state.read_text()))
+    else:
+        rows.append({"round":f"round_{index:02d}","candidateSourceSha":source,"apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip(),"roundStatus":"NOT_RUN","reason":"Earlier round failed; inspect its evidence before retrying."})
+ledger = {"taskId":"ORB_GLYPH_P0_V2_0_R1_2_GLES_API36_SIX_ROUND_CLOSURE","sourceSha":source,"apkSha256":apk or None,"emulator":{"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"version":emulator.strip(),"gpu":"SwiftShader"},"rounds":rows,"sixRoundsPassed":len(rows)==6 and all(row.get("roundStatus")=="PASS" for row in rows),"runnerExitCode":int(exit_code)}
+(root / "SIX_ROUND_EXECUTION_LEDGER.json").write_text(json.dumps(ledger, indent=2) + "\n")
+if rows:
+    (root / "BUILD_IDENTITY.json").write_text(json.dumps({"sourceSha":source,"apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip()},indent=2)+"\n")
+PY
+}
+
+trap 'test_status=1; update_ledger; exit 143' TERM
+trap 'test_status=1; update_ledger; exit 130' INT
+update_ledger
+
+device_state="$(timeout --signal=TERM --kill-after=2s 8s adb -s "$serial" get-state 2>&1)"
+printf 'serial=%s\nstate=%s\n' "$serial" "$device_state" > "$rounds_root/adb-state-before-rounds.txt"
+if [ "$device_state" != device ]; then
+  timeout --signal=TERM --kill-after=2s 10s adb devices -l > "$rounds_root/adb-devices-before-rounds.txt" 2>&1
+  printf 'classification=ADB_DEVICE_FAILURE\nfailed_step=adb_device_offline_before_rounds\n' \
+    > "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
+  test_status=1
+  update_ledger
+  exit 1
+fi
+
 for index in "${!methods[@]}"; do
   sequence=$((index + 1))
   round_name="round_$(printf '%02d' "$sequence")"
@@ -39,12 +91,19 @@ for index in "${!methods[@]}"; do
   mkdir -p "$round_dir/screenshots" "$round_dir/crash_tombstones" "$round_dir/junit"
   printf 'round=%s\nobjective=%s\nmethod=%s\nsource_sha=%s\nstarted_at=%s\n' \
     "$round_name" "$title" "$method" "$source_sha" "$(date -u +%FT%TZ)" > "$round_dir/round-start.txt"
+  printf '{"round":"%s","candidateSourceSha":"%s","apkSha256":"%s","emulatorApi":%s,"emulatorAbi":"%s","emulatorVersion":"%s","testObjective":"%s","roundStatus":"IN_PROGRESS"}\n' \
+    "$round_name" "$source_sha" "$apk_sha" "${emulator_api:-0}" "$emulator_abi" "$emulator_version" "$title" \
+    > "$round_dir/round-state.json"
+  update_ledger
   {
     printf 'api=%s\nabi=%s\nemulator_version=%s\n' "$emulator_api" "$emulator_abi" "$emulator_version"
-    printf 'boot_completed=%s\n' "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
-    printf 'uptime='; adb shell uptime 2>&1
+    printf 'boot_completed=%s\n' "$(adb_bounded shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+    printf 'uptime='; adb_bounded shell uptime 2>&1
   } > "$round_dir/emulator_boot.log"
   if [ -s "$config_path" ]; then cp "$config_path" "$round_dir/emulator_config.ini"; fi
+  if [ "$sequence" -eq 1 ] && [ -s "$apk_path" ]; then
+    cp "$apk_path" "$round_dir/AI-Orb-Demo-P0-V2.0-R1.2-debug.apk"
+  fi
   python3 - "$round_dir/emulator_config.json" "$round_dir/emulator_config.ini" "$emulator_api" "$emulator_abi" "$emulator_version" <<'PY'
 import json, pathlib, sys
 destination, config, api, abi, version = sys.argv[1:]
@@ -57,31 +116,21 @@ if pathlib.Path(config).exists():
 json.dump({"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"emulatorVersion":version.strip(),"gpu":"SwiftShader","kvmRequired":True,"hw.ramSize":values.get("hw.ramSize"),"hw.heapSize":values.get("hw.heapSize"),"hw.cpu.ncore":values.get("hw.cpu.ncore")}, open(destination,"w"), indent=2)
 open(destination,"a").write("\n")
 PY
-  adb shell getprop > "$round_dir/emulator-properties.txt" 2>&1
-  adb devices -l > "$round_dir/adb_devices.txt" 2>&1
-  adb shell dumpsys meminfo "$package_name" > "$round_dir/app_meminfo_before.txt" 2>&1
-  adb shell am force-stop "$package_name" >/dev/null 2>&1
-  adb shell pm clear "$package_name" > "$round_dir/app-data-reset.txt" 2>&1
+  adb_bounded shell getprop > "$round_dir/emulator-properties.txt" 2>&1
+  timeout --signal=TERM --kill-after=3s 10s adb devices -l > "$round_dir/adb_devices.txt" 2>&1
+  adb_bounded shell dumpsys meminfo "$package_name" > "$round_dir/app_meminfo_before.txt" 2>&1
+  adb_bounded shell am force-stop "$package_name" >/dev/null 2>&1
+  adb_bounded shell pm clear "$package_name" > "$round_dir/app-data-reset.txt" 2>&1
 
-  cd "$repo_root"
-  rm -rf app/build/outputs/androidTest-results/connected/debug
-  bash ./gradlew :app:assembleDebug :app:assembleAndroidTest --stacktrace > "$round_dir/build.log" 2>&1
-  build_status=$?
-  printf 'exit_code=%s\n' "$build_status" > "$round_dir/build-exit-status.txt"
-  apk_path=app/build/outputs/apk/debug/app-debug.apk
-  test_apk_path=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-  if [ "$build_status" -eq 0 ] && [ -s "$apk_path" ]; then
-    apk_sha="$(sha256sum "$apk_path" | cut -d' ' -f1)"
-    printf '%s  %s\n' "$apk_sha" AI-Orb-Demo-P0-V2.0-R1.2-debug.apk > "$round_dir/apk.sha256"
-    if [ "$sequence" -eq 6 ]; then
-      cp "$apk_path" "$round_dir/AI-Orb-Demo-P0-V2.0-R1.2-debug.apk"
-    fi
-    aapt dump badging "$apk_path" > "$round_dir/apk-badging.txt" 2>&1
-    adb install -r "$apk_path" > "$round_dir/apk-install.log" 2>&1
+  build_status=0
+  printf 'prebuilt_sha256=%s\n' "$apk_sha" > "$round_dir/build.log"
+  printf '%s  %s\n' "$apk_sha" AI-Orb-Demo-P0-V2.0-R1.2-debug.apk > "$round_dir/apk.sha256"
+  aapt dump badging "$apk_path" > "$round_dir/apk-badging.txt" 2>&1
+  ADB_COMMAND_TIMEOUT_SECONDS=120 adb_bounded install -r "$apk_path" > "$round_dir/apk-install.log" 2>&1
+  install_status=$?
+  if [ "$install_status" -eq 0 ]; then
+    ADB_COMMAND_TIMEOUT_SECONDS=120 adb_bounded install -r "$test_apk_path" > "$round_dir/test-apk-install.log" 2>&1
     install_status=$?
-  else
-    install_status=1
-    echo 'DEBUG_APK_NOT_BUILT' > "$round_dir/apk-install.log"
   fi
   printf 'exit_code=%s\n' "$install_status" > "$round_dir/apk-install-status.txt"
   python3 - "$round_dir/build_identity.json" "$source_sha" "$apk_sha" "$round_name" "$emulator_api" "$emulator_abi" "$emulator_version" <<'PY'
@@ -90,14 +139,14 @@ json.dump({"schema":"orb-glyph-build-identity/1.0","buildRevision":sys.argv[2],"
 open(sys.argv[1],"a").write("\n")
 PY
   if [ "$install_status" -eq 0 ]; then
-    adb shell am start -W -n "$package_name/com.example.MainActivity" > "$round_dir/app-launch.log" 2>&1
+    adb_bounded shell am start -W -n "$package_name/com.example.MainActivity" > "$round_dir/app-launch.log" 2>&1
     launch_status=$?
   else
     launch_status=1
   fi
   printf 'exit_code=%s\n' "$launch_status" > "$round_dir/app-launch-status.txt"
   sleep 2
-  adb exec-out screencap -p > "$round_dir/screenshots/app-launch.png" 2>/dev/null
+  adb_bounded exec-out screencap -p > "$round_dir/screenshots/app-launch.png" 2>/dev/null
   recording_path="/sdcard/Movies/ai_orb_r1_2_${round_name}.mp4"
   record_status=1
   if [ "$launch_status" -eq 0 ]; then
@@ -105,47 +154,44 @@ PY
       recording_path=/sdcard/Movies/ai_orb_r1_2_round05_ci.mp4
       echo 'Round 5 starts recording after prewarm, immediately before the real animation tap.' > "$round_dir/screenrecord-start.log"
     else
-      adb shell "mkdir -p /sdcard/Movies; screenrecord --time-limit 60 $recording_path >/dev/null 2>&1 &" \
+      adb_bounded shell "mkdir -p /sdcard/Movies; screenrecord --time-limit 60 $recording_path >/dev/null 2>&1 &" \
         > "$round_dir/screenrecord-start.log" 2>&1
     fi
     echo "$recording_path" > "$round_dir/screenrecord-device-path.txt"
   fi
   if [ "$build_status" -eq 0 ] && [ "$install_status" -eq 0 ] && [ "$launch_status" -eq 0 ]; then
-    bash ./gradlew :app:connectedDebugAndroidTest \
-      "-Pandroid.testInstrumentationRunnerArguments.class=com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#$method" \
-      --stacktrace > "$round_dir/instrumentation.log" 2>&1
+    python3 "$runner" --serial "$serial" --test-package "$test_package" \
+      --selector "com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#$method" \
+      --expected-tests 1 --timeout-seconds 900 \
+      --log "$round_dir/instrumentation.log" --junit "$round_dir/instrumentation.xml"
     instrumentation_status=$?
   else
     instrumentation_status=1
     echo 'BUILD_INSTALL_OR_LAUNCH_GATE_FAILED' > "$round_dir/instrumentation.log"
+    printf '<?xml version="1.0" encoding="UTF-8"?><testsuite name="%s" tests="1" failures="1"><testcase classname="%s" name="%s"><failure message="build/install/launch gate failed"/></testcase></testsuite>\n' \
+      "$method" "com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest" "$method" > "$round_dir/instrumentation.xml"
   fi
   printf 'exit_code=%s\n' "$instrumentation_status" > "$round_dir/instrumentation-status.txt"
   if [ "$launch_status" -eq 0 ]; then
-    adb shell 'kill -2 $(pidof screenrecord) 2>/dev/null || true' >/dev/null 2>&1
+    adb_bounded shell 'kill -2 $(pidof screenrecord) 2>/dev/null || true' >/dev/null 2>&1
     sleep 1
-    adb pull "$recording_path" "$round_dir/screenrecord.mp4" > "$round_dir/screenrecord-pull.log" 2>&1
+    timeout --signal=TERM --kill-after=3s 30s adb -s "$serial" pull "$recording_path" "$round_dir/screenrecord.mp4" > "$round_dir/screenrecord-pull.log" 2>&1
     record_status=$?
     if [ ! -s "$round_dir/screenrecord.mp4" ]; then record_status=1; fi
   fi
   printf 'exit_code=%s\n' "$record_status" > "$round_dir/screenrecord-status.txt"
 
   mkdir -p "$round_dir/junit"
-  junit_copy_status=1
-  junit_source="app/build/outputs/androidTest-results/connected/debug"
-  if [ -d "$junit_source" ]; then
-    find "$junit_source" -type f -name '*.xml' -exec cp --parents {} "$round_dir/junit" \; 2>/dev/null
-    junit_copy_status=$?
-  fi
-  first_junit="$(find "$round_dir/junit" -type f -path '*/androidTest-results/connected/debug/*.xml' -print -quit 2>/dev/null)"
-  if [ -n "$first_junit" ]; then cp "$first_junit" "$round_dir/instrumentation.xml"; fi
-  adb shell pidof "$package_name" > "$round_dir/app_process.txt" 2>&1
-  adb shell dumpsys meminfo "$package_name" > "$round_dir/app_meminfo.txt" 2>&1
-  adb shell dumpsys gfxinfo "$package_name" > "$round_dir/gfxinfo.txt" 2>&1
-  adb shell dumpsys dropbox --print data_app_crash > "$round_dir/crash_tombstones/data_app_crash.txt" 2>&1
-  adb shell dumpsys activity lastanr > "$round_dir/crash_tombstones/lastanr.txt" 2>&1
-  adb exec-out screencap -p > "$round_dir/screenshots/final.png" 2>/dev/null
-  adb logcat -d -v threadtime > "$round_dir/logcat_all.txt" 2>&1
-  adb pull "/sdcard/Android/data/$package_name/files" "$round_dir/app_external_files" > "$round_dir/adb-pull.log" 2>&1
+  junit_copy_status=0
+  cp "$round_dir/instrumentation.xml" "$round_dir/junit/instrumentation.xml" 2>/dev/null || junit_copy_status=$?
+  adb_bounded shell pidof "$package_name" > "$round_dir/app_process.txt" 2>&1
+  adb_bounded shell dumpsys meminfo "$package_name" > "$round_dir/app_meminfo.txt" 2>&1
+  adb_bounded shell dumpsys gfxinfo "$package_name" > "$round_dir/gfxinfo.txt" 2>&1
+  adb_bounded shell dumpsys dropbox --print data_app_crash > "$round_dir/crash_tombstones/data_app_crash.txt" 2>&1
+  adb_bounded shell dumpsys activity lastanr > "$round_dir/crash_tombstones/lastanr.txt" 2>&1
+  adb_bounded exec-out screencap -p > "$round_dir/screenshots/final.png" 2>/dev/null
+  adb_bounded logcat -d -v threadtime > "$round_dir/logcat_all.txt" 2>&1
+  timeout --signal=TERM --kill-after=3s 30s adb -s "$serial" pull "/sdcard/Android/data/$package_name/files" "$round_dir/app_external_files" > "$round_dir/adb-pull.log" 2>&1
   pull_status=$?
   printf 'exit_code=%s\n' "$pull_status" > "$round_dir/adb-pull-status.txt"
   if [ -s "$round_dir/app_external_files/orb_glyph_prewarm/current/shader_compile_report.json" ]; then
@@ -242,33 +288,18 @@ if gl_file.exists():
 if status != "PASS": raise SystemExit(1)
 PY
   round_status=$?
-  if [ "$round_status" -ne 0 ] && [ -s "$apk_path" ] && [ ! -s "$round_dir/AI-Orb-Demo-P0-V2.0-R1.2-debug.apk" ]; then
-    cp "$apk_path" "$round_dir/AI-Orb-Demo-P0-V2.0-R1.2-debug.apk"
-  fi
   (cd "$round_dir" && zip -qr r1_2_round_evidence.zip . -x r1_2_round_evidence.zip AI-Orb-Demo-P0-V2.0-R1.2-debug.apk)
   printf 'exit_code=%s\n' "$round_status" > "$round_dir/round-exit-status.txt"
+  rm -f "$round_dir/round-state.json"
+  update_ledger
   if [ "$round_status" -ne 0 ]; then
     test_status=1
+    if grep -Eqi 'ADB_DEVICE_OFFLINE|device offline|device .*not found|INSTRUMENTATION_TIMEOUT' "$round_dir/instrumentation.log" "$round_dir/adb-pull.log"; then
+      printf 'classification=ADB_DEVICE_FAILURE\nfailed_step=%s\n' "${round_name}_instrumentation_or_pull" > "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
+    fi
     break
   fi
 done
 
-if [ -n "$apk_sha" ]; then
-  printf '%s  AI-Orb-Demo-P0-V2.0-R1.2-debug.apk\n' "$apk_sha" > "$rounds_root/APK_SHA256"
-fi
-
-python3 - "$rounds_root" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$test_status" <<'PY'
-import json, pathlib, sys
-root = pathlib.Path(sys.argv[1]); source, apk, api, abi, emulator, exit_code = sys.argv[2:]
-rows = []
-for index in range(1, 7):
-    path = root / f"round_{index:02d}" / "round-metadata.json"
-    if path.exists(): rows.append(json.loads(path.read_text()))
-    else: rows.append({"round":f"round_{index:02d}","candidateSourceSha":source,"apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip(),"roundStatus":"NOT_RUN","reason":"Earlier round failed; inspect its evidence before retrying."})
-ledger = {"taskId":"ORB_GLYPH_P0_V2_0_R1_2_GLES_API36_SIX_ROUND_CLOSURE","sourceSha":source,"apkSha256":apk or None,"emulator":{"runner":"ubuntu-24.04","api":int(api or 0),"abi":abi,"version":emulator.strip(),"gpu":"SwiftShader"},"rounds":rows,"sixRoundsPassed":len(rows) == 6 and all(row.get("roundStatus") == "PASS" for row in rows),"runnerExitCode":int(exit_code)}
-(root / "SIX_ROUND_EXECUTION_LEDGER.json").write_text(json.dumps(ledger, indent=2) + "\n")
-if rows:
-    (root / "BUILD_IDENTITY.json").write_text(json.dumps({"sourceSha":source,"apkSha256":apk or None,"emulatorApi":int(api or 0),"emulatorAbi":abi,"emulatorVersion":emulator.strip()},indent=2)+"\n")
-PY
-
+update_ledger
 exit "$test_status"

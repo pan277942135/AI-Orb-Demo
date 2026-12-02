@@ -1,110 +1,233 @@
 #!/usr/bin/env bash
 set +e
-mkdir -p "$GITHUB_WORKSPACE/api36-evidence/baseline" "$GITHUB_WORKSPACE/api36-evidence/current"
-mkdir -p "$GITHUB_WORKSPACE/api36-evidence/avd"
+
+workspace="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}"
+baseline_dir="${TAB3_BASELINE_DIR:?TAB3_BASELINE_DIR is required}"
+evidence="$workspace/api36-evidence"
+serial="${ANDROID_SERIAL:-emulator-5554}"
+target_package=com.aistudio.aiorbdemo.vxkrmq
+test_package=com.aistudio.aiorbdemo.vxkrmq.test
+mkdir -p "$evidence/baseline" "$evidence/current" "$evidence/avd"
+
 write_failure() {
-  printf '%s\n' "$1" > "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
-  printf 'failed_step=%s\n' "$2" >> "$GITHUB_WORKSPACE/api36-evidence/failure-classification.txt"
+  printf 'classification=%s\nfailed_step=%s\n' "$1" "$2" > "$evidence/failure-classification.txt"
 }
-printf 'runtime_started=%s\n' "$(date -u +%FT%TZ)" > "$GITHUB_WORKSPACE/api36-evidence/runtime-started.txt"
-adb wait-for-device
-boot_deadline=$((SECONDS + 180))
-boot_completed="$(adb shell getprop sys.boot_completed | tr -d '\r')"
-while [ "$boot_completed" != 1 ] && [ "$SECONDS" -lt "$boot_deadline" ]; do
-  sleep 2
-  boot_completed="$(adb shell getprop sys.boot_completed | tr -d '\r')"
-done
-printf 'sys.boot_completed=%s\n' "$boot_completed" > "$GITHUB_WORKSPACE/api36-evidence/avd/boot-completed.txt"
-if [ "$boot_completed" != 1 ]; then
+
+adb_bounded() {
+  local limit="${ADB_COMMAND_TIMEOUT_SECONDS:-15}"
+  timeout --signal=TERM --kill-after=5s "${limit}s" adb -s "$serial" "$@"
+}
+
+device_ready() {
+  local state boot
+  state="$(timeout --signal=TERM --kill-after=2s 8s adb -s "$serial" get-state 2>/dev/null)"
+  [ "$state" = device ] || return 1
+  boot="$(timeout --signal=TERM --kill-after=2s 8s adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+  [ "$boot" = 1 ]
+}
+
+wait_for_device_ready() {
+  local duration="$1" deadline=$((SECONDS + duration))
+  timeout --signal=TERM --kill-after=3s 180s adb wait-for-device >/dev/null 2>&1 || true
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if device_ready; then return 0; fi
+    sleep 3
+  done
+  return 1
+}
+
+recover_adb_device() {
+  local deadline
+  timeout --signal=TERM --kill-after=2s 10s adb start-server >/dev/null 2>&1 || true
+  timeout --signal=TERM --kill-after=2s 10s adb reconnect offline > "$evidence/adb-reconnect.log" 2>&1 || true
+  deadline=$((SECONDS + 90))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    if device_ready; then
+      timeout --signal=TERM --kill-after=2s 10s adb devices -l > "$evidence/adb-devices-recovered.txt" 2>&1
+      return 0
+    fi
+    sleep 3
+    timeout --signal=TERM --kill-after=2s 10s adb reconnect offline >> "$evidence/adb-reconnect.log" 2>&1 || true
+  done
+  timeout --signal=TERM --kill-after=2s 10s adb devices -l > "$evidence/adb-devices-recovered.txt" 2>&1
+  return 1
+}
+
+run_instrumentation() {
+  local directory="$1" selector="$2" name="$3" expected="${4:-1}"
+  python3 "$workspace/tools/tab3_transition/run_android_instrumentation_method.py" \
+    --serial "$serial" --test-package "$test_package" --selector "$selector" \
+    --expected-tests "$expected" --timeout-seconds 300 \
+    --log "$directory/$name.log" --junit "$directory/$name.xml"
+}
+
+copy_instrumentation_pair() {
+  local directory="$1" name="$2"
+  cp "$directory/$name.log" "$directory/instrumentation.log"
+  cp "$directory/$name.xml" "$directory/instrumentation.xml"
+}
+
+printf 'runtime_started=%s\n' "$(date -u +%FT%TZ)" > "$evidence/runtime-started.txt"
+timeout --signal=TERM --kill-after=3s 180s adb wait-for-device > "$evidence/adb-wait-for-device.log" 2>&1
+if [ "$?" -ne 0 ] || ! wait_for_device_ready 180; then
   write_failure EMULATOR_BOOT_FAILURE api36_emulator_boot
   exit 91
 fi
-adb shell getprop > "$GITHUB_WORKSPACE/api36-evidence/emulator-properties.txt"
-adb shell dumpsys SurfaceFlinger > "$GITHUB_WORKSPACE/api36-evidence/surfaceflinger-before.txt"
-api_level="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+
+timeout --signal=TERM --kill-after=3s 15s adb -s "$serial" shell getprop > "$evidence/emulator-properties.txt" 2>&1
+timeout --signal=TERM --kill-after=3s 20s adb -s "$serial" shell dumpsys SurfaceFlinger > "$evidence/surfaceflinger-before.txt" 2>&1
+api_level="$(timeout --signal=TERM --kill-after=3s 10s adb -s "$serial" shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')"
+abi="$(timeout --signal=TERM --kill-after=3s 10s adb -s "$serial" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
+printf 'api=%s\nabi=%s\n' "$api_level" "$abi" > "$evidence/avd/device-config.txt"
+timeout --signal=TERM --kill-after=3s 10s adb devices -l > "$evidence/avd/adb-devices.txt" 2>&1
 if [ "$api_level" != 36 ]; then
   write_failure API_LEVEL_MISMATCH api36_api_level_gate
   exit 92
 fi
-abi="$(adb shell getprop ro.product.cpu.abi | tr -d '\r')"
-printf 'api=%s\nabi=%s\n' "$api_level" "$abi" > "$GITHUB_WORKSPACE/api36-evidence/avd/device-config.txt"
 if [ "$abi" != x86_64 ]; then
   write_failure ABI_MISMATCH api36_abi_gate
   exit 93
 fi
-adb devices -l > "$GITHUB_WORKSPACE/api36-evidence/avd/adb-devices.txt"
 
-cd "$TAB3_BASELINE_DIR"
-bash ./gradlew :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.example.waterworld.Tab3BaselineRenderCaptureTest \
-  --stacktrace > "$GITHUB_WORKSPACE/api36-evidence/baseline/gradle-instrumentation.log" 2>&1
-baseline_status=$?
-echo "exit_code=$baseline_status" > "$GITHUB_WORKSPACE/api36-evidence/baseline/exit-status.txt"
-adb pull /sdcard/Android/data/com.aistudio.aiorbdemo.vxkrmq/files/tab3_transition_p0_01_v1_3/baseline \
-  "$GITHUB_WORKSPACE/api36-evidence/baseline/capture" \
-  > "$GITHUB_WORKSPACE/api36-evidence/baseline/adb-pull.log" 2>&1
-baseline_pull_status=$?
-echo "exit_code=$baseline_pull_status" > "$GITHUB_WORKSPACE/api36-evidence/baseline/adb-pull-status.txt"
-baseline_png="$(find "$GITHUB_WORKSPACE/api36-evidence/baseline/capture" -type f -name final_scene.png -print -quit 2>/dev/null)"
-if [ -n "$baseline_png" ]; then
-  cp "$baseline_png" "$GITHUB_WORKSPACE/api36-evidence/baseline/final_scene.png"
-else
-  echo 'BASELINE_FINAL_SCENE_NOT_FOUND_AFTER_ADB_PULL' > "$GITHUB_WORKSPACE/api36-evidence/baseline/capture-status.txt"
+# Build the pinned baseline APKs first, then run AndroidJUnitRunner directly.
+# This avoids Gradle's hosted UTP device provider, which can leave this API36 AVD
+# offline after instrumentation while adb shell calls wait forever.
+baseline_apk="$baseline_dir/app/build/outputs/apk/debug/app-debug.apk"
+baseline_test_apk="$baseline_dir/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+if [ ! -s "$baseline_apk" ] || [ ! -s "$baseline_test_apk" ]; then
+  write_failure BASELINE_BUILD_FAILURE baseline_apk_build
+  exit 94
 fi
-adb logcat -d -v threadtime > "$GITHUB_WORKSPACE/api36-evidence/baseline/logcat.txt" 2>&1
+printf 'exit_code=0\nsource=prebuilt_before_emulator_launch\n' > "$evidence/baseline/build-exit-status.txt"
 
-cd "$GITHUB_WORKSPACE"
-bash ./tools/tab3_transition/run_r1_2_api36_rounds.sh \
-  "$GITHUB_WORKSPACE/api36-evidence/current" "$GITHUB_SHA" \
-  > "$GITHUB_WORKSPACE/api36-evidence/r1_2_six_round_runner.log" 2>&1
-rounds_status=$?
-printf 'exit_code=%s\n' "$rounds_status" > "$GITHUB_WORKSPACE/api36-evidence/current/six-round-runner-status.txt"
-bash ./gradlew :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=com.example.waterworld.TransitionMaskCaptureGpuTest,com.example.waterworld.TransitionMaskDiagnosticContractTest \
-  --stacktrace > api36-evidence/current/gradle-instrumentation.log 2>&1
-current_status=$?
-echo "exit_code=$current_status" > api36-evidence/current/exit-status.txt
-adb pull /sdcard/Android/data/com.aistudio.aiorbdemo.vxkrmq/files/tab3_transition_p0_01_v1_3 \
-  api36-evidence/current/instrumentation \
-  > api36-evidence/current/adb-pull.log 2>&1
-current_pull_status=$?
-echo "exit_code=$current_pull_status" > api36-evidence/current/adb-pull-status.txt
-adb logcat -d -v threadtime > api36-evidence/current/logcat.txt 2>&1
-adb devices -l > api36-evidence/adb-devices.txt 2>&1
+ADB_COMMAND_TIMEOUT_SECONDS=120 adb_bounded install -r "$baseline_apk" > "$evidence/baseline/apk-install.log" 2>&1
+baseline_install_status=$?
+ADB_COMMAND_TIMEOUT_SECONDS=120 adb_bounded install -r "$baseline_test_apk" > "$evidence/baseline/test-apk-install.log" 2>&1
+baseline_test_install_status=$?
+printf 'target_exit_code=%s\ntest_exit_code=%s\n' "$baseline_install_status" "$baseline_test_install_status" \
+  > "$evidence/baseline/install-status.txt"
+if [ "$baseline_install_status" -ne 0 ] || [ "$baseline_test_install_status" -ne 0 ]; then
+  write_failure APK_INSTALL_FAILURE baseline_apk_install
+  exit 95
+fi
 
-if [ "$baseline_status" -ne 0 ]; then
-  echo 'INSTRUMENTATION_FAILURE' > api36-evidence/failure-classification.txt
-  echo 'failed_step=baseline_instrumentation' >> api36-evidence/failure-classification.txt
-  exit "$baseline_status"
+baseline_selector=com.example.waterworld.Tab3BaselineRenderCaptureTest#captureOriginalMainFinalSceneAtStaticT0
+baseline_test_status=1
+for attempt in 1 2; do
+  attempt_dir="$evidence/baseline/attempt_$(printf '%02d' "$attempt")"
+  mkdir -p "$attempt_dir"
+  adb_bounded shell am force-stop "$target_package" > "$attempt_dir/force-stop.log" 2>&1
+  adb_bounded shell pm clear "$target_package" > "$attempt_dir/pm-clear.log" 2>&1
+  run_instrumentation "$attempt_dir" "$baseline_selector" instrumentation
+  baseline_test_status=$?
+  copy_instrumentation_pair "$attempt_dir" instrumentation
+  if [ "$baseline_test_status" -eq 0 ]; then break; fi
+  if ! grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE|INSTRUMENTATION_TIMEOUT' "$attempt_dir/instrumentation.log"; then
+    break
+  fi
+  if [ "$attempt" -ge 2 ] || ! recover_adb_device; then
+    break
+  fi
+done
+printf 'exit_code=%s\n' "$baseline_test_status" > "$evidence/baseline/exit-status.txt"
+if [ "$baseline_test_status" -ne 0 ]; then
+  if grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE|INSTRUMENTATION_TIMEOUT' "$evidence/baseline/instrumentation.log"; then
+    write_failure ADB_DEVICE_FAILURE baseline_instrumentation_device
+  else
+    write_failure INSTRUMENTATION_FAILURE baseline_instrumentation
+  fi
+  timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" devices -l > "$evidence/adb-devices-after-baseline.txt" 2>&1
+  timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" logcat -d -v threadtime > "$evidence/baseline/logcat.txt" 2>&1 || true
+  exit "$baseline_test_status"
+fi
+
+adb_bounded pull /sdcard/Android/data/$target_package/files/tab3_transition_p0_01_v1_3/baseline \
+  "$evidence/baseline/capture" > "$evidence/baseline/adb-pull.log" 2>&1
+baseline_pull_status=$?
+printf 'exit_code=%s\n' "$baseline_pull_status" > "$evidence/baseline/adb-pull-status.txt"
+if [ "$baseline_pull_status" -ne 0 ]; then
+  if recover_adb_device; then
+    adb_bounded pull /sdcard/Android/data/$target_package/files/tab3_transition_p0_01_v1_3/baseline \
+      "$evidence/baseline/capture-retry" > "$evidence/baseline/adb-pull-retry.log" 2>&1
+    baseline_pull_status=$?
+  fi
 fi
 if [ "$baseline_pull_status" -ne 0 ]; then
-  echo 'ADB_DEVICE_FAILURE' > api36-evidence/failure-classification.txt
-  echo 'failed_step=baseline_capture_pull' >> api36-evidence/failure-classification.txt
-  exit "$baseline_pull_status"
+  write_failure ADB_DEVICE_FAILURE baseline_capture_pull
+  exit 96
 fi
-if [ "$current_status" -ne 0 ]; then
-  if grep -Eqi 'shader|GL context|EGL' api36-evidence/current/gradle-instrumentation.log api36-evidence/current/logcat.txt; then
-    echo 'GL_CONTEXT_FAILURE' > api36-evidence/failure-classification.txt
-  else
-    echo 'INSTRUMENTATION_FAILURE' > api36-evidence/failure-classification.txt
-  fi
-  echo 'failed_step=diagnostic_instrumentation' >> api36-evidence/failure-classification.txt
-  exit "$current_status"
+baseline_png="$(find "$evidence/baseline/capture" "$evidence/baseline/capture-retry" -type f -name final_scene.png -print -quit 2>/dev/null)"
+if [ -z "$baseline_png" ]; then
+  echo 'BASELINE_FINAL_SCENE_NOT_FOUND_AFTER_ADB_PULL' > "$evidence/baseline/capture-status.txt"
+  write_failure BASELINE_CAPTURE_FAILURE baseline_final_scene
+  exit 97
 fi
-if [ "$current_pull_status" -ne 0 ]; then
-  echo 'ADB_DEVICE_FAILURE' > api36-evidence/failure-classification.txt
-  echo 'failed_step=diagnostic_capture_pull' >> api36-evidence/failure-classification.txt
-  exit "$current_pull_status"
+cp "$baseline_png" "$evidence/baseline/final_scene.png"
+timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" logcat -d -v threadtime > "$evidence/baseline/logcat.txt" 2>&1 || true
+
+cd "$workspace"
+candidate_apk="$workspace/app/build/outputs/apk/debug/app-debug.apk"
+candidate_test_apk="$workspace/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+if [ ! -s "$candidate_apk" ] || [ ! -s "$candidate_test_apk" ]; then
+  write_failure CANDIDATE_BUILD_FAILURE exact_head_apk_build
+  exit 98
 fi
+printf 'exit_code=0\nsource=prebuilt_before_emulator_launch\n' > "$evidence/current/candidate-build-status.txt"
+
+timeout --signal=TERM --kill-after=2s 120s adb -s "$serial" install -r "$candidate_apk" \
+  > "$evidence/current/candidate-apk-install.log" 2>&1
+candidate_install_status=$?
+timeout --signal=TERM --kill-after=2s 120s adb -s "$serial" install -r "$candidate_test_apk" \
+  > "$evidence/current/candidate-test-apk-install.log" 2>&1
+candidate_test_install_status=$?
+if [ "$candidate_install_status" -ne 0 ] || [ "$candidate_test_install_status" -ne 0 ]; then
+  write_failure APK_INSTALL_FAILURE exact_head_apk_install
+  exit 99
+fi
+
+bash ./tools/tab3_transition/run_r1_2_api36_rounds.sh \
+  "$evidence/current" "$GITHUB_SHA" "$candidate_apk" "$candidate_test_apk" \
+  > "$evidence/r1_2_six_round_runner.log" 2>&1
+rounds_status=$?
+printf 'exit_code=%s\n' "$rounds_status" > "$evidence/current/six-round-runner-status.txt"
 if [ "$rounds_status" -ne 0 ]; then
-  if [ -s api36-evidence/current/SIX_ROUND_EXECUTION_LEDGER.json ]; then
-    echo 'SIX_ROUND_API36_FAILURE' > api36-evidence/failure-classification.txt
-    echo 'failed_step=orb_glyph_r1_2_six_rounds' >> api36-evidence/failure-classification.txt
-  else
-    echo 'INSTRUMENTATION_FAILURE' > api36-evidence/failure-classification.txt
-    echo 'failed_step=orb_glyph_r1_2_round_harness' >> api36-evidence/failure-classification.txt
+  if [ ! -s "$evidence/failure-classification.txt" ]; then
+    if grep -Eqi 'device offline|device .*not found|ADB_DEVICE_OFFLINE|INSTRUMENTATION_TIMEOUT' "$evidence/r1_2_six_round_runner.log"; then
+      write_failure ADB_DEVICE_FAILURE orb_glyph_r1_2_six_rounds
+    else
+      write_failure SIX_ROUND_API36_FAILURE orb_glyph_r1_2_six_rounds
+    fi
   fi
+  timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" logcat -d -v threadtime > "$evidence/current/logcat.txt" 2>&1 || true
+  timeout --signal=TERM --kill-after=2s 10s adb devices -l > "$evidence/adb-devices.txt" 2>&1 || true
   exit "$rounds_status"
 fi
 
+mkdir -p "$evidence/current/diagnostics"
+for diagnostic_class in \
+  com.example.waterworld.TransitionMaskCaptureGpuTest \
+  com.example.waterworld.TransitionMaskDiagnosticContractTest; do
+  diagnostic_name="${diagnostic_class##*.}"
+  run_instrumentation "$evidence/current/diagnostics" "$diagnostic_class" "$diagnostic_name" 0
+  diagnostic_status=$?
+  if [ "$diagnostic_status" -ne 0 ]; then
+    write_failure DIAGNOSTIC_INSTRUMENTATION_FAILURE "$diagnostic_name"
+    exit "$diagnostic_status"
+  fi
+done
+
+for file in app/build/outputs/androidTest-results/connected/debug; do
+  rm -rf "$file"
+done
+timeout --signal=TERM --kill-after=2s 30s adb -s "$serial" pull \
+  "/sdcard/Android/data/$target_package/files/tab3_transition_p0_01_v1_3" \
+  "$evidence/current/instrumentation" > "$evidence/current/adb-pull.log" 2>&1
+current_pull_status=$?
+printf 'exit_code=%s\n' "$current_pull_status" > "$evidence/current/adb-pull-status.txt"
+timeout --signal=TERM --kill-after=2s 10s adb -s "$serial" logcat -d -v threadtime > "$evidence/current/logcat.txt" 2>&1 || true
+timeout --signal=TERM --kill-after=2s 10s adb devices -l > "$evidence/adb-devices.txt" 2>&1 || true
+if [ "$current_pull_status" -ne 0 ]; then
+  write_failure ADB_DEVICE_FAILURE diagnostic_capture_pull
+  exit 100
+fi
 exit 0
