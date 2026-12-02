@@ -14,6 +14,51 @@ import java.security.MessageDigest
 
 class TransitionAssetFingerprintRegistryTest {
     @Test
+    fun missingBoundarySlicesDuplicateIndexAndWrongOrderAreClassified() {
+        fun sources(indices: List<Int> = (0..31).toList()) = indices.map { index ->
+            val path = "orb_v3/volume/fluid_color_z%02d.webp".format(index)
+            TransitionAssetFingerprintRegistry.CoreVolumeSliceSource(index, path, sha256("slice-$index".toByteArray()))
+        }
+        listOf((1..31).toList(), (0..30).toList()).forEach { missing ->
+            try {
+                TransitionAssetFingerprintRegistry.stageCoreVolume(sources(missing)) { error("no bytes expected") }
+                fail("Missing z00/z31 must be rejected")
+            } catch (failure: com.example.orb.v3.OrbV3AssetFailure) {
+                assertEquals("MANIFEST_SLICE_COUNT_MISMATCH", failure.errorCode)
+            }
+        }
+        try {
+            TransitionAssetFingerprintRegistry.stageCoreVolume(sources((0..30).toList() + 30)) { error("no bytes expected") }
+            fail("Duplicate z index must be rejected")
+        } catch (failure: com.example.orb.v3.OrbV3AssetFailure) {
+            assertEquals("MANIFEST_SLICE_INDEX_INVALID", failure.errorCode)
+        }
+        try {
+            TransitionAssetFingerprintRegistry.stageCoreVolume(sources(listOf(1, 0) + (2..31).toList())) { error("no bytes expected") }
+            fail("Out-of-order z index must be rejected")
+        } catch (failure: com.example.orb.v3.OrbV3AssetFailure) {
+            assertEquals("MANIFEST_SLICE_INDEX_INVALID", failure.errorCode)
+        }
+    }
+
+    @Test
+    fun registryPathFailureRecordsExpectedAndActualPaths() {
+        val all = (0..31).map { index ->
+            val expected = "orb_v3/volume/fluid_color_z%02d.webp".format(index)
+            val path = if (index == 0) "orb_v3/orb_v3/volume/fluid_color_z00.webp" else expected
+            TransitionAssetFingerprintRegistry.CoreVolumeSliceSource(index, path, "0".repeat(64))
+        }
+        try {
+            TransitionAssetFingerprintRegistry.stageCoreVolume(all) { error("must reject before opening") }
+            fail("Repeated root prefix must be rejected")
+        } catch (failure: com.example.orb.v3.OrbV3AssetFailure) {
+            assertEquals("CORE_VOLUME_SLICE_PATH_MISMATCH", failure.errorCode)
+            assertEquals("orb_v3/volume/fluid_color_z00.webp", failure.expectedValue)
+            assertEquals("orb_v3/orb_v3/volume/fluid_color_z00.webp", failure.actualValue)
+        }
+    }
+
+    @Test
     fun sharedMeshPathUsesOneStageRead() {
         var readCount = 0
         val staged = TransitionAssetStageCache { path ->
@@ -69,7 +114,11 @@ class TransitionAssetFingerprintRegistryTest {
             }
             fail("A mismatched frozen slice fingerprint must fail staging")
         } catch (expected: IllegalArgumentException) {
-            assertEquals("CORE_VOLUME_SLICE_SHA_MISMATCH:7", expected.message)
+            assertTrue(expected is com.example.orb.v3.OrbV3AssetFailure)
+            val failure = expected as com.example.orb.v3.OrbV3AssetFailure
+            assertEquals("CORE_VOLUME_SLICE_SHA_MISMATCH", failure.errorCode)
+            assertEquals(7, failure.sliceIndex)
+            assertEquals("orb_v3/volume/fluid_color_z07.webp", failure.assetPath)
         }
         assertEquals(8, readCounts.size)
         assertTrue(readCounts.values.all { it == 1 })

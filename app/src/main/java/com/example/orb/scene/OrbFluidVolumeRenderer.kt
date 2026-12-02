@@ -1,6 +1,7 @@
 package com.example.orb.scene
 
 import android.content.res.AssetManager
+import java.io.File
 import android.opengl.GLES30
 import com.example.orb.config.AIOrbConfig
 import com.example.orb.geometry.OrbGeometryBuilder
@@ -141,8 +142,12 @@ class OrbFluidVolumeRenderer {
     return volumeTextures.uploadIfReady(assetManager)
   }
 
-  fun handleContextLost() {
-    volumeTextures.markContextLost()
+  fun configureRuntimeEvidence(directory: File, sceneGeneration: Long, contextGeneration: Long) {
+    volumeTextures.configureRuntimeEvidence(directory, sceneGeneration, contextGeneration)
+  }
+
+  fun handleContextLost(contextGeneration: Long? = null) {
+    volumeTextures.markContextLost(contextGeneration)
     program = null
     volumeDensitySliceProgram = null
     mesh = null

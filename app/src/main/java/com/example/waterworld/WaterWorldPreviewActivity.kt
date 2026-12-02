@@ -725,7 +725,10 @@ class WaterWorldPreviewActivity : Activity() {
                         return@execute
                     }
                     File(incoming, ".stage_stamp").writeText(expectedStamp)
-                    if (root.exists()) check(root.deleteRecursively()) { "Failed to replace cache: ${root.path}" }
+                    if (root.exists()) {
+                        preserveStageDiagnostics(root, gen)
+                        check(root.deleteRecursively()) { "Failed to replace cache: ${root.path}" }
+                    }
                     check(incoming.renameTo(root)) { "Failed to stage assets into ${root.path}" }
                 }
 
@@ -747,12 +750,34 @@ class WaterWorldPreviewActivity : Activity() {
                 incoming.deleteRecursively()
                 if (isActivityDestroyed || isFinishing || gen != preparationGeneration) return@execute
                 android.util.Log.e("WaterWorldPreview", "Background scene staging failed", failure)
+                WaterWorldAssetLoader.writeAssetStageFailureReport(
+                    File(cacheDir, "water_world_v2_1"),
+                    failure,
+                    gen,
+                )
                 val failureState = classifyInitFailure(failure)
                 reportPageState(
                     failureState,
                     "${failureState.name}: ${failure.message ?: failure.javaClass.simpleName}",
                 )
             }
+        }
+    }
+
+    /** Keeps reports from a failed or superseded attempt before a forced re-extraction replaces the cache. */
+    private fun preserveStageDiagnostics(root: File, nextGeneration: Long) {
+        val reportNames = listOf(
+            "asset_stage_report.json",
+            "orb_v3_asset_validation.json",
+            "core_volume_decode_report.json",
+            "core_volume_upload_report.json",
+        )
+        val existing = reportNames.map { File(root, it) }.filter { it.isFile }
+        if (existing.isEmpty()) return
+        val archive = File(File(cacheDir, "water_world_v2_1_diagnostics"), "before_generation_$nextGeneration")
+        check(archive.isDirectory || archive.mkdirs()) { "ASSET_DIAGNOSTIC_ARCHIVE_CREATE_FAILED:${archive.path}" }
+        existing.forEach { source ->
+            source.copyTo(File(archive, source.name), overwrite = true)
         }
     }
 

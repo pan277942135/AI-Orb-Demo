@@ -19,7 +19,8 @@ import com.example.waterworld.transition.TransitionMaskCapturePipeline
 import com.example.waterworld.transition.TransitionAssetFingerprintRegistry
 import com.example.waterworld.transition.TransitionAssetStageCache
 import com.example.waterworld.transition.TransitionWorkerPool
-import com.example.orb.v3.OrbV3AssetManifest
+import com.example.orb.v3.OrbV3AssetPathResolver
+import com.example.orb.v3.OrbWebpAssetLoader
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -601,7 +602,8 @@ internal class WaterWorldStaticRenderer(
         transitionPrewarmSceneSnapshot = null
         transitionPboReadbackQueue.abandonContext()
         orbGlyphTransitionRenderer.handleContextLost()
-        coreVolumeRenderer?.handleContextLost()
+        glContextGeneration = NEXT_GL_CONTEXT_GENERATION.incrementAndGet()
+        coreVolumeRenderer?.handleContextLost(glContextGeneration)
     }
 
     fun initialize(bindings: List<Binding>) {
@@ -703,23 +705,26 @@ internal class WaterWorldStaticRenderer(
             stagedParticleSourceContract = stagedContract
 
             transitionAssetFingerprintRegistry = stagedTransitionAssets?.fingerprintRegistry ?: assetManager?.let { manager ->
-                val manifest = OrbV3AssetManifest.loadFromAssets(manager)
-                check(manifest.volume.slices.size == 32 && manifest.volume.slices.map { it.zIndex } == (0..31).toList()) {
-                    "CORE_VOLUME_FINGERPRINT_REGISTRY_INVALID"
-                }
-                val coreFingerprints = TransitionAssetFingerprintRegistry.stageCoreVolume(
+                val orbV3Validation = OrbWebpAssetLoader.validateAll(manager)
+                val manifest = orbV3Validation.manifest
+                val coreFingerprints = TransitionAssetFingerprintRegistry.stageCoreVolumeFromValidatedAssets(
                     manifest.volume.slices.map { slice ->
                         TransitionAssetFingerprintRegistry.CoreVolumeSliceSource(
                             index = slice.zIndex,
-                            path = slice.path,
+                            path = OrbV3AssetPathResolver.validateVolumeSlice(slice.zIndex, slice.path),
                             expectedSha256 = slice.sha256,
                         )
                     },
-                ) { path -> manager.open(path) }
+                    orbV3Validation,
+                )
+                val mapFingerprints = orbV3Validation.entries
+                    .filter { it.sliceIndex == null }
+                    .associate { it.assetPath to it.sha256 }
                 TransitionAssetFingerprintRegistry.staged(
                     stagedDrawFingerprints,
                     coreFingerprints.sliceSha256,
                     coreFingerprints.aggregateSha256,
+                    textureSha256ByPath = mapFingerprints,
                     sourceContractSha256 = stagedContract?.second.orEmpty(),
                 )
             }
@@ -734,6 +739,7 @@ internal class WaterWorldStaticRenderer(
             if (assetManager != null) {
                 check(stagedParticleSourceContract != null) { "TRANSITION_SOURCE_CONTRACT_NOT_STAGED" }
                 val volRenderer = OrbFluidVolumeRenderer()
+                volRenderer.configureRuntimeEvidence(root, sceneGeneration, glContextGeneration)
                 volRenderer.init(subdivisions = 4, assetManager = assetManager)
                 coreVolumeRenderer = volRenderer
             }

@@ -2,6 +2,9 @@ package com.example.waterworld.transition
 
 import java.security.MessageDigest
 import java.io.InputStream
+import com.example.orb.v3.OrbV3AssetFailure
+import com.example.orb.v3.OrbV3AssetValidationReport
+import com.example.orb.v3.OrbV3AssetPathResolver
 
 /** Immutable source identities assembled while scene and volume assets are staged. */
 internal class TransitionAssetFingerprintRegistry private constructor(
@@ -42,28 +45,141 @@ internal class TransitionAssetFingerprintRegistry private constructor(
             sources: List<CoreVolumeSliceSource>,
             open: (String) -> InputStream,
         ): StagedCoreVolumeFingerprints {
-            require(sources.size == 32 && sources.map { it.index } == (0..31).toList())
+            if (sources.size != 32) {
+                throw OrbV3AssetFailure(
+                    stage = "FINGERPRINT_REGISTRY",
+                    errorCode = "MANIFEST_SLICE_COUNT_MISMATCH",
+                    expectedValue = "32",
+                    actualValue = sources.size.toString(),
+                )
+            }
+            if (sources.map { it.index } != (0..31).toList()) {
+                throw OrbV3AssetFailure(
+                    stage = "FINGERPRINT_REGISTRY",
+                    errorCode = "MANIFEST_SLICE_INDEX_INVALID",
+                    expectedValue = (0..31).joinToString(","),
+                    actualValue = sources.map { it.index }.joinToString(","),
+                )
+            }
             val aggregate = MessageDigest.getInstance("SHA-256")
             val sliceHashes = ArrayList<String>(32)
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
             sources.forEach { source ->
-                val expectedPath = "orb_v3/volume/fluid_color_z%02d.webp".format(source.index)
-                require(source.path == expectedPath) { "CORE_VOLUME_SLICE_PATH_MISMATCH:${source.index}" }
+                val expectedPath = OrbV3AssetPathResolver.resolveVolumeSlicePath(source.index)
+                if (source.path != expectedPath) {
+                    throw OrbV3AssetFailure(
+                        stage = "FINGERPRINT_REGISTRY",
+                        errorCode = "CORE_VOLUME_SLICE_PATH_MISMATCH",
+                        assetPath = source.path,
+                        sliceIndex = source.index,
+                        expectedValue = expectedPath,
+                        actualValue = source.path,
+                    )
+                }
                 aggregate.update(source.path.toByteArray(Charsets.UTF_8))
                 val sliceDigest = MessageDigest.getInstance("SHA-256")
-                open(source.path).use { input ->
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        sliceDigest.update(buffer, 0, count)
-                        aggregate.update(buffer, 0, count)
+                try {
+                    open(source.path).use { input ->
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            sliceDigest.update(buffer, 0, count)
+                            aggregate.update(buffer, 0, count)
+                        }
                     }
+                } catch (failure: Throwable) {
+                    throw OrbV3AssetFailure(
+                        stage = "FINGERPRINT_REGISTRY",
+                        errorCode = "CORE_VOLUME_SLICE_MISSING",
+                        assetPath = source.path,
+                        sliceIndex = source.index,
+                        expectedValue = "readable asset",
+                        actualValue = failure.message,
+                        retryable = failure is java.io.IOException,
+                        cause = failure,
+                    )
                 }
                 val actual = sliceDigest.digest().toHex()
-                require(actual == source.expectedSha256) { "CORE_VOLUME_SLICE_SHA_MISMATCH:${source.index}" }
+                if (actual != source.expectedSha256) {
+                    throw OrbV3AssetFailure(
+                        stage = "FINGERPRINT_REGISTRY",
+                        errorCode = "CORE_VOLUME_SLICE_SHA_MISMATCH",
+                        assetPath = source.path,
+                        sliceIndex = source.index,
+                        expectedValue = source.expectedSha256,
+                        actualValue = actual,
+                    )
+                }
                 sliceHashes += actual
             }
             return StagedCoreVolumeFingerprints(sliceHashes.toList(), aggregate.digest().toHex())
+        }
+
+        /** Reuses the ordered path+bytes aggregate computed during strict one-read asset validation. */
+        fun stageCoreVolumeFromValidatedAssets(
+            sources: List<CoreVolumeSliceSource>,
+            validation: OrbV3AssetValidationReport,
+        ): StagedCoreVolumeFingerprints {
+            if (sources.size != 32) {
+                throw OrbV3AssetFailure(
+                    stage = "FINGERPRINT_REGISTRY",
+                    errorCode = "MANIFEST_SLICE_COUNT_MISMATCH",
+                    expectedValue = "32",
+                    actualValue = sources.size.toString(),
+                )
+            }
+            if (sources.map { it.index } != (0..31).toList()) {
+                throw OrbV3AssetFailure(
+                    stage = "FINGERPRINT_REGISTRY",
+                    errorCode = "MANIFEST_SLICE_INDEX_INVALID",
+                    expectedValue = (0..31).joinToString(","),
+                    actualValue = sources.map { it.index }.joinToString(","),
+                )
+            }
+            val verified = validation.entries.filter { it.sliceIndex != null }
+            if (verified.size != 32 || verified.mapNotNull { it.sliceIndex } != (0..31).toList()) {
+                throw OrbV3AssetFailure(
+                    stage = "FINGERPRINT_REGISTRY",
+                    errorCode = "MANIFEST_SLICE_COUNT_MISMATCH",
+                    expectedValue = "validated z00..z31",
+                    actualValue = verified.map { it.sliceIndex }.joinToString(","),
+                )
+            }
+            sources.zip(verified).forEach { (source, entry) ->
+                val expectedPath = OrbV3AssetPathResolver.resolveVolumeSlicePath(source.index)
+                if (source.path != expectedPath || entry.assetPath != expectedPath) {
+                    throw OrbV3AssetFailure(
+                        stage = "FINGERPRINT_REGISTRY",
+                        errorCode = "CORE_VOLUME_SLICE_PATH_MISMATCH",
+                        assetPath = source.path,
+                        sliceIndex = source.index,
+                        expectedValue = expectedPath,
+                        actualValue = "source=${source.path};validated=${entry.assetPath}",
+                    )
+                }
+                if (entry.sha256 != source.expectedSha256) {
+                    throw OrbV3AssetFailure(
+                        stage = "FINGERPRINT_REGISTRY",
+                        errorCode = "CORE_VOLUME_SLICE_SHA_MISMATCH",
+                        assetPath = source.path,
+                        sliceIndex = source.index,
+                        expectedValue = source.expectedSha256,
+                        actualValue = entry.sha256,
+                    )
+                }
+            }
+            if (!validation.coreVolumeAggregateSha256.matches(Regex("[0-9a-f]{64}"))) {
+                throw OrbV3AssetFailure(
+                    stage = "FINGERPRINT_REGISTRY",
+                    errorCode = "TRANSITION_ASSET_REGISTRY_INVALID",
+                    expectedValue = "64-character lowercase SHA256 aggregate",
+                    actualValue = validation.coreVolumeAggregateSha256,
+                )
+            }
+            return StagedCoreVolumeFingerprints(
+                sliceSha256 = verified.map { it.sha256 },
+                aggregateSha256 = validation.coreVolumeAggregateSha256,
+            )
         }
 
         fun staged(

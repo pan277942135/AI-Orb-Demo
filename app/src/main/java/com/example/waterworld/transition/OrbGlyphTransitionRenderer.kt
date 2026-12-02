@@ -2,6 +2,7 @@ package com.example.waterworld.transition
 
 import android.opengl.EGL14
 import android.opengl.GLES30
+import android.os.Build
 import android.os.Debug
 import com.example.BuildConfig
 import com.example.waterworld.TransitionGlStateSnapshot
@@ -198,6 +199,7 @@ internal class OrbGlyphTransitionRenderer {
     private var lastPrewarmNotificationNs = 0L
     @Volatile private var evidenceState: String = "IDLE"
     @Volatile private var evidenceErrorMessage: String? = null
+    @Volatile private var prewarmProgressReportNs: Long = 0L
     private val evidenceFinalizerWorker = TransitionWorkerPool.single("OrbGlyphEvidenceFinalizer", queueCapacity = 4)
     private data class TelemetryWrite(
         val transitionId: String,
@@ -250,7 +252,7 @@ internal class OrbGlyphTransitionRenderer {
         require(prewarmId.isNotBlank() && sceneSnapshot.transitionId == prewarmId)
         require(sceneSnapshot.presentedFrameId == null) { "PREWARM_MUST_NOT_USE_PRESENTED_FRAME_ID" }
         val existing = prewarmRequest
-        if (existing?.prewarmId == prewarmId && prewarmState in setOf("CAPTURING_MASKS", "READY")) return
+        if (existing?.prewarmId == prewarmId && prewarmState in setOf("CAPTURING_MASKS", "UPLOADING_ATLAS", "READY")) return
         prewarmStartedNs = System.nanoTime()
         prewarmReadyNs = 0L
         prewarmAtlasGpuReadyNs = 0L
@@ -268,6 +270,8 @@ internal class OrbGlyphTransitionRenderer {
         prewarmErrorMessage = null
         prewarmResult.set(null)
         prewarmState = "CAPTURING_MASKS"
+        prewarmProgressReportNs = System.nanoTime()
+        writePrewarmProgress(prewarmRequest!!)
         notifyPrewarmListener(force = true)
     }
 
@@ -293,7 +297,12 @@ internal class OrbGlyphTransitionRenderer {
         val nowNs = System.nanoTime()
         if (!force && nowNs - lastPrewarmNotificationNs < 250_000_000L) return
         lastPrewarmNotificationNs = nowNs
-        onPrewarmStateChanged?.invoke(prewarmStatus())
+        val status = prewarmStatus()
+        onPrewarmStateChanged?.invoke(status)
+        if (status.state == "CAPTURING_MASKS" && nowNs - prewarmProgressReportNs >= 5_000_000_000L) {
+            prewarmProgressReportNs = nowNs
+            prewarmRequest?.let(::writePrewarmProgress)
+        }
     }
 
     private fun servicePrewarm(
@@ -316,6 +325,7 @@ internal class OrbGlyphTransitionRenderer {
                 prewarmState = "TIMEOUT"
                 prewarmErrorCode = "PREWARM_TIMEOUT"
                 prewarmErrorMessage = "T0 source prewarm exceeded ${PREWARM_TIMEOUT_MS}ms"
+                writePrewarmFailure(request, prewarmErrorCode.orEmpty(), prewarmErrorMessage.orEmpty())
                 notifyPrewarmListener(force = true)
                 return
             }
@@ -362,6 +372,8 @@ internal class OrbGlyphTransitionRenderer {
                         check(sources.dissolveObjectIds.size == 46 && sources.objectMaskAtlas.layers.size == 46)
                         check(sources.residentUnions.sumOf { it.segmentIds.size } == 13)
                         check(sources.coreVolumeSliceCount == 32)
+                        check(sources.sourceMaskCount - sources.coreVolumeSliceCount == 50)
+                        check(sources.objectMaskAtlas.roundTripDifferencePixelCount == 0L)
                         check(sources.sourceContractSha256.matches(Regex("[0-9a-f]{64}")))
                         val identity = TransitionPrewarmIdentity.from(
                             request.sceneSnapshot,
@@ -369,7 +381,18 @@ internal class OrbGlyphTransitionRenderer {
                             sources.sourceContractSha256,
                             sources.assetFingerprintSha256,
                         )
+                        check(identity.matches(request.sceneSnapshot, sources.assetFingerprintSha256)) {
+                            "PREWARM_IDENTITY_INVALID"
+                        }
+                        prewarmState = "UPLOADING_ATLAS"
+                        writePrewarmProgress(request)
+                        notifyPrewarmListener(force = true)
                         val maxTextureSize = objectDissolveRenderer.uploadAtlas(sources.objectMaskAtlas)
+                        check(objectDissolveRenderer.hasUploadedAtlas) { "PREWARM_ATLAS_GPU_UPLOAD_FAILED" }
+                        val glError = GLES30.glGetError()
+                        check(glError == GLES30.GL_NO_ERROR) {
+                            "PREWARM_ATLAS_GPU_UPLOAD_FAILED:GL_ERROR_0x${glError.toString(16)}"
+                        }
                         prewarmAtlasGpuReadyNs = System.nanoTime()
                         uploadedPrewarmIdentity = identity
                         prewarmIdentity = identity
@@ -380,6 +403,7 @@ internal class OrbGlyphTransitionRenderer {
                         prewarmState = "FAILED"
                         prewarmErrorCode = "PREWARM_CONTRACT_INVALID"
                         prewarmErrorMessage = error.message ?: error.javaClass.simpleName
+                        writePrewarmFailure(request, prewarmErrorCode.orEmpty(), prewarmErrorMessage.orEmpty())
                     }
                     notifyPrewarmListener(force = true)
                 },
@@ -406,15 +430,26 @@ internal class OrbGlyphTransitionRenderer {
         val json = JSONObject()
             .put("schemaVersion", 1)
             .put("state", "READY")
+            .put("buildRevision", BuildConfig.BUILD_REVISION)
+            .put("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
+            .put("apiLevel", Build.VERSION.SDK_INT)
+            .put("glVendor", GLES30.glGetString(GLES30.GL_VENDOR) ?: "UNKNOWN")
+            .put("glRenderer", GLES30.glGetString(GLES30.GL_RENDERER) ?: "UNKNOWN")
             .put("prewarm", identity.toJson())
             .put("assetFingerprintSha256", identity.assetFingerprintSha256)
             .put("captureCount", sources.sourceMaskCount)
+            .put("plannedNonVolumeSourceMaskCount", 50)
+            .put("completedNonVolumeGpuMaskCaptureCount", sources.sourceMaskCount - sources.coreVolumeSliceCount)
+            .put("plannedCoreVolumeSliceCaptureCount", 32)
+            .put("completedCoreVolumeGpuSliceCaptureCount", sources.coreVolumeSliceCount)
             .put("drawBindingCount", sources.drawBindingCount)
             .put("independentDissolveObjectCount", sources.dissolveObjectIds.size)
             .put("residentSegmentCount", sources.residentUnions.sumOf { it.segmentIds.size })
             .put("coreVolumeSliceCount", sources.coreVolumeSliceCount)
             .put("atlasPageCount", sources.objectMaskAtlas.pages.size)
             .put("atlasRoundTripDifferencePixelCount", sources.objectMaskAtlas.roundTripDifferencePixelCount)
+            .put("atlasGpuUpload", "PASS")
+            .put("prewarmIdentity", if (identity.matches(request.sceneSnapshot, sources.assetFingerprintSha256)) "VALID" else "INVALID")
             .put("atlasMaxTextureSize", maxTextureSize)
             .put("atlasUploadedBeforeUserClick", true)
             .put("glReadbackMode", "PBO_FENCE")
@@ -422,8 +457,9 @@ internal class OrbGlyphTransitionRenderer {
             .put("pboMetrics", sources.gpuReadbackMetrics ?: JSONObject())
         val write = Runnable {
             runCatching {
+                if (prewarmRequest?.prewarmId != request.prewarmId) return@runCatching
                 request.evidenceDirectory.mkdirs()
-                writeJson(request.evidenceDirectory, "prewarm_runtime_manifest.json", json)
+                writePrewarmRuntimeManifest(request, json)
                 writeJson(request.evidenceDirectory, "prewarm_cache_manifest.json", JSONObject()
                     .put("prewarmId", request.prewarmId)
                     .put("snapshotFingerprint", identity.snapshotFingerprint)
@@ -444,6 +480,11 @@ internal class OrbGlyphTransitionRenderer {
         val json = JSONObject()
             .put("schemaVersion", 1)
             .put("state", prewarmState)
+            .put("buildRevision", BuildConfig.BUILD_REVISION)
+            .put("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
+            .put("apiLevel", Build.VERSION.SDK_INT)
+            .put("glVendor", runCatching { GLES30.glGetString(GLES30.GL_VENDOR) }.getOrNull() ?: "UNKNOWN")
+            .put("glRenderer", runCatching { GLES30.glGetString(GLES30.GL_RENDERER) }.getOrNull() ?: "UNKNOWN")
             .put("prewarmId", request.prewarmId)
             .put("snapshotFingerprint", request.sceneSnapshot.snapshotFingerprint)
             .put("presentedFrameId", JSONObject.NULL)
@@ -451,10 +492,15 @@ internal class OrbGlyphTransitionRenderer {
             .put("errorMessage", detail)
             .put("completedCaptureCount", prewarmBridge?.completedCount ?: 0)
             .put("totalCaptureCount", 82)
+            .put("plannedNonVolumeSourceMaskCount", 50)
+            .put("plannedCoreVolumeSliceCaptureCount", 32)
+            .put("atlasGpuUpload", "NOT_PASS")
+            .put("prewarmIdentity", "INVALID_OR_NOT_COMPLETE")
         val write = Runnable {
             runCatching {
+                if (prewarmRequest?.prewarmId != request.prewarmId) return@runCatching
                 request.evidenceDirectory.mkdirs()
-                writeJson(request.evidenceDirectory, "prewarm_runtime_manifest.json", json)
+                writePrewarmRuntimeManifest(request, json)
             }
         }
         try {
@@ -462,6 +508,50 @@ internal class OrbGlyphTransitionRenderer {
         } catch (error: java.util.concurrent.RejectedExecutionException) {
             android.util.Log.e("OrbGlyphTransition", "Prewarm failure evidence queue is full for ${request.prewarmId}", error)
         }
+    }
+
+    private fun writePrewarmProgress(request: PrewarmRequest) {
+        val status = prewarmStatus()
+        val json = JSONObject()
+            .put("schemaVersion", 1)
+            .put("buildRevision", BuildConfig.BUILD_REVISION)
+            .put("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
+            .put("apiLevel", Build.VERSION.SDK_INT)
+            .put("glVendor", runCatching { GLES30.glGetString(GLES30.GL_VENDOR) }.getOrNull() ?: "UNKNOWN")
+            .put("glRenderer", runCatching { GLES30.glGetString(GLES30.GL_RENDERER) }.getOrNull() ?: "UNKNOWN")
+            .put("state", status.state)
+            .put("prewarmId", request.prewarmId)
+            .put("sceneGeneration", request.sceneSnapshot.sceneGeneration)
+            .put("glContextGeneration", request.sceneSnapshot.glContextGeneration)
+            .put("snapshotFingerprint", request.sceneSnapshot.snapshotFingerprint)
+            .put("presentedFrameId", JSONObject.NULL)
+            .put("plannedNonVolumeSourceMaskCount", 50)
+            .put("plannedCoreVolumeSliceCaptureCount", 32)
+            .put("completedCaptureCount", status.completedCaptureCount)
+            .put("totalCaptureCount", 82)
+            .put("captureProgress", status.progress.toDouble())
+            .put("atlasGpuUpload", if (status.state == "READY") "PASS" else "PENDING")
+            .put("prewarmIdentity", if (status.state == "READY") "VALID" else "PENDING")
+            .put("errorCode", status.errorCode ?: JSONObject.NULL)
+            .put("errorMessage", status.errorMessage ?: JSONObject.NULL)
+        val write = Runnable {
+            runCatching {
+                if (prewarmRequest?.prewarmId != request.prewarmId) return@runCatching
+                request.evidenceDirectory.mkdirs()
+                writePrewarmRuntimeManifest(request, json)
+            }
+        }
+        try {
+            evidenceWorker.execute(write)
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            android.util.Log.e("OrbGlyphTransition", "Prewarm progress evidence queue is full for ${request.prewarmId}", error)
+        }
+    }
+
+    private fun writePrewarmRuntimeManifest(request: PrewarmRequest, json: JSONObject) {
+        writeJson(request.evidenceDirectory, "prewarm_runtime_manifest.json", json)
+        val safeId = request.prewarmId.replace(Regex("[^A-Za-z0-9_.-]"), "_")
+        writeJson(request.evidenceDirectory, "prewarm_runtime_manifest_$safeId.json", json)
     }
 
     fun pauseClock(nowNs: Long = System.nanoTime()) = controller.pauseClock(nowNs)
@@ -2379,8 +2469,11 @@ internal class OrbGlyphTransitionRenderer {
         prewarmIdentity = null
         if (prewarmState != "IDLE") {
             prewarmState = "CONTEXT_LOST"
-            prewarmErrorCode = "GL_CONTEXT_LOST"
+            prewarmErrorCode = "CORE_VOLUME_CONTEXT_LOST"
             prewarmErrorMessage = "GL context changed; T0 resources must be prewarmed again"
+            prewarmRequest?.let {
+                writePrewarmFailure(it, "CORE_VOLUME_CONTEXT_LOST", prewarmErrorMessage.orEmpty())
+            }
             notifyPrewarmListener(force = true)
         }
         prewarmBridge?.cancel("CONTEXT_LOST:GL_CONTEXT_LOST")
@@ -2415,7 +2508,14 @@ internal class OrbGlyphTransitionRenderer {
     fun release() {
         rendererReleased = true
         prewarmBridge?.cancel("PREWARM_CANCELLED:renderer-released")
-        prewarmState = if (prewarmState == "READY") "READY" else "CANCELLED"
+        if (prewarmState in setOf("CAPTURING_MASKS", "UPLOADING_ATLAS")) {
+            prewarmState = "CANCELLED"
+            prewarmErrorCode = "PREWARM_CAPTURE_FAILED"
+            prewarmErrorMessage = "Renderer released while prewarm was active"
+            prewarmRequest?.let {
+                writePrewarmFailure(it, prewarmErrorCode.orEmpty(), prewarmErrorMessage.orEmpty())
+            }
+        }
         val request = activeRequest
         if (request != null && controller.isAnimating) {
             controller.cancel("CANCELLED_BY_ACTIVITY_OR_RENDERER_RELEASE")

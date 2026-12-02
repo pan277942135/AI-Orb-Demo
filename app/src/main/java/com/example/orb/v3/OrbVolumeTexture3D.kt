@@ -4,8 +4,10 @@ import android.content.res.AssetManager
 import android.opengl.GLES30
 import android.util.Log
 import com.example.orb.gl.GlShaderProgram
+import java.io.File
 
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -75,7 +77,9 @@ data class OrbVolumeTelemetry(
  * - Unit 3: `uCausticsMap` (`GL_TEXTURE_2D`, 256x256 `GL_RGBA8` linear data, uniform `uCausticsIsSrgb`)
  * - Unit 4: `uGlassEnvMap` (`GL_TEXTURE_2D`, 512x256 `GL_SRGB8_ALPHA8`, uniform `uGlassEnvIsSrgb`)
  */
-class OrbVolumeTexture3D {
+class OrbVolumeTexture3D(
+  private val assetDecoder: (AssetManager) -> DecodedOrbV3Assets = OrbWebpAssetLoader::loadAll,
+) {
 
   var volumeTexId: Int = 0
     private set
@@ -93,6 +97,13 @@ class OrbVolumeTexture3D {
   private val preloadStarted = AtomicBoolean(false)
   private val decodedAssetsRef = AtomicReference<DecodedOrbV3Assets?>(null)
   private val decodeFailureRef = AtomicReference<Throwable?>(null)
+  private val uploadFailureRef = AtomicReference<Throwable?>(null)
+  private val decodeGeneration = AtomicLong(0L)
+  private val decodeResultLock = Any()
+  @Volatile private var reportDirectory: File? = null
+  @Volatile private var assetGeneration: Long = 0L
+  @Volatile private var glContextGeneration: Long = 0L
+  @Volatile private var decodeRetryCount: Int = 0
   @Volatile private var contextLostFlag: Boolean = false
   @Volatile private var uploadAttempts: Int = 0
 
@@ -105,19 +116,30 @@ class OrbVolumeTexture3D {
       volumeTexId != 0 &&
       fluidDetailTexId != 0 &&
       causticsTexId != 0 &&
-      glassEnvTexId != 0
+      glassEnvTexId != 0 &&
+      telemetry.uploadGlError == GLES30.GL_NO_ERROR
+
+  fun configureRuntimeEvidence(directory: File, sceneGeneration: Long, contextGeneration: Long) {
+    reportDirectory = directory
+    assetGeneration = sceneGeneration
+    glContextGeneration = contextGeneration
+  }
 
   /**
    * Called when EGL context is lost or recreated: drops stale GL texture handles without invoking
    * `glDeleteTextures` on an invalid context, while preserving decoded RGBA buffers in memory so
    * subsequent [uploadIfReady] re-uploads immediately via `CORE_VOLUME_CONTEXT_LOST -> CORE_VOLUME_REUPLOADING -> CORE_VOLUME_READY`.
    */
-  fun markContextLost() {
+  fun markContextLost(newContextGeneration: Long? = null) {
     volumeTexId = 0
     fluidDetailTexId = 0
     causticsTexId = 0
     glassEnvTexId = 0
     contextLostFlag = true
+    uploadFailureRef.set(null)
+    if (newContextGeneration != null) glContextGeneration = newContextGeneration
+    else glContextGeneration += 1L
+    OrbV3RuntimeReportWriter.writeContextLost(reportDirectory, glContextGeneration, assetGeneration)
     telemetry = telemetry.copy(
       isLoaded = false,
       lifecycleState = CoreVolumeLifecycleState.CORE_VOLUME_CONTEXT_LOST,
@@ -141,27 +163,58 @@ class OrbVolumeTexture3D {
       )
       return
     }
-    if (decodedAssetsRef.get() != null || decodeFailureRef.get() != null) {
-      return
+    val request = synchronized(decodeResultLock) {
+      if (decodedAssetsRef.get() != null || decodeFailureRef.get() != null) return
+      if (!preloadStarted.compareAndSet(false, true)) return
+      val generation = decodeGeneration.incrementAndGet()
+      telemetry = telemetry.copy(
+        loadState = OrbV3LoadState.LOADING,
+        isLoaded = false,
+        lifecycleState = CoreVolumeLifecycleState.CORE_VOLUME_LOADING,
+        uploadGlStatus = "DECODING",
+        statusMessage = "Decoding V3 WebP 3D Volume (background)...",
+      )
+      generation to decodeRetryCount
     }
-    if (!preloadStarted.compareAndSet(false, true)) {
-      return
-    }
-    telemetry = telemetry.copy(
-      loadState = OrbV3LoadState.LOADING,
-      isLoaded = false,
-      lifecycleState = CoreVolumeLifecycleState.CORE_VOLUME_LOADING,
-      uploadGlStatus = "DECODING",
-      statusMessage = "Decoding V3 WebP 3D Volume (background)...",
-    )
+    val requestGeneration = request.first
+    val requestAttempt = request.second
+    val decodeStartedNs = System.nanoTime()
     Thread(
       {
         try {
-          val decoded = OrbWebpAssetLoader.loadAll(assetManager)
-          decodedAssetsRef.set(decoded)
+          val decoded = assetDecoder(assetManager)
+          synchronized(decodeResultLock) {
+            if (decodeGeneration.get() == requestGeneration) {
+              decodedAssetsRef.set(decoded)
+              decodeFailureRef.set(null)
+              uploadFailureRef.set(null)
+              decodeRetryCount = 0
+              OrbV3RuntimeReportWriter.writeDecode(
+                reportDirectory,
+                decoded.manifest,
+                (System.nanoTime() - decodeStartedNs) / 1_000_000.0,
+                null,
+                assetGeneration,
+                requestAttempt,
+              )
+            }
+          }
         } catch (t: Throwable) {
           Log.e(TAG, "V3_ASSET_ERROR: Background WebP decode failed", t)
-          decodeFailureRef.set(t)
+          synchronized(decodeResultLock) {
+            if (decodeGeneration.get() == requestGeneration) {
+              val failure = asAssetFailure(t, "WEBP_DECODE", "WEBP_DECODE_FAILED")
+              decodeFailureRef.set(failure)
+              OrbV3RuntimeReportWriter.writeDecode(
+                reportDirectory,
+                null,
+                (System.nanoTime() - decodeStartedNs) / 1_000_000.0,
+                failure,
+                assetGeneration,
+                requestAttempt,
+              )
+            }
+          }
         }
       },
       "OrbV3WebpDecoder",
@@ -170,6 +223,34 @@ class OrbVolumeTexture3D {
       priority = Thread.NORM_PRIORITY
       start()
     }
+  }
+
+  /** Retries only failures marked transient; deterministic manifest/identity failures remain blocked. */
+  fun retryAsync(assetManager: AssetManager?): Boolean {
+    if (assetManager == null) return false
+    val accepted = synchronized(decodeResultLock) {
+      val failure = uploadFailureRef.get() ?: decodeFailureRef.get()
+      if (failure !is OrbV3AssetFailure || !failure.retryable || decodeRetryCount >= MAX_DECODE_RETRIES) {
+        false
+      } else {
+        decodeRetryCount += 1
+        decodedAssetsRef.set(null)
+        decodeFailureRef.set(null)
+        uploadFailureRef.set(null)
+        preloadStarted.set(false)
+        telemetry = telemetry.copy(
+          loadState = OrbV3LoadState.LOADING,
+          isLoaded = false,
+          lifecycleState = CoreVolumeLifecycleState.CORE_VOLUME_LOADING,
+          uploadGlStatus = "RETRYING_TRANSIENT_FAILURE",
+          statusMessage = "Retrying transient Core Volume asset preparation",
+        )
+        true
+      }
+    }
+    if (!accepted) return false
+    preloadAsync(assetManager)
+    return true
   }
 
   /**
@@ -196,8 +277,11 @@ class OrbVolumeTexture3D {
 
     val failure = decodeFailureRef.get()
     if (failure != null) {
+      if (failure is OrbV3AssetFailure && failure.retryable && retryAsync(assetManager)) {
+        return true
+      }
       if (telemetry.loadState != OrbV3LoadState.V3_ASSET_ERROR) {
-        release()
+        releaseTextures()
         telemetry = OrbVolumeTelemetry(
           loadState = OrbV3LoadState.V3_ASSET_ERROR,
           isLoaded = false,
@@ -205,15 +289,23 @@ class OrbVolumeTexture3D {
           uploadGlStatus = "DECODE_FAILED",
           statusMessage = "V3_ASSET_ERROR: ${failure.message ?: failure.javaClass.simpleName}",
         )
+        OrbV3RuntimeReportWriter.writeDecode(reportDirectory, null, telemetry.decodeTimeMs.toDouble(), failure, assetGeneration, decodeRetryCount)
         return true
       }
       return false
+    }
+
+    val pendingUploadFailure = uploadFailureRef.get()
+    if (pendingUploadFailure is OrbV3AssetFailure && pendingUploadFailure.retryable && retryAsync(assetManager)) {
+      return true
     }
 
     val decoded = decodedAssetsRef.get() ?: run {
       if (assetManager != null) preloadAsync(assetManager)
       return false
     }
+    val uploadFailure = uploadFailureRef.get()
+    if (uploadFailure != null && !contextLostFlag) return false
 
     return try {
       if (contextLostFlag) {
@@ -222,22 +314,26 @@ class OrbVolumeTexture3D {
           statusMessage = "Re-uploading 32 Z-slice GL_TEXTURE_3D after EGL context recreation...",
         )
       }
-      release()
+      releaseTextures()
       uploadDecoded(decoded)
       contextLostFlag = false
+      uploadFailureRef.set(null)
       true
     } catch (t: Throwable) {
       Log.e(TAG, "V3_ASSET_ERROR: Failed to upload V3 WebP 3D Volume textures to GLES 3.0", t)
-      release()
-      decodeFailureRef.set(t)
+      releaseTextures()
+      val failure = asAssetFailure(t, "GL_TEXTURE_UPLOAD", "CORE_VOLUME_GPU_UPLOAD_FAILED")
+      uploadFailureRef.set(failure)
       telemetry = OrbVolumeTelemetry(
         loadState = OrbV3LoadState.V3_ASSET_ERROR,
         isLoaded = false,
         lifecycleState = CoreVolumeLifecycleState.CORE_VOLUME_ERROR,
         uploadGlStatus = "UPLOAD_FAILED",
         uploadAttemptCount = uploadAttempts,
-        statusMessage = "V3_ASSET_ERROR: ${t.message ?: t.javaClass.simpleName}",
+        failedAssetPath = extractAssetPathHint(failure.message),
+        statusMessage = "V3_ASSET_ERROR: ${failure.message ?: failure.javaClass.simpleName}",
       )
+      OrbV3RuntimeReportWriter.writeUpload(reportDirectory, telemetry, glContextGeneration, assetGeneration, failure)
       true
     }
   }
@@ -260,14 +356,24 @@ class OrbVolumeTexture3D {
       return telemetry
     }
 
+    val decodeStartedNs = System.nanoTime()
     return try {
-      val decoded = decodedAssetsRef.get() ?: OrbWebpAssetLoader.loadAll(assetManager).also {
+      val existing = decodedAssetsRef.get()
+      val decoded = existing ?: OrbWebpAssetLoader.loadAll(assetManager).also {
         decodedAssetsRef.set(it)
+        OrbV3RuntimeReportWriter.writeDecode(
+          reportDirectory,
+          it.manifest,
+          (System.nanoTime() - decodeStartedNs) / 1_000_000.0,
+          null,
+          assetGeneration,
+        )
       }
       uploadDecoded(decoded)
     } catch (t: Throwable) {
       Log.e(TAG, "V3_ASSET_ERROR: Failed to load/upload V3 WebP 3D Volume textures", t)
-      release()
+      releaseTextures()
+      val failure = asAssetFailure(t, "GL_TEXTURE_UPLOAD", "CORE_VOLUME_GPU_UPLOAD_FAILED")
       val glErr = GLES30.glGetError()
       telemetry = OrbVolumeTelemetry(
         loadState = OrbV3LoadState.V3_ASSET_ERROR,
@@ -275,15 +381,27 @@ class OrbVolumeTexture3D {
         lifecycleState = CoreVolumeLifecycleState.CORE_VOLUME_ERROR,
         uploadGlStatus = if (glErr != GLES30.GL_NO_ERROR) "GL_ERROR_0x${glErr.toString(16)}" else "LOAD_OR_UPLOAD_FAILED",
         lastGlError = glErr,
-        failedAssetPath = extractAssetPathHint(t.message),
-        statusMessage = "V3_ASSET_ERROR: ${t.message ?: t.javaClass.simpleName}",
+        failedAssetPath = extractAssetPathHint(failure.message),
+        statusMessage = "V3_ASSET_ERROR: ${failure.message ?: failure.javaClass.simpleName}",
       )
+      if (failure.stage != "GL_TEXTURE_UPLOAD") {
+        OrbV3RuntimeReportWriter.writeDecode(
+          reportDirectory,
+          null,
+          (System.nanoTime() - decodeStartedNs) / 1_000_000.0,
+          failure,
+          assetGeneration,
+        )
+      } else {
+        OrbV3RuntimeReportWriter.writeUpload(reportDirectory, telemetry, glContextGeneration, assetGeneration, failure)
+      }
       telemetry
     }
   }
 
   private fun uploadDecoded(decoded: DecodedOrbV3Assets): OrbVolumeTelemetry {
     val uploadStart = System.nanoTime()
+    uploadAttempts += 1
 
     val max3dArr = IntArray(1)
     GLES30.glGetIntegerv(GLES30.GL_MAX_3D_TEXTURE_SIZE, max3dArr, 0)
@@ -299,13 +417,18 @@ class OrbVolumeTexture3D {
 
     val handles = IntArray(4)
     GLES30.glGenTextures(4, handles, 0)
+    if (handles.any { it == 0 }) {
+      val allocated = handles.filter { it != 0 }.toIntArray()
+      if (allocated.isNotEmpty()) GLES30.glDeleteTextures(allocated.size, allocated, 0)
+      throw IllegalStateException("CORE_VOLUME_GPU_UPLOAD_FAILED: glGenTextures returned an empty texture handle")
+    }
     volumeTexId = handles[0]
     fluidDetailTexId = handles[1]
     causticsTexId = handles[2]
     glassEnvTexId = handles[3]
 
     // 1. Upload 256x256x32 GL_TEXTURE_3D (`GL_SRGB8_ALPHA8`, linear fallback tracked independently)
-    var usedSrgbVolume = true
+    val usedSrgbVolume = true
     GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, volumeTexId)
     GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
     GLES30.glTexParameteri(GLES30.GL_TEXTURE_3D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
@@ -326,25 +449,9 @@ class OrbVolumeTexture3D {
       GLES30.GL_UNSIGNED_BYTE,
       decoded.volumeRgba,
     )
-    var err = GLES30.glGetError()
-    if (err != GLES30.GL_NO_ERROR) {
-      Log.w(TAG, "GL_SRGB8_ALPHA8 3D texture upload returned GL error 0x${err.toString(16)}; retrying with GL_RGBA8")
-      usedSrgbVolume = false
-      decoded.volumeRgba.rewind()
-      GLES30.glTexImage3D(
-        GLES30.GL_TEXTURE_3D,
-        0,
-        GLES30.GL_RGBA8,
-        decoded.volumeWidth,
-        decoded.volumeHeight,
-        decoded.volumeDepth,
-        0,
-        GLES30.GL_RGBA,
-        GLES30.GL_UNSIGNED_BYTE,
-        decoded.volumeRgba,
-      )
-      err = GLES30.glGetError()
-      check(err == GLES30.GL_NO_ERROR) { "glTexImage3D failed with GL error 0x${err.toString(16)}" }
+    val err = GLES30.glGetError()
+    check(err == GLES30.GL_NO_ERROR) {
+      "CORE_VOLUME_GPU_UPLOAD_FAILED: glTexImage3D failed with GL error 0x${err.toString(16)}"
     }
     GLES30.glBindTexture(GLES30.GL_TEXTURE_3D, 0)
 
@@ -369,9 +476,12 @@ class OrbVolumeTexture3D {
       wrapT = GLES30.GL_CLAMP_TO_EDGE,
     )
 
-    uploadAttempts += 1
     val uploadMs = (System.nanoTime() - uploadStart) * 1e-6f
     val postUploadErr = GLES30.glGetError()
+    check(postUploadErr == GLES30.GL_NO_ERROR) {
+      "CORE_VOLUME_GPU_UPLOAD_FAILED: post-upload GL error 0x${postUploadErr.toString(16)}"
+    }
+    check(volumeTexId != 0 && fluidDetailTexId != 0 && causticsTexId != 0 && glassEnvTexId != 0)
     telemetry = OrbVolumeTelemetry(
       loadState = OrbV3LoadState.LOADED,
       isLoaded = true,
@@ -399,6 +509,7 @@ class OrbVolumeTexture3D {
         "sRGB=[vol=$usedSrgbVolume,env=$usedSrgbGlassEnv,cau=$usedSrgbCaustics,det=$usedSrgbDetail] " +
         "decode=${String.format("%.1f", telemetry.decodeTimeMs)}ms upload=${String.format("%.1f", telemetry.uploadTimeMs)}ms",
     )
+    OrbV3RuntimeReportWriter.writeUpload(reportDirectory, telemetry, glContextGeneration, assetGeneration, null)
     return telemetry
   }
 
@@ -408,7 +519,7 @@ class OrbVolumeTexture3D {
     wrapS: Int,
     wrapT: Int,
   ): Boolean {
-    var usedSrgb = tex.isSrgb
+    val usedSrgb = tex.isSrgb
     val requestedFormat = if (tex.isSrgb) GLES30.GL_SRGB8_ALPHA8 else GLES30.GL_RGBA8
     GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texId)
     GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
@@ -427,24 +538,7 @@ class OrbVolumeTexture3D {
       GLES30.GL_UNSIGNED_BYTE,
       tex.rgbaBuffer,
     )
-    var err = GLES30.glGetError()
-    if (err != GLES30.GL_NO_ERROR && tex.isSrgb) {
-      Log.w(TAG, "GL_SRGB8_ALPHA8 upload failed for ${tex.id} (0x${err.toString(16)}); retrying with GL_RGBA8")
-      usedSrgb = false
-      tex.rgbaBuffer.rewind()
-      GLES30.glTexImage2D(
-        GLES30.GL_TEXTURE_2D,
-        0,
-        GLES30.GL_RGBA8,
-        tex.width,
-        tex.height,
-        0,
-        GLES30.GL_RGBA,
-        GLES30.GL_UNSIGNED_BYTE,
-        tex.rgbaBuffer,
-      )
-      err = GLES30.glGetError()
-    }
+    val err = GLES30.glGetError()
     check(err == GLES30.GL_NO_ERROR) {
       "glTexImage2D failed for ${tex.id} with GL error 0x${err.toString(16)}"
     }
@@ -497,6 +591,20 @@ class OrbVolumeTexture3D {
   }
 
   fun release() {
+    synchronized(decodeResultLock) {
+      decodeGeneration.incrementAndGet()
+      preloadStarted.set(false)
+      decodedAssetsRef.set(null)
+      decodeFailureRef.set(null)
+      uploadFailureRef.set(null)
+      contextLostFlag = false
+      decodeRetryCount = 0
+      telemetry = OrbVolumeTelemetry()
+    }
+    releaseTextures()
+  }
+
+  private fun releaseTextures() {
     val toDelete = intArrayOf(volumeTexId, fluidDetailTexId, causticsTexId, glassEnvTexId)
       .filter { it != 0 }
       .toIntArray()
@@ -515,7 +623,21 @@ class OrbVolumeTexture3D {
     return match?.value
   }
 
+  private fun asAssetFailure(failure: Throwable, stage: String, code: String): OrbV3AssetFailure {
+    val existing = failure as? OrbV3AssetFailure
+    if (existing != null) return if (existing.generation == null) existing.withGeneration(assetGeneration) else existing
+    return OrbV3AssetFailure(
+      stage = stage,
+      errorCode = code,
+      assetPath = extractAssetPathHint(failure.message),
+      retryable = failure is java.io.IOException,
+      cause = failure,
+      generation = assetGeneration,
+    )
+  }
+
   companion object {
     private const val TAG = "OrbVolumeTexture3D"
+    private const val MAX_DECODE_RETRIES = 3
   }
 }

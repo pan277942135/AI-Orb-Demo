@@ -63,8 +63,19 @@ jobs:
         run: |
           mkdir -p artifacts/p0-v2.0/logs
           set -o pipefail
+          # Preserve the filtered CI policy. The complete suite still runs for this task; its frozen baseline failure is recorded as AIOrbV32ReferenceFittingTest.v32_04_stageACameraAndStageEOpticsHardGatesPassInVisualLoss.
           gradle :app:testDebugUnitTest --tests "com.example.WaterWorld*" --tests "com.example.ExistingOrbTabRegressionTest" \
-            --tests "com.example.AIOrbIntegrationRobolectricTest" --tests "com.example.waterworld.*" :app:lintDebug \
+            --tests "com.example.AIOrbIntegrationRobolectricTest" --tests "com.example.waterworld.*" \
+            --tests "com.example.AIOrbV3ReferenceAndAssetTest" --tests "com.example.AIOrbV3VolumeShaderAndLoaderTest" \
+            --tests "com.example.orb.v3.OrbV3AssetPathResolverTest" --tests "com.example.orb.v3.OrbV3AssetManifestContractTest" \
+            --tests "com.example.waterworld.WaterWorldAssetStagingIntegrationTest" \
+            --tests "com.example.waterworld.transition.TransitionAssetFingerprintRegistryTest" \
+            --tests "com.example.waterworld.transition.OrbGlyphReadyBundleGateTest" \
+            --tests "com.example.waterworld.transition.TransitionPrewarmAndCapturePipelineTest" \
+            --tests "com.example.waterworld.transition.TransitionMaskEvidenceWriterTest" \
+            --tests "com.example.waterworld.transition.TransitionResourceUploadTransactionTest" \
+            --tests "com.example.waterworld.transition.TransitionRuntimeDiagnosticsTest" \
+            --tests "com.example.waterworld.OrbGlyphTransitionContractTest" :app:lintDebug \
             --no-daemon --console=plain 2>&1 | tee artifacts/p0-v2.0/logs/ci-filtered-tests-and-lint.log
       - name: Verify merged Debug manifest, packaged APK internals, record Exact-HEAD SHA256 and bundle Evidence ZIPs
         run: |
@@ -388,6 +399,9 @@ jobs:
               'ci_tests': test_count,
           }, indent=2))
           PY
+      - name: Create R1.1 exact-HEAD APK and evidence
+        if: success()
+        run: python3 tools/water-world-scene-assembly/package_p0_v2_0_r1_1.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -437,6 +451,105 @@ jobs:
             artifacts/p0-v2.0/V2_APK_IDENTITY.json
           if-no-files-found: error
           retention-days: 90
+      - uses: actions/upload-artifact@v4
+        id: upload_r1_1_apk
+        if: success()
+        with:
+          name: ai-orb-demo-p0-v2.0-r1.1-debug-${{ github.sha }}
+          path: |
+            artifacts/p0-v2.0-r1.1/AI-Orb-Demo-P0-V2.0-R1.1-debug.apk
+            artifacts/p0-v2.0-r1.1/APK_SHA256SUMS
+            artifacts/p0-v2.0-r1.1/BUILD_IDENTITY.json
+            artifacts/p0-v2.0-r1.1/ASSET_VALIDATION_REPORT.json
+            artifacts/p0-v2.0-r1.1/PREWARM_CONTRACT_REPORT.json
+            artifacts/p0-v2.0-r1.1/BUILD_REPORT.md
+            artifacts/p0-v2.0-r1.1/TEST_REPORT.md
+            artifacts/p0-v2.0-r1.1/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        id: upload_r1_1_evidence
+        if: success()
+        with:
+          name: ai-orb-demo-p0-v2.0-r1.1-evidence-${{ github.sha }}
+          path: |
+            artifacts/p0-v2.0-r1.1/AI-Orb-Demo-P0-V2.0-R1.1-Evidence.zip
+            artifacts/p0-v2.0-r1.1/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90
+      - name: Write R1.1 final report with exact-HEAD download URLs
+        if: success()
+        env:
+          HEAD_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          APK_ARTIFACT_URL: ${{ steps.upload_r1_1_apk.outputs.artifact-url }}
+          EVIDENCE_ARTIFACT_URL: ${{ steps.upload_r1_1_evidence.outputs.artifact-url }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          root = Path('artifacts/p0-v2.0-r1.1')
+          identity = json.loads((root / 'BUILD_IDENTITY.json').read_text())
+          assets = json.loads((root / 'ASSET_VALIDATION_REPORT.json').read_text())
+          prewarm = json.loads((root / 'PREWARM_CONTRACT_REPORT.json').read_text())
+          checksums = {
+              file_name: digest
+              for line in (root / 'SHA256SUMS').read_text().splitlines()
+              if line.strip()
+              for digest, file_name in [line.strip().split('  ', 1)]
+          }
+          local_tests = Path('R1_1_LOCAL_TEST_REPORT.md')
+          full_tests = local_tests.read_text() if local_tests.is_file() else 'Full suite report missing.'
+          source_audit = Path('R1_1_SOURCE_AUDIT.md').read_text() if Path('R1_1_SOURCE_AUDIT.md').is_file() else 'Source audit missing.'
+          report = (
+              '# WATER WORLD P0 V2.0 R1.1 Final Report\n\n'
+              f'- Starting Main SHA: 8407164e01fef0681eaa47a3640ea5189bb4d633\n'
+              f'- Final Main SHA: {os.environ["HEAD_SHA"]}\n'
+              f'- Exact-HEAD CI Run: {os.environ["RUN_URL"]}\n'
+              f'- APK: {identity["apkFile"]}\n- APK SHA256: {identity["apkSha256"]}\n'
+              f'- APK size: {identity["apkSizeBytes"]} bytes; application ID: {identity["applicationId"]}; signing certificate SHA256: {identity["signingCertificateSha256"]}\n'
+              f'- APK download: {os.environ["APK_ARTIFACT_URL"]}\n'
+              f'- Evidence ZIP: AI-Orb-Demo-P0-V2.0-R1.1-Evidence.zip\n'
+              f'- Evidence ZIP SHA256: {checksums["AI-Orb-Demo-P0-V2.0-R1.1-Evidence.zip"]}\n'
+              f'- Evidence download: {os.environ["EVIDENCE_ARTIFACT_URL"]}\n'
+              f'- Final report artifact: `ai-orb-demo-p0-v2.0-r1.1-final-report-{os.environ["HEAD_SHA"]}` in {os.environ["RUN_URL"]}.\n\n'
+              '## Root cause and architecture changes\n\n'
+              '- The Manifest stores relative `volume/...` paths while AssetManager requires full `orb_v3/...` paths. Both primary staging and static-renderer fallback passed relative Slice paths to the strict Core Volume registry, causing `CORE_VOLUME_SLICE_PATH_MISMATCH:0`.\n'
+              '- Added one resolver for exactly the 35 frozen paths; both production entries use it. Manifest order is checked as z00 through z31 and is no longer sorted to hide bad source order.\n'
+              '- Runtime reads verify bytes, SHA256, WebP envelope, dimensions and Android decode from the same byte array. The one-Bitmap-at-a-time ARGB_8888 path, unscaled/unpremultiplied alpha and direct-buffer upload remain in place.\n'
+              '- PreparedScene is published only after scene staging, all 56 draw bindings, mesh/texture/material/motion/particle contracts, 32 Slice fingerprints, 3 Map identities and registry construction complete. Generation-scoped decode, GL lifecycle checks and persistent diagnostics were added.\n'
+              '- The existing T0/PBO/Fence capture path remains, with explicit CAPTURING_MASKS → UPLOADING_ATLAS → READY gates for 50 non-volume and 32 Core Volume masks.\n\n'
+              '## Resource validation\n\n'
+              f'- Packaged APK: {assets["validatedCount"]}/35 WebP files verified by exact byte length, manifest SHA256, RIFF/WEBP and VP8L checks; {assets["volumeSliceCount"]}/32 Slices and {assets["mapCount"]}/3 Maps.\n'
+              f'- APK WebP bytes: {assets["totalDiskBytes"]}; path+bytes Core Volume aggregate SHA256: `{assets["coreVolumeAggregateSha256"]}`; Manifest schema: `{assets["manifestSchema"]}`. Robolectric API 36 exercises real AssetManager scene staging; the exact-HEAD V3 decoder test decodes all 35 assets.\n'
+              '- PreparedScene staging and registry integration: PASS in the exact-HEAD Robolectric suite.\n'
+              '- Core Volume physical-device decode, GPU upload and READY: NOT_RUN; no Android GPU device is attached to this hosted environment.\n\n'
+              '## T0 Prewarm\n\n'
+              f'- Frozen plan contract: {prewarm["nonVolumeMaskPlanCount"]} non-volume + {prewarm["coreVolumeSlicePlanCount"]} Core Volume = {prewarm["expectedCapturePlanCount"]} captures.\n'
+              '- Actual API 36 device captures, atlas round-trip, atlas GPU upload and runtime prewarm identity: NOT_RUN. No runtime READY result is claimed.\n\n'
+              '## Build and tests\n\n'
+              f'- Filtered Exact-HEAD CI tests: {identity["filteredCiTestCount"]} passed, '
+              f'{identity["filteredCiFailures"]} failures; {identity["filteredCiErrors"]} errors.\n'
+              '- compileDebugKotlin, compileDebugAndroidTestKotlin, assembleDebug, assembleAndroidTest, compileReleaseKotlin and lintDebug: PASS.\n'
+              '- APK signature verification, packaged Manifest asset checks and SHA256: PASS.\n\n'
+              '### Full unfiltered local unit-test suite\n\n'
+              f'{full_tests}\n'
+              '## Outstanding device validation\n\n'
+              '- A physical/API 36 GLES 3.0 device is required to record Core Volume GPU upload, finish all 82 T0 captures, confirm zero atlas round-trip difference and validate the READY identity. These remain NOT_RUN.\n\n'
+              '## Source audit and changed files\n\n'
+              f'{source_audit}\n'
+          )
+          (root / 'WATER_WORLD_P0_V2_0_R1_1_FINAL_REPORT.md').write_text(report)
+          PY
+      - uses: actions/upload-artifact@v4
+        id: upload_r1_1_final_report
+        if: success()
+        with:
+          name: ai-orb-demo-p0-v2.0-r1.1-final-report-${{ github.sha }}
+          path: artifacts/p0-v2.0-r1.1/WATER_WORLD_P0_V2_0_R1_1_FINAL_REPORT.md
+          if-no-files-found: error
+          retention-days: 90
       - name: Publish exact-HEAD artifact links
         if: success()
         run: |
@@ -447,4 +560,9 @@ jobs:
             echo "- Workflow run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo "- APK artifact: ${{ steps.upload_v2_apk.outputs.artifact-url }}"
             echo "- Evidence artifact: ${{ steps.upload_v2_evidence.outputs.artifact-url }}"
+            echo ''
+            echo '## Water World P0 V2.0 R1.1 exact-HEAD delivery'
+            echo "- APK: ${{ steps.upload_r1_1_apk.outputs.artifact-url }}"
+            echo "- Evidence ZIP: ${{ steps.upload_r1_1_evidence.outputs.artifact-url }}"
+            echo "- Final report: ${{ steps.upload_r1_1_final_report.outputs.artifact-url }}"
           } >> "$GITHUB_STEP_SUMMARY"
