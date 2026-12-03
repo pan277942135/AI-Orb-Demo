@@ -69,6 +69,7 @@ jobs:
       - name: Compile, run unit tests, and assemble exact-head Debug APKs
         id: build
         run: |
+          set +e
           set -uo pipefail
           ./gradlew \
             :app:compileDebugKotlin \
@@ -152,6 +153,7 @@ jobs:
         id: api36
         if: ${{ steps.build.outcome == 'success' }}
         run: |
+          set +e
           set -uo pipefail
           python3 tools/tab3_transition/api36_emulator_session.py \
             --gpu-renderer swangle \
