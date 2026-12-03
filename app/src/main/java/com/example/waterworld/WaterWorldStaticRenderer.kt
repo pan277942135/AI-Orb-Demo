@@ -150,10 +150,14 @@ internal class WaterWorldStaticRenderer(
     private var transitionAssetFingerprintRegistry: TransitionAssetFingerprintRegistry? = null
     private var transitionPrewarmSceneSnapshot: TransitionSceneSnapshot? = null
     private var stagedParticleSourceContract: Pair<String, String>? = null
+    private var coreVolumeUploadTrace: WaterWorldR1_4Diagnostics.Span? = null
     @Volatile private var lastCoreInspection: OrbFluidVolumeRenderer.CoreGpuInspection? = null
     @Volatile private var lastPresentViewport: PresentViewport? = null
     @Volatile private var presentedFrameId: Long = 0L
     @Volatile private var glErrorCount: Int = 0
+
+    internal val diagnosticSceneGeneration: Long get() = sceneGeneration
+    internal val diagnosticGlContextGeneration: Long get() = glContextGeneration
 
     internal fun setOrbGlyphTransitionListener(
         listener: ((OrbGlyphTransitionRenderer.TransitionStatusSnapshot) -> Unit)?
@@ -244,6 +248,8 @@ internal class WaterWorldStaticRenderer(
     /** Renders deterministic T=0 into an off-screen source target without freezing live playback. */
     internal fun startTransitionPrewarm(prewarmId: String, evidenceDirectory: File): WaterWorldDynamicFrameSnapshot {
         require(prewarmId.isNotBlank())
+        WaterWorldR1_4Diagnostics.setSceneGeneration(sceneGeneration)
+        WaterWorldR1_4Diagnostics.setGlContextGeneration(glContextGeneration)
         orbGlyphTransitionRenderer.markLiveSceneReady()
         val snapshot = transitionMaskSnapshot()
         val prewarmScene = lockTransitionSceneSnapshot(prewarmId, snapshot, presentedFrameId = null)
@@ -252,12 +258,19 @@ internal class WaterWorldStaticRenderer(
         val pool = checkNotNull(targetPool)
         val shaderReceipts = mutableListOf<ShaderProgramReadinessReceipt>()
         try {
-            shaderReceipts += checkNotNull(shaders) { "WATER_WORLD_SHADERS_NOT_INITIALIZED" }
-                .readinessReceipts()
-            shaderReceipts += checkNotNull(coreVolumeRenderer) { "CORE_VOLUME_RENDERER_NOT_INITIALIZED" }
-                .prepareProductionShaderReadiness()
-            shaderReceipts += transitionMaskCapture.prepareRequiredPrograms(glContextGeneration)
-            shaderReceipts += orbGlyphTransitionRenderer.prepareRequiredPrograms(glContextGeneration)
+            shaderReceipts += WaterWorldR1_4Diagnostics.trace("A15_CORE_SHADER_ADMISSION") {
+                checkNotNull(shaders) { "WATER_WORLD_SHADERS_NOT_INITIALIZED" }.readinessReceipts()
+            }
+            shaderReceipts += WaterWorldR1_4Diagnostics.trace("A16_DENSITY_SLICE_SHADER_ADMISSION") {
+                checkNotNull(coreVolumeRenderer) { "CORE_VOLUME_RENDERER_NOT_INITIALIZED" }
+                    .prepareProductionShaderReadiness()
+            }
+            shaderReceipts += WaterWorldR1_4Diagnostics.trace("A17_TRANSITION_MASK_SHADER_ADMISSION") {
+                transitionMaskCapture.prepareRequiredPrograms(glContextGeneration)
+            }
+            shaderReceipts += WaterWorldR1_4Diagnostics.trace("A18_ORB_GLYPH_SHADER_ADMISSION") {
+                orbGlyphTransitionRenderer.prepareRequiredPrograms(glContextGeneration)
+            }
             orbGlyphTransitionRenderer.recordShaderAdmissionReport(
                 evidenceDirectory = evidenceDirectory,
                 prewarmId = prewarmId,
@@ -281,12 +294,14 @@ internal class WaterWorldStaticRenderer(
             throw failure
         }
         orbGlyphTransitionRenderer.markT0OffscreenStarted()
-        renderDynamic(
-            snapshot = snapshot,
-            mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
-            includeTransitionOverlay = false,
-            outputTarget = pool.transitionT0SceneSource,
-        )
+        WaterWorldR1_4Diagnostics.trace("A20_T0_OFFSCREEN_RENDER") {
+            renderDynamic(
+                snapshot = snapshot,
+                mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
+                includeTransitionOverlay = false,
+                outputTarget = pool.transitionT0SceneSource,
+            )
+        }
         orbGlyphTransitionRenderer.markT0OffscreenComplete()
         transitionT0SceneFingerprint = prewarmScene.snapshotFingerprint
         orbGlyphTransitionRenderer.requestPrewarm(prewarmId, evidenceDirectory, prewarmScene, shaderReceipts)
@@ -673,7 +688,30 @@ internal class WaterWorldStaticRenderer(
 
     internal fun pollCoreVolumeUpload(): Boolean {
         val coreVol = coreVolumeRenderer ?: return false
-        return coreVol.uploadReadyAssetsIfNeeded(assetManager)
+        val trace = coreVolumeUploadTrace ?: WaterWorldR1_4Diagnostics.begin(
+            "A12_VOLUME_TEXTURE_UPLOAD",
+            JSONObject().put("sceneGeneration", sceneGeneration).put("glContextGeneration", glContextGeneration),
+        ).also { coreVolumeUploadTrace = it }
+        return try {
+            val result = coreVol.uploadReadyAssetsIfNeeded(assetManager)
+            if (coreVol.isVolumeReady) {
+                WaterWorldR1_4Diagnostics.end(
+                    trace,
+                    details = JSONObject().put("uploadReady", true)
+                        .put("lifecycleState", coreVol.lifecycleState.name),
+                )
+                coreVolumeUploadTrace = null
+            } else if (coreVol.lifecycleState == com.example.orb.v3.CoreVolumeLifecycleState.CORE_VOLUME_ERROR) {
+                val failure = IllegalStateException("CORE_VOLUME_ERROR:${coreVol.volumeTelemetry.statusMessage}")
+                WaterWorldR1_4Diagnostics.end(trace, failure = failure)
+                coreVolumeUploadTrace = null
+            }
+            result
+        } catch (failure: Throwable) {
+            WaterWorldR1_4Diagnostics.end(trace, failure = failure)
+            coreVolumeUploadTrace = null
+            throw failure
+        }
     }
 
     internal fun handleCoreContextLost() {
@@ -681,6 +719,7 @@ internal class WaterWorldStaticRenderer(
         transitionPboReadbackQueue.abandonContext()
         orbGlyphTransitionRenderer.handleContextLost()
         glContextGeneration = NEXT_GL_CONTEXT_GENERATION.incrementAndGet()
+        WaterWorldR1_4Diagnostics.setGlContextGeneration(glContextGeneration)
         coreVolumeRenderer?.handleContextLost(glContextGeneration)
     }
 
@@ -693,6 +732,8 @@ internal class WaterWorldStaticRenderer(
         check(shaders == null) { "Renderer already initialized" }
         sceneGeneration++
         glContextGeneration = NEXT_GL_CONTEXT_GENERATION.incrementAndGet()
+        WaterWorldR1_4Diagnostics.setSceneGeneration(sceneGeneration)
+        WaterWorldR1_4Diagnostics.setGlContextGeneration(glContextGeneration)
         val bindings = scene.bindings
         require(bindings.isNotEmpty() && bindings.map { it.objectId }.distinct().size == bindings.size) {
             "Bindings must be non-empty with unique objectIds"
@@ -818,7 +859,13 @@ internal class WaterWorldStaticRenderer(
                 check(stagedParticleSourceContract != null) { "TRANSITION_SOURCE_CONTRACT_NOT_STAGED" }
                 val volRenderer = OrbFluidVolumeRenderer()
                 volRenderer.configureRuntimeEvidence(root, sceneGeneration, glContextGeneration)
-                volRenderer.init(subdivisions = 4, assetManager = assetManager, glContextGeneration = glContextGeneration)
+                WaterWorldR1_4Diagnostics.trace(
+                    "A11_CORE_VOLUME_INIT",
+                    JSONObject().put("sceneGeneration", sceneGeneration)
+                        .put("glContextGeneration", glContextGeneration),
+                ) {
+                    volRenderer.init(subdivisions = 4, assetManager = assetManager, glContextGeneration = glContextGeneration)
+                }
                 coreVolumeRenderer = volRenderer
             }
             checkError("initialize")
@@ -1546,8 +1593,10 @@ internal class WaterWorldStaticRenderer(
 
     private fun drawCoreDensitySlice(request: TransitionMaskCaptureRequest) {
         require(request.maskType == TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE)
+        val sliceIndex = checkNotNull(request.sliceIndex)
+        val drawSlice = {
         val renderer = checkNotNull(coreVolumeRenderer) { "Core 3D renderer is unavailable" }
-        val binding = renderer.prepareVolumeDensitySlice(checkNotNull(request.sliceIndex))
+        val binding = renderer.prepareVolumeDensitySlice(sliceIndex)
         request.gpuCaptureMetadata = TransitionMaskGpuCaptureMetadata(
             sliceIndex = binding.sliceIndex,
             zCoordinate = binding.zCoordinate,
@@ -1558,6 +1607,16 @@ internal class WaterWorldStaticRenderer(
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         val error = GLES30.glGetError()
         check(error == GLES30.GL_NO_ERROR) { "Core Volume density slice draw GL error: 0x${error.toString(16)}" }
+        }
+        if (sliceIndex == 0) {
+            WaterWorldR1_4Diagnostics.trace(
+                "A21_FIRST_VOLUME_SLICE_CAPTURE",
+                JSONObject().put("captureId", request.captureId).put("sliceIndex", sliceIndex)
+                    .put("sceneGeneration", sceneGeneration).put("glContextGeneration", glContextGeneration),
+            ) { drawSlice() }
+        } else {
+            drawSlice()
+        }
     }
 
     private fun drawTransparentEntity(

@@ -1,5 +1,6 @@
 package com.example.waterworld.transition
 
+import com.example.waterworld.WaterWorldR1_4Diagnostics
 import android.opengl.EGL14
 import android.opengl.GLES30
 import android.os.Build
@@ -313,6 +314,10 @@ internal class OrbGlyphTransitionRenderer {
         receipts: List<ShaderProgramReadinessReceipt>,
         failure: Throwable? = null,
     ) {
+        val persistTrace = WaterWorldR1_4Diagnostics.begin(
+            "A19_SHADER_REPORT_PERSISTED",
+            JSONObject().put("prewarmId", prewarmId).put("evidenceDirectory", evidenceDirectory.absolutePath),
+        )
         val rows = JSONArray()
         receipts.forEach { rows.put(it.toJson()) }
         val report = JSONObject()
@@ -327,15 +332,24 @@ internal class OrbGlyphTransitionRenderer {
             .put("failure", failure?.let { it.message ?: it.javaClass.simpleName } ?: JSONObject.NULL)
             .put("programs", rows)
         val write = Runnable {
-            runCatching {
+            try {
                 evidenceDirectory.mkdirs()
                 writeJson(evidenceDirectory, "shader_compile_report.json", report)
-            }.onFailure { error ->
+                WaterWorldR1_4Diagnostics.end(
+                    persistTrace,
+                    details = JSONObject().put("report", "shader_compile_report.json")
+                        .put("bytes", File(evidenceDirectory, "shader_compile_report.json").length()),
+                )
+            } catch (error: Throwable) {
+                WaterWorldR1_4Diagnostics.end(persistTrace, failure = error)
                 android.util.Log.e("OrbGlyphTransition", "Shader admission evidence write failed", error)
             }
         }
         runCatching { evidenceWorker.execute(write) }
-            .onFailure { error -> android.util.Log.e("OrbGlyphTransition", "Shader admission queue unavailable", error) }
+            .onFailure { error ->
+                WaterWorldR1_4Diagnostics.end(persistTrace, failure = error)
+                android.util.Log.e("OrbGlyphTransition", "Shader admission queue unavailable", error)
+            }
     }
 
     private fun prewarmStatus(): PrewarmStatusSnapshot {

@@ -4,6 +4,7 @@ import android.opengl.GLES30
 import com.example.BuildConfig
 import com.example.waterworld.TransitionMaskCaptureRequest
 import com.example.waterworld.TransitionMaskCaptureResult
+import com.example.waterworld.WaterWorldR1_4Diagnostics
 import java.nio.ByteBuffer
 import java.util.ArrayDeque
 import org.json.JSONObject
@@ -136,14 +137,18 @@ internal class TransitionPboReadbackQueue(
             "PBO_SUBMIT_MUST_RUN_ON_GL_THREAD"
         }
         val slot = slots.firstOrNull { it.fence == 0L && !it.poisoned } ?: return false
-        require(width > 0 && height > 0 && channels in 1..4)
-        val byteCount = Math.multiplyExact(Math.multiplyExact(width, height), channels)
-        if (slot.pbo == 0) {
-            slot.pbo = gl.genBuffer()
-            check(slot.pbo != 0) { "PBO_ALLOC_FAILED:${request.captureId}" }
-        }
+        val submitTrace = WaterWorldR1_4Diagnostics.begin(
+            "A22_PBO_SUBMIT",
+            JSONObject().put("captureId", request.captureId).put("width", width).put("height", height)
+                .put("channels", channels),
+        )
         var readIssued = false
         try {
+            val byteCount = Math.multiplyExact(Math.multiplyExact(width, height), channels)
+            if (slot.pbo == 0) {
+                slot.pbo = gl.genBuffer()
+                check(slot.pbo != 0) { "PBO_ALLOC_FAILED:${request.captureId}" }
+            }
             gl.bindPixelPackBuffer(slot.pbo)
             if (slot.capacityBytes < byteCount) {
                 gl.allocatePixelPackBuffer(byteCount)
@@ -171,8 +176,10 @@ internal class TransitionPboReadbackQueue(
             recordEvent("CAPTURE_SUBMITTED", checkNotNull(slot.identity), slot.fenceSubmitNs)
             allocatedBytes = slots.sumOf { it.capacityBytes.toLong() }
             maxInFlightObserved = maxOf(maxInFlightObserved, inFlightCount)
+            WaterWorldR1_4Diagnostics.end(submitTrace, details = JSONObject().put("fenceCreated", true))
             return true
         } catch (error: Throwable) {
+            WaterWorldR1_4Diagnostics.end(submitTrace, failure = error)
             if (readIssued) slot.poisoned = true
             allocatedBytes = slots.sumOf { it.capacityBytes.toLong() }
             throw error
@@ -192,7 +199,18 @@ internal class TransitionPboReadbackQueue(
         for (slot in slots) {
             val request = slot.request ?: continue
             val fenceWaitStartedNs = System.nanoTime()
-            val wait = gl.waitFence(slot.fence)
+            val fenceTrace = WaterWorldR1_4Diagnostics.begin(
+                "A23_GPU_FENCE_WAIT",
+                JSONObject().put("captureId", request.captureId),
+            )
+            val wait = try {
+                gl.waitFence(slot.fence).also { result ->
+                    WaterWorldR1_4Diagnostics.end(fenceTrace, outcome = result.name)
+                }
+            } catch (failure: Throwable) {
+                WaterWorldR1_4Diagnostics.end(fenceTrace, failure = failure)
+                throw failure
+            }
             totalFenceWaitNs += (System.nanoTime() - fenceWaitStartedNs).coerceAtLeast(0L)
             if (wait == TransitionPboFenceWait.TIMEOUT) {
                 if (!slot.fencePendingReported) {
@@ -202,6 +220,11 @@ internal class TransitionPboReadbackQueue(
                 continue
             }
             if (wait == TransitionPboFenceWait.SIGNALED) {
+                WaterWorldR1_4Diagnostics.event(
+                    "A23_GPU_FENCE_SIGNAL",
+                    details = JSONObject().put("captureId", request.captureId)
+                        .put("fenceLatencyNs", (System.nanoTime() - slot.fenceSubmitNs).coerceAtLeast(0L)),
+                )
                 val latencyNs = (System.nanoTime() - slot.fenceSubmitNs).coerceAtLeast(0L)
                 if (fenceLatencySamplesNs.size == MAX_FENCE_LATENCY_SAMPLES) fenceLatencySamplesNs.removeFirst()
                 fenceLatencySamplesNs.addLast(latencyNs)
@@ -218,6 +241,10 @@ internal class TransitionPboReadbackQueue(
                 continue
             }
             val copyStartedNs = System.nanoTime()
+            val readbackTrace = WaterWorldR1_4Diagnostics.begin(
+                "A24_GPU_READBACK_COMPLETE",
+                JSONObject().put("captureId", request.captureId).put("byteCount", slot.byteCount),
+            )
             var mappedBuffer: ByteBuffer? = null
             var unmapFailed = false
             try {
@@ -267,7 +294,22 @@ internal class TransitionPboReadbackQueue(
                 )
                 completedCount++
                 completed += Completion(checkNotNull(slot.identity), Result.success(result))
+                WaterWorldR1_4Diagnostics.end(
+                    readbackTrace,
+                    details = JSONObject().put("readbackMode", "PBO_FENCE")
+                        .put("sourceTextureId", request.gpuCaptureMetadata?.sourceTextureId ?: 0),
+                )
+                WaterWorldR1_4Diagnostics.event(
+                    "A24_GPU_READBACK_COMPLETE",
+                    details = JSONObject().put("captureId", request.captureId).put("byteCount", slot.byteCount),
+                )
             } catch (error: Throwable) {
+                WaterWorldR1_4Diagnostics.end(readbackTrace, failure = error)
+                WaterWorldR1_4Diagnostics.event(
+                    "A24_GPU_READBACK_FAILED",
+                    details = JSONObject().put("captureId", request.captureId)
+                        .put("failure", error.message ?: error.javaClass.simpleName),
+                )
                 failedCount++
                 recordEvent("CAPTURE_FAILED", checkNotNull(slot.identity), System.nanoTime(), mapOf("failure" to (error.message ?: error.javaClass.simpleName)))
                 completed += Completion(checkNotNull(slot.identity), Result.failure(error))

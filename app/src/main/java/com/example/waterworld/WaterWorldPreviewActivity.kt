@@ -341,6 +341,9 @@ class WaterWorldPreviewActivity : Activity() {
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        WaterWorldR1_4Diagnostics.setActivityState("ON_CREATE_BEGIN")
+        val onCreateTrace = WaterWorldR1_4Diagnostics.begin("A01_ACTIVITY_ON_CREATE")
+        try {
         super.onCreate(savedInstanceState)
         activityCreateNs = System.nanoTime()
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -660,15 +663,24 @@ class WaterWorldPreviewActivity : Activity() {
             insets
         }
 
-        setContentView(rootFrame)
+        WaterWorldR1_4Diagnostics.trace("A02_SET_CONTENT_VIEW") {
+            setContentView(rootFrame)
+        }
         inspectInterruptedOrbGlyphAttempt()
 
         // Pre-validate packaged frozen Water World resources immediately so missing/corrupt APK
         // assets surface RESOURCE_FAILED instead of a silent black screen; then extract & parse
         // the full 65-asset scene asynchronously so GLSurfaceView's first frame reaches
         // SurfaceSyncGroup well under the 1000ms Android window sync budget.
-        if (validateAssetsOrReportFailure()) {
+        val assetsValid = validateAssetsOrReportFailure()
+        if (assetsValid) {
             startBackgroundScenePreparation(forceReextract = false)
+        }
+        WaterWorldR1_4Diagnostics.end(onCreateTrace)
+        WaterWorldR1_4Diagnostics.setActivityState("CREATED")
+        } catch (failure: Throwable) {
+            WaterWorldR1_4Diagnostics.end(onCreateTrace, failure = failure)
+            throw failure
         }
     }
 
@@ -691,14 +703,21 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     private fun validateAssetsOrReportFailure(): Boolean {
-        return runCatching { validatePackagedAssetsPresent(assetRootPath) }
+        val trace = WaterWorldR1_4Diagnostics.begin(
+            "A03_PACKAGED_ASSET_VALIDATION",
+            JSONObject().put("assetRootPath", assetRootPath),
+        )
+        val result = runCatching { validatePackagedAssetsPresent(assetRootPath) }
             .onFailure { err ->
+                WaterWorldR1_4Diagnostics.end(trace, failure = err)
                 reportPageState(
                     PageState.RESOURCE_FAILED,
                     "冻结资源校验失败 ($assetRootPath): ${err.message ?: err.javaClass.simpleName}",
                 )
             }
             .isSuccess
+        if (result) WaterWorldR1_4Diagnostics.end(trace)
+        return result
     }
 
     private fun computeStageCacheStamp(): String {
@@ -714,6 +733,10 @@ class WaterWorldPreviewActivity : Activity() {
         preparedScene = null
         assetStagingExecutor.execute {
             if (isActivityDestroyed || isFinishing || gen != preparationGeneration) return@execute
+            val backgroundTrace = WaterWorldR1_4Diagnostics.begin(
+                "A04_BACKGROUND_SCENE_PREPARATION",
+                JSONObject().put("sceneGeneration", gen).put("forceReextract", forceReextract),
+            )
             val root = File(cacheDir, "water_world_v2_1")
             val marker = File(root, ".stage_stamp")
             val expectedStamp = computeStageCacheStamp()
@@ -732,6 +755,7 @@ class WaterWorldPreviewActivity : Activity() {
                     extractAssets(assetRootPath, incoming)
                     if (isActivityDestroyed || isFinishing || gen != preparationGeneration) {
                         incoming.deleteRecursively()
+                        WaterWorldR1_4Diagnostics.end(backgroundTrace, outcome = "CANCELLED")
                         return@execute
                     }
                     File(incoming, ".stage_stamp").writeText(expectedStamp)
@@ -742,21 +766,39 @@ class WaterWorldPreviewActivity : Activity() {
                     check(incoming.renameTo(root)) { "Failed to stage assets into ${root.path}" }
                 }
 
-                if (isActivityDestroyed || isFinishing || gen != preparationGeneration) return@execute
-                val scene = WaterWorldSceneBindings.loadScene(root)
-                val profile = WaterWorldMotionProfile.loadFromAssetRoot(root)
-                val transitionAssets = WaterWorldAssetLoader.stageTransitionAssets(root, assets, scene)
-                if (isActivityDestroyed || isFinishing || gen != preparationGeneration) return@execute
+                if (isActivityDestroyed || isFinishing || gen != preparationGeneration) {
+                    WaterWorldR1_4Diagnostics.end(backgroundTrace, outcome = "CANCELLED")
+                    return@execute
+                }
+                val (scene, profile) = WaterWorldR1_4Diagnostics.trace(
+                    "A05_SCENE_PARSE",
+                    JSONObject().put("sceneGeneration", gen).put("root", root.absolutePath),
+                ) {
+                    WaterWorldSceneBindings.loadScene(root) to WaterWorldMotionProfile.loadFromAssetRoot(root)
+                }
+                val transitionAssets = WaterWorldR1_4Diagnostics.trace(
+                    "A06_TRANSITION_ASSET_STAGING",
+                    JSONObject().put("sceneGeneration", gen),
+                ) {
+                    WaterWorldAssetLoader.stageTransitionAssets(root, assets, scene)
+                }
+                if (isActivityDestroyed || isFinishing || gen != preparationGeneration) {
+                    WaterWorldR1_4Diagnostics.end(backgroundTrace, outcome = "CANCELLED")
+                    return@execute
+                }
 
                 resourceStagingMs = (System.nanoTime() - stageStartNs) / 1_000_000.0
                 motionRuntime = WaterWorldMotionRuntime(profile = profile)
                 preparedScene = PreparedScene(root, scene, profile, transitionAssets, gen)
+                WaterWorldR1_4Diagnostics.setSceneGeneration(gen)
                 runOnUiThread {
                     if (!isActivityDestroyed && !isFinishing) {
                         surface.requestRender()
                     }
                 }
+                WaterWorldR1_4Diagnostics.end(backgroundTrace)
             } catch (failure: Throwable) {
+                WaterWorldR1_4Diagnostics.end(backgroundTrace, failure = failure)
                 incoming.deleteRecursively()
                 if (isActivityDestroyed || isFinishing || gen != preparationGeneration) return@execute
                 android.util.Log.e("WaterWorldPreview", "Background scene staging failed", failure)
@@ -2136,46 +2178,95 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     override fun onPause() {
+        WaterWorldR1_4Diagnostics.setActivityState("ON_PAUSE_BEGIN")
+        val pauseTrace = WaterWorldR1_4Diagnostics.begin("A25_ACTIVITY_ON_PAUSE")
+        WaterWorldR1_4Diagnostics.event("ON_PAUSE_BEGIN")
+        try {
         activityPauseStartedNs = System.nanoTime()
-        motionRuntime.onActivityPause()
+        WaterWorldR1_4Diagnostics.event("MOTION_RUNTIME_PAUSE_BEGIN")
+        WaterWorldR1_4Diagnostics.trace("MOTION_RUNTIME_PAUSE") {
+            motionRuntime.onActivityPause()
+        }
+        WaterWorldR1_4Diagnostics.event("MOTION_RUNTIME_PAUSE_END")
+        WaterWorldR1_4Diagnostics.event("GL_QUEUE_EVENT_BEGIN")
+        val queueTrace = WaterWorldR1_4Diagnostics.begin("GL_QUEUE_EVENT_ENQUEUE")
         surface.queueEvent { preview.pauseTransitionClock() }
+        WaterWorldR1_4Diagnostics.end(queueTrace, outcome = "ENQUEUED")
+        WaterWorldR1_4Diagnostics.event("GL_QUEUE_EVENT_ENQUEUED")
         surface.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
-        surface.onPause()
+        WaterWorldR1_4Diagnostics.event("RENDER_MODE_CHANGED", details = JSONObject().put("renderMode", surface.renderMode))
+        WaterWorldR1_4Diagnostics.event("GL_SURFACE_ON_PAUSE_BEGIN")
+        val surfacePauseTrace = WaterWorldR1_4Diagnostics.begin("A26_GLSURFACEVIEW_ON_PAUSE")
+        try {
+            surface.onPause()
+            WaterWorldR1_4Diagnostics.end(surfacePauseTrace)
+            WaterWorldR1_4Diagnostics.event("GL_SURFACE_ON_PAUSE_END")
+        } catch (failure: Throwable) {
+            WaterWorldR1_4Diagnostics.end(surfacePauseTrace, failure = failure)
+            throw failure
+        }
+        val superPauseTrace = WaterWorldR1_4Diagnostics.begin("SUPER_ON_PAUSE")
         super.onPause()
+        WaterWorldR1_4Diagnostics.end(superPauseTrace)
+        WaterWorldR1_4Diagnostics.event("SUPER_ON_PAUSE_END")
+        WaterWorldR1_4Diagnostics.end(pauseTrace)
+        WaterWorldR1_4Diagnostics.setActivityState("PAUSED")
+        } catch (failure: Throwable) {
+            WaterWorldR1_4Diagnostics.end(pauseTrace, failure = failure)
+            throw failure
+        }
     }
 
     override fun onResume() {
-        super.onResume()
-        surface.onResume()
-        val nowNs = System.nanoTime()
-        val pausedAtNs = activityPauseStartedNs
-        if (pausedAtNs > 0L) {
-            val pausedDurationNs = (nowNs - pausedAtNs).coerceAtLeast(0L)
-            if (activeAttemptStartedNs > 0L) {
-                activeAttemptStartedNs += pausedDurationNs
-                lastTransitionHeartbeatNs = nowNs
+        WaterWorldR1_4Diagnostics.setActivityState("ON_RESUME_BEGIN")
+        val resumeTrace = WaterWorldR1_4Diagnostics.begin("A27_ACTIVITY_ON_RESUME")
+        try {
+            super.onResume()
+            surface.onResume()
+            val nowNs = System.nanoTime()
+            val pausedAtNs = activityPauseStartedNs
+            if (pausedAtNs > 0L) {
+                val pausedDurationNs = (nowNs - pausedAtNs).coerceAtLeast(0L)
+                if (activeAttemptStartedNs > 0L) {
+                    activeAttemptStartedNs += pausedDurationNs
+                    lastTransitionHeartbeatNs = nowNs
+                }
+                activityPauseStartedNs = 0L
             }
-            activityPauseStartedNs = 0L
-        }
-        motionRuntime.onActivityResume(nowNs)
-        surface.queueEvent { preview.resumeTransitionClock() }
-        syncSurfaceRenderMode()
-        if (currentPageState == PageState.READY) {
-            surface.requestRender()
+            motionRuntime.onActivityResume(nowNs)
+            surface.queueEvent { preview.resumeTransitionClock() }
+            syncSurfaceRenderMode()
+            if (currentPageState == PageState.READY) {
+                surface.requestRender()
+            }
+            WaterWorldR1_4Diagnostics.end(resumeTrace)
+            WaterWorldR1_4Diagnostics.setActivityState("RESUMED")
+        } catch (failure: Throwable) {
+            WaterWorldR1_4Diagnostics.end(resumeTrace, failure = failure)
+            throw failure
         }
     }
 
     override fun onDestroy() {
-        isActivityDestroyed = true
-        assetStagingExecutor.shutdownNow()
-        transitionPreparationExecutor.shutdownNow()
-        evidencePackagingExecutor.shutdownNow()
-        attemptJournalExecutor.shutdown()
-        attemptWatchdog?.cancel(false)
-        attemptWatchdogExecutor.shutdownNow()
-        diagnosticsDrawer.release()
-        surface.queueEvent { preview.release() }
-        super.onDestroy()
+        WaterWorldR1_4Diagnostics.setActivityState("ON_DESTROY_BEGIN")
+        val destroyTrace = WaterWorldR1_4Diagnostics.begin("A28_ACTIVITY_ON_DESTROY")
+        try {
+            isActivityDestroyed = true
+            assetStagingExecutor.shutdownNow()
+            transitionPreparationExecutor.shutdownNow()
+            evidencePackagingExecutor.shutdownNow()
+            attemptJournalExecutor.shutdown()
+            attemptWatchdog?.cancel(false)
+            attemptWatchdogExecutor.shutdownNow()
+            diagnosticsDrawer.release()
+            surface.queueEvent { preview.release() }
+            super.onDestroy()
+            WaterWorldR1_4Diagnostics.end(destroyTrace)
+            WaterWorldR1_4Diagnostics.setActivityState("DESTROYED")
+        } catch (failure: Throwable) {
+            WaterWorldR1_4Diagnostics.end(destroyTrace, failure = failure)
+            throw failure
+        }
     }
 
     private fun dp(value: Int): Int =
@@ -2222,6 +2313,7 @@ class WaterWorldPreviewActivity : Activity() {
         private var hasSwappedInitialFrame = false
         private var hasPresentedFinalScene = false
         private var transitionPrewarmStarted = false
+        private var firstDynamicRenderTraced = false
 
         @Volatile
         private var activeMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
@@ -2313,8 +2405,15 @@ class WaterWorldPreviewActivity : Activity() {
             val prewarmId = "orb_glyph_prewarm_${UUID.randomUUID()}"
             val root = getExternalFilesDir("orb_glyph_prewarm") ?: File(filesDir, "orb_glyph_prewarm")
             val directory = File(root, "current")
+            val prewarmTrace = WaterWorldR1_4Diagnostics.begin(
+                "A14_START_TRANSITION_PREWARM",
+                JSONObject().put("prewarmId", prewarmId).put("sceneGeneration", renderer.diagnosticSceneGeneration)
+                    .put("glContextGeneration", renderer.diagnosticGlContextGeneration),
+            )
             runCatching { renderer.startTransitionPrewarm(prewarmId, directory) }
+                .onSuccess { WaterWorldR1_4Diagnostics.end(prewarmTrace) }
                 .onFailure { error ->
+                    WaterWorldR1_4Diagnostics.end(prewarmTrace, failure = error)
                     onOrbGlyphPrewarmStateChanged(OrbGlyphTransitionRenderer.PrewarmStatusSnapshot(
                         state = "FAILED",
                         prewarmId = prewarmId,
@@ -2379,23 +2478,31 @@ class WaterWorldPreviewActivity : Activity() {
         }
 
         override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
-            // Return immediately from onSurfaceCreated so GLSurfaceView swaps its first clear frame
-            // inside <16ms and never stalls Android's 1000ms SurfaceSyncGroup window transaction.
-            engine?.handleCoreContextLost()
-            engine = null
-            initialized = false
-            initializedGeneration = -1L
-            hasSwappedInitialFrame = false
-            hasPresentedFinalScene = false
-            transitionPrewarmStarted = false
-            activeMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
+            WaterWorldR1_4Diagnostics.trace("A07_GL_SURFACE_CREATED") {
+                // Return immediately from onSurfaceCreated so GLSurfaceView swaps its first clear frame
+                // inside <16ms and never stalls Android's 1000ms SurfaceSyncGroup window transaction.
+                engine?.handleCoreContextLost()
+                engine = null
+                initialized = false
+                initializedGeneration = -1L
+                hasSwappedInitialFrame = false
+                hasPresentedFinalScene = false
+                transitionPrewarmStarted = false
+                activeMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
+                WaterWorldR1_4Diagnostics.setGlContextGeneration(0L)
+            }
         }
 
         override fun onSurfaceChanged(unused: GL10?, width: Int, height: Int) {
-            this.width = width
-            this.height = height
-            if (width > 0 && height > 0) {
-                surface.requestRender()
+            WaterWorldR1_4Diagnostics.trace(
+                "A08_GL_SURFACE_CHANGED",
+                JSONObject().put("width", width).put("height", height),
+            ) {
+                this.width = width
+                this.height = height
+                if (width > 0 && height > 0) {
+                    surface.requestRender()
+                }
             }
         }
 
@@ -2414,11 +2521,13 @@ class WaterWorldPreviewActivity : Activity() {
             // Frame 1: immediately present a clean deep-ocean backdrop so SurfaceView / VRI
             // SurfaceSyncGroup marks ready immediately, then schedule Frame 2 for GL initialization.
             if (!hasSwappedInitialFrame) {
-                hasSwappedInitialFrame = true
-                clearOceanSurface()
-                surface.post {
-                    if (!isActivityDestroyed && !isFinishing) {
-                        surface.requestRender()
+                WaterWorldR1_4Diagnostics.trace("A09_FIRST_GL_FRAME") {
+                    hasSwappedInitialFrame = true
+                    clearOceanSurface()
+                    surface.post {
+                        if (!isActivityDestroyed && !isFinishing) {
+                            surface.requestRender()
+                        }
                     }
                 }
                 return
@@ -2440,7 +2549,14 @@ class WaterWorldPreviewActivity : Activity() {
                         stagedTransitionAssets = staged.transitionAssets,
                         stagedMotionProfile = staged.profile,
                     )
-                    renderer.initialize(staged.scene)
+                    WaterWorldR1_4Diagnostics.trace(
+                        "A10_RENDERER_INITIALIZE",
+                        JSONObject().put("sceneGeneration", staged.generation),
+                    ) {
+                        renderer.initialize(staged.scene)
+                    }
+                    WaterWorldR1_4Diagnostics.setSceneGeneration(renderer.diagnosticSceneGeneration)
+                    WaterWorldR1_4Diagnostics.setGlContextGeneration(renderer.diagnosticGlContextGeneration)
                     renderer.setOrbGlyphTransitionListener { status ->
                         onOrbGlyphTransitionStateChanged(status)
                     }
@@ -2542,7 +2658,17 @@ class WaterWorldPreviewActivity : Activity() {
                 val nowNs = System.nanoTime()
                 val snapshot = transitionFrozenSnapshot ?: motionRuntime.stepFrame(nowNs)
                 val modeToRender = activeMode
-                val telemetry = renderer.renderDynamic(snapshot = snapshot, mode = modeToRender)
+                val telemetry = if (!firstDynamicRenderTraced) {
+                    firstDynamicRenderTraced = true
+                    WaterWorldR1_4Diagnostics.trace(
+                        "A13_RENDER_DYNAMIC_FIRST_FRAME",
+                        JSONObject().put("mode", modeToRender.name).put("sceneGeneration", renderer.diagnosticSceneGeneration),
+                    ) {
+                        renderer.renderDynamic(snapshot = snapshot, mode = modeToRender)
+                    }
+                } else {
+                    renderer.renderDynamic(snapshot = snapshot, mode = modeToRender)
+                }
                 val passCount = telemetry.optInt("passCount", 0)
                 val opticalCount = telemetry.optInt("opticalNodeCount", 0)
                 val fboComplete = telemetry.optBoolean("fboComplete", false)
@@ -2564,6 +2690,11 @@ class WaterWorldPreviewActivity : Activity() {
                     }
                     enrichTelemetryWithActivityMetrics(telemetry)
                     reportPageState(PageState.READY, telemetry = telemetry)
+                    WaterWorldR1_4Diagnostics.event(
+                        "PAGE_STATE_READY",
+                        details = JSONObject().put("sceneGeneration", renderer.diagnosticSceneGeneration)
+                            .put("glContextGeneration", renderer.diagnosticGlContextGeneration),
+                    )
                     startTransitionPrewarm(renderer)
                     // Work 3 auto-play on Tab 3 entry once first FINAL_SCENE frame is live
                     if (motionRuntime.profile.autoPlayOnEnter && !motionRuntime.staticReferenceMode) {
