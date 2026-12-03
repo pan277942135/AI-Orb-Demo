@@ -523,8 +523,39 @@ internal class WaterWorldStaticRenderer(
         val volume = checkNotNull(coreVolumeRenderer) { "CORE_VOLUME_RENDERER_NOT_INITIALIZED" }
         val steps = buildList {
             coreShaders.allPrograms().forEach { program ->
+                // Mirror the production draw bindings; avoid driver-wide active-uniform reflection here.
+                val samplerBindings = when (program.label) {
+                    "WaterWorld.OPAQUE",
+                    "WaterWorld.PARTICLE_BOKEH",
+                    "WaterWorld.PRESENT" -> mapOf("uTexture" to 0)
+                    "WaterWorld.TRANSPARENT" -> mapOf(
+                        "uTexture" to 0,
+                        "uCausticsTex" to 1,
+                        "uWaterNormalTex" to 2,
+                    )
+                    "WaterWorld.WATER" -> mapOf(
+                        "uSceneSnapshot" to 0,
+                        "uWaterbedTex" to 1,
+                        "uWaterNormalTex" to 2,
+                        "uWaterDepthTex" to 3,
+                        "uCausticsTex" to 4,
+                    )
+                    "WaterWorld.GLASS" -> mapOf("uSceneSnapshot" to 0, "uGlassShellMask" to 1)
+                    "WaterWorld.CAUSTICS" -> mapOf("uWaterNormalTex" to 0, "uCausticsTex" to 1)
+                    "WaterWorld.BLOOM_BRIGHT" -> mapOf("uSceneTex" to 0)
+                    "WaterWorld.BLOOM_BLUR" -> mapOf("uInputTex" to 0)
+                    "WaterWorld.BLOOM_COMPOSITE" -> mapOf(
+                        "uSceneTex" to 0,
+                        "uBloomHalfTex" to 1,
+                        "uBloomQuarterTex" to 2,
+                    )
+                    else -> emptyMap()
+                }
                 add(ShaderAdmissionStep("A15_CORE_SHADER_ADMISSION", program.label, 12) {
-                    program.beginReadinessAdmission(glContextGeneration)
+                    program.beginReadinessAdmission(
+                        glContextGeneration,
+                        samplerUnitBindings = samplerBindings,
+                    )
                 })
             }
             add(ShaderAdmissionStep("A16_DENSITY_SLICE_SHADER_ADMISSION", "OrbFluidVolumeRenderer", 2) {

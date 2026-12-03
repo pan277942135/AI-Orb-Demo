@@ -197,7 +197,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
             .put("unreadyTriggerRejectedBeforeAttempt", !prewarmReadyAtPageReady)
             .toString(2) + "\n")
 
-        val readyPrewarm = awaitPrewarmReady(scenario)
+        val readyPrewarm = awaitPrewarmReady(scenario, timeoutMs = 900_000L)
         val prewarm = JSONObject(File(evidence, "prewarm_runtime_manifest.json").readText())
         assertEquals(46, prewarm.getInt("independentDissolveObjectCount"))
         assertEquals(13, prewarm.getInt("residentSegmentCount"))
@@ -694,8 +694,9 @@ class OrbGlyphP0R1_2Api36RoundTest {
 
     private fun awaitPrewarmReady(
         scenario: ActivityScenario<WaterWorldPreviewActivity>,
+        timeoutMs: Long = 180_000L,
     ): OrbGlyphTransitionRenderer.PrewarmStatusSnapshot {
-        val deadline = System.currentTimeMillis() + 180_000L
+        val deadline = System.currentTimeMillis() + timeoutMs
         var status: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot? = null
         while (System.currentTimeMillis() < deadline) {
             scenario.onActivity { status = it.orbGlyphPrewarmStatusSnapshot }

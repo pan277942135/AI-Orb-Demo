@@ -438,7 +438,10 @@ internal class TransitionMaskCapture {
         glContextGeneration: Long,
     ): ShaderProgramReadinessAdmission =
         when (programIndex) {
-            0 -> meshProgram(glContextGeneration).beginReadinessAdmission(glContextGeneration)
+            0 -> meshProgram(glContextGeneration).beginReadinessAdmission(
+                glContextGeneration,
+                samplerUnitBindings = mapOf("uTexture" to 0),
+            )
             1 -> residentProgram(glContextGeneration).beginReadinessAdmission(glContextGeneration)
             2 -> fullscreenProgram(glContextGeneration).beginReadinessAdmission(glContextGeneration)
             else -> throw IndexOutOfBoundsException("TRANSITION_MASK_PROGRAM_INDEX:$programIndex")

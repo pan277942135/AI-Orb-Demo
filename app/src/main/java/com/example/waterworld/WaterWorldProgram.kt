@@ -61,7 +61,7 @@ internal open class WaterWorldProgram(
         }
     }
 
-    /** Validate link state, every active uniform, sampler-unit ranges, and GL error state. */
+    /** Validate link state, named live uniforms, sampler-unit ranges, and GL error state. */
     fun readinessReceipt(
         glContextGeneration: Long,
         requiredUniforms: List<String> = emptyList(),

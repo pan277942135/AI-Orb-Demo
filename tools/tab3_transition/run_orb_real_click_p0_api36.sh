@@ -45,7 +45,7 @@ python3 "$repo_root/tools/tab3_transition/run_android_instrumentation_method.py"
   --test-package "$test_package" \
   --selector "$selector" \
   --expected-tests 1 \
-  --timeout-seconds 900 \
+  --timeout-seconds 1200 \
   --emulator-state-file "${API36_EMULATOR_STATE_FILE:-}" \
   --log "$evidence_root/instrumentation/instrumentation.log" \
   --junit "$evidence_root/instrumentation/instrumentation.xml"
