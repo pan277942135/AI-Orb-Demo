@@ -2434,7 +2434,25 @@ class WaterWorldPreviewActivity : Activity() {
                     .put("glContextGeneration", renderer.diagnosticGlContextGeneration),
             )
             runCatching { renderer.startTransitionPrewarm(prewarmId, directory) }
-                .onSuccess { scheduleTransitionPrewarmService(renderer, prewarmId) }
+                .onSuccess {
+                    // Publish the active identity before incremental GLES admission completes.
+                    onOrbGlyphPrewarmStateChanged(
+                        OrbGlyphTransitionRenderer.PrewarmStatusSnapshot(
+                            state = "SHADER_ADMISSION",
+                            prewarmId = prewarmId,
+                            completedCaptureCount = 0,
+                            totalCaptureCount = 82,
+                            currentCaptureId = null,
+                            currentObjectId = null,
+                            snapshotFingerprint = null,
+                            errorCode = null,
+                            errorMessage = null,
+                            sceneGeneration = renderer.diagnosticSceneGeneration,
+                            glContextGeneration = renderer.diagnosticGlContextGeneration,
+                        ),
+                    )
+                    scheduleTransitionPrewarmService(renderer, prewarmId)
+                }
                 .onFailure { error ->
                     failTransitionPrewarm(prewarmId, error)
                 }

@@ -2,7 +2,7 @@
   "schema": "water-world-r1-4-anr-root-cause/1.0",
   "rootCauseStatus": "ROOT_CAUSE_PARTIALLY_CONFIRMED",
   "rootCauseClassification": "MIXED_FAILURE",
-  "confirmationScope": "The historical R1.3 5057ms InputDispatcher event still lacks main/GL/native stacks, so its exact instruction pointer remains unavailable. API36 R1.4 runs reproduce the production GLThread/lifecycle wait. Run 47041405404 records ActivityScenario pause at 23742ms, Activity.onPause itself at 12.152ms, the queued GLSurfaceView.onPause at 12118.644ms, and one glGetProgramiv.activeUniformCount operation at 5124.660ms. The final GL sample is in eglSwapBuffers. No system ANR occurred in that session. This confirms an app GL scheduling/lifecycle interaction, but not a native GLES driver defect or the exact historical R1.3 instruction pointer.",
+  "confirmationScope": "The historical R1.3 5057ms InputDispatcher event still lacks main/GL/native stacks, so its exact instruction pointer remains unavailable. API36 R1.4 runs reproduce the production GLThread/lifecycle wait. Run 47041405404 records ActivityScenario pause at 23742ms, Activity.onPause itself at 12.152ms, queued GLSurfaceView.onPause at 12118.644ms, and glGetProgramiv.activeUniformCount at 5124.660ms; the final GL sample is in eglSwapBuffers. Run 47048682911 then passed the direct Activity and isolated ActivityScenario checks, with main-thread onPause at 2.158ms and the asynchronous GLSurfaceView.onPause taking 4459.822ms. Round 01 failed earlier in test observation with PREWARM_ID_NOT_AVAILABLE:null after A14 and A15 had begun. No system ANR occurred. This supports an app GL scheduling/lifecycle interaction and an instrumentation observation gap, but does not prove a native GLES driver defect or identify the exact historical R1.3 instruction pointer.",
   "priorAnr": {
     "runId": 46927234495,
     "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/46927234495",
@@ -185,20 +185,20 @@
     "historical-r1-3-anr/api36-evidence/current/round_01/crash_tombstones/lastanr.txt",
     "historical-r1-3-anr/api36-evidence/current/round_01/round_report.md",
     "historical-r1-3-anr/api36-evidence/current/round_01/instrumentation.log",
-    "prior-diagnostic/device-session/anr_diagnostics/app_main_thread.txt",
-    "prior-diagnostic/device-session/anr_diagnostics/gl_thread.txt",
-    "prior-diagnostic/device-session/anr_diagnostics/instrumentation_thread.txt",
-    "prior-diagnostic/device-session/anr_diagnostics/render_thread.txt",
-    "prior-diagnostic/device-session/anr_diagnostics/native_thread.txt",
-    "prior-diagnostic/device-session/anr_diagnostics/asset_capture_evidence_threads.txt",
-    "prior-diagnostic/device-session/anr_diagnostics/thread_capture_summary.json",
-    "prior-diagnostic/device-session/runtime_logs/logcat_all.txt",
-    "prior-diagnostic/device-session/runtime_logs/bugreport.zip",
-    "prior-diagnostic/device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log",
-    "prior-diagnostic/device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log.result.json",
-    "prior-diagnostic/device-session/anr_diagnostics/incident_*/trigger_receipt.json",
-    "prior-diagnostic/device-session/anr_diagnostics/lastanr_final.txt",
-    "prior-diagnostic/device-session/diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/anr_diagnostics/app_main_thread.txt",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/anr_diagnostics/gl_thread.txt",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/anr_diagnostics/instrumentation_thread.txt",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/anr_diagnostics/render_thread.txt",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/anr_diagnostics/native_thread.txt",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/anr_diagnostics/asset_capture_evidence_threads.txt",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/anr_diagnostics/thread_capture_summary.json",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/runtime_logs/logcat_all.txt",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/runtime_logs/bugreport.zip",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log.result.json",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/anr_diagnostics/incident_*/trigger_receipt.json",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/anr_diagnostics/lastanr_final.txt",
+    "run:47048682911/artifact:water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b/prior-diagnostic/device-session/diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/",
     "device-session/rounds/round_01/instrumentation.log",
     "device-session/rounds/round_01/instrumentation.log.result.json",
     "device-session/rounds/round_01/logcat_all.txt",
@@ -208,7 +208,9 @@
     "device-session/anr_diagnostics/watcher_events.jsonl",
     "device-session/anr_diagnostics/gl_thread.txt",
     "device-session/anr_diagnostics/app_main_thread.txt",
-    "device-session/runtime_logs/logcat_final_snapshot.txt"
+    "device-session/runtime_logs/logcat_final_snapshot.txt",
+    "device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log.result.json",
+    "device-session/diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/instrumentation.log.result.json"
   ],
   "historicalExactMainStackCaptured": false,
   "historicalExactGlStackCaptured": false,
@@ -341,6 +343,142 @@
     }
   },
   "latestR1_4Run": {
+    "runId": 47048682911,
+    "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47048682911",
+    "sourceSha": "84da6e71bdd63ca60710cc470dee39fc1fbacd8b",
+    "apiLevel": 36,
+    "gpuRenderer": "swangle",
+    "directActivityLaunch": "PASS",
+    "activityScenarioPauseResume": "PASS",
+    "systemAnr": "NONE_REPORTED",
+    "emulatorProcessExited": false,
+    "onPauseDurationMs": 2.158185,
+    "glSurfaceOnPauseDurationMs": 4459.822204,
+    "longestObservedGlesOperation": {
+      "operation": "glGetActiveUniform[2]",
+      "durationMs": 4578.706116,
+      "stage": "A15_CORE_SHADER_ADMISSION_GLES_STEP"
+    },
+    "round01": "FAIL_PREWARM_ID_NOT_AVAILABLE_NULL",
+    "roundsPassed": 0,
+    "rounds02To06": "NOT_RUN",
+    "artifactName": "water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b",
+    "evidence": [
+      "device-session/rounds/round_01/instrumentation.log",
+      "device-session/rounds/round_01/instrumentation.log.result.json",
+      "device-session/rounds/round_01/logcat_all.txt",
+      "device-session/rounds/round_01/crash_tombstones/lastanr.txt",
+      "device-session/rounds/SIX_ROUND_EXECUTION_LEDGER.json",
+      "device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log.result.json",
+      "device-session/diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/instrumentation.log.result.json"
+    ]
+  },
+  "repairIteration4": {
+    "status": "API36_RUN_COMPLETE_ROUND01_FAILED_PREWARM_ID_OBSERVATION",
+    "change": "Move shader readiness and source prewarm servicing to one-step GL queue events; pause stops requeueing and resume restarts the same prewarm.",
+    "sourceChanges": [
+      "ShaderProgramReadinessAdmission.kt",
+      "WaterWorldPreviewActivity.kt",
+      "WaterWorldStaticRenderer.kt",
+      "OrbGlyphTransitionRenderer.kt",
+      "TransitionRenderSchedule.kt",
+      "OrbGlyphReadyBundleGateTest.kt"
+    ],
+    "localValidation": {
+      "compileDebugKotlin": "PASS",
+      "compileDebugAndroidTestKotlin": "PASS",
+      "lintDebug": "PASS",
+      "targetedSchedulingUnitTest": "PASS",
+      "assembleDebug": "PASS",
+      "assembleAndroidTest": "PASS",
+      "unitTests": "279/280 PASS; unchanged historical E05 at AIOrbV32ReferenceFittingTest.kt:140 (0.0413 > 0.04)",
+      "r1_4HostTests": "8/8 PASS",
+      "orbV3FrozenAssets": "35/35 SHA256 PASS",
+      "debugAndAndroidTestApkSignatureVerification": "PASS_LOCAL_OUTPUTS_ONLY; signer certificate SHA256=66f132bff985906f23974704fa9da6f2d08a1d9450682d3e0df1d98d1a984924"
+    },
+    "api36Retest": {
+      "runId": 47048682911,
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47048682911",
+      "sourceSha": "84da6e71bdd63ca60710cc470dee39fc1fbacd8b",
+      "apiLevel": 36,
+      "gpuRenderer": "swangle",
+      "directActivityLaunch": {
+        "status": "PASS",
+        "elapsedSeconds": 26.705087622
+      },
+      "activityScenarioPauseResume": {
+        "status": "PASS",
+        "elapsedSeconds": 23.345655907
+      },
+      "systemAnr": "NONE_REPORTED",
+      "qemuAliveAfterInstrumentation": true,
+      "onPause": {
+        "durationMs": 2.158185,
+        "thread": "main"
+      },
+      "glSurfaceOnPause": {
+        "durationMs": 4459.822204,
+        "thread": "WaterWorldSurfaceLifecycle"
+      },
+      "longGlesOperationsMs": [
+        {
+          "operation": "glGetProgramiv.activeUniformCount",
+          "durationMs": 4145.928,
+          "stage": "A15_CORE_SHADER_ADMISSION_GLES_STEP"
+        },
+        {
+          "operation": "glGetActiveUniform[1]",
+          "durationMs": 4246.320213,
+          "stage": "A15_CORE_SHADER_ADMISSION_GLES_STEP"
+        },
+        {
+          "operation": "glGetActiveUniform[2]",
+          "durationMs": 4578.706116,
+          "stage": "A15_CORE_SHADER_ADMISSION_GLES_STEP"
+        }
+      ],
+      "round01": {
+        "status": "FAIL",
+        "classification": "INSTRUMENTATION_INCOMPLETE",
+        "failure": "PREWARM_ID_NOT_AVAILABLE:null",
+        "test": "round01DensitySliceShaderIsAdmittedBeforeCapture",
+        "observation": "A14 prewarm began and A15 GLES admission operations ran, but the Activity exposed no prewarm snapshot to the test while it awaited the identity.",
+        "roundsPassed": 0,
+        "rounds02To06": "NOT_RUN"
+      },
+      "nativeBacktrace": "NOT_CAPTURED_PERMISSION_DENIED; debuggerd reports root is required",
+      "evidence": [
+        "device-session/rounds/round_01/instrumentation.log",
+        "device-session/rounds/round_01/instrumentation.log.result.json",
+        "device-session/rounds/round_01/logcat_all.txt",
+        "device-session/rounds/round_01/crash_tombstones/lastanr.txt",
+        "device-session/rounds/SIX_ROUND_EXECUTION_LEDGER.json",
+        "device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log.result.json",
+        "device-session/diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/instrumentation.log.result.json"
+      ],
+      "artifact": {
+        "name": "water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b",
+        "bytes": 10067701003,
+        "retained": true
+      }
+    },
+    "localBuildOutputs": {
+      "debugApk": {
+        "path": "app/build/outputs/apk/debug/app-debug.apk",
+        "sha256": "1e16b29de094866383b71835f00aa905e4cd16d3f5a0663a878ec2797fac39e6",
+        "sizeBytes": 45048495,
+        "exactMainDelivery": false
+      },
+      "androidTestApk": {
+        "path": "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+        "sha256": "bd2dddce46e078f2ee3a75d19c13c9e7f7fa1dfb6c601b3072224bb798e3f767",
+        "sizeBytes": 1237575,
+        "exactMainDelivery": false
+      }
+    },
+    "localBuildSourceHead": "6850883ee81935b8472e9b24810c0022836fe6a5 (working tree contained iteration 4 changes)"
+  },
+  "preIteration4Api36Run": {
     "runId": 47041405404,
     "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47041405404",
     "sourceSha": "6850883ee81935b8472e9b24810c0022836fe6a5",
@@ -397,17 +535,15 @@
       "device-session/anr_diagnostics/incident_*/app_*/debuggerd_backtrace.txt"
     ]
   },
-  "repairIteration4": {
+  "repairIteration5": {
     "status": "IMPLEMENTED_LOCAL_VALIDATION_PENDING_API36",
-    "change": "Move shader readiness and source prewarm servicing to one-step GL queue events; pause stops requeueing and resume restarts the same prewarm.",
+    "evidenceBasis": "Run 47048682911 failed in awaitCurrentPrewarmId while the active prewarm identity had not yet been published to the Activity snapshot.",
+    "change": "Publish a SHADER_ADMISSION prewarm status with the active prewarmId, scene generation, and GL context generation immediately after renderer.startTransitionPrewarm succeeds, before shader admission continues across queued GLES steps.",
     "sourceChanges": [
-      "ShaderProgramReadinessAdmission.kt",
-      "WaterWorldPreviewActivity.kt",
-      "WaterWorldStaticRenderer.kt",
-      "OrbGlyphTransitionRenderer.kt",
-      "TransitionRenderSchedule.kt",
-      "OrbGlyphReadyBundleGateTest.kt"
+      "app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt",
+      ".github/workflows/water-world-p0-r1-4-api36-runtime.yml"
     ],
+    "workflowChange": "Retain the preceding diagnostic evidence by immutable GitHub Actions run/artifact reference instead of copying the multi-gigabyte artifact payload recursively.",
     "localValidation": {
       "compileDebugKotlin": "PASS",
       "compileDebugAndroidTestKotlin": "PASS",
@@ -415,26 +551,28 @@
       "targetedSchedulingUnitTest": "PASS",
       "assembleDebug": "PASS",
       "assembleAndroidTest": "PASS",
-      "unitTests": "279/280 PASS; unchanged historical E05 at AIOrbV32ReferenceFittingTest.kt:140 (0.0413 > 0.04)",
-      "r1_4HostTests": "8/8 PASS",
-      "orbV3FrozenAssets": "35/35 SHA256 PASS",
-      "debugAndAndroidTestApkSignatureVerification": "PASS_LOCAL_OUTPUTS_ONLY; signer certificate SHA256=66f132bff985906f23974704fa9da6f2d08a1d9450682d3e0df1d98d1a984924"
+      "hostTests": "8/8 PASS",
+      "unitTests": "279/280 PASS; unchanged historical E05 (0.0413 > 0.04) at AIOrbV32ReferenceFittingTest.kt:140",
+      "frozenOrbV3Assets": "35/35 SHA256 PASS",
+      "localApkSignatures": "PASS; local signer certificate SHA256=66f132bff985906f23974704fa9da6f2d08a1d9450682d3e0df1d98d1a984924",
+      "api36Retest": "PENDING_EXACT_MAIN_RETEST"
     },
-    "api36Retest": "PENDING_EXACT_MAIN_RETEST",
     "localBuildOutputs": {
       "debugApk": {
-        "path": "app/build/outputs/apk/debug/app-debug.apk",
-        "sha256": "1e16b29de094866383b71835f00aa905e4cd16d3f5a0663a878ec2797fac39e6",
+        "sha256": "cc026fb759b123838c33bba7f4549f3799b581ac2c14952cf8a526c5d2a477a7",
         "sizeBytes": 45048495,
         "exactMainDelivery": false
       },
       "androidTestApk": {
-        "path": "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
         "sha256": "bd2dddce46e078f2ee3a75d19c13c9e7f7fa1dfb6c601b3072224bb798e3f767",
         "sizeBytes": 1237575,
         "exactMainDelivery": false
       }
     },
-    "localBuildSourceHead": "6850883ee81935b8472e9b24810c0022836fe6a5 (working tree contained iteration 4 changes)"
+    "stableSigningKey": {
+      "status": "BLOCKED_BY_AUTOMATIC_APPROVAL_REVIEW",
+      "details": "GitHub secret read returned HTTP 403. Automatic review rejected uploading a generated private key as a repository secret because the available user instruction did not explicitly authorize sending that sensitive credential to this repository. No key was uploaded.",
+      "workflowFallback": "GENERATED_FOR_THIS_RUN"
+    }
   }
 }

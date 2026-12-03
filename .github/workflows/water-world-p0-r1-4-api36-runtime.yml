@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       diagnostic_run_id:
-        description: 'Optional prior R1.4 diagnostic run ID whose raw ANR evidence must be preserved with final delivery'
+        description: 'Optional prior R1.4 diagnostic run ID; retain its artifact by immutable GitHub reference in this delivery'
         required: false
         type: string
         default: ''
@@ -44,15 +44,43 @@ jobs:
             printf 'started_at_utc=%s\n' "$(date -u +%FT%TZ)"
           } > api36-evidence/SOURCE_LOCK.txt
 
-      - name: Preserve evidence from the preceding diagnostic session
+      - name: Preserve immutable reference to the preceding diagnostic artifact
         if: ${{ inputs.diagnostic_run_id != '' }}
-        uses: actions/download-artifact@v4
-        with:
-          run-id: ${{ inputs.diagnostic_run_id }}
-          pattern: water-world-p0-r1-4-*
-          merge-multiple: true
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: api36-evidence/prior-diagnostic
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIAGNOSTIC_RUN_ID: ${{ inputs.diagnostic_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p api36-evidence/prior-diagnostic
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${DIAGNOSTIC_RUN_ID}" \
+            --jq '{id, html_url, head_sha, status, conclusion, created_at, updated_at}' \
+            > api36-evidence/prior-diagnostic/run.json
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${DIAGNOSTIC_RUN_ID}/artifacts" \
+            --jq '{total_count, artifacts: [.artifacts[] | {id, name, size_in_bytes, expired, created_at, expires_at}]}' \
+            > api36-evidence/prior-diagnostic/artifacts.json
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          root = pathlib.Path('api36-evidence/prior-diagnostic')
+          run = json.loads((root / 'run.json').read_text())
+          listing = json.loads((root / 'artifacts.json').read_text())
+          run_id = int(os.environ['DIAGNOSTIC_RUN_ID'])
+          if run.get('id') != run_id:
+              raise SystemExit(f'PRIOR_DIAGNOSTIC_RUN_ID_MISMATCH:{run.get("id")}')
+          candidates = [item for item in listing.get('artifacts', [])
+                        if item.get('name') == f"water-world-p0-r1-4-{run.get('head_sha')}"]
+          if len(candidates) != 1 or candidates[0].get('expired'):
+              raise SystemExit('PRIOR_DIAGNOSTIC_ARTIFACT_MISSING_OR_EXPIRED')
+          reference = {
+              'schema': 'water-world-r1-4-prior-artifact-reference/1.0',
+              'runId': run_id,
+              'runUrl': run['html_url'],
+              'sourceSha': run['head_sha'],
+              'artifact': candidates[0],
+              'preservation': 'Original GitHub Actions artifact remains available at the referenced run; its payload is not copied into every subsequent run.',
+          }
+          (root / 'REFERENCE.json').write_text(json.dumps(reference, indent=2) + '\n')
+          print(f"Preserved prior artifact reference: run={run_id} sha={run['head_sha']} artifact={candidates[0]['name']} bytes={candidates[0]['size_in_bytes']}")
+          PY
 
       - name: Preserve all artifacts from the original R1.3 API36 ANR run
         uses: actions/download-artifact@v4

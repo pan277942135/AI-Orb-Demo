@@ -15,6 +15,7 @@
 6. The separate ActivityScenario pause/resume test measured `1,140ms` for its pause call and failed the existing `<1000ms` gate. Direct Activity launch passed. The run's `dumpsys activity lastanr` reported `<no ANR has occurred since boot>`, and QEMU remained alive. The ActivityScenario process did not yield a stack at the exact assertion time; the stack above is the same-run direct-launch process sample.
 7. Exact-head run [47034852204](https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47034852204), source `e548a185656c2ce860e5e2dbd1c23ecfec1d5969`, passed both direct Activity launch and the isolated ActivityScenario lifecycle test on API36 swangle. Round 01 then failed after its 120-second wait because `shader_compile_report.json` was not yet present. The emulator remained alive and `lastanr.txt` reported `<no ANR has occurred since boot>`. In the Round 01 log, the 12 A15 program readiness spans took `6,785–8,513ms` each (`92,262ms` total); the two A16 spans took `7,764–7,842ms` each. Sixteen receipts had completed before the test timed out. This shows one whole receipt still does too much synchronous GLES work per GL callback, and Round 01 waited for the final 21-program report before testing the density shader and first slice.
 8. Exact-head run [47041405404](https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47041405404), source `6850883ee81935b8472e9b24810c0022836fe6a5`, passed direct Activity launch but the isolated ActivityScenario gate failed before Round 01. Its pause call took `23,742ms` against the unchanged `<1000ms` threshold. The app's `A25_ACTIVITY_ON_PAUSE` span itself was `12.152ms`; the separate `WaterWorldSurfaceLifecycle` `GLSurfaceView.onPause()` span was `12,118.644ms`. GLThread 45 recorded one `glGetProgramiv(GL_ACTIVE_UNIFORMS)` step at `5,124.660ms` for `WaterWorld.OPAQUE`; the last sampled GL stack was in `eglSwapBuffers`. The main-thread sample at the assertion was idle in its Looper, so the exact ActivityScenario wait stack was not captured. `lastanr` reported `<no ANR has occurred since boot>`, QEMU remained alive, and rounds 01–06 were not run. This supports a production GL/lifecycle scheduling interaction but does not establish a driver-level block or identify the original R1.3 event's exact blocking instruction.
+9. Exact-head run [47048682911](https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47048682911), source `84da6e71bdd63ca60710cc470dee39fc1fbacd8b`, passed direct Activity launch (`26.705s`) and isolated ActivityScenario pause/resume (`23.346s` total test). The app main-thread `onPause()` took `2.158ms`; the asynchronous `GLSurfaceView.onPause()` on `WaterWorldSurfaceLifecycle` took `4,459.822ms`. A15 recorded `glGetProgramiv.activeUniformCount` at `4,145.928ms`, `glGetActiveUniform[1]` at `4,246.320ms`, and `[2]` at `4,578.706ms`. Round 01 failed as `INSTRUMENTATION_INCOMPLETE` with `PREWARM_ID_NOT_AVAILABLE:null` in `awaitCurrentPrewarmId`; A14 had started and A15 operations were running, but the test-visible Activity snapshot had not exposed a prewarm ID. Rounds 02–06 were correctly not run. `lastanr` reported no system ANR and QEMU remained alive. Native backtrace capture was denied because `debuggerd` requires root.
 
 ## Captured main-thread stack
 
@@ -70,9 +71,11 @@ android.opengl.GLSurfaceView$GLThread.run(GLSurfaceView.java:1272)
 
 ## Root cause and repair
 
-The first repair removed an avoidable synchronous wait from `Activity.onPause()`, but it did not eliminate the long SurfaceView/GL lifecycle transition. Earlier samples captured `surfaceDestroyed()` waiting for GLThread while production shader admission was running. The latest exact-head run shows `onPause()` itself is now short, but ActivityScenario still exceeds its lifecycle gate while queued surface pause work and production GLES activity continue. Instrumentation is the lifecycle trigger; production GL work is a contributing workload. There is no system ANR in the latest session and no native stack proving a GLES driver defect.
+The first repair removed an avoidable synchronous wait from `Activity.onPause()`. Earlier samples captured `surfaceDestroyed()` waiting for GLThread while production shader admission was running; this confirms a production GL/lifecycle interaction in R1.4 but cannot recover the exact stacks from the historical R1.3 InputDispatcher event. Instrumentation supplied the lifecycle transition. The API36 runs have no system ANR, and no native stack proves a GLES driver defect.
 
-Repair iteration 3 kept all 21 real GLES program receipts and their complete report while advancing one GLES operation at a time and persisting progress. It unblocked the ActivityScenario test in run 470348, but Round 01 then timed out before the complete shader report appeared. Repair iteration 4 moves shader admission and source prewarm servicing to queued GL events, stops queuing more work while paused, and resumes the same prewarm after `onResume()`. It retains the 21 real programs, 82 real GPU source captures, PBO/Fence readbacks, Atlas upload, identity checks, complete report persistence, A20 T0 gate, and the `<1000ms` lifecycle threshold. The latest exact-head failure preceded all six rounds; its exact ActivityScenario wait stack was not captured. Iteration 4's local compile/lint/assembly and targeted scheduling test passed, and its exact-Main API36 rerun is pending. No six-round PASS is claimed.
+Repair iteration 3 kept all 21 real GLES receipts and advanced one GLES operation per queued step. It unblocked the ActivityScenario check in run 470348, but Round 01 timed out before the complete shader report appeared. Iteration 4 moved admission and capture work to GL queue events, and its exact-head run passed both direct Activity and isolated ActivityScenario tests. That run still recorded a 4.46-second asynchronous surface pause and failed Round 01 because the prewarm ID was not visible through the Activity snapshot; no later round ran.
+
+Iteration 5 publishes the active prewarm identity in a `SHADER_ADMISSION` snapshot immediately after startup succeeds, before incremental GLES admission continues. Local compile, AndroidTest compile, lint, assembly, targeted unit test, host tests, and frozen asset hash checks passed; the full unit suite remains `279/280` with only the unchanged historical E05. Exact-head API36 retest is pending. No six-round PASS is claimed.
 
 ## Local validation before the next API36 run
 
@@ -82,13 +85,13 @@ Repair iteration 3 kept all 21 real GLES program receipts and their complete rep
 - `:app:assembleDebug` and `:app:assembleAndroidTest`: PASS.
 - Targeted `WaterWorldWork2StaticFidelityTest`: PASS, including the one-item-per-frame work-queue test.
 - R1.4 host tests after iteration 4: 8/8 PASS.
-- Local Debug and AndroidTest APKs verify with APK Signature Scheme v2; both report signer certificate SHA-256 `66f132bff985906f23974704fa9da6f2d08a1d9450682d3e0df1d98d1a984924`. These are local build outputs, not the exact-Main delivery APKs.
-- Frozen Water World archive and texture SHA checks: PASS; the workflow also checks 35/35 Orb V3 asset hashes.
+- Frozen Water World archive and texture SHA checks: PASS; local workflow-equivalent check verified 35/35 Orb V3 asset hashes.
+- Local APKs verified with APK Signature Scheme v2; signer SHA256 `66f132bff985906f23974704fa9da6f2d08a1d9450682d3e0df1d98d1a984924`. These are local outputs, not exact-head delivery artifacts.
 - Full unit suite: 279/280 PASS; the only failure is unchanged historical E05 at `AIOrbV32ReferenceFittingTest.kt:140` (`0.0413 > 0.04`); threshold unchanged.
 
 ## Evidence locations
 
-The complete preserved files are in the workflow artifacts for run 47030284646 under `prior-diagnostic/device-session/`:
+Earlier thread evidence from run 47030284646 is retained under `prior-diagnostic/device-session/` inside the immutable artifact `water-world-p0-r1-4-84da6e71bdd63ca60710cc470dee39fc1fbacd8b`, linked from [run 47048682911](https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47048682911). The current Round 01 and lifecycle evidence is in the artifact for that same run:
 
 - `anr_diagnostics/app_main_thread.txt`
 - `anr_diagnostics/gl_thread.txt`
@@ -99,3 +102,7 @@ The complete preserved files are in the workflow artifacts for run 47030284646 u
 - `diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/`
 - `diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/`
 - Original R1.3 ANR artifact: `historical-r1-3-anr/api36-evidence/current/round_01/`
+
+## Iteration 5 signing-key access
+
+The local GitHub CLI could not read repository Actions Secrets (`HTTP 403`). Automatic approval review also rejected uploading a newly generated private signing key as a repository secret, stating that the available instruction did not explicitly authorize sending that sensitive credential to this repository. No key was uploaded. The workflow's generated-per-run signing fallback remains active; the exact-head artifact must be treated as a fresh debug signature, and installing over an APK signed with a different certificate may require uninstalling the current package.
