@@ -28,18 +28,16 @@ class OrbGlyphP0R1_2Api36RoundTest {
     @Test
     fun round01DensitySliceShaderIsAdmittedBeforeCapture() = withPageReady { scenario, evidence ->
         startRoundScreenRecording(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()), 1)
-        val report = readShaderReport(evidence)
-        val density = program(report, "OrbFluidVolumeDensitySliceDiagnostic")
-        assertEquals("PASS", density.getString("compileStatus"))
-        assertEquals("PASS", density.getString("linkStatus"))
-        assertEquals("PASS", density.getString("requiredUniformStatus"))
-        assertEquals("PASS", density.getString("textureUnitStatus"))
-        assertEquals("GL_NO_ERROR", density.getString("glErrorStatus"))
-        assertTrue(density.getLong("glContextGeneration") > 0L)
-        assertFalse(density.toString().contains("S0032"))
-        assertTrue(density.getString("vertexSourceSha256").matches(SHA256))
-        assertTrue(density.getString("fragmentSourceSha256").matches(SHA256))
+        val prewarmId = awaitCurrentPrewarmId(scenario)
+        val progress = awaitShaderAdmissionProgress(evidence, prewarmId, "OrbFluidVolumeDensitySliceDiagnostic")
+        val densityProgress = program(progress, "OrbFluidVolumeDensitySliceDiagnostic")
+        assertDensityShaderAdmission(densityProgress)
         val firstSlice = awaitFirstVolumeSlice(scenario, evidence)
+        val report = readShaderReport(evidence, prewarmId)
+        val density = program(report, "OrbFluidVolumeDensitySliceDiagnostic")
+        assertDensityShaderAdmission(density)
+        assertTrue("complete shader report contains all production programs", report.getInt("programCount") == 21)
+        assertEquals(21, report.getInt("readyProgramCount"))
         assertEquals("core-volume-z00", firstSlice.getString("captureId"))
         assertEquals(0, firstSlice.getInt("sliceIndex"))
         val gpu = firstSlice.getJSONObject("gpuCaptureMetadata")
@@ -52,9 +50,13 @@ class OrbGlyphP0R1_2Api36RoundTest {
     }
 
     @Test
-    fun round02AllRequiredProductionProgramsAreAdmitted() = withPageReady { _, evidence ->
+    fun round02AllRequiredProductionProgramsAreAdmitted() = withPageReady { scenario, evidence ->
         startRoundScreenRecording(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()), 2)
-        val report = readShaderReport(evidence)
+        val prewarmId = awaitCurrentPrewarmId(scenario)
+        val progress = awaitShaderAdmissionProgress(
+            evidence, prewarmId, "OrbGlyph.FinalGlyph", timeoutMs = 300_000L,
+        )
+        val report = readShaderReport(evidence, prewarmId)
         assertEquals(21, report.getInt("expectedProgramCount"))
         assertEquals(21, report.getInt("programCount"))
         assertEquals(21, report.getInt("readyProgramCount"))
@@ -78,6 +80,18 @@ class OrbGlyphP0R1_2Api36RoundTest {
         }
         val density = program(report, "OrbFluidVolumeDensitySliceDiagnostic")
         assertTrue("GL renderer is reported", density.getString("glRenderer").isNotBlank())
+    }
+
+    private fun assertDensityShaderAdmission(density: JSONObject) {
+        assertEquals("PASS", density.getString("compileStatus"))
+        assertEquals("PASS", density.getString("linkStatus"))
+        assertEquals("PASS", density.getString("requiredUniformStatus"))
+        assertEquals("PASS", density.getString("textureUnitStatus"))
+        assertEquals("GL_NO_ERROR", density.getString("glErrorStatus"))
+        assertTrue(density.getLong("glContextGeneration") > 0L)
+        assertFalse(density.toString().contains("S0032"))
+        assertTrue(density.getString("vertexSourceSha256").matches(SHA256))
+        assertTrue(density.getString("fragmentSourceSha256").matches(SHA256))
     }
 
     @Test
@@ -316,14 +330,14 @@ class OrbGlyphP0R1_2Api36RoundTest {
             val beforeRecreate = awaitPrewarmReady(scenario)
             val beforeGen = shaderReportGeneration(File(
                 requireNotNull(context.getExternalFilesDir("orb_glyph_prewarm")), "current",
-            ))
+            ), requireNotNull(beforeRecreate.prewarmId))
             scenario.recreate()
             waitForPageReady(scenario)
             val afterRecreate = awaitPrewarmReady(scenario)
             assertNotEquals("prewarm identity after Activity/GL recreation", beforeRecreate.prewarmId, afterRecreate.prewarmId)
             val afterGen = shaderReportGeneration(File(
                 requireNotNull(context.getExternalFilesDir("orb_glyph_prewarm")), "current",
-            ))
+            ), requireNotNull(afterRecreate.prewarmId))
             assertTrue("recreated context generation advances", afterGen > beforeGen)
             val attemptIds = mutableListOf<String>()
             repeat(3) { runIndex ->
@@ -501,25 +515,81 @@ class OrbGlyphP0R1_2Api36RoundTest {
             status?.errorCode + ":" + status?.errorMessage)
     }
 
-    private fun readShaderReport(directory: File): JSONObject {
+    private fun awaitShaderAdmissionProgress(
+        directory: File,
+        expectedPrewarmId: String,
+        programLabel: String,
+        timeoutMs: Long = 240_000L,
+    ): JSONObject {
+        val file = File(directory, "shader_admission_progress.json")
+        val deadline = System.currentTimeMillis() + timeoutMs
+        var lastState = "FILE_MISSING"
+        while (System.currentTimeMillis() < deadline) {
+            if (file.isFile) {
+                val parsed = runCatching { JSONObject(file.readText()) }.getOrNull()
+                if (parsed != null) {
+                    lastState = "programCount=${parsed.optInt("programCount", -1)} " +
+                        "last=${parsed.optString("lastAdmittedProgramLabel")}" +
+                        " prewarm=${parsed.optString("prewarmId")}"
+                    if (parsed.optString("prewarmId") != expectedPrewarmId) {
+                        Thread.sleep(100L)
+                        continue
+                    }
+                    val failure = parsed.optString("failure")
+                    if (failure.isNotBlank() && failure != "null") error("SHADER_ADMISSION_FAILED:$failure")
+                    val programs = parsed.optJSONArray("programs")
+                    if (programs != null) {
+                        for (index in 0 until programs.length()) {
+                            val receipt = programs.optJSONObject(index) ?: continue
+                            if (receipt.optString("programLabel") == programLabel && receipt.optBoolean("ready")) {
+                                return parsed
+                            }
+                        }
+                    }
+                }
+            }
+            Thread.sleep(100L)
+        }
+        error("SHADER_ADMISSION_PROGRESS_TIMEOUT:$programLabel:$lastState")
+    }
+
+    private fun awaitCurrentPrewarmId(
+        scenario: ActivityScenario<WaterWorldPreviewActivity>,
+    ): String {
+        val deadline = System.currentTimeMillis() + 30_000L
+        var prewarmId: String? = null
+        while (System.currentTimeMillis() < deadline) {
+            scenario.onActivity { prewarmId = it.orbGlyphPrewarmStatusSnapshot?.prewarmId }
+            prewarmId?.takeIf { it.isNotBlank() }?.let { return it }
+            Thread.sleep(100L)
+        }
+        error("PREWARM_ID_NOT_AVAILABLE:${prewarmId ?: "null"}")
+    }
+
+    private fun readShaderReport(directory: File, expectedPrewarmId: String? = null): JSONObject {
         val file = File(directory, "shader_compile_report.json")
-        val deadline = System.currentTimeMillis() + 120_000L
+        val deadline = System.currentTimeMillis() + 300_000L
         var lastParseError = "FILE_MISSING"
         while (System.currentTimeMillis() < deadline) {
             if (file.isFile) {
                 val parsed = runCatching { JSONObject(file.readText()) }
                 if (parsed.isSuccess && parsed.getOrNull()?.has("programs") == true) {
-                    return requireNotNull(parsed.getOrNull())
+                    val report = requireNotNull(parsed.getOrNull())
+                    if (expectedPrewarmId == null || report.optString("prewarmId") == expectedPrewarmId) {
+                        return report
+                    }
+                    lastParseError = "EXPECTED_PREWARM_${expectedPrewarmId}_FOUND_${report.optString("prewarmId")}"
+                } else {
+                    lastParseError = parsed.exceptionOrNull()?.toString() ?: "PROGRAMS_FIELD_MISSING"
                 }
-                lastParseError = parsed.exceptionOrNull()?.toString() ?: "PROGRAMS_FIELD_MISSING"
             }
-            Thread.sleep(100L)
+            Thread.sleep(200L)
         }
         error("SHADER_REPORT_INVALID_OR_MISSING:$lastParseError")
     }
 
-    private fun shaderReportGeneration(directory: File): Long =
-        readShaderReport(directory).getJSONArray("programs").getJSONObject(0).getLong("glContextGeneration")
+    private fun shaderReportGeneration(directory: File, prewarmId: String): Long =
+        readShaderReport(directory, prewarmId).getJSONArray("programs").getJSONObject(0).getLong("glContextGeneration")
 
     private fun injectShaderCompileFailure(scenario: ActivityScenario<WaterWorldPreviewActivity>) {
         scenario.onActivity { activity ->

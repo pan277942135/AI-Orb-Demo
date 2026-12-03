@@ -8,6 +8,7 @@ import com.example.orb.geometry.OrbGeometryBuilder
 import com.example.orb.gl.CoreFluidShaders
 import com.example.orb.gl.GlMesh
 import com.example.orb.gl.GlShaderProgram
+import com.example.orb.gl.ShaderProgramReadinessAdmission
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 import com.example.orb.v3.CoreVolumeLifecycleState
 import com.example.orb.v3.MasterFidelityV32
@@ -192,11 +193,14 @@ class OrbFluidVolumeRenderer {
   }
 
   /** Compile and validate every Core Volume shader before the first T=0 mask capture. */
-  fun prepareProductionShaderReadiness(programIndex: Int): ShaderProgramReadinessReceipt {
+  fun prepareProductionShaderReadiness(programIndex: Int): ShaderProgramReadinessReceipt =
+    beginProductionShaderReadiness(programIndex).completeSynchronously()
+
+  internal fun beginProductionShaderReadiness(programIndex: Int): ShaderProgramReadinessAdmission {
     val contextGeneration = activeGlContextGeneration
     check(contextGeneration > 0L) { "CORE_VOLUME_GL_CONTEXT_GENERATION_MISSING" }
     return when (programIndex) {
-      0 -> checkNotNull(program) { "CORE_VOLUME_SHADER_PROGRAM_NOT_INITIALIZED" }.readinessReceipt(
+      0 -> checkNotNull(program) { "CORE_VOLUME_SHADER_PROGRAM_NOT_INITIALIZED" }.beginReadinessAdmission(
         contextGeneration,
         requiredUniforms = listOf("uRefractionTex", "uFluidVolume", "uFluidDetailMap", "uCausticsMap", "uGlassEnvMap"),
         samplerUnitBindings = mapOf(
@@ -211,7 +215,7 @@ class OrbFluidVolumeRenderer {
           "OrbFluidVolumeDensitySliceDiagnostic",
           contextGeneration,
         ).also { volumeDensitySliceProgram = it }
-        densityProgram.readinessReceipt(
+        densityProgram.beginReadinessAdmission(
           contextGeneration,
           requiredUniforms = listOf("uFluidVolume", "uSliceZ"),
           samplerUnitBindings = mapOf("uFluidVolume" to 0),

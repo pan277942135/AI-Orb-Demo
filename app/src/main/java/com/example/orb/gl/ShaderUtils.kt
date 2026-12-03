@@ -79,97 +79,25 @@ class GlShaderProgram(
     contextGeneration: Long,
     requiredUniforms: List<String> = emptyList(),
     samplerUnitBindings: Map<String, Int> = emptyMap(),
-  ): ShaderProgramReadinessReceipt {
-    val preexistingError = GLES30.glGetError()
-    val linkStatus = IntArray(1)
-    GLES30.glGetProgramiv(programId, GLES30.GL_LINK_STATUS, linkStatus, 0)
-    val activeCount = IntArray(1)
-    GLES30.glGetProgramiv(programId, GLES30.GL_ACTIVE_UNIFORMS, activeCount, 0)
-    val activeUniforms = mutableMapOf<String, Int>()
-    repeat(activeCount[0].coerceAtLeast(0)) { index ->
-      val size = IntArray(1)
-      val type = IntArray(1)
-      val name = GLES30.glGetActiveUniform(programId, index, size, 0, type, 0).orEmpty()
-      if (name.isNotBlank()) activeUniforms[name] = type[0]
-    }
+  ): ShaderProgramReadinessReceipt =
+    beginReadinessAdmission(contextGeneration, requiredUniforms, samplerUnitBindings).completeSynchronously()
 
-    val uniformsToCheck = (requiredUniforms + activeUniforms.keys).distinct()
-    val missing = uniformsToCheck.filter { uniformLocation(it) < 0 }
-    val maxTextureUnits = IntArray(1)
-    GLES30.glGetIntegerv(GLES30.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, maxTextureUnits, 0)
-    val samplerUniforms = activeUniforms.filterValues(::isSamplerType)
-    val oldProgram = IntArray(1)
-    GLES30.glGetIntegerv(GLES30.GL_CURRENT_PROGRAM, oldProgram, 0)
-    val invalidSamplers = mutableListOf<String>()
-    GLES30.glUseProgram(programId)
-    try {
-      samplerUnitBindings.forEach { (name, unit) ->
-        val location = uniformLocation(name)
-        if (location < 0 || activeUniforms[name]?.let(::isSamplerType) != true) {
-          invalidSamplers += "$name:not-an-active-sampler"
-        } else if (unit !in 0 until maxTextureUnits[0]) {
-          invalidSamplers += "$name:unit=$unit:max=${maxTextureUnits[0]}"
-        } else {
-          GLES30.glUniform1i(location, unit)
-        }
-      }
-      samplerUniforms.forEach { (name, _) ->
-        val location = uniformLocation(name)
-        val unit = IntArray(1)
-        GLES30.glGetUniformiv(programId, location, unit, 0)
-        if (unit[0] !in 0 until maxTextureUnits[0]) {
-          invalidSamplers += "$name:unit=${unit[0]}:max=${maxTextureUnits[0]}"
-        }
-      }
-    } finally {
-      GLES30.glUseProgram(oldProgram[0])
-    }
-    val glError = GLES30.glGetError()
-    val glStatus = when {
-      preexistingError != GLES30.GL_NO_ERROR -> "PREEXISTING_GL_ERROR_0x${preexistingError.toString(16)}"
-      glError != GLES30.GL_NO_ERROR -> "GL_ERROR_0x${glError.toString(16)}"
-      else -> "GL_NO_ERROR"
-    }
-    val uniformStatus = if (missing.isEmpty()) "PASS" else "FAIL:${missing.joinToString(",")}"
-    val samplerStatus = if (invalidSamplers.isEmpty()) "PASS" else "FAIL:${invalidSamplers.joinToString(",")}"
-    return ShaderProgramReadinessReceipt(
-      programLabel = label,
-      vertexSourceSha256 = vertexSourceSha256,
-      fragmentSourceSha256 = fragmentSourceSha256,
-      compileStatus = "PASS",
-      linkStatus = when {
-        glContextGeneration <= 0L || contextGeneration != glContextGeneration -> "FAIL:GL_CONTEXT_GENERATION_MISMATCH"
-        linkStatus[0] != 0 -> "PASS"
-        else -> "FAIL"
-      },
-      requiredUniformStatus = uniformStatus,
-      textureUnitStatus = samplerStatus,
-      glErrorStatus = glStatus,
-      glContextGeneration = contextGeneration,
-      compileDurationMs = compileDurationMs,
-      linkDurationMs = linkDurationMs,
-      driverInfoLog = buildString {
-        if (driverInfoLog.isNotBlank()) append(driverInfoLog)
-        if (glContextGeneration <= 0L || contextGeneration != glContextGeneration) {
-          append("\nProgram context generation=$glContextGeneration receipt generation=$contextGeneration")
-        }
-        if (missing.isNotEmpty()) append("\nMissing uniforms: ${missing.joinToString(",")}")
-        if (invalidSamplers.isNotEmpty()) append("\nSampler validation: ${invalidSamplers.joinToString(",")}")
-      }.trim(),
-      glVendor = GLES30.glGetString(GLES30.GL_VENDOR).orEmpty(),
-      glRenderer = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty(),
-      glVersion = GLES30.glGetString(GLES30.GL_VERSION).orEmpty(),
-    )
-  }
-
-  private fun isSamplerType(type: Int): Boolean = type in setOf(
-    GLES30.GL_SAMPLER_2D, GLES30.GL_SAMPLER_3D, GLES30.GL_SAMPLER_CUBE,
-    GLES30.GL_SAMPLER_2D_SHADOW, GLES30.GL_SAMPLER_2D_ARRAY,
-    GLES30.GL_SAMPLER_2D_ARRAY_SHADOW, GLES30.GL_SAMPLER_CUBE_SHADOW,
-    GLES30.GL_INT_SAMPLER_2D, GLES30.GL_INT_SAMPLER_3D, GLES30.GL_INT_SAMPLER_CUBE,
-    GLES30.GL_INT_SAMPLER_2D_ARRAY, GLES30.GL_UNSIGNED_INT_SAMPLER_2D,
-    GLES30.GL_UNSIGNED_INT_SAMPLER_3D, GLES30.GL_UNSIGNED_INT_SAMPLER_CUBE,
-    GLES30.GL_UNSIGNED_INT_SAMPLER_2D_ARRAY,
+  internal fun beginReadinessAdmission(
+    contextGeneration: Long,
+    requiredUniforms: List<String> = emptyList(),
+    samplerUnitBindings: Map<String, Int> = emptyMap(),
+  ): ShaderProgramReadinessAdmission = ShaderProgramReadinessAdmission(
+    programId = programId,
+    programLabel = label,
+    vertexSourceSha256 = vertexSourceSha256,
+    fragmentSourceSha256 = fragmentSourceSha256,
+    compileDurationMs = compileDurationMs,
+    linkDurationMs = linkDurationMs,
+    programInfoLog = driverInfoLog,
+    programContextGeneration = glContextGeneration,
+    receiptContextGeneration = contextGeneration,
+    requiredUniforms = requiredUniforms,
+    samplerUnitBindings = samplerUnitBindings,
   )
 
   fun use() {

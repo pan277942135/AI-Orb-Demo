@@ -6,6 +6,7 @@ import android.opengl.GLES30
 import android.os.Build
 import android.os.Debug
 import com.example.BuildConfig
+import com.example.orb.gl.ShaderProgramReadinessAdmission
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 import com.example.waterworld.TransitionGlStateSnapshot
 import com.example.waterworld.WaterWorldDynamicFrameSnapshot
@@ -297,12 +298,21 @@ internal class OrbGlyphTransitionRenderer {
 
     /** Compile all animation-only programs before source capture begins. Must be called on the owning GL thread. */
     fun prepareRequiredProgram(programIndex: Int, glContextGeneration: Long): ShaderProgramReadinessReceipt {
+        val receipt = beginRequiredProgramAdmission(programIndex, glContextGeneration).completeSynchronously()
+        check(receipt.isReady) { "${receipt.programLabel} shader admission failed: ${receipt.toJson()}" }
+        return receipt
+    }
+
+    internal fun beginRequiredProgramAdmission(
+        programIndex: Int,
+        glContextGeneration: Long,
+    ): ShaderProgramReadinessAdmission {
         check(glContextGeneration > 0L) { "ORB_GLYPH_GL_CONTEXT_GENERATION_MISSING" }
         return when (programIndex) {
-            0 -> objectDissolveRenderer.prepareProgram(glContextGeneration)
-            1 -> particleRenderer.prepareProgram(glContextGeneration)
-            2 -> energyStreamRenderer.prepareProgram(glContextGeneration)
-            3 -> finalGlyphRenderer.prepareProgram(glContextGeneration)
+            0 -> objectDissolveRenderer.beginProgramAdmission(glContextGeneration)
+            1 -> particleRenderer.beginProgramAdmission(glContextGeneration)
+            2 -> energyStreamRenderer.beginProgramAdmission(glContextGeneration)
+            3 -> finalGlyphRenderer.beginProgramAdmission(glContextGeneration)
             else -> throw IndexOutOfBoundsException("ORB_GLYPH_PROGRAM_INDEX:$programIndex")
         }
     }
@@ -362,6 +372,43 @@ internal class OrbGlyphTransitionRenderer {
                 WaterWorldR1_4Diagnostics.end(persistTrace, failure = error)
                 android.util.Log.e("OrbGlyphTransition", "Shader admission queue unavailable", error)
                 runCatching { onPersisted(Result.failure(error)) }
+            }
+    }
+
+    /** Writes incremental admission receipts off the GL thread while preserving the complete report gate. */
+    fun recordShaderAdmissionProgress(
+        evidenceDirectory: File,
+        prewarmId: String,
+        sceneSnapshot: TransitionSceneSnapshot,
+        receipts: List<ShaderProgramReadinessReceipt>,
+        lastAdmittedProgramLabel: String,
+    ) {
+        val rows = JSONArray()
+        receipts.forEach { rows.put(it.toJson()) }
+        val progress = JSONObject()
+            .put("schema", "orb-glyph-shader-admission-progress/1.0")
+            .put("buildRevision", BuildConfig.BUILD_REVISION)
+            .put("prewarmId", prewarmId)
+            .put("sceneGeneration", sceneSnapshot.sceneGeneration)
+            .put("glContextGeneration", sceneSnapshot.glContextGeneration)
+            .put("expectedProgramCount", REQUIRED_SHADER_PROGRAM_COUNT)
+            .put("programCount", receipts.size)
+            .put("readyProgramCount", receipts.count { it.isReady })
+            .put("lastAdmittedProgramLabel", lastAdmittedProgramLabel)
+            .put("complete", false)
+            .put("failure", JSONObject.NULL)
+            .put("programs", rows)
+        val write = Runnable {
+            runCatching {
+                evidenceDirectory.mkdirs()
+                writeJson(evidenceDirectory, "shader_admission_progress.json", progress)
+            }.onFailure { error ->
+                android.util.Log.e("OrbGlyphTransition", "Shader admission progress write failed", error)
+            }
+        }
+        runCatching { evidenceWorker.execute(write) }
+            .onFailure { error ->
+                android.util.Log.e("OrbGlyphTransition", "Shader admission progress queue unavailable", error)
             }
     }
 

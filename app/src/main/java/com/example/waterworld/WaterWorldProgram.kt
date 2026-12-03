@@ -1,6 +1,7 @@
 package com.example.waterworld
 
 import android.opengl.GLES30
+import com.example.orb.gl.ShaderProgramReadinessAdmission
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 
 /** Reusable GLSL ES 3.0 program with strict compile/link validation and uniform caching. */
@@ -65,88 +66,27 @@ internal open class WaterWorldProgram(
         glContextGeneration: Long,
         requiredUniforms: List<String> = emptyList(),
         samplerUnitBindings: Map<String, Int> = emptyMap(),
-    ): ShaderProgramReadinessReceipt {
-        val preexistingError = GLES30.glGetError()
-        val linkStatus = IntArray(1)
-        GLES30.glGetProgramiv(id, GLES30.GL_LINK_STATUS, linkStatus, 0)
-        val uniformCount = IntArray(1)
-        GLES30.glGetProgramiv(id, GLES30.GL_ACTIVE_UNIFORMS, uniformCount, 0)
-        val activeUniformTypes = linkedMapOf<String, Int>()
-        repeat(uniformCount[0].coerceAtLeast(0)) { index ->
-            val size = IntArray(1)
-            val type = IntArray(1)
-            val name = GLES30.glGetActiveUniform(id, index, size, 0, type, 0).orEmpty()
-            if (name.isNotBlank()) activeUniformTypes[name] = type[0]
-        }
-        val uniformsToCheck = (requiredUniforms + activeUniformTypes.keys).distinct()
-        val missingUniforms = uniformsToCheck.filter { GLES30.glGetUniformLocation(id, it) < 0 }
-        val maxTextureUnits = IntArray(1)
-        GLES30.glGetIntegerv(GLES30.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, maxTextureUnits, 0)
-        val previousProgram = IntArray(1)
-        GLES30.glGetIntegerv(GLES30.GL_CURRENT_PROGRAM, previousProgram, 0)
-        val samplerFailures = mutableListOf<String>()
-        GLES30.glUseProgram(id)
-        try {
-            samplerUnitBindings.forEach { (name, unit) ->
-                val location = GLES30.glGetUniformLocation(id, name)
-                if (location < 0 || activeUniformTypes[name]?.let(::isSamplerType) != true) {
-                    samplerFailures += "$name:not-an-active-sampler"
-                } else if (unit !in 0 until maxTextureUnits[0]) {
-                    samplerFailures += "$name:unit=$unit:max=${maxTextureUnits[0]}"
-                } else {
-                    GLES30.glUniform1i(location, unit)
-                }
-            }
-            activeUniformTypes.filterValues(::isSamplerType).forEach { (name, _) ->
-                val location = GLES30.glGetUniformLocation(id, name)
-                val unit = IntArray(1)
-                GLES30.glGetUniformiv(id, location, unit, 0)
-                if (unit[0] !in 0 until maxTextureUnits[0]) {
-                    samplerFailures += "$name:unit=${unit[0]}:max=${maxTextureUnits[0]}"
-                }
-            }
-        } finally {
-            GLES30.glUseProgram(previousProgram[0])
-        }
-        val finalError = GLES30.glGetError()
-        val errorStatus = when {
-            preexistingError != GLES30.GL_NO_ERROR -> "PREEXISTING_GL_ERROR_0x${preexistingError.toString(16)}"
-            finalError != GLES30.GL_NO_ERROR -> "GL_ERROR_0x${finalError.toString(16)}"
-            else -> "GL_NO_ERROR"
-        }
-        val missingText = if (missingUniforms.isEmpty()) "PASS" else "FAIL:${missingUniforms.joinToString(",")}"
-        val samplerText = if (samplerFailures.isEmpty()) "PASS" else "FAIL:${samplerFailures.joinToString(",")}"
-        val activeCountStatus = if (uniformCount[0] >= 0) "PASS" else "FAIL:invalid-active-uniform-count"
-        return ShaderProgramReadinessReceipt(
-            programLabel = label,
-            vertexSourceSha256 = vertexSourceSha256,
-            fragmentSourceSha256 = fragmentSourceSha256,
-            compileStatus = "PASS",
-            linkStatus = when {
-                glContextGeneration <= 0L || glContextGeneration != this.glContextGeneration ->
-                    "FAIL:GL_CONTEXT_GENERATION_MISMATCH"
-                linkStatus[0] == GLES30.GL_TRUE -> "PASS"
-                else -> "FAIL"
-            },
-            requiredUniformStatus = if (activeCountStatus == "PASS") missingText else activeCountStatus,
-            textureUnitStatus = samplerText,
-            glErrorStatus = errorStatus,
-            glContextGeneration = glContextGeneration,
-            compileDurationMs = compileDurationMs,
-            linkDurationMs = linkDurationMs,
-            driverInfoLog = buildString {
-                if (driverInfoLog.isNotBlank()) append(driverInfoLog)
-                if (glContextGeneration <= 0L || glContextGeneration != this@WaterWorldProgram.glContextGeneration) {
-                    append("\nProgram context generation=${this@WaterWorldProgram.glContextGeneration} receipt generation=$glContextGeneration")
-                }
-                if (missingUniforms.isNotEmpty()) append("\nMissing uniforms: ${missingUniforms.joinToString(",")}")
-                if (samplerFailures.isNotEmpty()) append("\nSampler validation: ${samplerFailures.joinToString(",")}")
-            }.trim(),
-            glVendor = GLES30.glGetString(GLES30.GL_VENDOR).orEmpty(),
-            glRenderer = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty(),
-            glVersion = GLES30.glGetString(GLES30.GL_VERSION).orEmpty(),
-        )
-    }
+    ): ShaderProgramReadinessReceipt =
+        beginReadinessAdmission(glContextGeneration, requiredUniforms, samplerUnitBindings)
+            .completeSynchronously()
+
+    internal fun beginReadinessAdmission(
+        glContextGeneration: Long,
+        requiredUniforms: List<String> = emptyList(),
+        samplerUnitBindings: Map<String, Int> = emptyMap(),
+    ): ShaderProgramReadinessAdmission = ShaderProgramReadinessAdmission(
+        programId = id,
+        programLabel = label,
+        vertexSourceSha256 = vertexSourceSha256,
+        fragmentSourceSha256 = fragmentSourceSha256,
+        compileDurationMs = compileDurationMs,
+        linkDurationMs = linkDurationMs,
+        programInfoLog = driverInfoLog,
+        programContextGeneration = this.glContextGeneration,
+        receiptContextGeneration = glContextGeneration,
+        requiredUniforms = requiredUniforms,
+        samplerUnitBindings = samplerUnitBindings,
+    )
 
     fun use() {
         check(!released) { "Cannot use released GLSL program" }
@@ -189,15 +129,6 @@ internal open class WaterWorldProgram(
         return CompileResult(shader, compileElapsedMs, log)
     }
 
-    private fun isSamplerType(type: Int): Boolean = type in setOf(
-        GLES30.GL_SAMPLER_2D, GLES30.GL_SAMPLER_3D, GLES30.GL_SAMPLER_CUBE,
-        GLES30.GL_SAMPLER_2D_SHADOW, GLES30.GL_SAMPLER_2D_ARRAY,
-        GLES30.GL_SAMPLER_2D_ARRAY_SHADOW, GLES30.GL_SAMPLER_CUBE_SHADOW,
-        GLES30.GL_INT_SAMPLER_2D, GLES30.GL_INT_SAMPLER_3D, GLES30.GL_INT_SAMPLER_CUBE,
-        GLES30.GL_INT_SAMPLER_2D_ARRAY, GLES30.GL_UNSIGNED_INT_SAMPLER_2D,
-        GLES30.GL_UNSIGNED_INT_SAMPLER_3D, GLES30.GL_UNSIGNED_INT_SAMPLER_CUBE,
-        GLES30.GL_UNSIGNED_INT_SAMPLER_2D_ARRAY,
-    )
     companion object {
         val VERTEX = """#version 300 es
             precision highp float;

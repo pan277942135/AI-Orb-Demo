@@ -4,6 +4,7 @@ import android.opengl.GLES30
 import com.example.waterworld.TransitionGlStateSnapshot
 import com.example.waterworld.WaterWorldProgram
 import com.example.waterworld.WaterWorldRenderTarget
+import com.example.orb.gl.ShaderProgramReadinessAdmission
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -19,14 +20,19 @@ internal class OrbGlyphObjectDissolveRenderer {
     val stencilProgramId: Int get() = stencilProgram?.id ?: 0
 
     fun prepareProgram(glContextGeneration: Long): ShaderProgramReadinessReceipt {
+        return beginProgramAdmission(glContextGeneration).completeSynchronously()
+    }
+
+    fun beginProgramAdmission(glContextGeneration: Long): ShaderProgramReadinessAdmission {
         val program = stencilProgram ?: OrbGlyphShaders.compileProgram(
             fragmentSource = OrbGlyphShaders.OBJECT_DISSOLVE_STENCIL_FRAGMENT,
             programLabel = "OrbGlyph.ObjectDissolveStencil",
             glContextGeneration = glContextGeneration,
             requiredUniforms = listOf("uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress", "uSeed"),
             samplerUnitBindings = mapOf("uMaskAtlas" to 0),
+            validateReadiness = false,
         ).also { stencilProgram = it }
-        return program.readinessReceipt(
+        return program.beginReadinessAdmission(
             glContextGeneration,
             requiredUniforms = listOf("uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress", "uSeed"),
             samplerUnitBindings = mapOf("uMaskAtlas" to 0),

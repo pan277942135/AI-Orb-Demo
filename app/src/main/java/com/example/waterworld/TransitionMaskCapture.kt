@@ -15,6 +15,7 @@ import java.util.zip.DeflaterOutputStream
 import kotlin.math.roundToInt
 import com.example.waterworld.transition.TransitionPboReadbackQueue
 import com.example.waterworld.transition.TransitionCaptureIdentity
+import com.example.orb.gl.ShaderProgramReadinessAdmission
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 
 internal data class TransitionMaskBindingKey(
@@ -430,10 +431,16 @@ internal class TransitionMaskCapture {
                 .also { fullscreenMaskProgram = it }
 
     fun prepareProgram(programIndex: Int, glContextGeneration: Long): ShaderProgramReadinessReceipt =
+        beginProgramAdmission(programIndex, glContextGeneration).completeSynchronously()
+
+    internal fun beginProgramAdmission(
+        programIndex: Int,
+        glContextGeneration: Long,
+    ): ShaderProgramReadinessAdmission =
         when (programIndex) {
-            0 -> meshProgram(glContextGeneration).readinessReceipt(glContextGeneration)
-            1 -> residentProgram(glContextGeneration).readinessReceipt(glContextGeneration)
-            2 -> fullscreenProgram(glContextGeneration).readinessReceipt(glContextGeneration)
+            0 -> meshProgram(glContextGeneration).beginReadinessAdmission(glContextGeneration)
+            1 -> residentProgram(glContextGeneration).beginReadinessAdmission(glContextGeneration)
+            2 -> fullscreenProgram(glContextGeneration).beginReadinessAdmission(glContextGeneration)
             else -> throw IndexOutOfBoundsException("TRANSITION_MASK_PROGRAM_INDEX:$programIndex")
         }
 

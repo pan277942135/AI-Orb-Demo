@@ -372,7 +372,7 @@ PY
   fi
 
   python3 - "$round_dir" "$round_name" "$title" "$method" "$source_sha" "$apk_sha" "$emulator_api" "$emulator_abi" "$emulator_version" "$build_status" "$install_status" "$launch_status" "$instrumentation_status" "$pull_status" "$record_status" "$junit_copy_status" "$source_base" "$repo_root" "$session_id" "$workflow_url" "$gpu_renderer" "$delivery_label" <<'PY'
-import datetime, json, pathlib, re, subprocess, sys, xml.etree.ElementTree as ET
+import datetime, json, os, pathlib, re, subprocess, sys, xml.etree.ElementTree as ET
 (directory, round_name, title, method, source, apk, api, abi, emulator,
  build, install, launch, instrumentation, pull, recording, junit_copy, base, repo,
  session_id, workflow_url, gpu_renderer, delivery_label) = sys.argv[1:]
@@ -473,7 +473,9 @@ report = {
     "roundId": source + ":" + round_name,
     "attemptId": session_id + ":" + round_name + ":attempt01",
     "businessGateOrdinal": int(round_name[-2:]),
-    "repairIteration": None,
+    "repairIteration": int(os.environ["R1_4_REPAIR_ITERATION"])
+        if os.environ.get("R1_4_MODE") == "1" and os.environ.get("R1_4_REPAIR_ITERATION", "").isdigit()
+        else None,
     "baseCommitSha": base, "candidateSourceSha": source, "sourceSha": source,
     "fixCommitSha": None, "modifiedFiles": modified_files,
     "apkSha256": apk or None, "retestApkSha256": apk or None,

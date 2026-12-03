@@ -2,6 +2,7 @@ package com.example.waterworld.transition
 
 import android.opengl.GLES30
 import com.example.waterworld.WaterWorldProgram
+import com.example.orb.gl.ShaderProgramReadinessAdmission
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -21,6 +22,10 @@ internal class OrbGlyphEnergyStreamRenderer {
     val uploadedProgramId: Int get() = program?.id ?: 0
 
     fun prepareProgram(glContextGeneration: Long): ShaderProgramReadinessReceipt {
+        return beginProgramAdmission(glContextGeneration).completeSynchronously()
+    }
+
+    fun beginProgramAdmission(glContextGeneration: Long): ShaderProgramReadinessAdmission {
         val prepared = program ?: OrbGlyphShaders.compileProgram(
             vertexSource = OrbGlyphShaders.ENERGY_STREAM_VERTEX,
             fragmentSource = OrbGlyphShaders.ENERGY_STREAM_FRAGMENT,
@@ -30,8 +35,9 @@ internal class OrbGlyphEnergyStreamRenderer {
                 "uCanvas", "uSource", "uControlA", "uControlB", "uTargetRect", "uTargetGlyphRange",
                 "uFlowWidth", "uElapsedMs", "uReleaseStartMs", "uTravelDurationMs", "uSourceColor", "uFlowOpacity",
             ),
+            validateReadiness = false,
         ).also { program = it }
-        return prepared.readinessReceipt(
+        return prepared.beginReadinessAdmission(
             glContextGeneration,
             requiredUniforms = listOf(
                 "uCanvas", "uSource", "uControlA", "uControlB", "uTargetRect", "uTargetGlyphRange",

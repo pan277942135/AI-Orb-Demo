@@ -3,6 +3,7 @@ package com.example.waterworld.transition
 import android.opengl.GLES30
 import android.opengl.GLUtils
 import com.example.waterworld.WaterWorldProgram
+import com.example.orb.gl.ShaderProgramReadinessAdmission
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 
 /**
@@ -22,14 +23,19 @@ internal class OrbGlyphFinalRenderer {
     val uploadedProgramId: Int get() = program?.id ?: 0
 
     fun prepareProgram(glContextGeneration: Long): ShaderProgramReadinessReceipt {
+        return beginProgramAdmission(glContextGeneration).completeSynchronously()
+    }
+
+    fun beginProgramAdmission(glContextGeneration: Long): ShaderProgramReadinessAdmission {
         val prepared = program ?: OrbGlyphShaders.compileProgram(
             fragmentSource = OrbGlyphShaders.FINAL_GLYPH_FRAGMENT,
             programLabel = "OrbGlyph.FinalGlyph",
             glContextGeneration = glContextGeneration,
             requiredUniforms = listOf("uGlyphTex", "uSdfTex", "uCanvas", "uTargetRect", "uGlyphOpacity"),
             samplerUnitBindings = mapOf("uGlyphTex" to 0, "uSdfTex" to 1),
+            validateReadiness = false,
         ).also { program = it }
-        return prepared.readinessReceipt(
+        return prepared.beginReadinessAdmission(
             glContextGeneration,
             requiredUniforms = listOf("uGlyphTex", "uSdfTex", "uCanvas", "uTargetRect", "uGlyphOpacity"),
             samplerUnitBindings = mapOf("uGlyphTex" to 0, "uSdfTex" to 1),

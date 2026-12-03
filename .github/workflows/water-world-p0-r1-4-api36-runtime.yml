@@ -8,6 +8,12 @@ on:
         required: false
         type: string
         default: ''
+      repair_iteration:
+        description: 'Evidence-supported targeted repair iteration (1–6) for this API36 retest'
+        required: true
+        type: choice
+        default: '3'
+        options: ['1', '2', '3', '4', '5', '6']
 
 permissions:
   contents: read
@@ -238,6 +244,8 @@ jobs:
 
       - name: Run ANR diagnostics and sequential six-round API36 swangle session
         id: runtime
+        env:
+          R1_4_REPAIR_ITERATION: ${{ inputs.repair_iteration }}
         run: |
           set -euo pipefail
           python3 tools/tab3_transition/api36_emulator_session.py \

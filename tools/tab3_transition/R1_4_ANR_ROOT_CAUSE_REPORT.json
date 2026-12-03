@@ -2,7 +2,7 @@
   "schema": "water-world-r1-4-anr-root-cause/1.0",
   "rootCauseStatus": "ROOT_CAUSE_PARTIALLY_CONFIRMED",
   "rootCauseClassification": "MIXED_FAILURE",
-  "confirmationScope": "The 5057ms R1.3 historical event has no saved thread stacks, so its exact instruction pointer remains unavailable. The same-run API36 R1.4 stacks confirm that SurfaceView.surfaceDestroyed waits on GLThread while production shader readiness runs; the ActivityScenario pause call separately exceeded its unchanged 1000ms limit.",
+  "confirmationScope": "The 5057ms R1.3 historical event has no saved thread stacks, so its exact instruction pointer remains unavailable. The same-run API36 R1.4 stacks confirm that SurfaceView.surfaceDestroyed waits on GLThread while production shader readiness runs; the ActivityScenario pause call separately exceeded its unchanged 1000ms limit. Exact-head run 47034852204 on e548a18 passed direct launch and ActivityScenario pause/resume, then Round 01 timed out waiting for the complete shader report; no system ANR was reported in that run.",
   "priorAnr": {
     "runId": 46927234495,
     "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/46927234495",
@@ -153,17 +153,24 @@
   "productionRepairRequired": true,
   "minimalRepair": {
     "files": [
-      "app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt",
-      "app/src/main/java/com/example/waterworld/WaterWorldStaticRenderer.kt",
+      "app/src/androidTest/java/com/example/waterworld/OrbGlyphP0R1_2Api36RoundTest.kt",
+      "app/src/main/java/com/example/orb/gl/ShaderProgramReadinessAdmission.kt",
+      "app/src/main/java/com/example/orb/scene/OrbFluidVolumeRenderer.kt",
       "app/src/main/java/com/example/waterworld/BoundedGlesWorkQueue.kt",
       "app/src/main/java/com/example/waterworld/TransitionMaskCapture.kt",
-      "app/src/main/java/com/example/orb/scene/OrbFluidVolumeRenderer.kt",
+      "app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt",
+      "app/src/main/java/com/example/waterworld/WaterWorldStaticRenderer.kt",
+      "app/src/main/java/com/example/waterworld/transition/OrbGlyphEnergyStreamRenderer.kt",
+      "app/src/main/java/com/example/waterworld/transition/OrbGlyphFinalRenderer.kt",
+      "app/src/main/java/com/example/waterworld/transition/OrbGlyphObjectDissolveRenderer.kt",
+      "app/src/main/java/com/example/waterworld/transition/OrbGlyphParticleRenderer.kt",
+      "app/src/main/java/com/example/waterworld/transition/OrbGlyphShaders.kt",
       "app/src/main/java/com/example/waterworld/transition/OrbGlyphTransitionRenderer.kt",
       "app/src/test/java/com/example/WaterWorldWork2StaticFidelityTest.kt"
     ],
     "activityChange": "Keep pause/resume/release serialized on the lifecycle executor so Activity.onPause returns without waiting for GLThread.",
-    "shaderAdmissionChange": "Advance exactly one of the 21 real shader readiness steps per GL frame; keep A15-A18 stage spans and the complete receipt report. Persist the report on the evidence worker, and run A20 T0 only after successful persistence.",
-    "testChange": "Keep the direct-launch accessibility prefix matcher and the separate ActivityScenario lifecycle gate at less than 1000ms.",
+    "shaderAdmissionChange": "Advance one GLES query or state change per GL frame across the 21 real production programs; separately trace program creation and each admission operation. Write shader_admission_progress.json off the GL thread after each receipt. Keep shader_compile_report.json complete-only, and gate A20 T0 on successful persistence of all 21 receipts.",
+    "testChange": "Keep the direct-launch accessibility prefix matcher and the separate ActivityScenario lifecycle gate at less than 1000ms. Round 01 waits for the current prewarm ID and its Density Slice progress receipt, validates core-volume-z00, then reads the matching complete report; the business report wait is 300 seconds and the ANR/lifecycle thresholds remain unchanged.",
     "api36PostFixValidation": "Pending exact-Main runtime. Do not treat local compile or unit success as ANR repair or six-round PASS."
   },
   "localValidation": {
@@ -175,7 +182,10 @@
     "targetedWaterWorldWork2StaticFidelityTest": "PASS, including one queued admission item per call",
     "frozenWaterWorldArchive": "PASS",
     "r1_4HostTests": "8/8 PASS",
-    "unitTests": "279/280 PASS; sole failure is unchanged historical E05 at AIOrbV32ReferenceFittingTest.kt:140 (0.0413 > 0.04), threshold unchanged"
+    "unitTests": "279/280 PASS; sole failure is unchanged historical E05 (0.0413 > 0.04) at AIOrbV32ReferenceFittingTest.kt:140",
+    "debugAndAndroidTestApkSignatureVerification": "PASS (local build only)",
+    "orbV3FrozenAssets": "35/35 SHA256 PASS",
+    "api36Instrumentation": "PENDING_EXACT_MAIN_RETEST"
   },
   "evidencePaths": [
     "historical-r1-3-anr/api36-evidence/current/round_01/crash_tombstones/lastanr.txt",
@@ -194,7 +204,12 @@
     "prior-diagnostic/device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log.result.json",
     "prior-diagnostic/device-session/anr_diagnostics/incident_*/trigger_receipt.json",
     "prior-diagnostic/device-session/anr_diagnostics/lastanr_final.txt",
-    "prior-diagnostic/device-session/diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/"
+    "prior-diagnostic/device-session/diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/",
+    "device-session/rounds/round_01/instrumentation.log",
+    "device-session/rounds/round_01/instrumentation.log.result.json",
+    "device-session/rounds/round_01/logcat_all.txt",
+    "device-session/rounds/round_01/crash_tombstones/lastanr.txt",
+    "device-session/rounds/SIX_ROUND_EXECUTION_LEDGER.json"
   ],
   "historicalExactMainStackCaptured": false,
   "historicalExactGlStackCaptured": false,
@@ -255,5 +270,75 @@
     "nativeBacktraceStatus": "NOT_CAPTURED_PERMISSION_DENIED",
     "debuggerdStderr": "debuggerd: root is required",
     "kill3Requests": "10/10 succeeded; dispatches were under 4ms"
+  },
+  "exactHeadRetest": {
+    "runId": 47034852204,
+    "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47034852204",
+    "sourceSha": "e548a185656c2ce860e5e2dbd1c23ecfec1d5969",
+    "apiLevel": 36,
+    "gpuRenderer": "swangle",
+    "directActivityLaunch": "PASS",
+    "activityScenarioPauseResume": "PASS",
+    "systemAnr": "NONE_REPORTED",
+    "round01": "FAIL_REPORT_MISSING_AFTER_120_SECONDS",
+    "instrumentationElapsedMs": 137435.151,
+    "emulatorAliveAfterInstrumentation": true,
+    "completedShaderReceiptsBeforeFailure": 16,
+    "shaderAdmissionDurationMs": {
+      "A15ProgramCount": 12,
+      "A15PerProgramRange": [
+        6785.161,
+        8512.842
+      ],
+      "A15Total": 92261.636,
+      "A16ProgramCount": 2,
+      "A16PerProgramRange": [
+        7763.805,
+        7842.426
+      ]
+    },
+    "failedTest": "round01DensitySliceShaderIsAdmittedBeforeCapture",
+    "failure": "SHADER_REPORT_INVALID_OR_MISSING:FILE_MISSING",
+    "roundsPassed": 0,
+    "rounds02To06": "NOT_RUN",
+    "evidence": [
+      "device-session/rounds/round_01/instrumentation.log",
+      "device-session/rounds/round_01/instrumentation.log.result.json",
+      "device-session/rounds/round_01/logcat_all.txt",
+      "device-session/rounds/round_01/crash_tombstones/lastanr.txt",
+      "device-session/rounds/SIX_ROUND_EXECUTION_LEDGER.json"
+    ]
+  },
+  "repairIteration3": {
+    "status": "IMPLEMENTED_LOCAL_VALIDATION_PENDING_API36",
+    "change": "Incremental one-GLES-operation-per-frame readiness admission with current-prewarm progress evidence; full 21-program report still gates T0.",
+    "sourceChanges": [
+      "ShaderProgramReadinessAdmission.kt",
+      "WaterWorldProgram.kt",
+      "ShaderUtils.kt",
+      "OrbFluidVolumeRenderer.kt",
+      "TransitionMaskCapture.kt",
+      "OrbGlyphShaders.kt",
+      "OrbGlyphObjectDissolveRenderer.kt",
+      "OrbGlyphParticleRenderer.kt",
+      "OrbGlyphEnergyStreamRenderer.kt",
+      "OrbGlyphFinalRenderer.kt",
+      "OrbGlyphTransitionRenderer.kt",
+      "WaterWorldStaticRenderer.kt",
+      "OrbGlyphP0R1_2Api36RoundTest.kt"
+    ],
+    "api36Retest": "PENDING_EXACT_MAIN_RETEST",
+    "localValidation": {
+      "compileDebugKotlin": "PASS",
+      "compileDebugAndroidTestKotlin": "PASS",
+      "lintDebug": "PASS",
+      "assembleDebug": "PASS",
+      "assembleAndroidTest": "PASS",
+      "debugAndAndroidTestApkSignatureVerification": "PASS (local build only)",
+      "orbV3FrozenAssets": "35/35 SHA256 PASS",
+      "r1_4HostTests": "8/8 PASS",
+      "unitTests": "279/280 PASS; sole failure is unchanged historical E05 (0.0413 > 0.04) at AIOrbV32ReferenceFittingTest.kt:140",
+      "api36Instrumentation": "PENDING_EXACT_MAIN_RETEST"
+    }
   }
 }
