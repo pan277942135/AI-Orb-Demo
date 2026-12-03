@@ -282,6 +282,10 @@ class WaterWorldPreviewActivity : Activity() {
     @Volatile private var transitionCommitSubmittedId: String? = null
     @Volatile private var activeAttemptStartedNs: Long = 0L
     @Volatile private var activityPauseStartedNs: Long = 0L
+    @Volatile internal var lastActivityOnPauseDurationMsForTest: Double = Double.NaN
+        private set
+    @Volatile internal var lastGlSurfaceOnPauseDurationMsForTest: Double? = null
+        private set
     @Volatile private var lastAttemptStartedNs: Long = 0L
     @Volatile private var activeAttemptEvidenceDirectory: File? = null
     @Volatile private var historicalAttemptEvidenceDirectory: File? = null
@@ -2206,9 +2210,13 @@ class WaterWorldPreviewActivity : Activity() {
         surfaceLifecycleExecutor.execute {
             try {
                 surface.onPause()
+                lastGlSurfaceOnPauseDurationMsForTest =
+                    (System.nanoTime() - surfacePauseTrace.monoStartNs).coerceAtLeast(0L) / 1_000_000.0
                 WaterWorldR1_4Diagnostics.end(surfacePauseTrace)
                 WaterWorldR1_4Diagnostics.event("GL_SURFACE_ON_PAUSE_END")
             } catch (failure: Throwable) {
+                lastGlSurfaceOnPauseDurationMsForTest =
+                    (System.nanoTime() - surfacePauseTrace.monoStartNs).coerceAtLeast(0L) / 1_000_000.0
                 WaterWorldR1_4Diagnostics.end(surfacePauseTrace, failure = failure)
                 android.util.Log.e("WaterWorldPreview", "GLSurfaceView pause failed", failure)
             }
@@ -2218,9 +2226,13 @@ class WaterWorldPreviewActivity : Activity() {
         super.onPause()
         WaterWorldR1_4Diagnostics.end(superPauseTrace)
         WaterWorldR1_4Diagnostics.event("SUPER_ON_PAUSE_END")
+        lastActivityOnPauseDurationMsForTest =
+            (System.nanoTime() - pauseTrace.monoStartNs).coerceAtLeast(0L) / 1_000_000.0
         WaterWorldR1_4Diagnostics.end(pauseTrace)
         WaterWorldR1_4Diagnostics.setActivityState("PAUSED")
         } catch (failure: Throwable) {
+            lastActivityOnPauseDurationMsForTest =
+                (System.nanoTime() - pauseTrace.monoStartNs).coerceAtLeast(0L) / 1_000_000.0
             WaterWorldR1_4Diagnostics.end(pauseTrace, failure = failure)
             throw failure
         }
