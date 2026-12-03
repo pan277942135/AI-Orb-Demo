@@ -1032,6 +1032,23 @@ class WaterWorldPreviewActivity : Activity() {
                 durationMs = if (transitionPrewarmStartedNs > 0L) {
                     (System.nanoTime() - transitionPrewarmStartedNs).coerceAtLeast(0L) / 1_000_000.0
                 } else null,
+                gateDiagnostics = JSONObject()
+                    .put("pageState", currentPageState.name)
+                    .put("diagnosticMode", currentDiagnosticMode.name)
+                    .put("buttonEnabled", orbGlyphTriggerButton.isEnabled)
+                    .put("pageCanTrigger", pageCanTrigger)
+                    .put("attemptInFlight", attemptInFlight)
+                    .put("prewarmReady", prewarmReady)
+                    .put("prewarmCanRetry", prewarmCanRetry)
+                    .put("prewarmRetryRequired", transitionPrewarmRetryRequired)
+                    .put("prewarmRetryInProgress", transitionPrewarmRetryInProgress)
+                    .put("canStart", canStart)
+                    .put("canRetry", canRetry)
+                    .put("completedCaptureCount", prewarmCount)
+                    .put("totalCaptureCount", prewarm?.totalCaptureCount ?: 0)
+                    .put("statusSnapshotPresent", prewarm?.snapshot != null)
+                    .put("activitySnapshotReferenceMatches", prewarm?.snapshot != null && transitionPrewarmSnapshot === prewarm.snapshot)
+                    .put("rendererPrewarmReady", prewarm?.let { ::preview.isInitialized && preview.isPrewarmReadyForClick(it) } == true),
             )
         }
     }
@@ -1089,6 +1106,7 @@ class WaterWorldPreviewActivity : Activity() {
         durationMs: Double? = null,
         errorCode: String? = null,
         errorDetail: String? = null,
+        gateDiagnostics: JSONObject? = null,
     ) {
         val prewarm = transitionPrewarmStatus
         val row = JSONObject()
@@ -1103,6 +1121,7 @@ class WaterWorldPreviewActivity : Activity() {
             .put("durationMs", durationMs ?: JSONObject.NULL)
             .put("errorCode", errorCode ?: JSONObject.NULL)
             .put("errorDetail", errorDetail ?: JSONObject.NULL)
+            .put("gateDiagnostics", gateDiagnostics ?: JSONObject.NULL)
         val line = row.toString() + "\n"
         android.util.Log.i("OrbGlyphClick", row.toString())
         val directory = activeAttemptEvidenceDirectory?.takeIf {
