@@ -429,11 +429,16 @@ internal class TransitionMaskCapture {
             ?: WaterWorldProgram(WaterWorldShaders.FULLSCREEN_VERTEX, FULLSCREEN_MASK_FRAGMENT, "TransitionMask.Fullscreen", contextGeneration ?: 0L)
                 .also { fullscreenMaskProgram = it }
 
-    fun prepareRequiredPrograms(glContextGeneration: Long): List<ShaderProgramReadinessReceipt> = listOf(
-        meshProgram(glContextGeneration).readinessReceipt(glContextGeneration),
-        residentProgram(glContextGeneration).readinessReceipt(glContextGeneration),
-        fullscreenProgram(glContextGeneration).readinessReceipt(glContextGeneration),
-    )
+    fun prepareProgram(programIndex: Int, glContextGeneration: Long): ShaderProgramReadinessReceipt =
+        when (programIndex) {
+            0 -> meshProgram(glContextGeneration).readinessReceipt(glContextGeneration)
+            1 -> residentProgram(glContextGeneration).readinessReceipt(glContextGeneration)
+            2 -> fullscreenProgram(glContextGeneration).readinessReceipt(glContextGeneration)
+            else -> throw IndexOutOfBoundsException("TRANSITION_MASK_PROGRAM_INDEX:$programIndex")
+        }
+
+    fun prepareRequiredPrograms(glContextGeneration: Long): List<ShaderProgramReadinessReceipt> =
+        (0..2).map { prepareProgram(it, glContextGeneration) }
 
     fun capture(
         request: TransitionMaskCaptureRequest,

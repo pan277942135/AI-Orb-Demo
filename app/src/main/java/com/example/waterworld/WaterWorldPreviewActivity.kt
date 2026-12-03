@@ -2324,6 +2324,9 @@ class WaterWorldPreviewActivity : Activity() {
         private var hasSwappedInitialFrame = false
         private var hasPresentedFinalScene = false
         private var transitionPrewarmStarted = false
+        private var transitionPrewarmId: String? = null
+        private var transitionPrewarmDirectory: File? = null
+        private var transitionPrewarmTrace: WaterWorldR1_4Diagnostics.Span? = null
         private var firstDynamicRenderTraced = false
 
         @Volatile
@@ -2416,32 +2419,65 @@ class WaterWorldPreviewActivity : Activity() {
             val prewarmId = "orb_glyph_prewarm_${UUID.randomUUID()}"
             val root = getExternalFilesDir("orb_glyph_prewarm") ?: File(filesDir, "orb_glyph_prewarm")
             val directory = File(root, "current")
-            val prewarmTrace = WaterWorldR1_4Diagnostics.begin(
+            transitionPrewarmId = prewarmId
+            transitionPrewarmDirectory = directory
+            transitionPrewarmTrace = WaterWorldR1_4Diagnostics.begin(
                 "A14_START_TRANSITION_PREWARM",
                 JSONObject().put("prewarmId", prewarmId).put("sceneGeneration", renderer.diagnosticSceneGeneration)
                     .put("glContextGeneration", renderer.diagnosticGlContextGeneration),
             )
             runCatching { renderer.startTransitionPrewarm(prewarmId, directory) }
-                .onSuccess { WaterWorldR1_4Diagnostics.end(prewarmTrace) }
+                .onSuccess { surface.post { if (!isActivityDestroyed && !isFinishing) surface.requestRender() } }
                 .onFailure { error ->
-                    WaterWorldR1_4Diagnostics.end(prewarmTrace, failure = error)
-                    onOrbGlyphPrewarmStateChanged(OrbGlyphTransitionRenderer.PrewarmStatusSnapshot(
-                        state = "FAILED",
-                        prewarmId = prewarmId,
-                        completedCaptureCount = 0,
-                        totalCaptureCount = 82,
-                        currentCaptureId = null,
-                        currentObjectId = null,
-                        snapshotFingerprint = null,
-                        errorCode = "PREWARM_T0_RENDER_FAILED",
-                        errorMessage = error.message ?: error.javaClass.simpleName,
-                    ))
+                    failTransitionPrewarm(prewarmId, error)
                 }
-            surface.post { if (!isActivityDestroyed && !isFinishing) surface.requestRender() }
+        }
+
+        private fun advanceTransitionPrewarm(renderer: WaterWorldStaticRenderer) {
+            val prewarmId = transitionPrewarmId ?: return
+            if (transitionPrewarmDirectory == null) return
+            val result = runCatching { renderer.advanceTransitionPrewarm(prewarmId) }
+            result.onFailure { error ->
+                failTransitionPrewarm(prewarmId, error)
+                return
+            }
+            if (result.getOrThrow()) {
+                transitionPrewarmTrace?.let { span -> WaterWorldR1_4Diagnostics.end(span) }
+                transitionPrewarmTrace = null
+                transitionPrewarmId = null
+                transitionPrewarmDirectory = null
+                surface.post { if (!isActivityDestroyed && !isFinishing) surface.requestRender() }
+            } else {
+                surface.postDelayed(
+                    { if (!isActivityDestroyed && !isFinishing) surface.requestRender() },
+                    16L,
+                )
+            }
+        }
+
+        private fun failTransitionPrewarm(prewarmId: String, error: Throwable) {
+            transitionPrewarmTrace?.let { WaterWorldR1_4Diagnostics.end(it, failure = error) }
+            transitionPrewarmTrace = null
+            transitionPrewarmId = null
+            transitionPrewarmDirectory = null
+            transitionPrewarmStarted = false
+            onOrbGlyphPrewarmStateChanged(OrbGlyphTransitionRenderer.PrewarmStatusSnapshot(
+                state = "FAILED",
+                prewarmId = prewarmId,
+                completedCaptureCount = 0,
+                totalCaptureCount = 82,
+                currentCaptureId = null,
+                currentObjectId = null,
+                snapshotFingerprint = null,
+                errorCode = "PREWARM_T0_RENDER_FAILED",
+                errorMessage = error.message ?: error.javaClass.simpleName,
+            ))
         }
 
         fun retryTransitionPrewarm() {
             transitionPrewarmStarted = false
+            transitionPrewarmId = null
+            transitionPrewarmDirectory = null
             val renderer = engine ?: return
             startTransitionPrewarm(renderer)
         }
@@ -2498,6 +2534,10 @@ class WaterWorldPreviewActivity : Activity() {
                 initializedGeneration = -1L
                 hasSwappedInitialFrame = false
                 hasPresentedFinalScene = false
+                transitionPrewarmTrace?.let { WaterWorldR1_4Diagnostics.end(it, outcome = "CANCELLED_CONTEXT_LOST") }
+                transitionPrewarmTrace = null
+                transitionPrewarmId = null
+                transitionPrewarmDirectory = null
                 transitionPrewarmStarted = false
                 activeMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
                 WaterWorldR1_4Diagnostics.setGlContextGeneration(0L)
@@ -2733,6 +2773,7 @@ class WaterWorldPreviewActivity : Activity() {
                         }
                     }
                 }
+                advanceTransitionPrewarm(renderer)
             } catch (failure: Throwable) {
                 android.util.Log.e("WaterWorldPreview", "Render frame failed", failure)
                 val failureState = classifyRenderFailure(failure)

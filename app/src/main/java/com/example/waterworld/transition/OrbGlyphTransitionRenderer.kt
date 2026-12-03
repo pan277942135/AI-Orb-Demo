@@ -296,15 +296,19 @@ internal class OrbGlyphTransitionRenderer {
     }
 
     /** Compile all animation-only programs before source capture begins. Must be called on the owning GL thread. */
-    fun prepareRequiredPrograms(glContextGeneration: Long): List<ShaderProgramReadinessReceipt> {
+    fun prepareRequiredProgram(programIndex: Int, glContextGeneration: Long): ShaderProgramReadinessReceipt {
         check(glContextGeneration > 0L) { "ORB_GLYPH_GL_CONTEXT_GENERATION_MISSING" }
-        return listOf(
-            objectDissolveRenderer.prepareProgram(glContextGeneration),
-            particleRenderer.prepareProgram(glContextGeneration),
-            energyStreamRenderer.prepareProgram(glContextGeneration),
-            finalGlyphRenderer.prepareProgram(glContextGeneration),
-        )
+        return when (programIndex) {
+            0 -> objectDissolveRenderer.prepareProgram(glContextGeneration)
+            1 -> particleRenderer.prepareProgram(glContextGeneration)
+            2 -> energyStreamRenderer.prepareProgram(glContextGeneration)
+            3 -> finalGlyphRenderer.prepareProgram(glContextGeneration)
+            else -> throw IndexOutOfBoundsException("ORB_GLYPH_PROGRAM_INDEX:$programIndex")
+        }
     }
+
+    fun prepareRequiredPrograms(glContextGeneration: Long): List<ShaderProgramReadinessReceipt> =
+        (0..3).map { prepareRequiredProgram(it, glContextGeneration) }
 
     /** Persist admission receipts away from the GL thread, including partial results on failure. */
     fun recordShaderAdmissionReport(
@@ -313,6 +317,7 @@ internal class OrbGlyphTransitionRenderer {
         sceneSnapshot: TransitionSceneSnapshot,
         receipts: List<ShaderProgramReadinessReceipt>,
         failure: Throwable? = null,
+        onPersisted: (Result<Unit>) -> Unit = {},
     ) {
         val persistTrace = WaterWorldR1_4Diagnostics.begin(
             "A19_SHADER_REPORT_PERSISTED",
@@ -332,23 +337,31 @@ internal class OrbGlyphTransitionRenderer {
             .put("failure", failure?.let { it.message ?: it.javaClass.simpleName } ?: JSONObject.NULL)
             .put("programs", rows)
         val write = Runnable {
-            try {
+            val result = runCatching {
                 evidenceDirectory.mkdirs()
                 writeJson(evidenceDirectory, "shader_compile_report.json", report)
+                Unit
+            }
+            result.fold(
+                onSuccess = {
                 WaterWorldR1_4Diagnostics.end(
                     persistTrace,
                     details = JSONObject().put("report", "shader_compile_report.json")
                         .put("bytes", File(evidenceDirectory, "shader_compile_report.json").length()),
                 )
-            } catch (error: Throwable) {
-                WaterWorldR1_4Diagnostics.end(persistTrace, failure = error)
-                android.util.Log.e("OrbGlyphTransition", "Shader admission evidence write failed", error)
-            }
+                },
+                onFailure = { error ->
+                    WaterWorldR1_4Diagnostics.end(persistTrace, failure = error)
+                    android.util.Log.e("OrbGlyphTransition", "Shader admission evidence write failed", error)
+                },
+            )
+            runCatching { onPersisted(result) }
         }
         runCatching { evidenceWorker.execute(write) }
             .onFailure { error ->
                 WaterWorldR1_4Diagnostics.end(persistTrace, failure = error)
                 android.util.Log.e("OrbGlyphTransition", "Shader admission queue unavailable", error)
+                runCatching { onPersisted(Result.failure(error)) }
             }
     }
 

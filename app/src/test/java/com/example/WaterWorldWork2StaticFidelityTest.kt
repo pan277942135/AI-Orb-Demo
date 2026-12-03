@@ -9,6 +9,7 @@ import com.example.waterworld.WaterWorldRenderGraph
 import com.example.waterworld.WaterWorldRenderTargetPool
 import com.example.waterworld.WaterWorldSceneBindings
 import com.example.waterworld.WaterWorldStaticRenderer
+import com.example.waterworld.BoundedGlesWorkQueue
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -35,6 +36,29 @@ import java.util.zip.ZipFile
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class WaterWorldWork2StaticFidelityTest {
+
+    @Test
+    fun `shader admission queue returns at most one GLES program per frame`() {
+        val programs = (1..21).map { "program-$it" }
+        val queue = BoundedGlesWorkQueue(programs)
+
+        assertEquals(0, queue.completedCount)
+        assertTrue(queue.hasNext)
+        assertEquals("program-1", queue.takeOne())
+        assertEquals(1, queue.completedCount)
+        assertEquals("program-2", queue.peekNext())
+
+        val remaining = mutableListOf<String>()
+        while (queue.hasNext) {
+            val before = queue.completedCount
+            remaining += checkNotNull(queue.takeOne())
+            assertEquals(before + 1, queue.completedCount)
+        }
+        assertEquals(20, remaining.size)
+        assertEquals("program-21", remaining.last())
+        assertFalse(queue.hasNext)
+        assertEquals(null, queue.takeOne())
+    }
 
     private fun repoRoot(): File {
         var dir: File? = File(System.getProperty("user.dir") ?: ".").canonicalFile

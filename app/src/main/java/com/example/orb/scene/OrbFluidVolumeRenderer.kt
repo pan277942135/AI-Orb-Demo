@@ -192,31 +192,37 @@ class OrbFluidVolumeRenderer {
   }
 
   /** Compile and validate every Core Volume shader before the first T=0 mask capture. */
-  fun prepareProductionShaderReadiness(): List<ShaderProgramReadinessReceipt> {
+  fun prepareProductionShaderReadiness(programIndex: Int): ShaderProgramReadinessReceipt {
     val contextGeneration = activeGlContextGeneration
     check(contextGeneration > 0L) { "CORE_VOLUME_GL_CONTEXT_GENERATION_MISSING" }
-    val coreProgram = checkNotNull(program) { "CORE_VOLUME_SHADER_PROGRAM_NOT_INITIALIZED" }
-    val coreReceipt = coreProgram.readinessReceipt(
-      contextGeneration,
-      requiredUniforms = listOf("uRefractionTex", "uFluidVolume", "uFluidDetailMap", "uCausticsMap", "uGlassEnvMap"),
-      samplerUnitBindings = mapOf(
-        "uRefractionTex" to 0, "uFluidVolume" to 1, "uFluidDetailMap" to 2,
-        "uCausticsMap" to 3, "uGlassEnvMap" to 4,
-      ),
-    )
-    val densityProgram = volumeDensitySliceProgram ?: GlShaderProgram(
-      VOLUME_DENSITY_SLICE_VERTEX,
-      VOLUME_DENSITY_SLICE_FRAGMENT,
-      "OrbFluidVolumeDensitySliceDiagnostic",
-      contextGeneration,
-    ).also { volumeDensitySliceProgram = it }
-    val densityReceipt = densityProgram.readinessReceipt(
-      contextGeneration,
-      requiredUniforms = listOf("uFluidVolume", "uSliceZ"),
-      samplerUnitBindings = mapOf("uFluidVolume" to 0),
-    )
-    return listOf(coreReceipt, densityReceipt)
+    return when (programIndex) {
+      0 -> checkNotNull(program) { "CORE_VOLUME_SHADER_PROGRAM_NOT_INITIALIZED" }.readinessReceipt(
+        contextGeneration,
+        requiredUniforms = listOf("uRefractionTex", "uFluidVolume", "uFluidDetailMap", "uCausticsMap", "uGlassEnvMap"),
+        samplerUnitBindings = mapOf(
+          "uRefractionTex" to 0, "uFluidVolume" to 1, "uFluidDetailMap" to 2,
+          "uCausticsMap" to 3, "uGlassEnvMap" to 4,
+        ),
+      )
+      1 -> {
+        val densityProgram = volumeDensitySliceProgram ?: GlShaderProgram(
+          VOLUME_DENSITY_SLICE_VERTEX,
+          VOLUME_DENSITY_SLICE_FRAGMENT,
+          "OrbFluidVolumeDensitySliceDiagnostic",
+          contextGeneration,
+        ).also { volumeDensitySliceProgram = it }
+        densityProgram.readinessReceipt(
+          contextGeneration,
+          requiredUniforms = listOf("uFluidVolume", "uSliceZ"),
+          samplerUnitBindings = mapOf("uFluidVolume" to 0),
+        )
+      }
+      else -> throw IndexOutOfBoundsException("CORE_VOLUME_PROGRAM_INDEX:$programIndex")
+    }
   }
+
+  fun prepareProductionShaderReadiness(): List<ShaderProgramReadinessReceipt> =
+    (0..1).map(::prepareProductionShaderReadiness)
 
   /**
    * Tab 1 / Tab 2 production entry point (`uCoreRenderMode = 0` FULL_ORB).

@@ -147,6 +147,7 @@ internal class WaterWorldStaticRenderer(
     private var sourceRegistryCache: TransitionSourceCaptureBundle? = null
     private var sourceRegistryCacheDirectory: File? = null
     private var transitionT0SceneFingerprint: String? = null
+    private var transitionPrewarmStartup: TransitionPrewarmStartup? = null
     private var transitionAssetFingerprintRegistry: TransitionAssetFingerprintRegistry? = null
     private var transitionPrewarmSceneSnapshot: TransitionSceneSnapshot? = null
     private var stagedParticleSourceContract: Pair<String, String>? = null
@@ -155,6 +156,29 @@ internal class WaterWorldStaticRenderer(
     @Volatile private var lastPresentViewport: PresentViewport? = null
     @Volatile private var presentedFrameId: Long = 0L
     @Volatile private var glErrorCount: Int = 0
+
+    private data class ShaderAdmissionStep(
+        val stage: String,
+        val label: String,
+        val stageProgramCount: Int,
+        val admit: () -> ShaderProgramReadinessReceipt,
+    )
+
+    private class TransitionPrewarmStartup(
+        val prewarmId: String,
+        val evidenceDirectory: File,
+        val sceneSnapshot: TransitionSceneSnapshot,
+        val frameSnapshot: WaterWorldDynamicFrameSnapshot,
+        val shaderSteps: List<ShaderAdmissionStep>,
+    ) {
+        val admissionQueue = BoundedGlesWorkQueue(shaderSteps)
+        val receipts = mutableListOf<ShaderProgramReadinessReceipt>()
+        var admissionStage: String? = null
+        var admissionStageSpan: WaterWorldR1_4Diagnostics.Span? = null
+        var admittedProgramsInStage = 0
+        var shaderReportQueued = false
+        val shaderReportResult = AtomicReference<Result<Unit>?>(null)
+    }
 
     internal val diagnosticSceneGeneration: Long get() = sceneGeneration
     internal val diagnosticGlContextGeneration: Long get() = glContextGeneration
@@ -245,9 +269,10 @@ internal class WaterWorldStaticRenderer(
             staticReferenceMode = true,
         )
 
-    /** Renders deterministic T=0 into an off-screen source target without freezing live playback. */
-    internal fun startTransitionPrewarm(prewarmId: String, evidenceDirectory: File): WaterWorldDynamicFrameSnapshot {
+    /** Stages immutable T=0 input once; shader admission then advances one production program per GL frame. */
+    internal fun startTransitionPrewarm(prewarmId: String, evidenceDirectory: File) {
         require(prewarmId.isNotBlank())
+        if (transitionPrewarmStartup?.prewarmId == prewarmId) return
         WaterWorldR1_4Diagnostics.setSceneGeneration(sceneGeneration)
         WaterWorldR1_4Diagnostics.setGlContextGeneration(glContextGeneration)
         orbGlyphTransitionRenderer.markLiveSceneReady()
@@ -255,57 +280,153 @@ internal class WaterWorldStaticRenderer(
         val prewarmScene = lockTransitionSceneSnapshot(prewarmId, snapshot, presentedFrameId = null)
         transitionPrewarmSceneSnapshot = prewarmScene
         stageEvidenceInputs(evidenceDirectory, prewarmId, prewarmScene)
-        val pool = checkNotNull(targetPool)
-        val shaderReceipts = mutableListOf<ShaderProgramReadinessReceipt>()
+        transitionPrewarmStartup = TransitionPrewarmStartup(
+            prewarmId = prewarmId,
+            evidenceDirectory = evidenceDirectory,
+            sceneSnapshot = prewarmScene,
+            frameSnapshot = snapshot,
+            shaderSteps = buildTransitionShaderAdmissionSteps(),
+        )
+    }
+
+    /** Advances at most one real GLES shader admission step; reports and T=0 remain strictly ordered. */
+    internal fun advanceTransitionPrewarm(prewarmId: String): Boolean {
+        val startup = transitionPrewarmStartup ?: return true
+        check(startup.prewarmId == prewarmId) { "TRANSITION_PREWARM_ID_CHANGED" }
         try {
-            shaderReceipts += WaterWorldR1_4Diagnostics.trace("A15_CORE_SHADER_ADMISSION") {
-                checkNotNull(shaders) { "WATER_WORLD_SHADERS_NOT_INITIALIZED" }.readinessReceipts()
+            val step = startup.admissionQueue.takeOne()
+            if (step != null) {
+                val index = startup.admissionQueue.completedCount - 1
+                if (startup.admissionStage != step.stage) {
+                    startup.admissionStageSpan?.let { previous ->
+                        WaterWorldR1_4Diagnostics.end(
+                            previous,
+                            details = JSONObject().put("admittedProgramCount", startup.admittedProgramsInStage),
+                        )
+                    }
+                    startup.admissionStage = step.stage
+                    startup.admittedProgramsInStage = 0
+                    startup.admissionStageSpan = WaterWorldR1_4Diagnostics.begin(
+                        step.stage,
+                        JSONObject().put("firstProgramIndex", index).put("programCount", step.stageProgramCount),
+                    )
+                }
+                val receipt = WaterWorldR1_4Diagnostics.trace(
+                    "${step.stage}_PROGRAM",
+                    JSONObject().put("programIndex", index).put("programLabel", step.label),
+                ) { step.admit() }
+                startup.receipts += receipt
+                check(receipt.isReady && receipt.glContextGeneration == glContextGeneration) {
+                    "REQUIRED_SHADER_ADMISSION_FAILED:${receipt.programLabel}"
+                }
+                startup.admittedProgramsInStage++
+                if (!startup.admissionQueue.hasNext ||
+                    startup.admissionQueue.peekNext()?.stage != step.stage
+                ) {
+                    startup.admissionStageSpan?.let { last ->
+                        WaterWorldR1_4Diagnostics.end(
+                            last,
+                            details = JSONObject().put("admittedProgramCount", startup.admittedProgramsInStage),
+                        )
+                    }
+                    startup.admissionStageSpan = null
+                    startup.admissionStage = null
+                    startup.admittedProgramsInStage = 0
+                }
+                if (!startup.admissionQueue.hasNext) {
+                    check(startup.receipts.size == REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT) {
+                        "REQUIRED_SHADER_PROGRAM_COUNT_MISMATCH:${startup.receipts.size}/$REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT"
+                    }
+                    check(startup.receipts.map { it.programLabel }.distinct().size == startup.receipts.size) {
+                        "REQUIRED_SHADER_PROGRAM_DUPLICATE"
+                    }
+                }
+                return false
             }
-            shaderReceipts += WaterWorldR1_4Diagnostics.trace("A16_DENSITY_SLICE_SHADER_ADMISSION") {
-                checkNotNull(coreVolumeRenderer) { "CORE_VOLUME_RENDERER_NOT_INITIALIZED" }
-                    .prepareProductionShaderReadiness()
+
+            if (!startup.shaderReportQueued) {
+                startup.shaderReportQueued = true
+                orbGlyphTransitionRenderer.recordShaderAdmissionReport(
+                    evidenceDirectory = startup.evidenceDirectory,
+                    prewarmId = startup.prewarmId,
+                    sceneSnapshot = startup.sceneSnapshot,
+                    receipts = startup.receipts,
+                    onPersisted = startup.shaderReportResult::set,
+                )
+                return false
             }
-            shaderReceipts += WaterWorldR1_4Diagnostics.trace("A17_TRANSITION_MASK_SHADER_ADMISSION") {
-                transitionMaskCapture.prepareRequiredPrograms(glContextGeneration)
+            val reportResult = startup.shaderReportResult.get() ?: return false
+            reportResult.getOrThrow()
+
+            val pool = checkNotNull(targetPool)
+            orbGlyphTransitionRenderer.markT0OffscreenStarted()
+            WaterWorldR1_4Diagnostics.trace("A20_T0_OFFSCREEN_RENDER") {
+                renderDynamic(
+                    snapshot = startup.frameSnapshot,
+                    mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
+                    includeTransitionOverlay = false,
+                    outputTarget = pool.transitionT0SceneSource,
+                )
             }
-            shaderReceipts += WaterWorldR1_4Diagnostics.trace("A18_ORB_GLYPH_SHADER_ADMISSION") {
-                orbGlyphTransitionRenderer.prepareRequiredPrograms(glContextGeneration)
-            }
-            orbGlyphTransitionRenderer.recordShaderAdmissionReport(
-                evidenceDirectory = evidenceDirectory,
-                prewarmId = prewarmId,
-                sceneSnapshot = prewarmScene,
-                receipts = shaderReceipts,
+            orbGlyphTransitionRenderer.markT0OffscreenComplete()
+            transitionT0SceneFingerprint = startup.sceneSnapshot.snapshotFingerprint
+            orbGlyphTransitionRenderer.requestPrewarm(
+                startup.prewarmId,
+                startup.evidenceDirectory,
+                startup.sceneSnapshot,
+                startup.receipts,
             )
-            check(shaderReceipts.size == REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT) {
-                "REQUIRED_SHADER_PROGRAM_COUNT_MISMATCH:${shaderReceipts.size}/$REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT"
-            }
-            check(shaderReceipts.all { it.isReady && it.glContextGeneration == glContextGeneration }) {
-                "REQUIRED_SHADER_ADMISSION_FAILED:${shaderReceipts.filterNot { it.isReady }.joinToString { it.programLabel }}"
-            }
+            transitionPrewarmStartup = null
+            return true
         } catch (failure: Throwable) {
+            startup.admissionStageSpan?.let { WaterWorldR1_4Diagnostics.end(it, failure = failure) }
+            startup.admissionStageSpan = null
             orbGlyphTransitionRenderer.recordShaderAdmissionReport(
-                evidenceDirectory = evidenceDirectory,
-                prewarmId = prewarmId,
-                sceneSnapshot = prewarmScene,
-                receipts = shaderReceipts,
+                evidenceDirectory = startup.evidenceDirectory,
+                prewarmId = startup.prewarmId,
+                sceneSnapshot = startup.sceneSnapshot,
+                receipts = startup.receipts,
                 failure = failure,
             )
+            transitionPrewarmStartup = null
             throw failure
         }
-        orbGlyphTransitionRenderer.markT0OffscreenStarted()
-        WaterWorldR1_4Diagnostics.trace("A20_T0_OFFSCREEN_RENDER") {
-            renderDynamic(
-                snapshot = snapshot,
-                mode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
-                includeTransitionOverlay = false,
-                outputTarget = pool.transitionT0SceneSource,
+    }
+
+    private fun buildTransitionShaderAdmissionSteps(): List<ShaderAdmissionStep> {
+        val coreShaders = checkNotNull(shaders) { "WATER_WORLD_SHADERS_NOT_INITIALIZED" }
+        val volume = checkNotNull(coreVolumeRenderer) { "CORE_VOLUME_RENDERER_NOT_INITIALIZED" }
+        val steps = buildList {
+            coreShaders.allPrograms().forEach { program ->
+                add(ShaderAdmissionStep("A15_CORE_SHADER_ADMISSION", program.label, 12) {
+                    program.readinessReceipt(glContextGeneration)
+                })
+            }
+            add(ShaderAdmissionStep("A16_DENSITY_SLICE_SHADER_ADMISSION", "OrbFluidVolumeRenderer", 2) {
+                volume.prepareProductionShaderReadiness(0)
+            })
+            add(ShaderAdmissionStep("A16_DENSITY_SLICE_SHADER_ADMISSION", "OrbFluidVolumeDensitySliceDiagnostic", 2) {
+                volume.prepareProductionShaderReadiness(1)
+            })
+            val maskLabels = listOf("TransitionMask.Mesh", "TransitionMask.Resident", "TransitionMask.Fullscreen")
+            maskLabels.forEachIndexed { index, label ->
+                add(ShaderAdmissionStep("A17_TRANSITION_MASK_SHADER_ADMISSION", label, 3) {
+                    transitionMaskCapture.prepareProgram(index, glContextGeneration)
+                })
+            }
+            val glyphLabels = listOf(
+                "OrbGlyph.ObjectDissolveStencil", "OrbGlyph.Particle", "OrbGlyph.EnergyStream", "OrbGlyph.FinalGlyph",
             )
+            glyphLabels.forEachIndexed { index, label ->
+                add(ShaderAdmissionStep("A18_ORB_GLYPH_SHADER_ADMISSION", label, 4) {
+                    orbGlyphTransitionRenderer.prepareRequiredProgram(index, glContextGeneration)
+                })
+            }
         }
-        orbGlyphTransitionRenderer.markT0OffscreenComplete()
-        transitionT0SceneFingerprint = prewarmScene.snapshotFingerprint
-        orbGlyphTransitionRenderer.requestPrewarm(prewarmId, evidenceDirectory, prewarmScene, shaderReceipts)
-        return snapshot
+        check(steps.size == REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT) {
+            "REQUIRED_SHADER_ADMISSION_PLAN_MISMATCH:${steps.size}/$REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT"
+        }
+        return steps
     }
 
     /** Copies asset/decode evidence from cache off the GL thread before it is bundled with a transition. */
@@ -716,6 +837,7 @@ internal class WaterWorldStaticRenderer(
 
     internal fun handleCoreContextLost() {
         transitionPrewarmSceneSnapshot = null
+        transitionPrewarmStartup = null
         transitionPboReadbackQueue.abandonContext()
         orbGlyphTransitionRenderer.handleContextLost()
         glContextGeneration = NEXT_GL_CONTEXT_GENERATION.incrementAndGet()
@@ -2128,6 +2250,7 @@ internal class WaterWorldStaticRenderer(
     }
 
     fun release() {
+        transitionPrewarmStartup = null
         transitionPboReadbackQueue.release()
         transitionArtifactCopyExecutor.shutdown()
         evidenceInputStager.shutdown()
