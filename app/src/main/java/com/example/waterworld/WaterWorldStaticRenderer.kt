@@ -211,14 +211,25 @@ internal class WaterWorldStaticRenderer(
         orbGlyphTransitionRenderer.runtimeDiagnosticsSnapshot()
     internal val transitionPrewarmStartupPending: Boolean get() = transitionPrewarmStartup != null
 
-    /** Services one bounded startup or capture step without rendering the live 11-pass scene. */
+    /** Services bounded shader admission work, then one capture step without a per-operation live-scene frame. */
     internal fun serviceTransitionPrewarm(
         prewarmId: String,
     ): OrbGlyphTransitionRenderer.PrewarmStatusSnapshot {
-        val startup = transitionPrewarmStartup
-        if (startup != null) {
-            check(startup.prewarmId == prewarmId) { "TRANSITION_PREWARM_ID_CHANGED" }
-            if (!advanceTransitionPrewarm(prewarmId)) {
+        if (transitionPrewarmStartup != null) {
+            var shaderGlOperations = 0
+            while (transitionPrewarmStartup != null && shaderGlOperations < MAX_SHADER_ADMISSION_OPERATIONS_PER_SERVICE) {
+                val startup = checkNotNull(transitionPrewarmStartup)
+                check(startup.prewarmId == prewarmId) { "TRANSITION_PREWARM_ID_CHANGED" }
+                val hadActiveAdmission = startup.activeAdmission != null
+                val hadQueuedProgram = startup.admissionQueue.hasNext
+                if (advanceTransitionPrewarm(prewarmId)) break
+                when {
+                    hadActiveAdmission -> shaderGlOperations++
+                    hadQueuedProgram -> Unit // Begin the next program, then spend the bounded GL operation budget.
+                    else -> break // The off-thread report is queued or still being persisted.
+                }
+            }
+            if (transitionPrewarmStartup != null) {
                 return orbGlyphTransitionRenderer.prewarmStatusSnapshot()
             }
         }
@@ -2513,6 +2524,7 @@ internal class WaterWorldStaticRenderer(
 
     internal companion object {
         private const val REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT = 21
+        private const val MAX_SHADER_ADMISSION_OPERATIONS_PER_SERVICE = 64
         private val NEXT_GL_CONTEXT_GENERATION = AtomicLong(0L)
         private val ENVIRONMENT_KEEP_DRAW_IDS = buildSet {
             add("background")

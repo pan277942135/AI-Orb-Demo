@@ -2800,6 +2800,7 @@ class WaterWorldPreviewActivity : Activity() {
                     if (isActivityDestroyed || isActivityPaused || isFinishing || transitionPrewarmId != prewarmId) return@queueEvent
                     serviceTransitionPrewarm(renderer, prewarmId)
                 }
+                surface.requestRender()
             }, 16L)
             if (!posted) transitionPrewarmServiceScheduled.set(false)
         }
