@@ -1,0 +1,187 @@
+{
+  "schema": "water-world-r1-4-anr-root-cause/1.0",
+  "rootCauseStatus": "ROOT_CAUSE_CONFIRMED",
+  "rootCauseClassification": "MIXED_FAILURE",
+  "confirmationScope": "The production main-to-GL pause wait is confirmed by an API36 swangle reproduction with Java thread stacks. The historical R1.3 event itself has no persisted thread stacks, so its exact sampled instruction pointer is unavailable.",
+  "priorAnr": {
+    "runId": 46927234495,
+    "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/46927234495",
+    "sourceSha": "2a9f32edadbf9734d96f582b1ec30ce93d0a54c7",
+    "deviceTimestamp": "Dec 2, 2026 4:45:34 PM",
+    "activity": "com.aistudio.aiorbdemo.vxkrmq/com.example.waterworld.WaterWorldPreviewActivity",
+    "pid": null,
+    "tid": null,
+    "reason": "Input dispatching timed out; waited 5057ms for FocusEvent(hasFocus=false)",
+    "lastSuccessfulBusinessStage": "APK_LAUNCH",
+    "firstIncompleteBusinessStage": "Round 01 Density Slice shader admission / first core-volume-z00 capture; the recorded classification was INSTRUMENTATION_INCOMPLETE.",
+    "threadStacksCaptured": false,
+    "threadStackEvidence": "The original artifact contains dumpsys activity lastanr with (nothing), not main/GL/native stacks.",
+    "testLifecycleTriggerEvidence": "The lastanr snapshot shows InstrumentationActivityInvoker$EmptyActivity resumed while WaterWorldPreviewActivity was DESTROYED and finishing."
+  },
+  "reproduction": {
+    "runId": 47023951545,
+    "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47023951545",
+    "sourceSha": "b72e6a79c383b33e212b31ad5d1546e9d33e687",
+    "apiLevel": 36,
+    "gpuRenderer": "swangle",
+    "appPid": 2731,
+    "lastSuccessfulBusinessStage": "PAGE_STATE_READY at 2026-12-03T03:05:16.379Z",
+    "firstIncompleteStage": "The direct-launch test's exact accessibility-label wait. The app label appended live prewarm progress, so By.desc() did not match; MonitoringInstrumentation teardown then invoked Activity.onPause().",
+    "pauseBeginUtc": "2026-12-03T03:06:33.508Z",
+    "threadSamplesUtc": ["2026-12-03T03:06:35.305Z", "2026-12-03T03:06:37.618Z"],
+    "pauseWaitObservedLowerBoundMs": 4109,
+    "pauseEndRecordCaptured": false,
+    "systemAnrDuringReproduction": false,
+    "lastanrDuringReproduction": "<no ANR has occurred since boot>",
+    "emulatorProcessExited": false
+  },
+  "threads": {
+    "main": {
+      "pid": 2731,
+      "osTid": 2731,
+      "state": "WAITING in GLSurfaceView pause synchronization",
+      "blockedMethod": "android.opengl.GLSurfaceView$GLThread.onPause",
+      "stack": [
+        "java.lang.Object.wait(Native Method)",
+        "java.lang.Object.wait(Object.java:405)",
+        "java.lang.Object.wait(Object.java:543)",
+        "android.opengl.GLSurfaceView$GLThread.onPause(GLSurfaceView.java:1733)",
+        "android.opengl.GLSurfaceView.onPause(GLSurfaceView.java:579)",
+        "com.example.waterworld.WaterWorldPreviewActivity.onPause(WaterWorldPreviewActivity.kt:2201)",
+        "android.app.Activity.performPause(Activity.java:9370)",
+        "android.app.Instrumentation.callActivityOnPause(Instrumentation.java:1771)",
+        "androidx.test.runner.MonitoringInstrumentation.callActivityOnPause(MonitoringInstrumentation.java:804)",
+        "android.app.ActivityThread.performPauseActivityIfNeeded(ActivityThread.java:5904)",
+        "android.app.ActivityThread.performPauseActivity(ActivityThread.java:5865)",
+        "android.app.ActivityThread.handlePauseActivity(ActivityThread.java:5817)",
+        "android.app.servertransaction.PauseActivityItem.execute(PauseActivityItem.java:60)",
+        "android.app.servertransaction.ActivityTransactionItem.execute(ActivityTransactionItem.java:63)",
+        "android.app.servertransaction.TransactionExecutor.executeLifecycleItem(TransactionExecutor.java:169)",
+        "android.app.servertransaction.TransactionExecutor.executeTransactionItems(TransactionExecutor.java:101)",
+        "android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:80)",
+        "android.app.ActivityThread$H.handleMessage(ActivityThread.java:2823)",
+        "android.os.Handler.dispatchMessage(Handler.java:110)",
+        "android.os.Looper.loopOnce(Looper.java:248)",
+        "android.os.Looper.loop(Looper.java:338)",
+        "android.app.ActivityThread.main(ActivityThread.java:9067)",
+        "java.lang.reflect.Method.invoke(Native Method)",
+        "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)",
+        "com.android.internal.os.ZygoteInit.main(ZygoteInit.java:932)"
+      ]
+    },
+    "gl": {
+      "pid": 2731,
+      "osTid": 3112,
+      "name": "GLThread 45",
+      "state": "RUNNABLE in onDrawFrame() transition prewarm mask capture",
+      "sampledNativeFrames": ["android.opengl.GLES20.glGetIntegerv(Native Method)", "android.opengl.GLES20.glIsEnabled(Native Method)"],
+      "stack": [
+        "android.opengl.GLES20.glGetIntegerv(Native Method)",
+        "com.example.waterworld.TransitionGlStateSnapshot$Companion.capture$ints(TransitionMaskCapture.kt:342)",
+        "com.example.waterworld.TransitionGlStateSnapshot$Companion.capture$int(TransitionMaskCapture.kt:343)",
+        "com.example.waterworld.TransitionGlStateSnapshot$Companion.capture(TransitionMaskCapture.kt:345)",
+        "com.example.waterworld.TransitionMaskCapture.capture(TransitionMaskCapture.kt:451)",
+        "com.example.waterworld.WaterWorldStaticRenderer.captureTransitionMask$app(WaterWorldStaticRenderer.kt:611)",
+        "com.example.waterworld.WaterWorldStaticRenderer.renderDynamic$lambda$16(WaterWorldStaticRenderer.kt:1304)",
+        "com.example.waterworld.WaterWorldStaticRenderer$$ExternalSyntheticLambda17.invoke(D8$$SyntheticClass:0)",
+        "com.example.waterworld.transition.TransitionGlCaptureBridge.serviceOne(TransitionGlCaptureBridge.kt:125)",
+        "com.example.waterworld.transition.OrbGlyphTransitionRenderer.servicePrewarm(OrbGlyphTransitionRenderer.kt:444)",
+        "com.example.waterworld.transition.OrbGlyphTransitionRenderer.renderPostFinalIfActive(OrbGlyphTransitionRenderer.kt:913)",
+        "com.example.waterworld.WaterWorldStaticRenderer.renderDynamic(WaterWorldStaticRenderer.kt:1294)",
+        "com.example.waterworld.WaterWorldStaticRenderer.renderDynamic$default(WaterWorldStaticRenderer.kt:904)",
+        "com.example.waterworld.WaterWorldPreviewActivity$Preview.onDrawFrame(WaterWorldPreviewActivity.kt:2670)",
+        "android.opengl.GLSurfaceView$GLThread.guardedRun(GLSurfaceView.java:1573)",
+        "android.opengl.GLSurfaceView$GLThread.run(GLSurfaceView.java:1272)"
+      ]
+    },
+    "pboWaiter": {
+      "pid": 2731,
+      "osTid": null,
+      "name": "OrbGlyphPboWait",
+      "state": "WAITING in CountDownLatch.await",
+      "stack": [
+        "java.util.concurrent.CountDownLatch.await(CountDownLatch.java:276)",
+        "com.example.waterworld.transition.TransitionGlCaptureBridge.capture(TransitionGlCaptureBridge.kt:54)",
+        "com.example.waterworld.transition.OrbGlyphTransitionRenderer.servicePrewarm(OrbGlyphTransitionRenderer.kt:423)",
+        "com.example.waterworld.transition.TransitionMaskCapturePipeline.submitThrough(TransitionMaskCapturePipeline.kt:71)"
+      ],
+      "relationToMainWait": "Separate capture worker waiting for GL-side capture service; not the Activity main thread wait."
+    },
+    "renderThread": {
+      "pid": 2731,
+      "osTid": 3105,
+      "evidence": "See extracted render_thread.txt and ps_T_2731.txt in the prior diagnostic artifact."
+    },
+    "instrumentation": {
+      "pid": 2731,
+      "osTid": 3088,
+      "name": "Instr: androidx.test.runner.AndroidJUnitRunner",
+      "state": "Collecting Thread.getAllStackTraces() after test activity cleanup",
+      "evidence": "MonitoringInstrumentation.dumpThreadStateToOutputs; thread-state records emitted at 03:06:35.305Z and 03:06:37.618Z."
+    },
+    "native": {
+      "status": "NOT_CAPTURED_PERMISSION_DENIED",
+      "debuggerdStderr": "debuggerd: root is required",
+      "kill3Stderr": "/system/bin/sh: kill: 2731: Operation not permitted",
+      "dataAnrDirectory": "Empty during the reproduction; no system ANR was generated.",
+      "bugreport": "A valid API36 bugreport ZIP was captured as the available system-level fallback; no target native backtrace is claimed."
+    }
+  },
+  "waitRelationship": {
+    "main": "Object.wait() in GLSurfaceView$GLThread.onPause() until GLThread acknowledges pause.",
+    "gl": "The GL thread remained in a production onDrawFrame() callback servicing TransitionMaskCapture and synchronous GLES state queries.",
+    "instrumentation": "MonitoringInstrumentation invoked the pause while completing the ActivityScenario/direct-launch test lifecycle.",
+    "gpuFence": "No evidence places the Activity main thread in a GPU fence wait."
+  },
+  "driverAssessment": {
+    "gLesDriverBlockConfirmed": false,
+    "evidence": "Java samples reached GLES20 native entry points, but no native backtrace or driver diagnostic proves a driver defect. Samples show the GL thread advancing from glGetIntegerv to glIsEnabled within the same capture path.",
+    "emulatorInfrastructureFailureObserved": false
+  },
+  "rootCause": {
+    "primary": "APP_MAIN_THREAD_BLOCK",
+    "contributing": "APP_GL_THREAD_BLOCK",
+    "trigger": "TEST_HARNESS_LIFECYCLE",
+    "summary": "The production Activity synchronously waited in GLSurfaceView.onPause() on the main thread while GLSurfaceView waited for GLThread to complete a transition-prewarm capture callback. The instrumentation focus/lifecycle transition exposed the production blocking path."
+  },
+  "productionRepairRequired": true,
+  "minimalRepair": {
+    "files": [
+      "app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt",
+      "app/src/androidTest/java/com/example/waterworld/WaterWorldR1_4AnrDiagnosticsTest.kt"
+    ],
+    "activityChange": "Serialize GLSurfaceView pause/resume/release requests on a dedicated single-thread executor so onPause returns without synchronously waiting for GLThread; retain the existing lifecycle operations and ordering.",
+    "testChange": "Match the stable prefix of the live content description with By.descContains(); measure pause dispatch and require it to return within 1000ms.",
+    "api36PostFixValidation": "Pending next exact-Main API36 workflow; do not infer runtime or six-round PASS from local compilation."
+  },
+  "localValidation": {
+    "compileDebugKotlin": "PASS",
+    "compileDebugAndroidTestKotlin": "PASS",
+    "lintDebug": "PASS",
+    "assembleDebug": "PASS",
+    "assembleAndroidTest": "PASS",
+    "frozenWaterWorldAssets": "35/35 SHA256 PASS",
+    "r1_4HostTests": "8/8 PASS",
+    "unitTests": "278/279 PASS; only known historical E05 failure at AIOrbV32ReferenceFittingTest.kt:140 (0.0413 > 0.04), threshold unchanged"
+  },
+  "evidencePaths": [
+    "historical-r1-3-anr/api36-evidence/current/round_01/crash_tombstones/lastanr.txt",
+    "historical-r1-3-anr/api36-evidence/current/round_01/round_report.md",
+    "historical-r1-3-anr/api36-evidence/current/round_01/instrumentation.log",
+    "prior-diagnostic/device-session/anr_diagnostics/app_main_thread.txt",
+    "prior-diagnostic/device-session/anr_diagnostics/gl_thread.txt",
+    "prior-diagnostic/device-session/anr_diagnostics/instrumentation_thread.txt",
+    "prior-diagnostic/device-session/anr_diagnostics/render_thread.txt",
+    "prior-diagnostic/device-session/anr_diagnostics/native_thread.txt",
+    "prior-diagnostic/device-session/anr_diagnostics/asset_capture_evidence_threads.txt",
+    "prior-diagnostic/device-session/anr_diagnostics/thread_capture_summary.json",
+    "prior-diagnostic/device-session/runtime_logs/logcat_all.txt",
+    "prior-diagnostic/device-session/runtime_logs/bugreport.zip",
+    "prior-diagnostic/device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log",
+    "prior-diagnostic/device-session/diagnostic_tests/directActivityLaunchReachesReadyWithoutActivityScenario/instrumentation.log.result.json"
+  ],
+  "historicalExactMainStackCaptured": false,
+  "historicalExactGlStackCaptured": false,
+  "historicalExactNativeStackCaptured": false,
+  "reasonForHistoricalStackGap": "The R1.3 run did not persist thread dumps or bugreport; current stacks are a same-production-code API36 reproduction, not retroactively attributed samples from the 5057ms event."
+}

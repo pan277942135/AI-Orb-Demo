@@ -31,6 +31,30 @@ class ThreadStackParsingTests(unittest.TestCase):
         self.assertEqual([1420, 1420], [block["pid"] for block in blocks])
         self.assertIn("GLSurfaceView$GLThread", blocks[1]["text"])
 
+    def test_extracts_main_gl_and_instrumentation_from_thread_state_logcat(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            runtime = root / "runtime_logs"
+            runtime.mkdir()
+            (runtime / "logcat_all.txt").write_text(
+                '12-03 03:06:35.305 2731 3088 I R1_4_DIAGNOSTIC: {"pid":2731,"stage":"A25_ACTIVITY_ON_PAUSE"}\n'
+                "12-03 03:06:35.305 2731 3088 E THREAD_STATE:   Thread[GLThread 45,5,main]\n"
+                "12-03 03:06:35.305 2731 3088 E THREAD_STATE:     android.opengl.GLES20.glGetIntegerv(Native Method)\n"
+                "12-03 03:06:35.305 2731 3088 E THREAD_STATE:   Thread[main,5,main]\n"
+                "12-03 03:06:35.305 2731 3088 E THREAD_STATE:     android.opengl.GLSurfaceView$GLThread.onPause(GLSurfaceView.java:1733)\n"
+                "12-03 03:06:35.305 2731 3088 E THREAD_STATE:   Thread[Instr: androidx.test.runner.AndroidJUnitRunner,5,main]\n"
+                "12-03 03:06:35.305 2731 3088 E THREAD_STATE:     androidx.test.runner.MonitoringInstrumentation.dumpThreadStateToOutputs(MonitoringInstrumentation.java:730)\n",
+                encoding="utf-8",
+            )
+
+            summary = EXTRACTOR.extract(root)
+
+            self.assertEqual(1, summary["glThreadBlocks"])
+            self.assertEqual(1, summary["appMainThreadBlocks"])
+            self.assertEqual(1, summary["instrumentationThreadBlocks"])
+            self.assertIn("glGetIntegerv", (root / "anr_diagnostics/gl_thread.txt").read_text())
+            self.assertIn("onPause", (root / "anr_diagnostics/app_main_thread.txt").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

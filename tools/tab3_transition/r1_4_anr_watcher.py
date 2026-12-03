@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import re
 import signal
 import subprocess
 import threading
@@ -68,7 +69,11 @@ def classify_watch_event(line: str, package_name: str) -> dict[str, str] | None:
         return {"kind": "INPUT_DISPATCHER_ANR", "stage": "InputDispatcher"}
     if package_name in line and "ActivityManager" in line and "ANR in" in line:
         return {"kind": "ACTIVITY_MANAGER_ANR", "stage": "ActivityManager"}
-    if "Fatal signal" in line or "Fatal native crash" in line or "tombstoned" in line:
+    if (
+        "Fatal signal" in line
+        or "Fatal native crash" in line
+        or re.search(r"\btombstoned:\s+received signal\b", line, re.IGNORECASE)
+    ):
         return {"kind": "NATIVE_CRASH_SIGNAL", "stage": "native-crash"}
     return None
 
@@ -209,7 +214,11 @@ class AnrWatcher:
         for role, role_pids in pids.items():
             for pid in role_pids:
                 output = root / f"{role}_{pid}_kill3.txt"
-                command = ["adb", "-s", self.serial, "shell", "kill", "-3", str(pid)]
+                app_uid_package = self.package_name if role == "app" else self.test_package
+                command = [
+                    "adb", "-s", self.serial, "shell", "run-as", app_uid_package,
+                    "kill", "-3", str(pid),
+                ]
                 try:
                     proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                     dispatches.append((role, pid, time.monotonic_ns(), proc, output))

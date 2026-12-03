@@ -11,6 +11,10 @@ from typing import Any
 
 
 THREAD_HEADER = re.compile(r'"([^"]+)"\s+prio=')
+THREAD_STATE_LINE = re.compile(
+    r"^\s*\d{2}-\d{2}\s+[\d:.]+\s+(\d+)\s+(\d+)\s+[VDIWEF]\s+THREAD_STATE:\s?(.*)$"
+)
+THREAD_STATE_HEADER = re.compile(r"^Thread\[(.*?),\s*\d+,\s*[^\]]+\]$")
 PID_PREFIX = re.compile(r"^\s*\d{2}-\d{2}\s+[\d:.]+\s+(\d+)\s+\d+\s+[VDIWEF]\b")
 DIAGNOSTIC_JSON = re.compile(r"R1_4_DIAGNOSTIC[^\{]*(\{.*\})")
 
@@ -51,19 +55,48 @@ def parse_thread_blocks(log_path: Path) -> list[dict[str, Any]]:
     current_lines: list[str] = []
     current_name: str | None = None
     current_pid: int | None = None
+    current_tid: int | None = None
     dump_active = False
+    thread_state_active = False
 
     def flush() -> None:
-        nonlocal current_lines, current_name, current_pid
+        nonlocal current_lines, current_name, current_pid, current_tid
         if current_name is not None and current_lines:
-            blocks.append({"name": current_name, "pid": current_pid, "text": "\n".join(current_lines)})
+            blocks.append({
+                "name": current_name,
+                "pid": current_pid,
+                "tid": current_tid,
+                "text": "\n".join(current_lines),
+            })
         current_lines = []
         current_name = None
         current_pid = None
+        current_tid = None
 
     if not log_path.is_file():
         return blocks
     for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        thread_state = THREAD_STATE_LINE.match(line)
+        if thread_state:
+            if not thread_state_active:
+                flush()
+                dump_active = False
+                thread_state_active = True
+            body = thread_state.group(3).strip()
+            state_header = THREAD_STATE_HEADER.match(body)
+            if state_header:
+                flush()
+                current_name = state_header.group(1)
+                current_pid = int(thread_state.group(1))
+                current_tid = int(thread_state.group(2))
+                current_lines = [body]
+            elif current_name is not None:
+                current_lines.append(body)
+            continue
+        if thread_state_active:
+            flush()
+            thread_state_active = False
+
         if "DALVIK THREADS" in line or "ART THREAD DUMP" in line.upper():
             flush()
             dump_active = True
@@ -82,6 +115,9 @@ def parse_thread_blocks(log_path: Path) -> list[dict[str, Any]]:
             current_name = header.group(1)
             pid_match = PID_PREFIX.match(line)
             current_pid = int(pid_match.group(1)) if pid_match else None
+            if pid_match:
+                fields = line.split()
+                current_tid = int(fields[3]) if len(fields) > 3 and fields[3].isdigit() else None
             current_lines = [line]
             continue
         if dump_active and current_name is not None:
@@ -122,7 +158,13 @@ def extract(evidence_root: Path) -> dict[str, Any]:
     ]
     instrumentation = [
         block for block in blocks
-        if block["pid"] in test_pids and block["name"].lower() in {"main", "instr"}
+        if (
+            block["pid"] in test_pids and block["name"].lower() in {"main", "instr"}
+        ) or (
+            block["pid"] in app_pids
+            and (block["name"].lower().startswith("instr:")
+                 or block["name"].lower() == "instrumentationconnectionthread")
+        )
     ]
     diagnostics.mkdir(parents=True, exist_ok=True)
     _write_blocks(diagnostics / "app_main_thread.txt", app_main, "APP_MAIN_THREAD_STACK_NOT_CAPTURED")

@@ -49,6 +49,7 @@ import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.ScheduledThreadPoolExecutor
@@ -242,6 +243,9 @@ class WaterWorldPreviewActivity : Activity() {
     private val transitionPreparationExecutor: ExecutorService = TransitionWorkerPool.single("TransitionPreparation", queueCapacity = 1)
     private val evidencePackagingExecutor: ExecutorService = TransitionWorkerPool.single("EvidencePackaging", queueCapacity = 2)
     private val attemptJournalExecutor: ExecutorService = TransitionWorkerPool.single("TransitionAttemptJournal", queueCapacity = 2)
+    private val surfaceLifecycleExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "WaterWorldSurfaceLifecycle").apply { isDaemon = true }
+    }
     private data class PendingAttemptJournalWrite(val file: File, val entry: TransitionAttemptJournalEntry)
     private val pendingAttemptJournalWrite = AtomicReference<PendingAttemptJournalWrite?>(null)
     private val attemptJournalDrainScheduled = AtomicBoolean(false)
@@ -2197,14 +2201,17 @@ class WaterWorldPreviewActivity : Activity() {
         WaterWorldR1_4Diagnostics.event("RENDER_MODE_CHANGED", details = JSONObject().put("renderMode", surface.renderMode))
         WaterWorldR1_4Diagnostics.event("GL_SURFACE_ON_PAUSE_BEGIN")
         val surfacePauseTrace = WaterWorldR1_4Diagnostics.begin("A26_GLSURFACEVIEW_ON_PAUSE")
-        try {
-            surface.onPause()
-            WaterWorldR1_4Diagnostics.end(surfacePauseTrace)
-            WaterWorldR1_4Diagnostics.event("GL_SURFACE_ON_PAUSE_END")
-        } catch (failure: Throwable) {
-            WaterWorldR1_4Diagnostics.end(surfacePauseTrace, failure = failure)
-            throw failure
+        surfaceLifecycleExecutor.execute {
+            try {
+                surface.onPause()
+                WaterWorldR1_4Diagnostics.end(surfacePauseTrace)
+                WaterWorldR1_4Diagnostics.event("GL_SURFACE_ON_PAUSE_END")
+            } catch (failure: Throwable) {
+                WaterWorldR1_4Diagnostics.end(surfacePauseTrace, failure = failure)
+                android.util.Log.e("WaterWorldPreview", "GLSurfaceView pause failed", failure)
+            }
         }
+        WaterWorldR1_4Diagnostics.event("GL_SURFACE_ON_PAUSE_ENQUEUED")
         val superPauseTrace = WaterWorldR1_4Diagnostics.begin("SUPER_ON_PAUSE")
         super.onPause()
         WaterWorldR1_4Diagnostics.end(superPauseTrace)
@@ -2222,7 +2229,6 @@ class WaterWorldPreviewActivity : Activity() {
         val resumeTrace = WaterWorldR1_4Diagnostics.begin("A27_ACTIVITY_ON_RESUME")
         try {
             super.onResume()
-            surface.onResume()
             val nowNs = System.nanoTime()
             val pausedAtNs = activityPauseStartedNs
             if (pausedAtNs > 0L) {
@@ -2234,10 +2240,12 @@ class WaterWorldPreviewActivity : Activity() {
                 activityPauseStartedNs = 0L
             }
             motionRuntime.onActivityResume(nowNs)
-            surface.queueEvent { preview.resumeTransitionClock() }
             syncSurfaceRenderMode()
-            if (currentPageState == PageState.READY) {
-                surface.requestRender()
+            surfaceLifecycleExecutor.execute {
+                if (isActivityDestroyed) return@execute
+                surface.onResume()
+                surface.queueEvent { preview.resumeTransitionClock() }
+                if (currentPageState == PageState.READY) surface.requestRender()
             }
             WaterWorldR1_4Diagnostics.end(resumeTrace)
             WaterWorldR1_4Diagnostics.setActivityState("RESUMED")
@@ -2259,7 +2267,10 @@ class WaterWorldPreviewActivity : Activity() {
             attemptWatchdog?.cancel(false)
             attemptWatchdogExecutor.shutdownNow()
             diagnosticsDrawer.release()
-            surface.queueEvent { preview.release() }
+            surfaceLifecycleExecutor.execute {
+                surface.queueEvent { preview.release() }
+            }
+            surfaceLifecycleExecutor.shutdown()
             super.onDestroy()
             WaterWorldR1_4Diagnostics.end(destroyTrace)
             WaterWorldR1_4Diagnostics.setActivityState("DESTROYED")

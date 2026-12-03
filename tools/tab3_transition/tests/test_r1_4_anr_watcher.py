@@ -52,6 +52,18 @@ class AnrWatcherParsingTests(unittest.TestCase):
             "NATIVE_CRASH_SIGNAL",
             WATCHER.classify_watch_event(crash, "com.aistudio.aiorbdemo.vxkrmq")["kind"],
         )
+        self.assertIsNone(
+            WATCHER.classify_watch_event(
+                "tombstoned: registered intercept for pid 123",
+                "com.aistudio.aiorbdemo.vxkrmq",
+            )
+        )
+        self.assertIsNone(
+            WATCHER.classify_watch_event(
+                "crash_dump64: obtaining output fd from tombstoned",
+                "com.aistudio.aiorbdemo.vxkrmq",
+            )
+        )
 
     def test_first_gl_surface_pause_stage_has_250ms_stack_capture_gate(self):
         self.assertEqual(250, WATCHER.LONG_STAGE_TIMEOUTS_MS["A26_GLSURFACEVIEW_ON_PAUSE"])
