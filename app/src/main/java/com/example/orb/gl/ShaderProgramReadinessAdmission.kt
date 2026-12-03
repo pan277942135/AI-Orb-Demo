@@ -25,14 +25,9 @@ internal class ShaderProgramReadinessAdmission(
         GL_VERSION,
         UNIFORM_LOCATIONS,
         SAMPLER_BINDING_LOCATION,
-        SAMPLER_BINDING_CAPTURE_PROGRAM,
-        SAMPLER_BINDING_USE_PROGRAM,
         SAMPLER_BINDING_APPLY,
-        SAMPLER_BINDING_RESTORE_PROGRAM,
         ACTIVE_SAMPLER_CAPTURE_PROGRAM,
-        ACTIVE_SAMPLER_USE_PROGRAM,
         ACTIVE_SAMPLER_VALUE,
-        ACTIVE_SAMPLER_RESTORE_PROGRAM,
         FINAL_ERROR,
         COMPLETE,
     }
@@ -50,9 +45,7 @@ internal class ShaderProgramReadinessAdmission(
     private var activeSamplerIndex = 0
     private var pendingSamplerBinding: Pair<String, Int>? = null
     private var pendingSamplerLocation = -1
-    private var samplerPreviousProgram = 0
     private var pendingActiveSampler: Pair<String, Int>? = null
-    private var activeSamplerPreviousProgram = 0
     private val uniformsToCheck = (requiredUniforms + samplerUnitBindings.keys).distinct()
     private val missingUniforms = mutableListOf<String>()
     private val samplerFailures = mutableListOf<String>()
@@ -75,14 +68,9 @@ internal class ShaderProgramReadinessAdmission(
             Stage.GL_VERSION -> "glGetString.version"
             Stage.UNIFORM_LOCATIONS -> "glGetUniformLocation[$uniformLocationIndex/${uniformsToCheck.size}]"
             Stage.SAMPLER_BINDING_LOCATION -> "validateSamplerBinding[$samplerBindingIndex/${samplerBindings.size}]"
-            Stage.SAMPLER_BINDING_CAPTURE_PROGRAM -> "glGetIntegerv.currentProgram.samplerBinding[$samplerBindingIndex]"
-            Stage.SAMPLER_BINDING_USE_PROGRAM -> "glUseProgram.samplerBinding[$samplerBindingIndex]"
-            Stage.SAMPLER_BINDING_APPLY -> "glUniform1i.sampler[$samplerBindingIndex/${samplerBindings.size}]"
-            Stage.SAMPLER_BINDING_RESTORE_PROGRAM -> "glUseProgram.restoreSamplerBinding[$samplerBindingIndex]"
+            Stage.SAMPLER_BINDING_APPLY -> "applyAndRestoreSampler[$samplerBindingIndex/${samplerBindings.size}]"
             Stage.ACTIVE_SAMPLER_CAPTURE_PROGRAM -> "glGetIntegerv.currentProgram.activeSampler[$activeSamplerIndex]"
-            Stage.ACTIVE_SAMPLER_USE_PROGRAM -> "glUseProgram.activeSampler[$activeSamplerIndex]"
             Stage.ACTIVE_SAMPLER_VALUE -> "glGetUniformiv.activeSampler[$activeSamplerIndex/${activeSamplerNames.size}]"
-            Stage.ACTIVE_SAMPLER_RESTORE_PROGRAM -> "glUseProgram.restoreActiveSampler[$activeSamplerIndex]"
             Stage.FINAL_ERROR -> "glGetError.final"
             Stage.COMPLETE -> "receipt.complete"
         }
@@ -148,47 +136,34 @@ internal class ShaderProgramReadinessAdmission(
                         pendingSamplerBinding = binding
                         pendingSamplerLocation = location
                         activeSamplerNames += binding
-                        stage = Stage.SAMPLER_BINDING_CAPTURE_PROGRAM
+                        stage = Stage.SAMPLER_BINDING_APPLY
                     }
                 } else {
                     stage = Stage.ACTIVE_SAMPLER_CAPTURE_PROGRAM
                 }
             }
-            Stage.SAMPLER_BINDING_CAPTURE_PROGRAM -> {
-                val previousProgram = IntArray(1)
-                GLES30.glGetIntegerv(GLES30.GL_CURRENT_PROGRAM, previousProgram, 0)
-                samplerPreviousProgram = previousProgram[0]
-                stage = Stage.SAMPLER_BINDING_USE_PROGRAM
-            }
-            Stage.SAMPLER_BINDING_USE_PROGRAM -> {
-                GLES30.glUseProgram(programId)
-                stage = Stage.SAMPLER_BINDING_APPLY
-            }
             Stage.SAMPLER_BINDING_APPLY -> {
                 val binding = checkNotNull(pendingSamplerBinding)
-                GLES30.glUniform1i(pendingSamplerLocation, binding.second)
-                stage = Stage.SAMPLER_BINDING_RESTORE_PROGRAM
-            }
-            Stage.SAMPLER_BINDING_RESTORE_PROGRAM -> {
-                GLES30.glUseProgram(samplerPreviousProgram)
+                val previousProgram = IntArray(1)
+                GLES30.glGetIntegerv(GLES30.GL_CURRENT_PROGRAM, previousProgram, 0)
+                try {
+                    GLES30.glUseProgram(programId)
+                    GLES30.glUniform1i(pendingSamplerLocation, binding.second)
+                } finally {
+                    GLES30.glUseProgram(previousProgram[0])
+                }
                 pendingSamplerBinding = null
+                pendingSamplerLocation = -1
                 samplerBindingIndex++
                 stage = Stage.SAMPLER_BINDING_LOCATION
             }
             Stage.ACTIVE_SAMPLER_CAPTURE_PROGRAM -> {
                 if (activeSamplerIndex < activeSamplerNames.size) {
                     pendingActiveSampler = activeSamplerNames[activeSamplerIndex]
-                    val previousProgram = IntArray(1)
-                    GLES30.glGetIntegerv(GLES30.GL_CURRENT_PROGRAM, previousProgram, 0)
-                    activeSamplerPreviousProgram = previousProgram[0]
-                    stage = Stage.ACTIVE_SAMPLER_USE_PROGRAM
+                    stage = Stage.ACTIVE_SAMPLER_VALUE
                 } else {
                     stage = Stage.FINAL_ERROR
                 }
-            }
-            Stage.ACTIVE_SAMPLER_USE_PROGRAM -> {
-                GLES30.glUseProgram(programId)
-                stage = Stage.ACTIVE_SAMPLER_VALUE
             }
             Stage.ACTIVE_SAMPLER_VALUE -> {
                 val (name, expectedUnit) = checkNotNull(pendingActiveSampler)
@@ -198,10 +173,6 @@ internal class ShaderProgramReadinessAdmission(
                 if (unit[0] != expectedUnit || unit[0] !in 0 until maxTextureUnits) {
                     samplerFailures += "$name:unit=${unit[0]}:expected=$expectedUnit:max=$maxTextureUnits"
                 }
-                stage = Stage.ACTIVE_SAMPLER_RESTORE_PROGRAM
-            }
-            Stage.ACTIVE_SAMPLER_RESTORE_PROGRAM -> {
-                GLES30.glUseProgram(activeSamplerPreviousProgram)
                 pendingActiveSampler = null
                 activeSamplerIndex++
                 stage = Stage.ACTIVE_SAMPLER_CAPTURE_PROGRAM
