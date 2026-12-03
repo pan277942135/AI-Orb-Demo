@@ -74,11 +74,29 @@ def main() -> int:
         encoding="utf-8",
     )
     emulator = Path(os.environ["ANDROID_HOME"]) / "emulator" / "emulator"
-    version = subprocess.run(
+    version_result = subprocess.run(
         [str(emulator), "-version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, check=True,
-    ).stdout
-    (evidence / "emulator-version.txt").write_text(version, encoding="utf-8")
+        text=True, check=False,
+    )
+    (evidence / "emulator-version.txt").write_text(version_result.stdout, encoding="utf-8")
+    (evidence / "emulator-version-command.json").write_text(
+        json.dumps(
+            {
+                "command": [str(emulator), "-version"],
+                "returnCode": version_result.returncode,
+                "output": version_result.stdout,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    if version_result.returncode != 0:
+        raise SystemExit(
+            "EMULATOR_VERSION_FAILED:"
+            f"returnCode={version_result.returncode}:"
+            f"output={version_result.stdout.strip()}"
+        )
     print(f"AVD_CONFIG_PASS:{avd_name}:{config}:{expected}")
     return 0
 
