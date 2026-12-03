@@ -21,22 +21,19 @@ class OrbGlyphReadyBundleGateTest {
     }
 
     @Test
-    fun pausedPlaybackStillSchedulesPrewarmAndStopsWhenItCompletes() {
-        assertTrue(TransitionRenderSchedule.shouldRenderContinuously(
-            pageReady = true, motionPlaying = false, transitionActive = false, prewarmCapturing = true,
+    fun prewarmQueueEventsDoNotRequireLiveSceneFrames() {
+        assertFalse(TransitionRenderSchedule.shouldRenderContinuously(
+            pageReady = true, motionPlaying = false, transitionActive = false,
         ))
         assertFalse(TransitionRenderSchedule.shouldRenderContinuously(
-            pageReady = true, motionPlaying = false, transitionActive = false, prewarmCapturing = false,
-        ))
-        assertFalse(TransitionRenderSchedule.shouldRenderContinuously(
-            pageReady = false, motionPlaying = true, transitionActive = true, prewarmCapturing = true,
+            pageReady = false, motionPlaying = true, transitionActive = true,
         ))
         assertTrue(TransitionRenderSchedule.shouldRenderContinuously(
-            pageReady = true, motionPlaying = false, transitionActive = false, prewarmCapturing = false,
+            pageReady = true, motionPlaying = false, transitionActive = false,
             pendingPboReadbacks = 1,
         ))
         assertTrue(TransitionRenderSchedule.shouldRenderContinuously(
-            pageReady = true, motionPlaying = false, transitionActive = false, prewarmCapturing = false,
+            pageReady = true, motionPlaying = false, transitionActive = false,
             pendingGlCleanup = true,
         ))
     }

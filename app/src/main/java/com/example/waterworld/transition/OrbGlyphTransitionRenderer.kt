@@ -444,7 +444,7 @@ internal class OrbGlyphTransitionRenderer {
         }
     }
 
-    private fun servicePrewarm(
+    internal fun servicePrewarm(
         sourceRegistryProvider: (
             File,
             TransitionSceneSnapshot,

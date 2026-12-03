@@ -2,7 +2,7 @@
   "schema": "water-world-r1-4-anr-root-cause/1.0",
   "rootCauseStatus": "ROOT_CAUSE_PARTIALLY_CONFIRMED",
   "rootCauseClassification": "MIXED_FAILURE",
-  "confirmationScope": "The 5057ms R1.3 historical event has no saved thread stacks, so its exact instruction pointer remains unavailable. The same-run API36 R1.4 stacks confirm that SurfaceView.surfaceDestroyed waits on GLThread while production shader readiness runs; the ActivityScenario pause call separately exceeded its unchanged 1000ms limit. Exact-head run 47034852204 on e548a18 passed direct launch and ActivityScenario pause/resume, then Round 01 timed out waiting for the complete shader report; no system ANR was reported in that run.",
+  "confirmationScope": "The historical R1.3 5057ms InputDispatcher event still lacks main/GL/native stacks, so its exact instruction pointer remains unavailable. API36 R1.4 runs reproduce the production GLThread/lifecycle wait. Run 47041405404 records ActivityScenario pause at 23742ms, Activity.onPause itself at 12.152ms, the queued GLSurfaceView.onPause at 12118.644ms, and one glGetProgramiv.activeUniformCount operation at 5124.660ms. The final GL sample is in eglSwapBuffers. No system ANR occurred in that session. This confirms an app GL scheduling/lifecycle interaction, but not a native GLES driver defect or the exact historical R1.3 instruction pointer.",
   "priorAnr": {
     "runId": 46927234495,
     "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/46927234495",
@@ -137,7 +137,8 @@
     "main": "In the captured API36 sample, Object.wait() in GLSurfaceView$GLThread.surfaceDestroyed() while SurfaceView visibility teardown ran on the main thread. The earlier reproduction also showed the separate synchronous Activity.onPause() → GLSurfaceView.onPause() wait, which is now queued asynchronously.",
     "gl": "GLThread was in production shader readiness through GLES uniform queries during transition prewarm; all 21 receipt checks had previously run in one onDrawFrame callback.",
     "instrumentation": "ActivityScenario triggered the pause/visibility transition and measured 1140ms; it is the trigger, while production GL admission work is the blocking workload.",
-    "gpuFence": "No evidence places the Activity main thread in a GPU fence wait."
+    "gpuFence": "No evidence places the Activity main thread in a GPU fence wait.",
+    "latestR1_4Run47041405404": "ActivityScenario.moveToState(STARTED) exceeded 1000ms and returned after 23742ms. The app main-thread A25 onPause span itself was 12.152ms; the asynchronous WaterWorldSurfaceLifecycle A26 call to GLSurfaceView.onPause took 12118.644ms. During the same lifecycle transition, GLThread 45 spent 5124.660ms in glGetProgramiv(GL_ACTIVE_UNIFORMS); its final sampled stack was eglSwapBuffers. lastanr remained <no ANR has occurred since boot>. The evidence places the delay in Surface/GL lifecycle synchronization and production GL work; it does not identify a native driver frame because debuggerd requires root."
   },
   "driverAssessment": {
     "gLesDriverBlockConfirmed": false,
@@ -145,33 +146,26 @@
     "emulatorInfrastructureFailureObserved": false
   },
   "rootCause": {
-    "primary": "APP_MAIN_THREAD_BLOCK",
-    "contributing": "APP_GL_THREAD_BLOCK",
+    "primary": "APP_GL_THREAD_BLOCK",
+    "contributing": "APP_MAIN_THREAD_BLOCK",
     "trigger": "TEST_HARNESS_LIFECYCLE",
-    "summary": "Framework SurfaceView.surfaceDestroyed blocked the Activity main thread while GLThread ran production shader readiness. The direct Activity onPause wait was separately removed; the remaining shader workload must be bounded across GL frames."
+    "summary": "ActivityScenario/SurfaceView lifecycle teardown exposes a GLThread that is still executing production shader-admission or swap work. Earlier R1.4 samples captured the Activity main thread waiting in GLSurfaceView pause/surface-destroy synchronization; after onPause was moved to a lifecycle executor, the app main onPause span returned in 12.152ms but ActivityScenario still waited 23742ms. Production prewarm formerly advanced after every full live 11-pass draw, extending the GLThread critical interval. No exact native driver stack is available, so GLES_DRIVER_BLOCK is not confirmed."
   },
   "productionRepairRequired": true,
   "minimalRepair": {
     "files": [
-      "app/src/androidTest/java/com/example/waterworld/OrbGlyphP0R1_2Api36RoundTest.kt",
       "app/src/main/java/com/example/orb/gl/ShaderProgramReadinessAdmission.kt",
-      "app/src/main/java/com/example/orb/scene/OrbFluidVolumeRenderer.kt",
-      "app/src/main/java/com/example/waterworld/BoundedGlesWorkQueue.kt",
-      "app/src/main/java/com/example/waterworld/TransitionMaskCapture.kt",
       "app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt",
       "app/src/main/java/com/example/waterworld/WaterWorldStaticRenderer.kt",
-      "app/src/main/java/com/example/waterworld/transition/OrbGlyphEnergyStreamRenderer.kt",
-      "app/src/main/java/com/example/waterworld/transition/OrbGlyphFinalRenderer.kt",
-      "app/src/main/java/com/example/waterworld/transition/OrbGlyphObjectDissolveRenderer.kt",
-      "app/src/main/java/com/example/waterworld/transition/OrbGlyphParticleRenderer.kt",
-      "app/src/main/java/com/example/waterworld/transition/OrbGlyphShaders.kt",
       "app/src/main/java/com/example/waterworld/transition/OrbGlyphTransitionRenderer.kt",
-      "app/src/test/java/com/example/WaterWorldWork2StaticFidelityTest.kt"
+      "app/src/main/java/com/example/waterworld/transition/TransitionRenderSchedule.kt",
+      "app/src/test/java/com/example/waterworld/transition/OrbGlyphReadyBundleGateTest.kt"
     ],
-    "activityChange": "Keep pause/resume/release serialized on the lifecycle executor so Activity.onPause returns without waiting for GLThread.",
-    "shaderAdmissionChange": "Advance one GLES query or state change per GL frame across the 21 real production programs; separately trace program creation and each admission operation. Write shader_admission_progress.json off the GL thread after each receipt. Keep shader_compile_report.json complete-only, and gate A20 T0 on successful persistence of all 21 receipts.",
-    "testChange": "Keep the direct-launch accessibility prefix matcher and the separate ActivityScenario lifecycle gate at less than 1000ms. Round 01 waits for the current prewarm ID and its Density Slice progress receipt, validates core-volume-z00, then reads the matching complete report; the business report wait is 300 seconds and the ANR/lifecycle thresholds remain unchanged.",
-    "api36PostFixValidation": "Pending exact-Main runtime. Do not treat local compile or unit success as ANR repair or six-round PASS."
+    "activityChange": "Keep Activity onPause nonblocking; stop scheduling further prewarm GL queue events on pause and resume the same prewarm after onResume.",
+    "shaderAdmissionChange": "Advance one GLES operation per queued GL event, outside repeated live scene rendering and EGL window swaps. Keep all 21 production programs, progress receipts, full report persistence, and A20 T0 gating.",
+    "captureChange": "Service the existing 82-mask source capture bridge and PBO/Fence polling on queued GL events. Preserve the 50 masks, 32 volume slices, atlas upload, identity checks, and evidence contract.",
+    "testChange": "Keep direct Activity and ActivityScenario as separate tests and preserve the existing 1000ms lifecycle gate and ANR timeouts.",
+    "api36PostFixValidation": "Pending exact-Main runtime. Local compilation, unit tests, lint, and APK assembly are not API36 repair proof."
   },
   "localValidation": {
     "compileDebugKotlin": "PASS",
@@ -179,12 +173,12 @@
     "lintDebug": "PASS",
     "assembleDebug": "PASS",
     "assembleAndroidTest": "PASS",
-    "targetedWaterWorldWork2StaticFidelityTest": "PASS, including one queued admission item per call",
+    "targetedSchedulingUnitTest": "PASS",
     "frozenWaterWorldArchive": "PASS",
-    "r1_4HostTests": "8/8 PASS",
+    "r1_4HostTests": "8/8 PASS after iteration 4",
     "unitTests": "279/280 PASS; sole failure is unchanged historical E05 (0.0413 > 0.04) at AIOrbV32ReferenceFittingTest.kt:140",
-    "debugAndAndroidTestApkSignatureVerification": "PASS (local build only)",
-    "orbV3FrozenAssets": "35/35 SHA256 PASS",
+    "debugAndAndroidTestApkSignatureVerification": "PASS_LOCAL_OUTPUTS_ONLY; signer certificate SHA256=66f132bff985906f23974704fa9da6f2d08a1d9450682d3e0df1d98d1a984924; exact-Main hosted APK pending",
+    "orbV3FrozenAssets": "35/35 SHA256 PASS locally; exact-Main run pending",
     "api36Instrumentation": "PENDING_EXACT_MAIN_RETEST"
   },
   "evidencePaths": [
@@ -209,7 +203,12 @@
     "device-session/rounds/round_01/instrumentation.log.result.json",
     "device-session/rounds/round_01/logcat_all.txt",
     "device-session/rounds/round_01/crash_tombstones/lastanr.txt",
-    "device-session/rounds/SIX_ROUND_EXECUTION_LEDGER.json"
+    "device-session/rounds/SIX_ROUND_EXECUTION_LEDGER.json",
+    "device-session/diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/instrumentation.log",
+    "device-session/anr_diagnostics/watcher_events.jsonl",
+    "device-session/anr_diagnostics/gl_thread.txt",
+    "device-session/anr_diagnostics/app_main_thread.txt",
+    "device-session/runtime_logs/logcat_final_snapshot.txt"
   ],
   "historicalExactMainStackCaptured": false,
   "historicalExactGlStackCaptured": false,
@@ -340,5 +339,102 @@
       "unitTests": "279/280 PASS; sole failure is unchanged historical E05 (0.0413 > 0.04) at AIOrbV32ReferenceFittingTest.kt:140",
       "api36Instrumentation": "PENDING_EXACT_MAIN_RETEST"
     }
+  },
+  "latestR1_4Run": {
+    "runId": 47041405404,
+    "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/47041405404",
+    "sourceSha": "6850883ee81935b8472e9b24810c0022836fe6a5",
+    "apiLevel": 36,
+    "gpuRenderer": "swangle",
+    "activityScenario": {
+      "selector": "com.example.waterworld.WaterWorldR1_4AnrDiagnosticsTest#activityScenarioPauseResumeLifecycleIsIsolated",
+      "status": "FAIL",
+      "pauseCallDurationMs": 23742,
+      "thresholdMs": 1000,
+      "directActivityLaunch": "PASS",
+      "systemAnr": "NONE_REPORTED"
+    },
+    "activityPauseSpanMs": 12.152378,
+    "queuedGlSurfacePauseSpanMs": 12118.644156,
+    "longestObservedGlesOperation": {
+      "stage": "A15_CORE_SHADER_ADMISSION_GLES_STEP",
+      "operation": "glGetProgramiv.activeUniformCount",
+      "programLabel": "WaterWorld.OPAQUE",
+      "durationMs": 5124.660251,
+      "pid": 4456,
+      "tid": 4724
+    },
+    "lastGlThreadStack": {
+      "pid": 4456,
+      "tid": 4724,
+      "name": "GLThread 45",
+      "frames": [
+        "EGLImpl.eglSwapBuffers",
+        "GLSurfaceView$EglHelper.swap",
+        "GLSurfaceView$GLThread.guardedRun",
+        "GLSurfaceView$GLThread.run"
+      ]
+    },
+    "mainThreadLifecycleSpan": {
+      "pid": 4456,
+      "onPauseBeginUtc": "2026-12-03T05:25:58.430Z",
+      "onPauseEndUtc": "2026-12-03T05:25:58.442Z",
+      "stackAtAssertion": "Main thread was not blocked inside Activity.onPause; exact ActivityScenario wait stack was not captured."
+    },
+    "lastAnr": "<no ANR has occurred since boot>",
+    "emulatorProcessExited": false,
+    "nativeBacktraceStatus": "NOT_CAPTURED_PERMISSION_DENIED",
+    "debuggerdStderr": "debuggerd: root is required",
+    "kill3Dispatches": "10/10 watcher requests dispatched within 250ms; run-as kill -3 exited 0.",
+    "roundsPassed": 0,
+    "rounds01To06": "NOT_RUN; ActivityScenario lifecycle diagnostic failed before round execution.",
+    "evidence": [
+      "device-session/diagnostic_tests/activityScenarioPauseResumeLifecycleIsIsolated/instrumentation.log",
+      "device-session/anr_diagnostics/watcher_events.jsonl",
+      "device-session/anr_diagnostics/gl_thread.txt",
+      "device-session/anr_diagnostics/app_main_thread.txt",
+      "device-session/runtime_logs/logcat_final_snapshot.txt",
+      "device-session/anr_diagnostics/incident_*/app_*/debuggerd_backtrace.txt"
+    ]
+  },
+  "repairIteration4": {
+    "status": "IMPLEMENTED_LOCAL_VALIDATION_PENDING_API36",
+    "change": "Move shader readiness and source prewarm servicing to one-step GL queue events; pause stops requeueing and resume restarts the same prewarm.",
+    "sourceChanges": [
+      "ShaderProgramReadinessAdmission.kt",
+      "WaterWorldPreviewActivity.kt",
+      "WaterWorldStaticRenderer.kt",
+      "OrbGlyphTransitionRenderer.kt",
+      "TransitionRenderSchedule.kt",
+      "OrbGlyphReadyBundleGateTest.kt"
+    ],
+    "localValidation": {
+      "compileDebugKotlin": "PASS",
+      "compileDebugAndroidTestKotlin": "PASS",
+      "lintDebug": "PASS",
+      "targetedSchedulingUnitTest": "PASS",
+      "assembleDebug": "PASS",
+      "assembleAndroidTest": "PASS",
+      "unitTests": "279/280 PASS; unchanged historical E05 at AIOrbV32ReferenceFittingTest.kt:140 (0.0413 > 0.04)",
+      "r1_4HostTests": "8/8 PASS",
+      "orbV3FrozenAssets": "35/35 SHA256 PASS",
+      "debugAndAndroidTestApkSignatureVerification": "PASS_LOCAL_OUTPUTS_ONLY; signer certificate SHA256=66f132bff985906f23974704fa9da6f2d08a1d9450682d3e0df1d98d1a984924"
+    },
+    "api36Retest": "PENDING_EXACT_MAIN_RETEST",
+    "localBuildOutputs": {
+      "debugApk": {
+        "path": "app/build/outputs/apk/debug/app-debug.apk",
+        "sha256": "1e16b29de094866383b71835f00aa905e4cd16d3f5a0663a878ec2797fac39e6",
+        "sizeBytes": 45048495,
+        "exactMainDelivery": false
+      },
+      "androidTestApk": {
+        "path": "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+        "sha256": "bd2dddce46e078f2ee3a75d19c13c9e7f7fa1dfb6c601b3072224bb798e3f767",
+        "sizeBytes": 1237575,
+        "exactMainDelivery": false
+      }
+    },
+    "localBuildSourceHead": "6850883ee81935b8472e9b24810c0022836fe6a5 (working tree contained iteration 4 changes)"
   }
 }

@@ -188,6 +188,49 @@ internal class WaterWorldStaticRenderer(
 
     internal val diagnosticSceneGeneration: Long get() = sceneGeneration
     internal val diagnosticGlContextGeneration: Long get() = glContextGeneration
+    internal val transitionPrewarmStartupPending: Boolean get() = transitionPrewarmStartup != null
+
+    /** Services one bounded startup or capture step without rendering the live 11-pass scene. */
+    internal fun serviceTransitionPrewarm(
+        prewarmId: String,
+    ): OrbGlyphTransitionRenderer.PrewarmStatusSnapshot {
+        val startup = transitionPrewarmStartup
+        if (startup != null) {
+            check(startup.prewarmId == prewarmId) { "TRANSITION_PREWARM_ID_CHANGED" }
+            if (!advanceTransitionPrewarm(prewarmId)) {
+                return orbGlyphTransitionRenderer.prewarmStatusSnapshot()
+            }
+        }
+
+        val before = orbGlyphTransitionRenderer.prewarmStatusSnapshot().state
+        if (before == "CAPTURING_MASKS") {
+            orbGlyphTransitionRenderer.servicePrewarm(
+                sourceRegistryProvider = { directory, sceneSnapshot, capture, remainingDeadlineMs, ensureActive ->
+                    captureTransitionSourceRegistry(
+                        directory,
+                        sceneSnapshot,
+                        capture,
+                        remainingDeadlineMs,
+                        ensureActive,
+                    )
+                },
+                captureOnGlThread = { request ->
+                    captureTransitionMask(request, deferEvidenceProcessing = true)
+                },
+                pollReadbacks = transitionPboReadbackQueue::poll,
+                nowNs = System.nanoTime(),
+            )
+            orbGlyphTransitionRenderer.updatePendingPboReadbacks(transitionPboReadbackQueue.inFlightCount)
+        }
+
+        val state = orbGlyphTransitionRenderer.prewarmStatusSnapshot().state
+        if (state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST") &&
+            transitionPboReadbackQueue.inFlightCount > 0
+        ) {
+            transitionPboReadbackQueue.release()
+        }
+        return orbGlyphTransitionRenderer.prewarmStatusSnapshot()
+    }
 
     internal fun setOrbGlyphTransitionListener(
         listener: ((OrbGlyphTransitionRenderer.TransitionStatusSnapshot) -> Unit)?
@@ -275,7 +318,7 @@ internal class WaterWorldStaticRenderer(
             staticReferenceMode = true,
         )
 
-    /** Stages immutable T=0 input once; shader admission then advances one production program per GL frame. */
+    /** Stages immutable T=0 input once; shader admission then advances through bounded GL service steps. */
     internal fun startTransitionPrewarm(prewarmId: String, evidenceDirectory: File) {
         require(prewarmId.isNotBlank())
         if (transitionPrewarmStartup?.prewarmId == prewarmId) return

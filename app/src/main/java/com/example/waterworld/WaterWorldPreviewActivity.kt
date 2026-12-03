@@ -224,6 +224,9 @@ class WaterWorldPreviewActivity : Activity() {
     private var isActivityDestroyed: Boolean = false
 
     @Volatile
+    private var isActivityPaused: Boolean = false
+
+    @Volatile
     private var latestEvidenceZipFile: File? = null
 
     @Volatile
@@ -921,7 +924,6 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     private fun syncSurfaceRenderMode() {
-        val prewarmNeedsFrames = transitionPrewarmStatus?.state == "CAPTURING_MASKS"
         val latestStatus = latestTransitionStatus
         val latestStateIsTerminal = latestStatus?.state in setOf(
             OrbGlyphTransitionController.TransitionState.COMPLETE,
@@ -933,7 +935,6 @@ class WaterWorldPreviewActivity : Activity() {
             pageReady = currentPageState == PageState.READY,
             motionPlaying = motionRuntime.isPlaying,
             transitionActive = orbGlyphTransitionAnimating,
-            prewarmCapturing = prewarmNeedsFrames,
             pendingPboReadbacks = if (latestStateIsTerminal == true) 0 else latestStatus?.pendingPboReadbacks ?: 0,
             pendingGlCleanup = latestStatus?.pendingGlCleanup == true && latestStateIsTerminal != true,
         )
@@ -2182,6 +2183,7 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     override fun onPause() {
+        isActivityPaused = true
         WaterWorldR1_4Diagnostics.setActivityState("ON_PAUSE_BEGIN")
         val pauseTrace = WaterWorldR1_4Diagnostics.begin("A25_ACTIVITY_ON_PAUSE")
         WaterWorldR1_4Diagnostics.event("ON_PAUSE_BEGIN")
@@ -2225,6 +2227,7 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     override fun onResume() {
+        isActivityPaused = false
         WaterWorldR1_4Diagnostics.setActivityState("ON_RESUME_BEGIN")
         val resumeTrace = WaterWorldR1_4Diagnostics.begin("A27_ACTIVITY_ON_RESUME")
         try {
@@ -2244,7 +2247,10 @@ class WaterWorldPreviewActivity : Activity() {
             surfaceLifecycleExecutor.execute {
                 if (isActivityDestroyed) return@execute
                 surface.onResume()
-                surface.queueEvent { preview.resumeTransitionClock() }
+                surface.queueEvent {
+                    preview.resumeTransitionClock()
+                    preview.resumePendingTransitionPrewarmService()
+                }
                 if (currentPageState == PageState.READY) surface.requestRender()
             }
             WaterWorldR1_4Diagnostics.end(resumeTrace)
@@ -2327,6 +2333,7 @@ class WaterWorldPreviewActivity : Activity() {
         private var transitionPrewarmId: String? = null
         private var transitionPrewarmDirectory: File? = null
         private var transitionPrewarmTrace: WaterWorldR1_4Diagnostics.Span? = null
+        private val transitionPrewarmServiceScheduled = AtomicBoolean(false)
         private var firstDynamicRenderTraced = false
 
         @Volatile
@@ -2427,35 +2434,72 @@ class WaterWorldPreviewActivity : Activity() {
                     .put("glContextGeneration", renderer.diagnosticGlContextGeneration),
             )
             runCatching { renderer.startTransitionPrewarm(prewarmId, directory) }
-                .onSuccess { surface.post { if (!isActivityDestroyed && !isFinishing) surface.requestRender() } }
+                .onSuccess { scheduleTransitionPrewarmService(renderer, prewarmId) }
                 .onFailure { error ->
                     failTransitionPrewarm(prewarmId, error)
                 }
         }
 
-        private fun advanceTransitionPrewarm(renderer: WaterWorldStaticRenderer) {
-            val prewarmId = transitionPrewarmId ?: return
-            if (transitionPrewarmDirectory == null) return
-            val result = runCatching { renderer.advanceTransitionPrewarm(prewarmId) }
-            result.onFailure { error ->
-                failTransitionPrewarm(prewarmId, error)
-                return
-            }
-            if (result.getOrThrow()) {
+        private fun scheduleTransitionPrewarmService(
+            renderer: WaterWorldStaticRenderer,
+            prewarmId: String,
+        ) {
+            if (isActivityDestroyed || isActivityPaused || isFinishing || transitionPrewarmId != prewarmId) return
+            if (!transitionPrewarmServiceScheduled.compareAndSet(false, true)) return
+            val posted = surface.postDelayed({
+                transitionPrewarmServiceScheduled.set(false)
+                if (isActivityDestroyed || isActivityPaused || isFinishing || transitionPrewarmId != prewarmId) return@postDelayed
+                surface.queueEvent {
+                    if (isActivityDestroyed || isActivityPaused || isFinishing || transitionPrewarmId != prewarmId) return@queueEvent
+                    serviceTransitionPrewarm(renderer, prewarmId)
+                }
+            }, 16L)
+            if (!posted) transitionPrewarmServiceScheduled.set(false)
+        }
+
+        private fun serviceTransitionPrewarm(renderer: WaterWorldStaticRenderer, prewarmId: String) {
+            val hadShaderStartup = renderer.transitionPrewarmStartupPending
+            val status = runCatching { renderer.serviceTransitionPrewarm(prewarmId) }
+                .getOrElse { error ->
+                    failTransitionPrewarm(prewarmId, error)
+                    return
+                }
+            if (hadShaderStartup && !renderer.transitionPrewarmStartupPending) {
                 transitionPrewarmTrace?.let { span -> WaterWorldR1_4Diagnostics.end(span) }
                 transitionPrewarmTrace = null
-                transitionPrewarmId = null
-                transitionPrewarmDirectory = null
-                surface.post { if (!isActivityDestroyed && !isFinishing) surface.requestRender() }
-            } else {
-                surface.postDelayed(
-                    { if (!isActivityDestroyed && !isFinishing) surface.requestRender() },
-                    16L,
-                )
             }
+            when (status.state) {
+                "READY" -> {
+                    transitionPrewarmId = null
+                    transitionPrewarmDirectory = null
+                    return
+                }
+                "FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST" -> {
+                    transitionPrewarmTrace?.let { span ->
+                        WaterWorldR1_4Diagnostics.end(
+                            span,
+                            outcome = status.errorCode ?: status.state,
+                            details = JSONObject().put("errorMessage", status.errorMessage),
+                        )
+                    }
+                    transitionPrewarmTrace = null
+                    transitionPrewarmId = null
+                    transitionPrewarmDirectory = null
+                    transitionPrewarmStarted = false
+                    return
+                }
+            }
+            scheduleTransitionPrewarmService(renderer, prewarmId)
+        }
+
+        fun resumePendingTransitionPrewarmService() {
+            val prewarmId = transitionPrewarmId ?: return
+            val renderer = engine ?: return
+            scheduleTransitionPrewarmService(renderer, prewarmId)
         }
 
         private fun failTransitionPrewarm(prewarmId: String, error: Throwable) {
+            transitionPrewarmServiceScheduled.set(false)
             transitionPrewarmTrace?.let { WaterWorldR1_4Diagnostics.end(it, failure = error) }
             transitionPrewarmTrace = null
             transitionPrewarmId = null
@@ -2475,6 +2519,7 @@ class WaterWorldPreviewActivity : Activity() {
         }
 
         fun retryTransitionPrewarm() {
+            transitionPrewarmServiceScheduled.set(false)
             transitionPrewarmStarted = false
             transitionPrewarmId = null
             transitionPrewarmDirectory = null
@@ -2539,6 +2584,7 @@ class WaterWorldPreviewActivity : Activity() {
                 transitionPrewarmId = null
                 transitionPrewarmDirectory = null
                 transitionPrewarmStarted = false
+                transitionPrewarmServiceScheduled.set(false)
                 activeMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
                 WaterWorldR1_4Diagnostics.setGlContextGeneration(0L)
             }
@@ -2773,7 +2819,6 @@ class WaterWorldPreviewActivity : Activity() {
                         }
                     }
                 }
-                advanceTransitionPrewarm(renderer)
             } catch (failure: Throwable) {
                 android.util.Log.e("WaterWorldPreview", "Render frame failed", failure)
                 val failureState = classifyRenderFailure(failure)

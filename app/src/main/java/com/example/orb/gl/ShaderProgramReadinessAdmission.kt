@@ -2,7 +2,7 @@ package com.example.orb.gl
 
 import android.opengl.GLES30
 
-/** GLES-thread admission cursor; one uniform/query operation is advanced per renderer frame. */
+/** GLES-thread admission cursor; one uniform/query operation is advanced per queued GL event. */
 internal class ShaderProgramReadinessAdmission(
     private val programId: Int,
     private val programLabel: String,
