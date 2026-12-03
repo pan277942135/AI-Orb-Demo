@@ -280,6 +280,17 @@ class WaterWorldPreviewActivity : Activity() {
     @Volatile private var pendingOrbGlyphTransitionRequest: OrbGlyphTransitionRenderer.TransitionRequest? = null
     @Volatile private var transitionPreparationSubmittedId: String? = null
     @Volatile private var transitionCommitSubmittedId: String? = null
+    @Volatile private var activeAttemptPrewarmId: String? = null
+    @Volatile private var activeAttemptPrewarmSnapshotFingerprint: String? = null
+    @Volatile private var activeAttemptPrewarmSceneGeneration: Long = 0L
+    @Volatile private var activeAttemptPrewarmGlContextGeneration: Long = 0L
+    @Volatile private var transitionPrewarmStartedNs: Long = 0L
+    @Volatile private var transitionPrewarmRetryRequired: Boolean = false
+    @Volatile private var transitionPrewarmRetryInProgress: Boolean = false
+    @Volatile private var lastOrbGlyphPrewarmEventCount: Int = -1
+    @Volatile private var lastOrbGlyphButtonEnabled: Boolean? = null
+    @Volatile private var lastOrbGlyphButtonLabel: String? = null
+    @Volatile private var lastLoggedTransitionUiState: OrbGlyphTransitionController.TransitionState? = null
     @Volatile private var activeAttemptStartedNs: Long = 0L
     @Volatile private var activityPauseStartedNs: Long = 0L
     @Volatile internal var lastActivityOnPauseDurationMsForTest: Double = Double.NaN
@@ -318,6 +329,25 @@ class WaterWorldPreviewActivity : Activity() {
     internal val orbGlyphTransitionStatus: OrbGlyphTransitionRenderer.TransitionStatusSnapshot? get() = latestTransitionStatus
     internal val orbGlyphPrewarmStatusSnapshot: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot?
         get() = transitionPrewarmStatus
+    internal val activeOrbGlyphTransitionIdForTest: String?
+        get() = activeOrbGlyphTransitionId
+    internal val orbGlyphTransitionAnimatingForTest: Boolean
+        get() = orbGlyphTransitionAnimating
+    internal val orbGlyphPrewarmReadyForClickForTest: Boolean
+        get() = isCurrentOrbGlyphPrewarmReady()
+    internal val orbGlyphRuntimeDiagnosticsForTest: JSONObject?
+        get() = if (::preview.isInitialized) preview.transitionRuntimeDiagnosticsSnapshot() else null
+    internal fun orbGlyphSurfaceGeometryForTest(): JSONObject {
+        val origin = IntArray(2)
+        if (::surface.isInitialized) surface.getLocationOnScreen(origin)
+        return JSONObject()
+            .put("surfaceScreenOriginPx", JSONArray(origin.toList()))
+            .put("surfaceViewWidthPx", if (::surface.isInitialized) surface.width else 0)
+            .put("surfaceViewHeightPx", if (::surface.isInitialized) surface.height else 0)
+            .put("presentViewport", if (::preview.isInitialized) {
+                preview.currentPresentViewportSnapshot() ?: JSONObject.NULL
+            } else JSONObject.NULL)
+    }
     internal val latestOrbGlyphEvidenceZipForTest: File?
         get() = latestOrbGlyphEvidenceZipFile
 
@@ -435,6 +465,8 @@ class WaterWorldPreviewActivity : Activity() {
         titleStack.addView(subtitleView)
         orbGlyphTriggerButton = Button(this).apply {
             tag = TAG_ORB_GLYPH_TRIGGER
+            isEnabled = false
+            alpha = 0.5f
             text = getString(R.string.water_world_orb_glyph_trigger)
             contentDescription = getString(R.string.water_world_orb_glyph_trigger)
             isAllCaps = false
@@ -447,7 +479,7 @@ class WaterWorldPreviewActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
             background = pillBackground(Color.parseColor("#CC0F768C"), Color.parseColor("#9963DCEB"), dp(16))
             setPadding(dp(12), dp(8), dp(12), dp(8))
-            setOnClickListener { triggerOrbGlyphTransition() }
+            setOnClickListener { handleOrbGlyphTriggerButtonClick() }
         }
         orbGlyphEvidenceExportButton = Button(this).apply {
             tag = TAG_ORB_GLYPH_EVIDENCE_EXPORT
@@ -956,17 +988,8 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     private fun syncOrbGlyphButtonState() {
-        val enabled = currentPageState == PageState.READY &&
-            currentDiagnosticMode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
-        orbGlyphTriggerButton.isEnabled = enabled
-        orbGlyphTriggerButton.alpha = if (enabled) 1.0f else 0.5f
         val baseLabel = getString(R.string.water_world_orb_glyph_trigger)
         val species = lastTriggeredSpecies
-        orbGlyphTriggerButton.text = if (species != null) {
-            "$baseLabel · ${species.displayNameZh}"
-        } else {
-            baseLabel
-        }
         val hasEvidence = latestOrbGlyphEvidenceZipFile?.isFile == true
         val hasCurrentAttempt = activeAttemptEvidenceDirectory?.isDirectory == true ||
             historicalAttemptEvidenceDirectory?.isDirectory == true
@@ -974,23 +997,132 @@ class WaterWorldPreviewActivity : Activity() {
         orbGlyphEvidenceExportButton.alpha = if (hasEvidence || hasCurrentAttempt) 1.0f else 0.5f
         val prewarm = transitionPrewarmStatus
         val prewarmCount = prewarm?.completedCaptureCount ?: 0
-        val selectedSpeciesLabel = species?.displayNameZh?.let { "$it · " }.orEmpty()
+        val pageCanTrigger = currentPageState == PageState.READY &&
+            currentDiagnosticMode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
+        val attemptInFlight = orbGlyphTransitionAnimating || pendingOrbGlyphTransitionRequest != null ||
+            activeAttemptStartedNs > 0L
+        val prewarmReady = !transitionPrewarmRetryRequired && !transitionPrewarmRetryInProgress &&
+            isCurrentOrbGlyphPrewarmReady()
+        val prewarmCanRetry = prewarm?.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST") ||
+            (prewarm?.state == "READY" && !isCurrentOrbGlyphPrewarmReady()) || transitionPrewarmRetryRequired
+        val canStart = pageCanTrigger && !attemptInFlight && prewarmReady
+        val canRetry = pageCanTrigger && !attemptInFlight && !transitionPrewarmRetryInProgress && prewarmCanRetry
         val triggerLabel = when {
-            orbGlyphTransitionAnimating && latestTransitionStatus?.state in setOf(
+            attemptInFlight && latestTransitionStatus?.state in setOf(
                 OrbGlyphTransitionController.TransitionState.PREPARING,
                 OrbGlyphTransitionController.TransitionState.CAPTURING_SOURCES,
-            ) -> "$baseLabel · ${selectedSpeciesLabel}${latestTransitionStatus?.completedCaptureCount ?: prewarmCount}/82"
-            orbGlyphTransitionAnimating && pendingOrbGlyphTransitionRequest != null -> "$baseLabel · ${selectedSpeciesLabel}等待预热 $prewarmCount/82"
-            prewarm?.state != "READY" -> "$baseLabel · ${selectedSpeciesLabel}预热 $prewarmCount/82"
+            ) -> "$baseLabel · ${latestTransitionStatus?.completedCaptureCount ?: prewarmCount}/82"
+            attemptInFlight -> "$baseLabel · 动画进行中"
+            transitionPrewarmRetryInProgress -> "$baseLabel · 场景准备 $prewarmCount/82"
+            canRetry -> "$baseLabel · 重试场景准备"
+            prewarm?.state == "READY" && !prewarmReady -> "$baseLabel · 预热身份失效 · 重试"
+            !prewarmReady -> "$baseLabel · 场景准备 $prewarmCount/82"
             else -> if (species != null) "$baseLabel · ${species.displayNameZh}" else baseLabel
         }
         orbGlyphTriggerButton.text = triggerLabel
         orbGlyphTriggerButton.contentDescription = triggerLabel
-        val canStart = currentPageState == PageState.READY &&
+        orbGlyphTriggerButton.isEnabled = canStart || canRetry
+        orbGlyphTriggerButton.alpha = if (canStart || canRetry) 1.0f else 0.5f
+        if (lastOrbGlyphButtonEnabled != orbGlyphTriggerButton.isEnabled || lastOrbGlyphButtonLabel != triggerLabel) {
+            lastOrbGlyphButtonEnabled = orbGlyphTriggerButton.isEnabled
+            lastOrbGlyphButtonLabel = triggerLabel
+            recordOrbGlyphGateEvent(
+                event = "ORB_BUTTON_STATE_CHANGED",
+                transitionId = activeOrbGlyphTransitionId,
+                durationMs = if (transitionPrewarmStartedNs > 0L) {
+                    (System.nanoTime() - transitionPrewarmStartedNs).coerceAtLeast(0L) / 1_000_000.0
+                } else null,
+            )
+        }
+    }
+
+    private fun isCurrentOrbGlyphPrewarmReady(): Boolean {
+        val status = transitionPrewarmStatus ?: return false
+        val snapshot = transitionPrewarmSnapshot ?: return false
+        if (status.state != "READY" || status.completedCaptureCount != 82 || status.totalCaptureCount != 82) return false
+        if (status.snapshot == null || snapshot !== status.snapshot) return false
+        if (status.prewarmId.isNullOrBlank() || status.sceneGeneration <= 0L || status.glContextGeneration <= 0L) return false
+        val fingerprint = status.snapshotFingerprint ?: return false
+        if (!fingerprint.matches(Regex("[0-9a-f]{64}")) || !::preview.isInitialized) return false
+        return preview.isPrewarmReadyForClick(status)
+    }
+
+    private fun handleOrbGlyphTriggerButtonClick() {
+        val status = transitionPrewarmStatus
+        val retryableFailure = status?.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST")
+        val staleReadyIdentity = status?.state == "READY" && !isCurrentOrbGlyphPrewarmReady()
+        if (currentPageState == PageState.READY &&
             currentDiagnosticMode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE &&
-            !orbGlyphTransitionAnimating && activeAttemptStartedNs == 0L
-        orbGlyphTriggerButton.isEnabled = canStart
-        orbGlyphTriggerButton.alpha = if (canStart) 1.0f else 0.5f
+            !orbGlyphTransitionAnimating && pendingOrbGlyphTransitionRequest == null &&
+            activeAttemptStartedNs == 0L && !transitionPrewarmRetryInProgress &&
+            (retryableFailure || staleReadyIdentity || transitionPrewarmRetryRequired)
+        ) {
+            transitionPrewarmRetryInProgress = true
+            recordOrbGlyphGateEvent(
+                event = "ORB_PREWARM_RETRY_REQUESTED",
+                errorCode = status?.errorCode,
+                errorDetail = status?.errorMessage ?: if (transitionPrewarmRetryRequired) {
+                    "A prior click reported PREWARM_CACHE_MISS_AFTER_CLICK; rebuild the prewarm before the next Attempt."
+                } else null,
+            )
+            try {
+                surface.queueEvent { preview.retryTransitionPrewarm() }
+                surface.requestRender()
+            } catch (error: RuntimeException) {
+                transitionPrewarmRetryInProgress = false
+                recordOrbGlyphGateEvent(
+                    event = "ORB_PREWARM_RETRY_QUEUE_FAILED",
+                    errorCode = error.javaClass.simpleName,
+                    errorDetail = error.message,
+                )
+                syncOrbGlyphButtonState()
+            }
+            return
+        }
+        triggerOrbGlyphTransition()
+    }
+
+    private fun recordOrbGlyphGateEvent(
+        event: String,
+        transitionId: String? = null,
+        timestampNs: Long = System.nanoTime(),
+        durationMs: Double? = null,
+        errorCode: String? = null,
+        errorDetail: String? = null,
+    ) {
+        val prewarm = transitionPrewarmStatus
+        val row = JSONObject()
+            .put("event", event)
+            .put("timestampNs", timestampNs)
+            .put("transitionId", transitionId ?: JSONObject.NULL)
+            .put("prewarmId", prewarm?.prewarmId ?: JSONObject.NULL)
+            .put("sceneGeneration", prewarm?.sceneGeneration ?: JSONObject.NULL)
+            .put("glContextGeneration", prewarm?.glContextGeneration ?: JSONObject.NULL)
+            .put("snapshotFingerprint", prewarm?.snapshotFingerprint ?: JSONObject.NULL)
+            .put("state", prewarm?.state ?: activeAttemptStage)
+            .put("durationMs", durationMs ?: JSONObject.NULL)
+            .put("errorCode", errorCode ?: JSONObject.NULL)
+            .put("errorDetail", errorDetail ?: JSONObject.NULL)
+        val line = row.toString() + "\n"
+        android.util.Log.i("OrbGlyphClick", row.toString())
+        val directory = activeAttemptEvidenceDirectory?.takeIf {
+            transitionId != null && transitionId == activeOrbGlyphTransitionId
+        } ?: File(getExternalFilesDir("orb_glyph_prewarm") ?: File(filesDir, "orb_glyph_prewarm"), "current")
+        val file = File(directory, "orb_click_runtime_events.jsonl")
+        runCatching {
+            attemptJournalExecutor.execute {
+                runCatching {
+                    check(file.parentFile?.mkdirs() == true || file.parentFile?.isDirectory == true) {
+                        "ORB_GLYPH_EVENT_DIRECTORY_FAILED:${file.parent}"
+                    }
+                    file.appendText(line, Charsets.UTF_8)
+                }.onFailure { error ->
+                    android.util.Log.e("OrbGlyphClick", "Unable to persist $event", error)
+                }
+            }
+        }.onFailure { error ->
+            android.util.Log.e("OrbGlyphClick", "Event queue rejected $event", error)
+        }
     }
 
     internal fun triggerOrbGlyphTransition(seed: Long = System.nanoTime()) {
@@ -1000,6 +1132,18 @@ class WaterWorldPreviewActivity : Activity() {
         ) {
             return
         }
+        if (transitionPrewarmRetryRequired || transitionPrewarmRetryInProgress || !isCurrentOrbGlyphPrewarmReady()) {
+            recordOrbGlyphGateEvent(
+                event = "ORB_TRIGGER_REJECTED_PREWARM_NOT_READY",
+                errorCode = if (transitionPrewarmRetryRequired) "PREWARM_CACHE_MISS_AFTER_CLICK" else "PREWARM_NOT_READY",
+                errorDetail = if (transitionPrewarmRetryRequired) {
+                    "Orb trigger rejected before Attempt allocation; a prior click missed the prewarm source cache and the prewarm must be retried."
+                } else "Orb trigger rejected before attempt allocation; current prewarm identity is not READY.",
+            )
+            syncOrbGlyphButtonState()
+            return
+        }
+        val acceptedPrewarm = requireNotNull(transitionPrewarmStatus)
         if (activeAttemptStage == "COMPLETE" && transitionPlaybackCheckpoint != null) {
             restoreTransitionPlayback()
         }
@@ -1016,19 +1160,24 @@ class WaterWorldPreviewActivity : Activity() {
         activeAttemptStartedNs = attemptStartedNs
         lastAttemptStartedNs = attemptStartedNs
         activeAttemptEvidenceDirectory = evidenceDirectory
+        activeAttemptPrewarmId = acceptedPrewarm.prewarmId
+        activeAttemptPrewarmSnapshotFingerprint = acceptedPrewarm.snapshotFingerprint
+        activeAttemptPrewarmSceneGeneration = acceptedPrewarm.sceneGeneration
+        activeAttemptPrewarmGlContextGeneration = acceptedPrewarm.glContextGeneration
         stageBuildIdentity(
             evidenceDirectory,
             transitionId,
-            transitionPrewarmStatus?.prewarmId,
-            transitionPrewarmStatus?.sceneGeneration,
-            transitionPrewarmStatus?.glContextGeneration,
-            transitionPrewarmStatus?.snapshotFingerprint,
-            transitionPrewarmStatus?.completedCaptureCount,
+            acceptedPrewarm.prewarmId,
+            acceptedPrewarm.sceneGeneration,
+            acceptedPrewarm.glContextGeneration,
+            acceptedPrewarm.snapshotFingerprint,
+            acceptedPrewarm.completedCaptureCount,
         )
         activeAttemptStage = "GLYPH_PREPARATION"
         activeAttemptSeed = seed
         activeAttemptSpeciesKey = species.speciesKey
         lastTransitionHeartbeatNs = attemptStartedNs
+        recordOrbGlyphGateEvent("ORB_TRIGGER_ACCEPTED", transitionId = transitionId, timestampNs = attemptStartedNs)
         watchdogFailureReported = false
         watchdogTimeoutReported = false
         lastJournaledCaptureCount = -1
@@ -1047,9 +1196,20 @@ class WaterWorldPreviewActivity : Activity() {
             if (isActivityDestroyed || isFinishing) return@execute
             try {
                 val glyphBuildStartedNs = System.nanoTime()
+                recordOrbGlyphGateEvent(
+                    event = "GLYPH_CPU_BUILD_STARTED",
+                    transitionId = transitionId,
+                    timestampNs = glyphBuildStartedNs,
+                )
                 val mask = OrbGlyphTextMaskFactory.createMask(species.displayNameZh, assets)
                 val glyphBuildCompletedAtNs = System.nanoTime()
                 val glyphBuildDurationNs = (glyphBuildCompletedAtNs - glyphBuildStartedNs).coerceAtLeast(0L)
+                recordOrbGlyphGateEvent(
+                    event = "GLYPH_CPU_BUILD_COMPLETE",
+                    transitionId = transitionId,
+                    timestampNs = glyphBuildCompletedAtNs,
+                    durationMs = glyphBuildDurationNs / 1_000_000.0,
+                )
                 if (isActivityDestroyed || isFinishing) {
                     mask.recycle()
                     return@execute
@@ -1061,11 +1221,15 @@ class WaterWorldPreviewActivity : Activity() {
                     evidenceDirectory = evidenceDirectory,
                     transitionId = transitionId,
                     attemptStartedNs = attemptStartedNs,
+                    prewarmId = acceptedPrewarm.prewarmId,
                     glyphCpuBuildDurationNs = glyphBuildDurationNs,
                     glyphCpuBuildCompletedAtNs = glyphBuildCompletedAtNs,
+                    prewarmSnapshotFingerprint = acceptedPrewarm.snapshotFingerprint,
+                    prewarmSceneGeneration = acceptedPrewarm.sceneGeneration,
+                    prewarmGlContextGeneration = acceptedPrewarm.glContextGeneration,
                 )
                 pendingOrbGlyphTransitionRequest = request
-                activeAttemptStage = if (transitionPrewarmStatus?.state == "READY") "T0_OFFSCREEN_PREPARATION" else "T0_PREWARM_WAIT"
+                activeAttemptStage = "T0_OFFSCREEN_PREPARATION"
                 lastTransitionHeartbeatNs = System.nanoTime()
                 persistAttemptJournal(
                     transitionId, species, activeAttemptStage, "PREPARING", "RECORDING",
@@ -1188,6 +1352,10 @@ class WaterWorldPreviewActivity : Activity() {
         attemptWatchdog?.cancel(false)
         attemptWatchdog = null
         activeAttemptStartedNs = 0L
+        activeAttemptPrewarmId = null
+        activeAttemptPrewarmSnapshotFingerprint = null
+        activeAttemptPrewarmSceneGeneration = 0L
+        activeAttemptPrewarmGlContextGeneration = 0L
     }
 
     private fun inspectInterruptedOrbGlyphAttempt() {
@@ -1280,9 +1448,36 @@ class WaterWorldPreviewActivity : Activity() {
     }
 
     private fun onOrbGlyphPrewarmStateChanged(status: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot) {
+        val previousState = transitionPrewarmStatus?.state
         transitionPrewarmStatus = status
+        if (status.state in setOf("SHADER_ADMISSION", "PREPARING")) {
+            transitionPrewarmRetryRequired = false
+            transitionPrewarmRetryInProgress = false
+        } else if (status.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST")) {
+            transitionPrewarmRetryInProgress = false
+        }
         if (status.state == "READY") transitionPrewarmSnapshot = status.snapshot
-        if (status.state in setOf("FAILED", "TIMEOUT", "CANCELLED")) transitionPrewarmSnapshot = null
+        if (status.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST")) transitionPrewarmSnapshot = null
+        if (status.state == "READY" && previousState != "READY") {
+            recordOrbGlyphGateEvent("ORB_PREWARM_READY")
+        } else if (status.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST") && previousState != status.state) {
+            recordOrbGlyphGateEvent(
+                event = "ORB_PREWARM_FAILED",
+                errorCode = status.errorCode ?: status.state,
+                errorDetail = status.errorMessage,
+            )
+        }
+        if (status.completedCaptureCount != lastOrbGlyphPrewarmEventCount || status.state != previousState) {
+            lastOrbGlyphPrewarmEventCount = status.completedCaptureCount
+            recordOrbGlyphGateEvent(
+                event = "ORB_PREWARM_PROGRESS",
+                durationMs = if (transitionPrewarmStartedNs > 0L) {
+                    (System.nanoTime() - transitionPrewarmStartedNs).coerceAtLeast(0L) / 1_000_000.0
+                } else null,
+                errorCode = status.errorCode,
+                errorDetail = status.errorMessage,
+            )
+        }
         lastTransitionHeartbeatNs = System.nanoTime()
         val attemptId = activeOrbGlyphTransitionId
         val species = lastTriggeredSpecies
@@ -1375,11 +1570,29 @@ class WaterWorldPreviewActivity : Activity() {
         if (isActivityDestroyed || isFinishing) return
         val request = pendingOrbGlyphTransitionRequest ?: return
         val prewarm = transitionPrewarmStatus ?: return
-        val snapshot = transitionPrewarmSnapshot ?: prewarm.snapshot
-        if (prewarm.state != "READY" || snapshot == null) return
         if (request.transitionId != activeOrbGlyphTransitionId) {
             request.glyphMask.recycle()
             pendingOrbGlyphTransitionRequest = null
+            return
+        }
+        val capturedIdentityMatches = isCurrentOrbGlyphPrewarmReady() &&
+            request.prewarmId == prewarm.prewarmId &&
+            request.prewarmSnapshotFingerprint == prewarm.snapshotFingerprint &&
+            request.prewarmSceneGeneration == prewarm.sceneGeneration &&
+            request.prewarmGlContextGeneration == prewarm.glContextGeneration
+        if (!capturedIdentityMatches) {
+            val failure = prewarm.copy(
+                state = "FAILED",
+                errorCode = "PREWARM_IDENTITY_CHANGED_AFTER_CLICK",
+                errorMessage = "Prewarm identity no longer matches the accepted click; no post-click captures are allowed.",
+            )
+            recordOrbGlyphGateEvent(
+                event = "PREWARM_IDENTITY_REJECTED_AFTER_CLICK",
+                transitionId = request.transitionId,
+                errorCode = failure.errorCode,
+                errorDetail = failure.errorMessage,
+            )
+            failPendingAttemptForPrewarm(failure, request.transitionId, request.species)
             return
         }
         pendingOrbGlyphTransitionRequest = null
@@ -1412,7 +1625,21 @@ class WaterWorldPreviewActivity : Activity() {
             readyReceipt.state != OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT ||
             !readyReceipt.readyBundleValid || readyReceipt.readyBundleIdentitySha256.isNullOrBlank()
         ) return
-        if (prewarm.state != "READY") return
+        val clickIdentityMatches = isCurrentOrbGlyphPrewarmReady() &&
+            activeAttemptPrewarmId == prewarm.prewarmId &&
+            activeAttemptPrewarmSnapshotFingerprint == prewarm.snapshotFingerprint &&
+            activeAttemptPrewarmSceneGeneration == prewarm.sceneGeneration &&
+            activeAttemptPrewarmGlContextGeneration == prewarm.glContextGeneration
+        if (!clickIdentityMatches) {
+            recordOrbGlyphGateEvent(
+                event = "PREWARM_IDENTITY_REJECTED_BEFORE_T0_COMMIT",
+                transitionId = transitionId,
+                errorCode = "PREWARM_IDENTITY_CHANGED_BEFORE_T0_COMMIT",
+            )
+            surface.queueEvent { preview.cancelOrbGlyphTransition(transitionId, "PREWARM_IDENTITY_CHANGED_BEFORE_T0_COMMIT") }
+            surface.requestRender()
+            return
+        }
         transitionCommitSubmittedId = transitionId
         if (transitionPlaybackCheckpoint == null) {
             transitionPlaybackCheckpoint = OrbGlyphPlaybackCheckpoint(
@@ -1425,6 +1652,11 @@ class WaterWorldPreviewActivity : Activity() {
             motionRuntime.setStaticReferenceMode(true)
         }
         val t0FreezeAtNs = System.nanoTime()
+        recordOrbGlyphGateEvent(
+            event = "T0_FREEZE_STARTED",
+            transitionId = transitionId,
+            timestampNs = t0FreezeAtNs,
+        )
         transitionFrozenSnapshot = snapshot
         activeAttemptStage = "AWAITING_T0_PRESENT"
         lastTransitionHeartbeatNs = System.nanoTime()
@@ -1445,6 +1677,33 @@ class WaterWorldPreviewActivity : Activity() {
         val isCurrentTransition = status.transitionId != null && status.transitionId == activeOrbGlyphTransitionId
         if (isCurrentTransition) {
             latestTransitionStatus = status
+            if (status.state == OrbGlyphTransitionController.TransitionState.FAILED &&
+                status.errorMessage.orEmpty().contains("PREWARM_CACHE_MISS_AFTER_CLICK")
+            ) {
+                transitionPrewarmRetryRequired = true
+                recordOrbGlyphGateEvent(
+                    event = "ORB_PREWARM_CACHE_MISS_RETRY_REQUIRED",
+                    transitionId = status.transitionId,
+                    errorCode = "PREWARM_CACHE_MISS_AFTER_CLICK",
+                    errorDetail = status.errorMessage,
+                )
+            }
+            if (lastLoggedTransitionUiState != status.state) {
+                lastLoggedTransitionUiState = status.state
+                val stateEvent = when (status.state) {
+                    OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT -> "READY_TO_COMMIT"
+                    OrbGlyphTransitionController.TransitionState.RUNNING -> "RUNNING"
+                    OrbGlyphTransitionController.TransitionState.COMPLETE -> "COMPLETE"
+                    OrbGlyphTransitionController.TransitionState.FAILED -> "FAILED"
+                    else -> status.state.name
+                }
+                recordOrbGlyphGateEvent(
+                    event = stateEvent,
+                    transitionId = status.transitionId,
+                    errorCode = status.errorCode?.name,
+                    errorDetail = status.errorMessage ?: status.evidenceErrorMessage,
+                )
+            }
             lastTransitionHeartbeatNs = System.nanoTime()
             val stage = when (status.state) {
                 OrbGlyphTransitionController.TransitionState.CAPTURING_SOURCES ->
@@ -2370,6 +2629,23 @@ class WaterWorldPreviewActivity : Activity() {
         fun transitionMaskSnapshot(): WaterWorldDynamicFrameSnapshot =
             checkNotNull(engine) { "Tab 3 renderer is not initialized" }.transitionMaskSnapshot()
 
+        fun isPrewarmReadyForClick(status: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot): Boolean {
+            val renderer = engine ?: return false
+            val prewarmId = status.prewarmId ?: return false
+            val fingerprint = status.snapshotFingerprint ?: return false
+            return renderer.isTransitionPrewarmReadyForClick(
+                prewarmId = prewarmId,
+                requestedSceneGeneration = status.sceneGeneration,
+                requestedGlContextGeneration = status.glContextGeneration,
+                snapshotFingerprint = fingerprint,
+            )
+        }
+
+        fun transitionRuntimeDiagnosticsSnapshot(): JSONObject? =
+            engine?.transitionRuntimeDiagnosticsSnapshot()
+
+        fun currentPresentViewportSnapshot(): JSONObject? = engine?.currentPresentViewport()?.toJson()
+
         fun captureTransitionMask(
             request: TransitionMaskCaptureRequest,
             callback: (Result<TransitionMaskCaptureResult>) -> Unit,
@@ -2425,7 +2701,27 @@ class WaterWorldPreviewActivity : Activity() {
         }
 
         fun prepareOrbGlyphTransition(request: OrbGlyphTransitionRenderer.TransitionRequest) {
-            checkNotNull(engine) { "Tab 3 renderer is not initialized" }.prepareOrbGlyphTransition(request)
+            val renderer = engine
+            val result = runCatching {
+                checkNotNull(renderer) { "Tab 3 renderer is not initialized" }.prepareOrbGlyphTransition(request)
+            }
+            result.onFailure { failure ->
+                android.util.Log.e("WaterWorldPreview", "Orb click prewarm identity rejected before GL submit", failure)
+                runOnUiThread {
+                    if (isActivityDestroyed || isFinishing || request.transitionId != activeOrbGlyphTransitionId) return@runOnUiThread
+                    runCatching { transitionPreparationExecutor.execute { request.glyphMask.recycle() } }
+                    val status = transitionPrewarmStatus ?: return@runOnUiThread
+                    failPendingAttemptForPrewarm(
+                        status.copy(
+                            state = "FAILED",
+                            errorCode = "PREWARM_IDENTITY_CHANGED_BEFORE_GL_SUBMIT",
+                            errorMessage = failure.message ?: failure.javaClass.simpleName,
+                        ),
+                        request.transitionId,
+                        request.species,
+                    )
+                }
+            }
         }
 
         fun commitOrbGlyphTransition(transitionId: String, frozenAtNs: Long) {
@@ -2435,6 +2731,8 @@ class WaterWorldPreviewActivity : Activity() {
         private fun startTransitionPrewarm(renderer: WaterWorldStaticRenderer) {
             if (transitionPrewarmStarted || activeMode != WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE) return
             transitionPrewarmStarted = true
+            transitionPrewarmStartedNs = System.nanoTime()
+            lastOrbGlyphPrewarmEventCount = -1
             val prewarmId = "orb_glyph_prewarm_${UUID.randomUUID()}"
             val root = getExternalFilesDir("orb_glyph_prewarm") ?: File(filesDir, "orb_glyph_prewarm")
             val directory = File(root, "current")
@@ -2553,7 +2851,18 @@ class WaterWorldPreviewActivity : Activity() {
             transitionPrewarmStarted = false
             transitionPrewarmId = null
             transitionPrewarmDirectory = null
-            val renderer = engine ?: return
+            val renderer = engine ?: run {
+                runOnUiThread {
+                    transitionPrewarmRetryInProgress = false
+                    recordOrbGlyphGateEvent(
+                        event = "ORB_PREWARM_RETRY_UNAVAILABLE",
+                        errorCode = "RENDERER_NOT_READY",
+                        errorDetail = "GL renderer is unavailable while requesting prewarm retry.",
+                    )
+                    syncOrbGlyphButtonState()
+                }
+                return
+            }
             startTransitionPrewarm(renderer)
         }
 

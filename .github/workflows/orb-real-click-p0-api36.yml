@@ -1,0 +1,274 @@
+name: Orb real UI click P0-01 API36 evidence and Debug APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  real-click-api36:
+    name: Exact Main API36 real click, GPU visual evidence, and APKs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout exact Main revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Verify Main source lock
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_SHA" = d32ffa10197d7755e76a5faf48005b0da51f48fa || \
+            git merge-base --is-ancestor d32ffa10197d7755e76a5faf48005b0da51f48fa "$GITHUB_SHA"
+          mkdir -p p0-01-evidence/quality p0-01-evidence/delivery p0-01-evidence/api36 p0-01-evidence/tests
+          {
+            printf 'branch=main\nsource_sha=%s\nworkflow_run_id=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID"
+            printf 'started_at_utc=%s\n' "$(date -u +%FT%TZ)"
+          } > p0-01-evidence/SOURCE_LOCK.txt
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up API36 Android SDK and emulator
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;36.0.0 platforms;android-36 emulator system-images;android-36;google_apis;x86_64'
+          log-accepted-android-sdk-licenses: false
+
+      - name: Add Android build tools to PATH
+        run: echo "${ANDROID_HOME}/build-tools/36.0.0" >> "$GITHUB_PATH"
+
+      - name: Prepare hosted KVM
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y cpu-checker libpulse0
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          {
+            ls -l /dev/kvm || true
+            "$ANDROID_HOME/emulator/emulator" -version
+            sudo kvm-ok
+            "$ANDROID_HOME/emulator/emulator" -accel-check
+          } > p0-01-evidence/quality/kvm-preflight.log 2>&1
+          cat p0-01-evidence/quality/kvm-preflight.log
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile, run unit tests, and assemble exact-head Debug APKs
+        id: build
+        run: |
+          set -uo pipefail
+          ./gradlew \
+            :app:compileDebugKotlin \
+            :app:compileDebugAndroidTestKotlin \
+            :app:testDebugUnitTest \
+            :app:assembleDebug \
+            :app:assembleAndroidTest \
+            --stacktrace 2>&1 | tee p0-01-evidence/quality/build.log
+          gradle_status=${PIPESTATUS[0]}
+          printf 'full_gradle_exit_code=%s\n' "$gradle_status" > p0-01-evidence/quality/gradle-status.txt
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test_apk=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if [ ! -s "$apk" ] || [ ! -s "$test_apk" ]; then
+            set -o pipefail
+            ./gradlew :app:assembleDebug :app:assembleAndroidTest --stacktrace 2>&1 | tee -a p0-01-evidence/quality/build.log
+            assemble_status=${PIPESTATUS[0]}
+            if [ "$assemble_status" -ne 0 ]; then
+              printf 'fallback_assemble_exit_code=%s\n' "$assemble_status" >> p0-01-evidence/quality/gradle-status.txt
+              exit "$assemble_status"
+            fi
+          fi
+          if [ ! -s "$apk" ] || [ ! -s "$test_apk" ]; then
+            echo 'DEBUG_OR_ANDROIDTEST_APK_MISSING'
+            exit 1
+          fi
+          set -e
+          test -s "$apk"
+          test -s "$test_apk"
+          cp "$apk" p0-01-evidence/delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk
+          cp "$test_apk" p0-01-evidence/delivery/AI-Orb-Demo-Orb-Click-P0-androidTest.apk
+          apksigner verify --verbose --print-certs p0-01-evidence/delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk \
+            > p0-01-evidence/delivery/apksigner-verify.txt 2>&1
+          apksigner verify --verbose --print-certs p0-01-evidence/delivery/AI-Orb-Demo-Orb-Click-P0-androidTest.apk \
+            > p0-01-evidence/delivery/androidtest-apksigner-verify.txt 2>&1
+          aapt dump badging p0-01-evidence/delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk \
+            > p0-01-evidence/delivery/apk-badging.txt
+          mkdir -p p0-01-evidence/tests/unit/junit
+          if [ -d app/build/test-results/testDebugUnitTest ]; then
+            cp -a app/build/test-results/testDebugUnitTest/. p0-01-evidence/tests/unit/junit/
+          fi
+          python3 - "$GITHUB_SHA" "$gradle_status" <<'PY'
+          import hashlib, json, pathlib, subprocess, sys
+          revision = sys.argv[1]
+          gradle_status = int(sys.argv[2])
+          root = pathlib.Path("p0-01-evidence/delivery")
+          build_config = pathlib.Path("app/build/generated/source/buildConfig/debug/com/example/BuildConfig.java")
+          if revision not in build_config.read_text(encoding="utf-8"):
+              raise SystemExit("BUILD_REVISION_MISMATCH")
+          rows = {}
+          for name in ("AI-Orb-Demo-Orb-Click-P0-debug.apk", "AI-Orb-Demo-Orb-Click-P0-androidTest.apk"):
+              path = root / name
+              rows[name] = {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size}
+          certificates = {}
+          for name, report in (("debug", "apksigner-verify.txt"), ("androidTest", "androidtest-apksigner-verify.txt")):
+              text = (root / report).read_text(encoding="utf-8")
+              marker = "Signer #1 certificate SHA-256 digest: "
+              certificates[name] = next((line.split(marker, 1)[1].strip() for line in text.splitlines() if marker in line), None)
+          build = {"schema":"orb-real-click-p0-build-identity/1.0", "buildRevision":revision,
+                   "branch":"main", "builtAtUtc":__import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+                   "artifacts":rows, "signerCertificateSha256":certificates}
+          (root / "BUILD_IDENTITY.json").write_text(json.dumps(build, indent=2) + "\n", encoding="utf-8")
+          (root / "APK_SHA256").write_text(f"{rows['AI-Orb-Demo-Orb-Click-P0-debug.apk']['sha256']}  AI-Orb-Demo-Orb-Click-P0-debug.apk\n", encoding="utf-8")
+          (root / "ANDROIDTEST_APK_SHA256").write_text(f"{rows['AI-Orb-Demo-Orb-Click-P0-androidTest.apk']['sha256']}  AI-Orb-Demo-Orb-Click-P0-androidTest.apk\n", encoding="utf-8")
+          unit_xml = list(pathlib.Path("p0-01-evidence/tests/unit/junit").glob("*.xml"))
+          totals = {"tests":0, "failures":0, "errors":0, "skipped":0}
+          import xml.etree.ElementTree as ET
+          for path in unit_xml:
+              root_xml = ET.parse(path).getroot()
+              for key in totals:
+                  totals[key] += int(root_xml.attrib.get(key, 0))
+          unit_result = "PASS" if unit_xml and totals["failures"] == 0 and totals["errors"] == 0 else "NO_TEST_XML_OR_FAILURE"
+          summary = {"schema":"orb-real-click-p0-unit-test-summary/1.0", **totals,
+                     "fullGradleExitCode":gradle_status,
+                     "unitTestResult":unit_result,
+                     "result":"PASS" if unit_result == "PASS" and gradle_status == 0 else "FULL_GRADLE_OR_UNIT_TEST_FAILURE"}
+          pathlib.Path("p0-01-evidence/tests/unit/unit-test-summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps({"buildIdentity":build, "unitTests":summary}, indent=2))
+          PY
+
+      - name: Run only the Round04 real-click API36 visual gate
+        id: api36
+        if: ${{ steps.build.outcome == 'success' }}
+        run: |
+          set -uo pipefail
+          python3 tools/tab3_transition/api36_emulator_session.py \
+            --gpu-renderer swangle \
+            --avd-name api36-orb-real-click-p0 \
+            --evidence-dir "$GITHUB_WORKSPACE/p0-01-evidence/api36" \
+            --session-id "orb-click-p0-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --boot-timeout-seconds 600 \
+            --workload-timeout-seconds 2100 \
+            -- \
+            bash "$GITHUB_WORKSPACE/tools/tab3_transition/run_orb_real_click_p0_api36.sh" \
+              "$GITHUB_WORKSPACE/p0-01-evidence/delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk" \
+              "$GITHUB_WORKSPACE/p0-01-evidence/delivery/AI-Orb-Demo-Orb-Click-P0-androidTest.apk" \
+              "$GITHUB_WORKSPACE/p0-01-evidence/api36/round04" \
+            > p0-01-evidence/api36-session.log 2>&1
+          session_status=$?
+          printf 'exit_code=%s\n' "$session_status" > p0-01-evidence/api36-session-exit.txt
+          cat p0-01-evidence/api36-session.log
+          exit 0
+
+      - name: Assemble runtime evidence and SHA256 checked Evidence ZIP
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p p0-01-evidence/runtime p0-01-evidence/visual p0-01-evidence/tests/junit
+          evidence=p0-01-evidence/api36/round04
+          external="$evidence/app_external_files"
+          if [ ! -d "$external/orb_glyph_prewarm" ] && [ -d "$external/files" ]; then external="$external/files"; fi
+          prewarm="$external/orb_glyph_prewarm/current"
+          attempt="$(find "$external/orb_glyph" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1 || true)"
+          for name in prewarm_runtime_manifest.json shader_compile_report.json prewarm_cache_manifest.json transition_source_cache_identity.json transition_mask_evidence_manifest.json; do
+            if [ -s "$prewarm/$name" ]; then cp "$prewarm/$name" "p0-01-evidence/runtime/$name"; fi
+          done
+          if [ -n "$attempt" ]; then
+            for name in attempt_journal.json transition_runtime_diagnostics.json build_identity.json prewarm_cache_manifest.json transition_source_cache_identity.json orb_click_runtime_events.jsonl; do
+              if [ -s "$attempt/$name" ]; then cp "$attempt/$name" "p0-01-evidence/runtime/$name"; fi
+            done
+          fi
+          if [ -s "$evidence/visual/transition_runtime_diagnostics.json" ]; then
+            cp "$evidence/visual/transition_runtime_diagnostics.json" p0-01-evidence/runtime/transition_runtime_diagnostics.json
+          fi
+          if [ -s "$evidence/device/logcat.txt" ]; then cp "$evidence/device/logcat.txt" p0-01-evidence/runtime/logcat.txt; fi
+          if [ -s "$evidence/instrumentation/instrumentation.xml" ]; then
+            cp "$evidence/instrumentation/instrumentation.xml" p0-01-evidence/tests/junit/instrumentation.xml
+          fi
+          if [ -s "$evidence/instrumentation/instrumentation.log.result.json" ]; then
+            cp "$evidence/instrumentation/instrumentation.log.result.json" p0-01-evidence/tests/instrumentation-result.json
+          fi
+          if [ -s "$evidence/visual/orb_click_transition.mp4" ]; then cp "$evidence/visual/orb_click_transition.mp4" p0-01-evidence/visual/; fi
+          for name in orb_before_click.png orb_before_click_control.png orb_t0.png orb_t500.png orb_t960.png orb_click_runtime.json orb_roi_pixel_diff.json surface_geometry.json; do
+            if [ -s "$evidence/visual/$name" ]; then cp "$evidence/visual/$name" p0-01-evidence/visual/; fi
+          done
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          root = pathlib.Path("p0-01-evidence")
+          result_path = root / "api36/round04/session_result.json"
+          try:
+              result = json.loads(result_path.read_text(encoding="utf-8"))
+          except (OSError, ValueError):
+              result = None
+          build_ok = (root / "delivery/BUILD_IDENTITY.json").is_file()
+          api_log_path = root / "api36-session.log"
+          api_log = api_log_path.read_text(encoding="utf-8", errors="replace") if api_log_path.is_file() else ""
+          infra_markers = ("EMULATOR_BOOT_TIMEOUT", "EMULATOR_PROCESS_EXIT", "EMULATOR_BOOTSTRAP_COMMAND_FAILED", "KVM_UNAVAILABLE", "ADB_DEVICE_FAILURE")
+          infra_blocked = any(marker in api_log for marker in infra_markers)
+          try:
+              unit = json.loads((root / "tests/unit/unit-test-summary.json").read_text(encoding="utf-8"))
+          except (OSError, ValueError):
+              unit = None
+          unit_pass = bool(unit and unit.get("result") == "PASS" and unit.get("fullGradleExitCode") == 0)
+          build_log = (root / "quality/build.log").read_text(encoding="utf-8", errors="replace") if (root / "quality/build.log").is_file() else ""
+          build_root_cause = not build_ok and "BUILD FAILED" in build_log
+          if result and result.get("pass") is True and unit_pass:
+              state = "ORB_REAL_CLICK_DISSOLVE_PASS"
+          elif infra_blocked:
+              state = "INFRA_BLOCKED"
+          elif (result is not None and result.get("pass") is not True) or (result is not None and not unit_pass) or build_root_cause:
+              state = "BLOCKED_ROOT_CAUSE_CONFIRMED"
+          elif build_ok:
+              state = "CODE_BUILD_PASS_DEVICE_VISUAL_PENDING"
+          else:
+              state = "INFRA_BLOCKED"
+          status = {"schema":"orb-real-click-p0-final-status/1.0", "status":state,
+                    "sourceSha":"${{ github.sha }}", "api36Session":result,
+                    "unitTestSummary":unit, "buildRootCauseConfirmed":build_root_cause}
+          (root / "FINAL_STATUS.json").write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
+          excluded = {"SHA256SUMS", "FINAL_EVIDENCE.zip", "FINAL_EVIDENCE.zip.sha256"}
+          files = sorted(path for path in root.rglob("*") if path.is_file() and path.name not in excluded)
+          lines = [f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(root).as_posix()}" for path in files]
+          (root / "SHA256SUMS").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
+          (cd p0-01-evidence && zip -qr FINAL_EVIDENCE.zip . -x FINAL_EVIDENCE.zip)
+          sha256sum p0-01-evidence/FINAL_EVIDENCE.zip > p0-01-evidence/FINAL_EVIDENCE.zip.sha256
+
+      - name: Upload APKs, runtime evidence, screenshots, and recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orb-real-click-p0-01-${{ github.sha }}
+          path: p0-01-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Require the exact-head API36 visual result
+        if: always()
+        run: |
+          set -euo pipefail
+          test "${{ steps.build.outcome }}" = success
+          test -s p0-01-evidence/api36/round04/session_result.json
+          python3 - p0-01-evidence/api36/round04/session_result.json p0-01-evidence/api36-session-exit.txt <<'PY'
+          import json, pathlib, sys
+          result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          unit = json.loads(pathlib.Path("p0-01-evidence/tests/unit/unit-test-summary.json").read_text(encoding="utf-8"))
+          session = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+          if "exit_code=0" not in session or result.get("pass") is not True:
+              raise SystemExit("ORB_REAL_CLICK_DISSOLVE_PASS_NOT_ESTABLISHED")
+          if unit.get("result") != "PASS" or unit.get("fullGradleExitCode") != 0:
+              raise SystemExit("EXACT_HEAD_FULL_GRADLE_OR_UNIT_TEST_GATE_FAILED")
+          print("ORB_REAL_CLICK_DISSOLVE_PASS")
+          print(json.dumps(result, indent=2))
+          PY

@@ -350,31 +350,22 @@ class WaterWorldThirdTabIntegrationTest {
         assertFalse("Trigger must be disabled while PageState is LOADING", triggerBtn.isEnabled)
         assertTrue(triggerBtn.text.toString().contains("解体 → 凝字"))
 
-        // Enter READY in FINAL_SCENE -> trigger becomes enabled
+        // Page readiness alone is not enough; the real prewarm identity must be READY.
         activity.reportPageState(WaterWorldPreviewActivity.PageState.READY, telemetry = buildCompleteFinalSceneTelemetry())
-        assertTrue("Trigger must be enabled in READY + FINAL_SCENE", triggerBtn.isEnabled)
+        assertFalse("Trigger stays disabled until the GPU prewarm identity is READY", triggerBtn.isEnabled)
 
         // Switching to a diagnostic mode disables trigger; restoring FINAL_SCENE re-enables it
         activity.selectDiagnosticMode(WaterWorldRenderGraph.DiagnosticMode.OPTICAL_CAUSTICS)
         assertFalse("Trigger must be disabled outside FINAL_SCENE", triggerBtn.isEnabled)
         activity.selectDiagnosticMode(WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE)
-        assertTrue("Trigger must re-enable upon restoring FINAL_SCENE", triggerBtn.isEnabled)
+        assertFalse("Restoring FINAL_SCENE does not bypass the prewarm gate", triggerBtn.isEnabled)
 
-        // A single attempt owns the pipeline until it reaches a terminal state.
+        // Exercise the second code gate: a direct call cannot allocate an Attempt while unready.
         activity.triggerOrbGlyphTransition(seed = 101L)
-        val firstSpecies = activity.lastSelectedSpecies
-        assertNotNull(firstSpecies)
-        assertTrue(activity.isOrbGlyphAnimating)
-        assertFalse("Trigger must be disabled while an attempt is in-flight", triggerBtn.isEnabled)
-        assertTrue(triggerBtn.text.toString().contains(firstSpecies!!.displayNameZh))
-
-        activity.triggerOrbGlyphTransition(seed = 102L)
-        val secondSpecies = activity.lastSelectedSpecies
-        assertNotNull(secondSpecies)
-        assertEquals("A second click must not replace the active attempt", firstSpecies.classIndex, secondSpecies!!.classIndex)
-        assertTrue("The original attempt remains active", activity.isOrbGlyphAnimating)
-        assertFalse("Trigger remains disabled until the attempt reaches a terminal state", triggerBtn.isEnabled)
-        assertTrue(triggerBtn.text.toString().contains(firstSpecies.displayNameZh))
+        assertEquals("Unready direct calls do not allocate an Attempt ID", null, activity.activeOrbGlyphTransitionIdForTest)
+        assertEquals("Unready direct calls do not build a glyph", null, activity.lastSelectedSpecies)
+        assertFalse("Unready direct calls do not mark animation active", activity.isOrbGlyphAnimating)
+        assertFalse("The UI remains disabled while prewarm is unready", triggerBtn.isEnabled)
 
         controller.pause().stop().destroy()
     }

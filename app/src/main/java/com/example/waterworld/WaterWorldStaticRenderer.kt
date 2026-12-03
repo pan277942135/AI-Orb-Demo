@@ -188,6 +188,27 @@ internal class WaterWorldStaticRenderer(
 
     internal val diagnosticSceneGeneration: Long get() = sceneGeneration
     internal val diagnosticGlContextGeneration: Long get() = glContextGeneration
+
+    internal fun isTransitionPrewarmReadyForClick(
+        prewarmId: String,
+        requestedSceneGeneration: Long,
+        requestedGlContextGeneration: Long,
+        snapshotFingerprint: String,
+    ): Boolean {
+        val assets = transitionAssetFingerprintRegistry ?: return false
+        return sceneGeneration == requestedSceneGeneration &&
+            glContextGeneration == requestedGlContextGeneration &&
+            orbGlyphTransitionRenderer.isPrewarmReadyForClick(
+                prewarmId = prewarmId,
+                sceneGeneration = requestedSceneGeneration,
+                glContextGeneration = requestedGlContextGeneration,
+                snapshotFingerprint = snapshotFingerprint,
+                assetFingerprintSha256 = assets.registrySha256,
+            )
+    }
+
+    internal fun transitionRuntimeDiagnosticsSnapshot(): JSONObject? =
+        orbGlyphTransitionRenderer.runtimeDiagnosticsSnapshot()
     internal val transitionPrewarmStartupPending: Boolean get() = transitionPrewarmStartup != null
 
     /** Services one bounded startup or capture step without rendering the live 11-pass scene. */
@@ -257,6 +278,17 @@ internal class WaterWorldStaticRenderer(
         val snapshot = checkNotNull(transitionPrewarmSceneSnapshot) { "T0_PREWARM_SCENE_MISSING" }
         val assets = checkNotNull(transitionAssetFingerprintRegistry) { "ASSET_FINGERPRINT_REGISTRY_NOT_STAGED" }
         check(prewarm.state == "READY" && prewarm.prewarmId == snapshot.transitionId) { "T0_PREWARM_NOT_READY" }
+        check(request.prewarmId == prewarm.prewarmId &&
+            request.prewarmSnapshotFingerprint == prewarm.snapshotFingerprint &&
+            request.prewarmSceneGeneration == prewarm.sceneGeneration &&
+            request.prewarmGlContextGeneration == prewarm.glContextGeneration &&
+            isTransitionPrewarmReadyForClick(
+                prewarmId = requireNotNull(request.prewarmId),
+                requestedSceneGeneration = request.prewarmSceneGeneration,
+                requestedGlContextGeneration = request.prewarmGlContextGeneration,
+                snapshotFingerprint = requireNotNull(request.prewarmSnapshotFingerprint),
+            )
+        ) { "PREWARM_IDENTITY_CHANGED_BEFORE_GL_SUBMIT" }
         orbGlyphTransitionRenderer.submitRequest(request.copy(
             prewarmId = snapshot.transitionId,
             preparationSceneSnapshot = snapshot.copy(transitionId = request.transitionId, presentedFrameId = null),
@@ -573,6 +605,7 @@ internal class WaterWorldStaticRenderer(
         presentedFrameId: Long?,
     ): TransitionSceneSnapshot {
         val opt = checkNotNull(opticalConfig)
+        val canvasSize = checkNotNull(targetPool).fullSize
         return TransitionSceneSnapshot.create(
             transitionId = transitionId,
             sceneGeneration = sceneGeneration,
@@ -582,7 +615,20 @@ internal class WaterWorldStaticRenderer(
             bindings = transitionMaskBindings(),
             sphereCenterPx = opt.sphereCenterPx,
             sphereRadiusPx = opt.sphereOuterRadiusPx,
-            canvasSize = checkNotNull(targetPool).fullSize,
+            canvasSize = canvasSize,
+            presentViewport = lastPresentViewport?.let { viewport ->
+                mapOf(
+                    "left" to viewport.left,
+                    "bottom" to viewport.bottom,
+                    "side" to viewport.side,
+                    "surfaceWidth" to viewport.surfaceWidth,
+                    "surfaceHeight" to viewport.surfaceHeight,
+                    "coordinateOrigin" to "OPENGL_BOTTOM_LEFT",
+                    "scaleToCanvas" to if (viewport.side > 0) viewport.side.toDouble() / canvasSize else 0.0,
+                    "letterboxHorizontalPx" to (viewport.surfaceWidth - viewport.side).coerceAtLeast(0),
+                    "letterboxVerticalPx" to (viewport.surfaceHeight - viewport.side).coerceAtLeast(0),
+                )
+            },
         )
     }
 
@@ -609,6 +655,43 @@ internal class WaterWorldStaticRenderer(
                 "|snapshot=${sceneSnapshot.snapshotFingerprint}|gl=$glContextGeneration"
         )
         val cached = sourceRegistryCache
+        val prewarmSnapshot = transitionPrewarmSceneSnapshot
+        val isPostClickAttempt = prewarmSnapshot != null && sceneSnapshot.transitionId != prewarmSnapshot.transitionId
+        val cacheHit = cached != null && sourceRegistryCacheKey == key
+        if (isPostClickAttempt && !cacheHit) {
+            val cacheMiss = JSONObject()
+                .put("schemaVersion", 1)
+                .put("status", "CACHE_MISS")
+                .put("failureStage", "POST_CLICK_SOURCE_REGISTRY_LOOKUP")
+                .put("errorCode", "PREWARM_CACHE_MISS_AFTER_CLICK")
+                .put("transitionId", sceneSnapshot.transitionId)
+                .put("prewarmId", prewarmSnapshot.transitionId)
+                .put("expectedCacheKey", sourceRegistryCacheKey ?: JSONObject.NULL)
+                .put("actualCacheKey", key)
+                .put("expectedSnapshotFingerprint", prewarmSnapshot.snapshotFingerprint)
+                .put("actualSnapshotFingerprint", sceneSnapshot.snapshotFingerprint)
+                .put("expectedSceneGeneration", prewarmSnapshot.sceneGeneration)
+                .put("actualSceneGeneration", sceneSnapshot.sceneGeneration)
+                .put("expectedGlContextGeneration", prewarmSnapshot.glContextGeneration)
+                .put("actualGlContextGeneration", sceneSnapshot.glContextGeneration)
+                .put("expectedBindingFingerprint", prewarmSnapshot.bindingFingerprint)
+                .put("actualBindingFingerprint", bindingFingerprint)
+                .put("expectedResourceVersion", prewarmSnapshot.resourceVersion)
+                .put("actualResourceVersion", sceneSnapshot.resourceVersion)
+                .put("expectedSourceContractSha256", cached?.sourceContractSha256 ?: JSONObject.NULL)
+                .put("actualSourceContractSha256", sourceContractSha)
+                .put("expectedAssetFingerprintSha256", cached?.assetFingerprintSha256 ?: JSONObject.NULL)
+                .put("actualAssetFingerprintSha256", assetFingerprintSha)
+                .put("gpuCaptureRestarted", false)
+            runCatching {
+                evidenceDirectory.mkdirs()
+                File(evidenceDirectory, "prewarm_cache_manifest.json").writeText(cacheMiss.toString(2) + "\n")
+                writeSourceCacheIdentity(evidenceDirectory, key, bindingFingerprint, sourceContractSha, assetFingerprintSha, cacheHit = false)
+            }.onFailure { error ->
+                android.util.Log.e("WaterWorldStaticRenderer", "Unable to persist PREWARM_CACHE_MISS_AFTER_CLICK evidence", error)
+            }
+            throw IllegalStateException("PREWARM_CACHE_MISS_AFTER_CLICK:expected=${sourceRegistryCacheKey ?: "MISSING"} actual=$key")
+        }
         if (cached != null && sourceRegistryCacheKey == key) {
             ensureActive()
             val copyDone = CountDownLatch(1)
@@ -626,9 +709,17 @@ internal class WaterWorldStaticRenderer(
                     File(evidenceDirectory, "prewarm_cache_manifest.json").writeText(JSONObject()
                         .put("status", "CACHE_HIT")
                         .put("transitionId", sceneSnapshot.transitionId)
+                        .put("prewarmId", prewarmSnapshot?.transitionId ?: JSONObject.NULL)
+                        .put("cacheKeySha256", key)
+                        .put("sceneGeneration", sceneSnapshot.sceneGeneration)
+                        .put("glContextGeneration", sceneSnapshot.glContextGeneration)
+                        .put("bindingFingerprintSha256", bindingFingerprint)
                         .put("sourceContractSha256", sourceContractSha)
+                        .put("assetFingerprintSha256", assetFingerprintSha)
                         .put("snapshotFingerprint", sceneSnapshot.snapshotFingerprint)
                         .put("presentedFrameId", sceneSnapshot.presentedFrameId ?: JSONObject.NULL)
+                        .put("gpuCaptureRestarted", false)
+                        .put("completedCaptureCount", 82)
                         .put("prewarmSourceDirectory", sourceRegistryCacheDirectory?.name ?: JSONObject.NULL)
                         .toString(2) + "\n")
                     File(evidenceDirectory, "transition_capture_progress.json").writeText(JSONObject()

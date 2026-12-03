@@ -9,6 +9,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.example.waterworld.transition.DemoSpeciesCatalog
 import com.example.waterworld.transition.OrbGlyphTransitionController
+import com.example.waterworld.transition.OrbGlyphTransitionRenderer
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -51,7 +52,20 @@ class OrbGlyphTransitionGpuTest {
             }
             assertTrue("Tab 3 must reach PageState.READY before transition test", ready)
 
-            // 2. Capture KF01_ORB_COMPLETE
+            // 2. Wait for the real GPU prewarm before exposing the trigger.
+            val prewarmDeadline = System.currentTimeMillis() + 180_000L
+            var prewarm: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot? = null
+            while (System.currentTimeMillis() < prewarmDeadline && prewarm?.state != "READY") {
+                scenario.onActivity { prewarm = it.orbGlyphPrewarmStatusSnapshot }
+                if (prewarm?.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST")) {
+                    error("PREWARM_${prewarm?.state}:${prewarm?.errorCode}:${prewarm?.errorMessage}")
+                }
+                if (prewarm?.state != "READY") Thread.sleep(200L)
+            }
+            assertEquals("Prewarm must be READY before the user can start a transition", "READY", prewarm?.state)
+            assertEquals(82, prewarm?.completedCaptureCount)
+
+            // Capture the real ready scene immediately before the click.
             val kf01File = File(outDir, "KF01_ORB_COMPLETE.png")
             assertTrue("Capture KF01", device.takeScreenshot(kf01File))
 
@@ -61,6 +75,7 @@ class OrbGlyphTransitionGpuTest {
                 5_000L,
             )
             assertNotNull("TopBar trigger button must be visible", triggerObj)
+            assertTrue("Trigger is enabled only after the GPU prewarm is READY", triggerObj!!.isEnabled)
             triggerObj.click()
 
             // 4. Sample KF02..KF06 timestamps across 2300ms transition

@@ -26,22 +26,28 @@ internal class TransitionRuntimeDiagnostics(
         val ageMs = ((System.nanoTime() - atNs).coerceAtLeast(0L) / 1_000_000L)
         val row = JSONObject()
             .put("event", event)
+            .put("timestampNs", atNs)
             .put("timestampMonotonicNs", atNs)
             .put("timestampEpochMs", (System.currentTimeMillis() - ageMs).coerceAtLeast(0L))
             .put("elapsedFromClickMs", ((atNs - attemptStartedNs).coerceAtLeast(0L) / 1_000_000.0))
             .put("attemptId", attemptId)
+            .put("transitionId", attemptId)
             .put("attemptGeneration", attemptGeneration)
             .put("prewarmId", prewarmId)
             .put("sceneGeneration", sceneGeneration)
             .put("glContextGeneration", glContextGeneration)
             .put("snapshotFingerprint", snapshotFingerprint)
             .put("buildRevision", buildRevision)
+            .put("state", details["state"]?.toString() ?: event)
+            .put("durationMs", details["durationMs"] ?: JSONObject.NULL)
+            .put("errorCode", details["errorCode"] ?: JSONObject.NULL)
+            .put("errorDetail", details["errorDetail"] ?: JSONObject.NULL)
         details.forEach { (key, value) -> row.put(key, value ?: JSONObject.NULL) }
         events.addLast(row)
     }
 
     @Synchronized
-    fun recordPresentedFrame(atNs: Long, elapsedMs: Float, frameId: Long) {
+    fun recordPresentedFrame(atNs: Long, elapsedMs: Float, frameId: Long, orbErase: Float) {
         if (lastFrameNs > 0L) {
             val interval = (atNs - lastFrameNs).coerceAtLeast(0L)
             if (frameIntervalsNs.size == MAX_FRAME_INTERVALS) frameIntervalsNs.removeFirst()
@@ -49,11 +55,30 @@ internal class TransitionRuntimeDiagnostics(
         }
         lastFrameNs = atNs
         record("FRAME_PRESENT_CONFIRMED", atNs, mapOf("elapsedMs" to elapsedMs.toDouble(), "presentedFrameId" to frameId))
+        record("ORB_DISSOLVE_PROGRESS", atNs, mapOf(
+            "elapsedMs" to elapsedMs.toDouble(),
+            "orbErase" to orbErase.toDouble(),
+            "presentedFrameId" to frameId,
+        ))
     }
 
     @Synchronized
     fun toJson(): JSONObject {
         val sortedMs = frameIntervalsNs.map { it / 1_000_000.0 }.sorted()
+        val clickNs = events.firstOrNull { it.optString("event") == "ORB_TRIGGER_ACCEPTED" }
+            ?.optLong("timestampMonotonicNs")
+            ?: events.firstOrNull { it.optString("event") == "USER_TRIGGER" }?.optLong("timestampMonotonicNs")
+            ?: attemptStartedNs
+        fun eventNs(name: String): Long? = events.firstOrNull { it.optString("event") == name }
+            ?.optLong("timestampMonotonicNs")
+        fun fromClickMs(name: String): Any = eventNs(name)?.let { timestamp ->
+            (timestamp - clickNs).coerceAtLeast(0L) / 1_000_000.0
+        } ?: JSONObject.NULL
+        fun betweenMs(start: String, end: String): Any {
+            val startNs = eventNs(start) ?: return JSONObject.NULL
+            val endNs = eventNs(end) ?: return JSONObject.NULL
+            return (endNs - startNs).coerceAtLeast(0L) / 1_000_000.0
+        }
         fun percentile(p: Double): Double? = sortedMs.getOrNull(
             (kotlin.math.ceil(sortedMs.size * p).toInt() - 1).coerceAtLeast(0),
         )
@@ -67,6 +92,11 @@ internal class TransitionRuntimeDiagnostics(
             .put("snapshotFingerprint", snapshotFingerprint)
             .put("buildRevision", buildRevision)
             .put("maxRetainedEvents", MAX_EVENTS)
+            .put("clickToGlyphReadyMs", fromClickMs("GLYPH_CPU_BUILD_COMPLETE"))
+            .put("clickToReadyBundleMs", fromClickMs("READY_BUNDLE_PUBLISHED"))
+            .put("clickToT0CommitMs", fromClickMs("T0_FREEZE"))
+            .put("clickToRunningMs", fromClickMs("RUNNING"))
+            .put("freezeToRunningMs", betweenMs("T0_FREEZE", "RUNNING"))
             .put("events", JSONArray().also { array -> events.sortedBy { it.optLong("timestampMonotonicNs") }.forEach(array::put) })
             .put("frameIntervalsMs", JSONObject()
                 .put("sampleCount", sortedMs.size)

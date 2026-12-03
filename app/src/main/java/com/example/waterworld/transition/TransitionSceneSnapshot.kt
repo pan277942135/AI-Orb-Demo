@@ -23,6 +23,7 @@ internal data class TransitionSceneSnapshot(
     val sphereCenterPx: List<Float>,
     val sphereRadiusPx: Float,
     val canvasSize: Int,
+    val presentViewport: Map<String, Any>? = null,
 ) {
     init {
         require(transitionId.isNotBlank())
@@ -46,6 +47,9 @@ internal data class TransitionSceneSnapshot(
         .put("sphereCenterPx", JSONArray(sphereCenterPx))
         .put("sphereRadiusPx", sphereRadiusPx.toDouble())
         .put("canvasSize", canvasSize)
+        .put("presentViewport", presentViewport?.let { viewport ->
+            JSONObject().also { json -> viewport.forEach { (key, value) -> json.put(key, value) } }
+        } ?: JSONObject.NULL)
         .put("drawBindings", JSONArray().also { rows ->
             bindingTransforms.toSortedMap().forEach { (id, matrix) ->
                 rows.put(JSONObject().put("objectId", id).put("modelMatrix", JSONArray(matrix)))
@@ -90,6 +94,7 @@ internal data class TransitionSceneSnapshot(
             sphereCenterPx: FloatArray,
             sphereRadiusPx: Float,
             canvasSize: Int,
+            presentViewport: Map<String, Any>? = null,
         ): TransitionSceneSnapshot {
             require(bindings.size == 56 && bindings.map { it.objectId }.distinct().size == 56)
             require(sphereCenterPx.size == 2)
@@ -113,6 +118,7 @@ internal data class TransitionSceneSnapshot(
                 sphereCenterPx = sphereCenterPx.toList(),
                 sphereRadiusPx = sphereRadiusPx,
                 canvasSize = canvasSize,
+                presentViewport = presentViewport,
             )
         }
 

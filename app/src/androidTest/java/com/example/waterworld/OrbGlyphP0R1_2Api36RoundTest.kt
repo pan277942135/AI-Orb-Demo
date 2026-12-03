@@ -1,15 +1,18 @@
 package com.example.waterworld
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.Debug
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.example.waterworld.transition.OrbGlyphTransitionController
 import com.example.waterworld.transition.OrbGlyphTransitionRenderer
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +22,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import java.util.zip.ZipFile
 
 /** Six objective-specific API36 runtime gates for the R1.3 OrbGlyph production path. */
@@ -139,30 +145,242 @@ class OrbGlyphP0R1_2Api36RoundTest {
     }
 
     @Test
-    fun round04ReadyBundleAndClickToRunningPass() = withReadyPrewarm { scenario, evidence ->
+    fun round04ReadyBundleAndClickToRunningPass() = withPageReady { scenario, evidence ->
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        startRoundScreenRecording(device, 4)
+        val trigger = requireNotNull(device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)) {
+            "OrbGlyph button not visible"
+        }
+        var gateState = "UNKNOWN"
+        var prewarmReadyAtPageReady = false
+        scenario.onActivity { activity ->
+            gateState = activity.orbGlyphPrewarmStatusSnapshot?.state ?: "MISSING"
+            prewarmReadyAtPageReady = activity.orbGlyphPrewarmReadyForClickForTest
+        }
+        val buttonEnabledAtPageReady = trigger.isEnabled
+        val retryableFailure = gateState in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST") ||
+            (gateState == "READY" && !prewarmReadyAtPageReady)
+        if (!prewarmReadyAtPageReady) {
+            if (retryableFailure) {
+                assertTrue("failure state exposes prewarm retry", trigger.isEnabled)
+            } else {
+                assertFalse("Page READY alone must leave the Orb trigger disabled (prewarm=$gateState)", trigger.isEnabled)
+            }
+            scenario.onActivity { activity ->
+                assertEquals("no Attempt exists while prewarm is not ready", null, activity.activeOrbGlyphTransitionIdForTest)
+                assertFalse("no transition starts while prewarm is not ready", activity.orbGlyphTransitionAnimatingForTest)
+            }
+            if (!retryableFailure) assertFalse("unready trigger remains disabled", trigger.isEnabled)
+            val gateEventFile = File(evidence, "orb_click_runtime_events.jsonl")
+            if (gateEventFile.isFile) {
+                val gateEvents = gateEventFile.readText()
+                assertFalse("disabled trigger creates no Attempt event", gateEvents.contains("ORB_TRIGGER_ACCEPTED"))
+                assertFalse("disabled trigger never builds Glyph CPU mask", gateEvents.contains("GLYPH_CPU_BUILD_STARTED"))
+            }
+            if (retryableFailure) {
+                trigger.click()
+                scenario.onActivity { activity ->
+                    assertEquals("retry click does not allocate Attempt", null, activity.activeOrbGlyphTransitionIdForTest)
+                    assertFalse("retry click does not start transition", activity.orbGlyphTransitionAnimatingForTest)
+                }
+            }
+        }
+        File(evidence, "p0_01_page_ready_gate.json").writeText(JSONObject()
+            .put("pageState", "READY")
+            .put("prewarmState", gateState)
+            .put("prewarmReadyAtPageReady", prewarmReadyAtPageReady)
+            .put("buttonEnabledAtPageReady", buttonEnabledAtPageReady)
+            .put("buttonActionAtPageReady", when {
+                prewarmReadyAtPageReady -> "START_TRANSITION"
+                retryableFailure -> "RETRY_PREWARM"
+                else -> "DISABLED_UNTIL_PREWARM_READY"
+            })
+            .put("unreadyTriggerRejectedBeforeAttempt", !prewarmReadyAtPageReady)
+            .toString(2) + "\n")
+
+        val readyPrewarm = awaitPrewarmReady(scenario)
         val prewarm = JSONObject(File(evidence, "prewarm_runtime_manifest.json").readText())
         assertEquals(46, prewarm.getInt("independentDissolveObjectCount"))
         assertEquals(13, prewarm.getInt("residentSegmentCount"))
         assertEquals(56, prewarm.getInt("drawBindingCount"))
+        assertEquals(82, prewarm.getInt("captureCount"))
+        assertEquals(21, prewarm.getInt("requiredShaderProgramCount"))
+        assertEquals(21, prewarm.getInt("requiredShaderProgramReadyCount"))
         assertEquals(0, prewarm.getLong("atlasRoundTripDifferencePixelCount"))
         assertEquals("PASS", prewarm.getString("atlasGpuUpload"))
         assertEquals("VALID", prewarm.getString("prewarmIdentity"))
         assertTrue(prewarm.getBoolean("atlasUploadedBeforeUserClick"))
-        val trigger = device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)
-        assertNotNull("OrbGlyph button visible", trigger)
+        val captureManifest = awaitJson(File(evidence, "transition_mask_evidence_manifest.json")) {
+            JSONObject(it.readText()).optString("status") == "COMPLETE"
+        }
+        assertEquals(82, captureManifest.getInt("expectedCaptureCount"))
+        assertEquals(82, captureManifest.getInt("captureCount"))
+        assertEquals(82, captureManifest.getInt("completedCaptureCount"))
+        assertEquals(0, captureManifest.getInt("failedCaptureCount"))
+        val atlasManifest = JSONObject(File(evidence, "object_mask_atlas_manifest.json").readText())
+        assertEquals(46, atlasManifest.getJSONArray("layers").length())
+        assertEquals(0, atlasManifest.getLong("roundTripDifferencePixelCount"))
+        assertEquals(82, readyPrewarm.completedCaptureCount)
+        assertEquals(82, readyPrewarm.totalCaptureCount)
+        assertEquals(21, readShaderReport(evidence, readyPrewarm.prewarmId).getInt("readyProgramCount"))
+        val enabledTrigger = awaitEnabledTrigger(device)
+        startRoundScreenRecording(device, 4)
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val visualEvidence = File(requireNotNull(context.getExternalFilesDir(null)), "p0_01_orb_visual")
+        assertTrue(visualEvidence.mkdirs() || visualEvidence.isDirectory)
+        val beforeFile = File(visualEvidence, "orb_before_click.png")
+        assertTrue("pre-click screenshot captured", device.takeScreenshot(beforeFile))
+        val baselineControlFile = File(visualEvidence, "orb_before_click_control.png")
+        Thread.sleep(200L)
+        assertTrue("second no-click baseline screenshot captured", device.takeScreenshot(baselineControlFile))
+        val surfaceGeometry = JSONObject()
+        scenario.onActivity { activity ->
+            surfaceGeometry.put("surface", activity.orbGlyphSurfaceGeometryForTest())
+            surfaceGeometry.put("prewarmId", activity.orbGlyphPrewarmStatusSnapshot?.prewarmId ?: JSONObject.NULL)
+            surfaceGeometry.put("snapshotFingerprint", activity.orbGlyphPrewarmStatusSnapshot?.snapshotFingerprint ?: JSONObject.NULL)
+        }
+        File(visualEvidence, "surface_geometry.json").writeText(surfaceGeometry.toString(2) + "\n")
+
         val clickNs = System.nanoTime()
-        trigger!!.click()
+        enabledTrigger.click()
         val running = awaitTransition(scenario) {
             it.state == OrbGlyphTransitionController.TransitionState.RUNNING
         }
-        val clickToRunningMs = (System.nanoTime() - clickNs) / 1_000_000.0
+        val diagnostics = awaitRuntimeDiagnostics(scenario) { json ->
+            diagnosticEvents(json).any { it.optString("event") == "RUNNING" }
+        }
+        val events = diagnosticEvents(diagnostics)
+        val acceptedEvents = events.filter { it.optString("event") == "ORB_TRIGGER_ACCEPTED" }
+        val runningEvent = events.single { it.optString("event") == "RUNNING" }
+        val clickToRunningMs = (runningEvent.getLong("timestampMonotonicNs") - clickNs) / 1_000_000.0
+        val runningNs = runningEvent.getLong("timestampMonotonicNs")
+        val frameScreenshots = JSONArray()
+        val t0Screen = File(visualEvidence, "orb_t0.png")
+        captureAtRuntimeOffset(device, t0Screen, runningNs, 0L, frameScreenshots, "t0")
+        val halfScreen = File(visualEvidence, "orb_t500.png")
+        captureAtRuntimeOffset(device, halfScreen, runningNs, 500L, frameScreenshots, "t500")
+        val dissolveScreen = File(visualEvidence, "orb_t960.png")
+        captureAtRuntimeOffset(device, dissolveScreen, runningNs, 960L, frameScreenshots, "t960")
+
+        assertTrue("RUNNING follows UI click", clickToRunningMs >= 0.0)
         assertTrue("Click-to-RUNNING=" + clickToRunningMs + "ms", clickToRunningMs <= 1_000.0)
+        val timingMetrics = JSONObject()
+        listOf("clickToGlyphReadyMs", "clickToReadyBundleMs", "clickToT0CommitMs", "clickToRunningMs", "freezeToRunningMs")
+            .forEach { key ->
+                val value = diagnostics.optDouble(key, -1.0)
+                assertTrue("runtime metric $key is recorded: $value", value >= 0.0)
+                timingMetrics.put(key, value)
+            }
+        assertTrue("renderer clickToRunningMs=" + timingMetrics.getDouble("clickToRunningMs"), timingMetrics.getDouble("clickToRunningMs") <= 1_000.0)
+        assertEquals("one accepted click creates one attempt", 1, acceptedEvents.size)
+        assertEquals(requireNotNull(running.transitionId), acceptedEvents.single().getString("attemptId"))
+        assertEquals("prewarm identity is carried into attempt", readyPrewarm.prewarmId, runningEvent.getString("prewarmId"))
+        assertTrue("ReadyBundle published before RUNNING", events.any { it.optString("event") == "READY_BUNDLE_PUBLISHED" })
+        assertTrue("T0 present confirmed before RUNNING", events.any { it.optString("event") == "T0_PRESENT_CONFIRMED" })
+        assertTrue("post-click source registry is a cache hit", events.any { it.optString("event") == "SOURCE_CACHE_HIT" })
+        assertFalse("post-click GPU recapture is forbidden", events.any { it.optString("event") == "SOURCE_CACHE_MISS" })
+
         assertTrue(running.readyBundleValid)
         assertNotNull(running.readyBundleIdentitySha256)
         assertEquals(82, running.totalCaptureCount)
-        val identity = awaitJson(File(requireNotNull(running.evidenceDirectory), "build_identity.json")) {
+        val attemptDirectory = File(requireNotNull(running.evidenceDirectory))
+        val cache = awaitJson(File(attemptDirectory, "prewarm_cache_manifest.json")) {
+            JSONObject(it.readText()).optString("status") == "CACHE_HIT"
+        }
+        assertEquals("CACHE_HIT", cache.getString("status"))
+        assertEquals(readyPrewarm.prewarmId, cache.getString("prewarmId"))
+        assertFalse("no GPU capture restarts after click", cache.getBoolean("gpuCaptureRestarted"))
+        assertEquals(82, cache.getInt("completedCaptureCount"))
+        val captureProgress = JSONObject(File(attemptDirectory, "transition_capture_progress.json").readText())
+        assertEquals("CACHE_HIT", captureProgress.getString("currentStatus"))
+        assertTrue(captureProgress.getBoolean("cacheHit"))
+        val cacheIdentity = JSONObject(File(attemptDirectory, "transition_source_cache_identity.json").readText())
+        assertTrue(cacheIdentity.getBoolean("cacheHit"))
+        assertEquals(readyPrewarm.sceneGeneration, cacheIdentity.getLong("sceneGeneration"))
+        assertEquals(readyPrewarm.glContextGeneration, cacheIdentity.getLong("glContextGeneration"))
+        val sceneSnapshotFile = awaitJson(File(attemptDirectory, "transition_scene_snapshot.json")) {
+            val parsed = JSONObject(it.readText())
+            parsed.has("presentViewport") && parsed.optJSONObject("presentViewport") != null
+        }
+
+        val latestProgress = awaitRuntimeDiagnostics(scenario) { json ->
+            diagnosticEvents(json).any {
+                it.optString("event") == "ORB_DISSOLVE_PROGRESS" &&
+                    it.optDouble("elapsedMs", 0.0) >= 850.0 && it.optDouble("orbErase", 0.0) >= 0.90
+            }
+        }
+        File(visualEvidence, "transition_runtime_diagnostics.json").writeText(latestProgress.toString(2) + "\n")
+        val progressEvents = diagnosticEvents(latestProgress).filter {
+            it.optString("event") == "ORB_DISSOLVE_PROGRESS" && it.optDouble("elapsedMs", 0.0) >= 850.0
+        }
+        val dissolveEvent = progressEvents.minBy { it.optDouble("elapsedMs", Double.MAX_VALUE) }
+        val partialProgress = diagnosticEvents(latestProgress).firstOrNull {
+            it.optString("event") == "ORB_DISSOLVE_PROGRESS" &&
+                it.optDouble("elapsedMs", 0.0) in 400.0..700.0 && it.optDouble("orbErase", 0.0) in 0.0..0.99
+        }
+        assertNotNull("partial Orb dissolve parameter exists near 500ms", partialProgress)
+        assertTrue("Orb reaches the full erase stage near 960ms", dissolveEvent.getDouble("orbErase") >= 0.90)
+        val surface = surfaceGeometry.getJSONObject("surface")
+        val baselineNoise = measureOrbRegionDifference(
+            before = beforeFile,
+            after = baselineControlFile,
+            sceneSnapshot = sceneSnapshotFile,
+            surfaceGeometry = surface,
+        )
+        val t500Diff = measureOrbRegionDifference(
+            before = t0Screen,
+            after = halfScreen,
+            sceneSnapshot = sceneSnapshotFile,
+            surfaceGeometry = surface,
+        )
+        val t960Diff = measureOrbRegionDifference(
+            before = t0Screen,
+            after = dissolveScreen,
+            sceneSnapshot = sceneSnapshotFile,
+            surfaceGeometry = surface,
+        )
+        val t500Threshold = maxOf(0.01, baselineNoise.getDouble("changedPixelRatio") * 1.25)
+        val t960Threshold = maxOf(0.02, baselineNoise.getDouble("changedPixelRatio") * 1.5)
+        assertTrue("partial GPU dissolve exceeds no-click baseline: $t500Diff baseline=$baselineNoise", t500Diff.getDouble("changedPixelRatio") > t500Threshold)
+        assertTrue("960ms GPU dissolve exceeds no-click baseline: $t960Diff baseline=$baselineNoise", t960Diff.getDouble("changedPixelRatio") > t960Threshold)
+        val roi = JSONObject()
+            .put("schema", "orb-click-visual-evidence/1.0")
+            .put("t500Threshold", t500Threshold)
+            .put("t960Threshold", t960Threshold)
+            .put("noClickBaseline", baselineNoise)
+            .put("t0ToT500", t500Diff)
+            .put("t0ToT960", t960Diff)
+            .put("t0Screenshot", t0Screen.name)
+            .put("t500Screenshot", halfScreen.name)
+            .put("t960Screenshot", dissolveScreen.name)
+            .put("clickToRunningMs", clickToRunningMs)
+            .put("rendererTimingMetrics", timingMetrics)
+            .put("orbEraseAtT960Evidence", dissolveEvent)
+            .put("partialDissolveAtT500Evidence", partialProgress ?: JSONObject.NULL)
+            .put("runtimeFrames", frameScreenshots)
+            .put("visualChangePass", true)
+        File(visualEvidence, "orb_roi_pixel_diff.json").writeText(roi.toString(2) + "\n")
+        File(visualEvidence, "orb_click_runtime.json").writeText(JSONObject()
+            .put("schema", "orb-click-runtime-timeline/1.0")
+            .put("clickTimestampMonotonicNs", clickNs)
+            .put("runningTimestampMonotonicNs", runningNs)
+            .put("clickToRunningMs", clickToRunningMs)
+            .put("transitionId", running.transitionId)
+            .put("prewarmId", readyPrewarm.prewarmId)
+            .put("cacheStatus", cache.getString("status"))
+            .put("readyBundleValid", running.readyBundleValid)
+            .put("t0PresentConfirmed", events.any { it.optString("event") == "T0_PRESENT_CONFIRMED" })
+            .put("orbEraseAtT960", dissolveEvent.getDouble("orbErase"))
+            .put("orbRoiVisualChangePass", roi.getBoolean("visualChangePass"))
+            .put("screenshots", frameScreenshots)
+            .put("pass", true)
+            .toString(2) + "\n")
+
+        val activityEvents = awaitText(File(attemptDirectory, "orb_click_runtime_events.jsonl")) {
+            it.contains("ORB_TRIGGER_ACCEPTED") && it.contains("GLYPH_CPU_BUILD_COMPLETE")
+        }
+        assertTrue(activityEvents.contains("ORB_TRIGGER_ACCEPTED"))
+        val identity = awaitJson(File(attemptDirectory, "build_identity.json")) {
             JSONObject(it.readText()).optString("apkSha256").matches(SHA256)
         }
         val installedApk = File(InstrumentationRegistry.getInstrumentation().targetContext.applicationInfo.sourceDir)
@@ -173,6 +391,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
         assertEquals(82, identity.getInt("prewarmCaptureCount"))
         assertTrue(identity.getLong("sceneGeneration") > 0L)
         assertTrue(identity.getLong("glContextGeneration") > 0L)
+        stopRoundScreenRecording(device)
     }
 
     @Test
@@ -515,6 +734,133 @@ class OrbGlyphP0R1_2Api36RoundTest {
             status?.errorCode + ":" + status?.errorMessage)
     }
 
+    private fun awaitEnabledTrigger(device: UiDevice): UiObject2 {
+        val deadline = System.currentTimeMillis() + 20_000L
+        var current: UiObject2? = null
+        while (System.currentTimeMillis() < deadline) {
+            current = device.findObject(By.textContains("解体 → 凝字"))
+            if (current?.isEnabled == true) return requireNotNull(current)
+            Thread.sleep(100L)
+        }
+        error("ORB_TRIGGER_NOT_ENABLED_AFTER_PREWARM_READY:${current?.text}")
+    }
+
+    private fun awaitRuntimeDiagnostics(
+        scenario: ActivityScenario<WaterWorldPreviewActivity>,
+        predicate: (JSONObject) -> Boolean,
+    ): JSONObject {
+        val deadline = System.currentTimeMillis() + 30_000L
+        var latest: JSONObject? = null
+        while (System.currentTimeMillis() < deadline) {
+            scenario.onActivity { latest = it.orbGlyphRuntimeDiagnosticsForTest }
+            val current = latest
+            if (current != null && predicate(current)) return current
+            Thread.sleep(40L)
+        }
+        error("ORB_RUNTIME_DIAGNOSTICS_TIMEOUT:${latest ?: JSONObject.NULL}")
+    }
+
+    private fun diagnosticEvents(diagnostics: JSONObject): List<JSONObject> {
+        val rows = diagnostics.optJSONArray("events") ?: return emptyList()
+        return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
+    }
+
+    private fun captureAtRuntimeOffset(
+        device: UiDevice,
+        file: File,
+        runningNs: Long,
+        offsetMs: Long,
+        rows: JSONArray,
+        label: String,
+    ) {
+        val targetNs = runningNs + offsetMs * 1_000_000L
+        while (System.nanoTime() < targetNs) {
+            val remainingMs = (targetNs - System.nanoTime()).coerceAtLeast(0L) / 1_000_000L
+            Thread.sleep(remainingMs.coerceAtMost(25L))
+        }
+        assertTrue("$label GPU frame screenshot captured", device.takeScreenshot(file))
+        rows.put(JSONObject()
+            .put("label", label)
+            .put("runtimeOffsetMs", offsetMs)
+            .put("captureTimestampMonotonicNs", System.nanoTime())
+            .put("actualElapsedMs", (System.nanoTime() - runningNs).coerceAtLeast(0L) / 1_000_000.0)
+            .put("path", file.name)
+            .put("sha256", sha256(file)))
+    }
+
+    private fun measureOrbRegionDifference(
+        before: File,
+        after: File,
+        sceneSnapshot: JSONObject,
+        surfaceGeometry: JSONObject,
+    ): JSONObject {
+        val first = requireNotNull(BitmapFactory.decodeFile(before.absolutePath)) { "BEFORE_SCREENSHOT_DECODE_FAILED" }
+        val second = requireNotNull(BitmapFactory.decodeFile(after.absolutePath)) { "AFTER_SCREENSHOT_DECODE_FAILED" }
+        try {
+            assertEquals(first.width, second.width)
+            assertEquals(first.height, second.height)
+            val viewport = sceneSnapshot.getJSONObject("presentViewport")
+            val activityViewport = surfaceGeometry.getJSONObject("presentViewport")
+            listOf("left", "bottom", "side", "surfaceWidth", "surfaceHeight").forEach { key ->
+                assertEquals("snapshot/activity viewport $key", viewport.getInt(key), activityViewport.getInt(key))
+            }
+            val surface = surfaceGeometry.getJSONArray("surfaceScreenOriginPx")
+            val originX = surface.getInt(0)
+            val originY = surface.getInt(1)
+            val canvasSize = sceneSnapshot.getInt("canvasSize").toDouble()
+            val scale = viewport.getInt("side").toDouble() / canvasSize
+            val sphereCenter = sceneSnapshot.getJSONArray("sphereCenterPx")
+            val centerX = originX + viewport.getInt("left") + sphereCenter.getDouble(0) * scale
+            val viewportTop = viewport.getInt("surfaceHeight") - viewport.getInt("bottom") - viewport.getInt("side")
+            val centerY = originY + viewportTop + (canvasSize - sphereCenter.getDouble(1)) * scale
+            val radius = sceneSnapshot.getDouble("sphereRadiusPx") * scale * 1.05
+            val left = floor(centerX - radius).toInt().coerceIn(0, first.width - 1)
+            val right = ceil(centerX + radius).toInt().coerceIn(left + 1, first.width)
+            val top = floor(centerY - radius).toInt().coerceIn(0, first.height - 1)
+            val bottom = ceil(centerY + radius).toInt().coerceIn(top + 1, first.height)
+            val pixelCount = (right - left) * (bottom - top)
+            val firstRow = IntArray(first.width)
+            val secondRow = IntArray(second.width)
+            var changed = 0
+            var sumAbs = 0L
+            for (y in top until bottom) {
+                first.getPixels(firstRow, 0, first.width, 0, y, first.width, 1)
+                second.getPixels(secondRow, 0, second.width, 0, y, second.width, 1)
+                for (x in left until right) {
+                    val a = firstRow[x]
+                    val b = secondRow[x]
+                    val diff = abs(((a ushr 16) and 255) - ((b ushr 16) and 255)) +
+                        abs(((a ushr 8) and 255) - ((b ushr 8) and 255)) +
+                        abs((a and 255) - (b and 255))
+                    sumAbs += diff
+                    if (diff >= 30) changed++
+                }
+            }
+            return JSONObject()
+                .put("schema", "orb-region-gpu-pixel-difference/1.0")
+                .put("beforeScreenshot", before.name)
+                .put("afterScreenshot", after.name)
+                .put("beforeSha256", sha256(before))
+                .put("afterSha256", sha256(after))
+                .put("screenWidth", first.width)
+                .put("screenHeight", first.height)
+                .put("orbRoiAndroidTopLeftPx", JSONArray(listOf(left, top, right - left, bottom - top)))
+                .put("presentViewport", viewport)
+                .put("sphereCenterCanvasPx", sceneSnapshot.getJSONArray("sphereCenterPx"))
+                .put("sphereRadiusCanvasPx", sceneSnapshot.getDouble("sphereRadiusPx"))
+                .put("comparedPixelCount", pixelCount)
+                .put("changedPixelCountRgbDeltaAtLeast30", changed)
+                .put("changedPixelRatio", changed.toDouble() / pixelCount)
+                .put("meanAbsoluteRgbDifferenceNormalized", sumAbs / (pixelCount * 3.0 * 255.0))
+                .put("channelDeltaThreshold", 30)
+                .put("minimumChangedPixelRatio", 0.01)
+                .put("visualChangePass", changed.toDouble() / pixelCount >= 0.01)
+        } finally {
+            first.recycle()
+            second.recycle()
+        }
+    }
+
     private fun awaitShaderAdmissionProgress(
         directory: File,
         expectedPrewarmId: String,
@@ -658,6 +1004,19 @@ class OrbGlyphP0R1_2Api36RoundTest {
             Thread.sleep(100L)
         }
         error("EVIDENCE_TIMEOUT:" + file.path)
+    }
+
+    private fun awaitText(file: File, predicate: (String) -> Boolean): String {
+        val deadline = System.currentTimeMillis() + 60_000L
+        var latest = ""
+        while (System.currentTimeMillis() < deadline) {
+            if (file.isFile) {
+                latest = runCatching { file.readText() }.getOrDefault("")
+                if (predicate(latest)) return latest
+            }
+            Thread.sleep(100L)
+        }
+        error("TEXT_EVIDENCE_TIMEOUT:${file.path}:$latest")
     }
 
     private fun sha256(file: File): String = java.security.MessageDigest.getInstance("SHA-256")

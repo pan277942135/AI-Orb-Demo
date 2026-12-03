@@ -40,6 +40,9 @@ internal class OrbGlyphTransitionRenderer {
         val attemptGeneration: Long = 0L,
         val glyphCpuBuildDurationNs: Long = 0L,
         val glyphCpuBuildCompletedAtNs: Long = System.nanoTime(),
+        val prewarmSnapshotFingerprint: String? = null,
+        val prewarmSceneGeneration: Long = 0L,
+        val prewarmGlContextGeneration: Long = 0L,
     )
 
     data class PrewarmStatusSnapshot(
@@ -236,6 +239,35 @@ internal class OrbGlyphTransitionRenderer {
     }
 
     fun prewarmStatusSnapshot(): PrewarmStatusSnapshot = prewarmStatus()
+
+    internal fun isPrewarmReadyForClick(
+        prewarmId: String,
+        sceneGeneration: Long,
+        glContextGeneration: Long,
+        snapshotFingerprint: String,
+        assetFingerprintSha256: String,
+    ): Boolean {
+        val request = prewarmRequest ?: return false
+        val identity = prewarmIdentity ?: return false
+        val uploaded = uploadedPrewarmIdentity ?: return false
+        return prewarmState == "READY" &&
+            request.prewarmId == prewarmId &&
+            identity == uploaded &&
+            identity.prewarmId == prewarmId &&
+            identity.sceneGeneration == sceneGeneration &&
+            identity.glContextGeneration == glContextGeneration &&
+            identity.snapshotFingerprint == snapshotFingerprint &&
+            identity.assetFingerprintSha256 == assetFingerprintSha256 &&
+            request.sceneSnapshot.sceneGeneration == sceneGeneration &&
+            request.sceneSnapshot.glContextGeneration == glContextGeneration &&
+            request.sceneSnapshot.snapshotFingerprint == snapshotFingerprint &&
+            identity.matches(request.sceneSnapshot, assetFingerprintSha256) &&
+            objectDissolveRenderer.hasUploadedAtlas &&
+            prewarmAtlasGpuReadyNs > 0L && prewarmReadyNs >= prewarmAtlasGpuReadyNs &&
+            (prewarmBridge?.completedCount ?: 82) == 82
+    }
+
+    internal fun runtimeDiagnosticsSnapshot(): JSONObject? = runtimeDiagnostics?.toJson()
 
     fun markLiveSceneReady(atNs: Long = System.nanoTime()) {
         if (liveSceneReadyNs == 0L) liveSceneReadyNs = atNs
@@ -722,7 +754,7 @@ internal class OrbGlyphTransitionRenderer {
             )
         ) {
             val nowNs = System.nanoTime()
-            runtimeDiagnostics?.recordPresentedFrame(nowNs, frame.elapsedMs, presentedFrameId)
+            runtimeDiagnostics?.recordPresentedFrame(nowNs, frame.elapsedMs, presentedFrameId, frame.orbErase)
             OrbGlyphTransitionController.KeyframeId.entries
                 .filter { it !in presentedKeyframes && frame.elapsedMs >= it.timeMs }
                 .forEach { keyframe ->
@@ -783,6 +815,11 @@ internal class OrbGlyphTransitionRenderer {
                 "readyBundleIdentitySha256" to bundle.identitySha256,
                 "readyToFreezeDurationNs" to (frozenAtNs - bundle.createdAtNs).coerceAtLeast(0L),
             ),
+        )
+        runtimeDiagnostics?.record(
+            "T0_FREEZE_STARTED",
+            frozenAtNs,
+            mapOf("readyBundleIdentitySha256" to bundle.identitySha256),
         )
     }
 
@@ -906,7 +943,15 @@ internal class OrbGlyphTransitionRenderer {
                 if (prewarmStartedNs > 0L) diagnostics.record("PREWARM_STARTED", prewarmStartedNs)
                 if (prewarmAtlasGpuReadyNs > 0L) diagnostics.record("ATLAS_GPU_READY", prewarmAtlasGpuReadyNs)
                 if (prewarmReadyNs > 0L) diagnostics.record("PREWARM_READY", prewarmReadyNs)
+                diagnostics.record("ORB_TRIGGER_ACCEPTED", ownedRequest.attemptStartedNs)
                 diagnostics.record("USER_TRIGGER", ownedRequest.attemptStartedNs)
+                val glyphBuildStartedNs = (ownedRequest.glyphCpuBuildCompletedAtNs - ownedRequest.glyphCpuBuildDurationNs).coerceAtLeast(0L)
+                diagnostics.record("GLYPH_CPU_BUILD_STARTED", glyphBuildStartedNs)
+                diagnostics.record(
+                    "GLYPH_CPU_BUILD_COMPLETE",
+                    ownedRequest.glyphCpuBuildCompletedAtNs,
+                    mapOf("durationNs" to ownedRequest.glyphCpuBuildDurationNs),
+                )
                 diagnostics.record("GLYPH_CPU_READY", ownedRequest.glyphCpuBuildCompletedAtNs, mapOf("durationNs" to ownedRequest.glyphCpuBuildDurationNs))
             }
         }
@@ -1081,6 +1126,20 @@ internal class OrbGlyphTransitionRenderer {
                                 )
                                 finishFailure(controller.snapshot(nowNs), controller.lastErrorMessage)
                             } else {
+                                if (captureRequest.prewarmId != null) {
+                                    if (!sources.cacheHit) {
+                                        val message = "PREWARM_CACHE_MISS_AFTER_CLICK:transition=${captureRequest.transitionId} prewarm=${captureRequest.prewarmId}"
+                                        runtimeDiagnostics?.record("SOURCE_CACHE_MISS", nowNs, mapOf("errorCode" to "PREWARM_CACHE_MISS_AFTER_CLICK"))
+                                        controller.fail(OrbGlyphTransitionController.TransitionErrorCode.SOURCE_CAPTURE_FAILED, message)
+                                        finishFailure(controller.snapshot(nowNs), message)
+                                        return@fold
+                                    }
+                                    runtimeDiagnostics?.record(
+                                        "SOURCE_CACHE_HIT",
+                                        nowNs,
+                                        mapOf("prewarmId" to captureRequest.prewarmId, "sourceMaskCount" to sources.sourceMaskCount),
+                                    )
+                                }
                                 activeSourceBundle = sources
                                 runtimeDiagnostics?.record(
                                     "MASK_PROCESSING_COMPLETE",
@@ -1109,6 +1168,13 @@ internal class OrbGlyphTransitionRenderer {
                         },
                         onFailure = { error ->
                             val message = error.message ?: error.javaClass.simpleName
+                            if (message.contains("PREWARM_CACHE_MISS_AFTER_CLICK")) {
+                                runtimeDiagnostics?.record(
+                                    "SOURCE_CACHE_MISS",
+                                    nowNs,
+                                    mapOf("errorCode" to "PREWARM_CACHE_MISS_AFTER_CLICK", "detail" to message),
+                                )
+                            }
                             val code = when {
                                 message.contains("TIMEOUT", true) -> OrbGlyphTransitionController.TransitionErrorCode.SOURCE_CAPTURE_TIMEOUT
                                 message.contains("SNAPSHOT_IDENTITY_MISMATCH") -> OrbGlyphTransitionController.TransitionErrorCode.SNAPSHOT_IDENTITY_MISMATCH
@@ -1435,6 +1501,11 @@ internal class OrbGlyphTransitionRenderer {
                     nowNs,
                     mapOf("particleCount" to particleData.particleCount, "durationNs" to particleCpuBuildDurationNs),
                 )
+                runtimeDiagnostics?.record(
+                    "PARTICLE_CPU_BUILD_COMPLETE",
+                    nowNs,
+                    mapOf("particleCount" to particleData.particleCount, "durationNs" to particleCpuBuildDurationNs),
+                )
                 var uploadTransaction: TransitionResourceUploadTransaction? = null
                 try {
                     val lineageReceipt = TransitionParticleLineageValidator.validate(sources, particleData)
@@ -1459,6 +1530,11 @@ internal class OrbGlyphTransitionRenderer {
                     gpuUploadCpuSubmitDurationNs = (System.nanoTime() - uploadCpuStartedNs).coerceAtLeast(0L)
                     runtimeDiagnostics?.record(
                         "PARTICLE_GPU_READY",
+                        System.nanoTime(),
+                        mapOf("cpuSubmitDurationNs" to gpuUploadCpuSubmitDurationNs, "bufferId" to particleRenderer.uploadedBufferId),
+                    )
+                    runtimeDiagnostics?.record(
+                        "PARTICLE_GPU_UPLOAD_COMPLETE",
                         System.nanoTime(),
                         mapOf("cpuSubmitDurationNs" to gpuUploadCpuSubmitDurationNs, "bufferId" to particleRenderer.uploadedBufferId),
                     )
@@ -1560,6 +1636,11 @@ internal class OrbGlyphTransitionRenderer {
                     activeParticleData = particleData
                     activeTargetRect = particleData.targetRect
                     writePreparedEvidence(request, sources, particleData, lineageReceipt)
+                    runtimeDiagnostics?.record(
+                        "READY_BUNDLE_PUBLISHED",
+                        nowNs,
+                        mapOf("readyBundleIdentitySha256" to readyBundle.identitySha256, "valid" to readyBundle.isValidFor(request, scene.sceneGeneration, scene.glContextGeneration)),
+                    )
                     controller.markReadyToCommit(nowNs)
                     runtimeDiagnostics?.record(
                         "READY_TO_COMMIT",
