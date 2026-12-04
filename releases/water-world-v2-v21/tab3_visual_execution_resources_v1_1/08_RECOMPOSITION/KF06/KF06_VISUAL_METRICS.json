@@ -1,0 +1,16 @@
+{
+  "fullEffectRoiMAE_RGB01": 0.155621,
+  "fullEffectRoiSSIM_global": 0.420109,
+  "subjectRegionMAE_RGB01": 0.254985,
+  "subjectRegionPixelFraction": 0.3999,
+  "candidateOverexposedPixelFraction_luma_gt_0_985": 0.0,
+  "comparisonCoordinateSpace": "SCENE_CANVAS_PX_FIXED_SCALE_3_45_FROM_V1_0_EFFECT_ROI",
+  "regionAnnotation": "manual visual subject ROI; overlap and identity are not ground truth",
+  "keyFrame": "KF06",
+  "runtimeDesignMs": 3200,
+  "globalScale": 3.45,
+  "candidateRenderedFrom": "V1.0 masks + authored R1 paths/glyph/material assets",
+  "referencePixelReuseInRecompose": false,
+  "semanticObjectIoU": "NOT_GROUND_TRUTH_AVAILABLE; manual visual labels are annotations only",
+  "contourDeviation": "SEE OVERLAY/HEATMAP; source effects overlap and cannot be separated uniquely"
+}

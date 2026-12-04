@@ -1,0 +1,6 @@
+{
+  "schema": "water-world-v2.1-zip-validation/1.0",
+  "archivePath": "releases/water-world-v2-v21/delivery/WATER_WORLD_V2_1_VISUAL_EXECUTION_RESOURCE_DELTA_V1_1.zip",
+  "validation": "This package was emitted only after successful resource parsing, SHA256, member-set and ZIP CRC checks.",
+  "archiveSha256": "See sibling .zip.sha256 sidecar; kept outside archive to avoid recursion"
+}

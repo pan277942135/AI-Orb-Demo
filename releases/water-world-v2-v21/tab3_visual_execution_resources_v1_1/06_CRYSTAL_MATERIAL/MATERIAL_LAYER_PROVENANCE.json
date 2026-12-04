@@ -1,0 +1,40 @@
+{
+  "schema": "water-world-v2.1-material-layer-provenance/1.0",
+  "baseGlyphMaskSha256": "17108d24ad8c43344cf828a65dc364e9201190afaf7b58c19f3ab047657a5b1b",
+  "layers": [
+    {
+      "id": "GLYPH_FILL_MASK",
+      "path": "GLYPH_FILL_MASK.png",
+      "semantic": "glyph body",
+      "provenance": "AUTHORED_DESIGN_FROM_V1_GLYPH_OUTLINE"
+    },
+    {
+      "id": "CYAN_CRYSTAL_INTERIOR",
+      "function": "GLYPH_SDF + height field + cyan material",
+      "provenance": "OFFLINE_FITTED"
+    },
+    {
+      "id": "WHITE_REFRACTION",
+      "path": "DIRECTIONAL_HIGHLIGHT_MASK.png",
+      "provenance": "AUTHORED_INITIAL + OFFLINE_FITTED"
+    },
+    {
+      "id": "GOLD_EDGE",
+      "path": "GOLD_EDGE_PROFILE.png",
+      "provenance": "DERIVED_DISTANCE_BAND + OFFLINE_FITTED"
+    },
+    {
+      "id": "VOLUME_GLOW",
+      "path": "VOLUME_GLOW_PROFILE.png",
+      "provenance": "DERIVED_GAUSSIAN_FIELD; not copied mask"
+    }
+  ],
+  "sharedMaskPolicy": "different execution functions and fields may share one registered glyph alpha mask; copy-identical mask files do not count as separate material contribution",
+  "opaqueStillLimits": [
+    "alpha",
+    "roughness",
+    "physical refraction",
+    "emission/bloom contribution",
+    "occluded layer semantics"
+  ]
+}

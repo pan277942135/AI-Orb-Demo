@@ -1,0 +1,237 @@
+{
+  "schema": "water-world-v2.1-glyph-appearance-contract/1.1",
+  "referenceSource": "V1.0 exact KF04-KF06 frame crops",
+  "coordinateSpace": "FRAME_PX original crop; no per-frame rescale",
+  "colorSpace": {
+    "input": "sRGB byte values",
+    "luminance": "linear RGB Y after standard sRGB transfer decoding",
+    "supportFractions": "pixel predicates evaluated in sRGB bytes"
+  },
+  "observedVsDesign": {
+    "directlyObserved": [
+      "sRGB color support and relative luminance distributions in manual Glyph ROI and full Effect ROI",
+      "manual Glyph ROI box dimensions"
+    ],
+    "measuredButAmbiguous": [
+      "cyan/gold/white support ratios because streams and glyph share pixels",
+      "body/halo split",
+      "bright-support contour and apparent body aspect ratio"
+    ],
+    "authoredInitial": [
+      "alpha",
+      "roughness",
+      "physical refraction",
+      "emission",
+      "bevel width",
+      "height scale"
+    ]
+  },
+  "frames": [
+    {
+      "keyFrame": "KF04",
+      "recordingCounterSeconds": 3,
+      "glyphRoiFramePx": [
+        26,
+        205,
+        300,
+        450
+      ],
+      "effectRoiFramePx": [
+        7,
+        166,
+        316,
+        506
+      ],
+      "glyphRoiColorSupportStats": {
+        "pixelCount": 67130,
+        "meanRgbSrgb8": [
+          31.41,
+          95.56,
+          99.67
+        ],
+        "medianRgbSrgb8": [
+          3.0,
+          69.0,
+          76.0
+        ],
+        "meanLinearLuminance01": 0.158155,
+        "p95LinearLuminance01": 0.771798,
+        "cyanSupportFraction": 0.257709,
+        "goldSupportFraction": 0.002532,
+        "neutralWhiteSupportFraction": 0.068613,
+        "nearClippedLinearLuminanceFraction": 0.00292
+      },
+      "effectRoiColorSupportStats": {
+        "pixelCount": 105060,
+        "meanRgbSrgb8": [
+          26.67,
+          82.85,
+          86.77
+        ],
+        "medianRgbSrgb8": [
+          2.0,
+          60.0,
+          68.0
+        ],
+        "meanLinearLuminance01": 0.127469,
+        "p95LinearLuminance01": 0.697638,
+        "cyanSupportFraction": 0.198553,
+        "goldSupportFraction": 0.002808,
+        "neutralWhiteSupportFraction": 0.055035,
+        "nearClippedLinearLuminanceFraction": 0.002303
+      },
+      "observedBrightSupportMask": {
+        "threshold": "LumaSrgbMix>132 with cyan/white color predicate",
+        "retainedAreaFraction": 0.989319,
+        "supportBBoxInGlyphRoiPx": [
+          0,
+          0,
+          274,
+          245
+        ],
+        "bboxWidthHeightRatio": 1.11837,
+        "componentsBeforeAreaFilter": 343,
+        "componentAreaFilterMinPx": 8
+      },
+      "semanticCaution": "colors, highlight and bright-support area are measured inside the manually marked Glyph ROI; overlapping stream/glow pixels remain ambiguous and are not asserted as glyph-only contribution"
+    },
+    {
+      "keyFrame": "KF05",
+      "recordingCounterSeconds": 5,
+      "glyphRoiFramePx": [
+        28,
+        218,
+        298,
+        415
+      ],
+      "effectRoiFramePx": [
+        7,
+        160,
+        316,
+        502
+      ],
+      "glyphRoiColorSupportStats": {
+        "pixelCount": 53190,
+        "meanRgbSrgb8": [
+          44.09,
+          108.08,
+          111.62
+        ],
+        "medianRgbSrgb8": [
+          7.0,
+          77.0,
+          85.0
+        ],
+        "meanLinearLuminance01": 0.204883,
+        "p95LinearLuminance01": 0.862214,
+        "cyanSupportFraction": 0.314702,
+        "goldSupportFraction": 0.005678,
+        "neutralWhiteSupportFraction": 0.099793,
+        "nearClippedLinearLuminanceFraction": 0.00329
+      },
+      "effectRoiColorSupportStats": {
+        "pixelCount": 105678,
+        "meanRgbSrgb8": [
+          30.11,
+          84.45,
+          88.46
+        ],
+        "medianRgbSrgb8": [
+          2.0,
+          62.0,
+          69.0
+        ],
+        "meanLinearLuminance01": 0.13752,
+        "p95LinearLuminance01": 0.747584,
+        "cyanSupportFraction": 0.20658,
+        "goldSupportFraction": 0.004892,
+        "neutralWhiteSupportFraction": 0.063675,
+        "nearClippedLinearLuminanceFraction": 0.002072
+      },
+      "observedBrightSupportMask": {
+        "threshold": "LumaSrgbMix>132 with cyan/white color predicate",
+        "retainedAreaFraction": 0.994379,
+        "supportBBoxInGlyphRoiPx": [
+          0,
+          0,
+          270,
+          197
+        ],
+        "bboxWidthHeightRatio": 1.37056,
+        "componentsBeforeAreaFilter": 170,
+        "componentAreaFilterMinPx": 8
+      },
+      "semanticCaution": "colors, highlight and bright-support area are measured inside the manually marked Glyph ROI; overlapping stream/glow pixels remain ambiguous and are not asserted as glyph-only contribution"
+    },
+    {
+      "keyFrame": "KF06",
+      "recordingCounterSeconds": 7,
+      "glyphRoiFramePx": [
+        32,
+        236,
+        294,
+        419
+      ],
+      "effectRoiFramePx": [
+        7,
+        162,
+        316,
+        497
+      ],
+      "glyphRoiColorSupportStats": {
+        "pixelCount": 47946,
+        "meanRgbSrgb8": [
+          47.16,
+          98.47,
+          101.93
+        ],
+        "medianRgbSrgb8": [
+          5.0,
+          58.0,
+          65.0
+        ],
+        "meanLinearLuminance01": 0.197381,
+        "p95LinearLuminance01": 0.876914,
+        "cyanSupportFraction": 0.255642,
+        "goldSupportFraction": 0.004693,
+        "neutralWhiteSupportFraction": 0.122972,
+        "nearClippedLinearLuminanceFraction": 0.004463
+      },
+      "effectRoiColorSupportStats": {
+        "pixelCount": 103515,
+        "meanRgbSrgb8": [
+          30.07,
+          77.89,
+          81.75
+        ],
+        "medianRgbSrgb8": [
+          1.0,
+          50.0,
+          57.0
+        ],
+        "meanLinearLuminance01": 0.129209,
+        "p95LinearLuminance01": 0.76623,
+        "cyanSupportFraction": 0.17411,
+        "goldSupportFraction": 0.004676,
+        "neutralWhiteSupportFraction": 0.071806,
+        "nearClippedLinearLuminanceFraction": 0.002724
+      },
+      "observedBrightSupportMask": {
+        "threshold": "LumaSrgbMix>132 with cyan/white color predicate",
+        "retainedAreaFraction": 0.996559,
+        "supportBBoxInGlyphRoiPx": [
+          0,
+          0,
+          262,
+          183
+        ],
+        "bboxWidthHeightRatio": 1.43169,
+        "componentsBeforeAreaFilter": 102,
+        "componentAreaFilterMinPx": 8
+      },
+      "semanticCaution": "colors, highlight and bright-support area are measured inside the manually marked Glyph ROI; overlapping stream/glow pixels remain ambiguous and are not asserted as glyph-only contribution"
+    }
+  ],
+  "glyphAndSceneRoisKeptSeparate": true,
+  "semanticGlyphBodyMask": "not uniquely recoverable from static overlapping emissions; use authored V1.1 outline for runtime shape"
+}

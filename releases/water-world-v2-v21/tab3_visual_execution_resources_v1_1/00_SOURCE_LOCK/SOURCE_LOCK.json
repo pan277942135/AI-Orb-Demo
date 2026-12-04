@@ -1,0 +1,73 @@
+{
+  "schema": "water-world-v2.1-r1-v1.1-source-lock/1.0",
+  "taskId": "WATER_WORLD_V21_VISUAL_EXECUTION_DESIGN_CLOSURE_R1",
+  "repository": "pan277942135/AI-Orb-Demo",
+  "targetBranch": "main",
+  "startingMainSha": "df4db04e8a357b3c258861ad1b5fd7ad4ee0f710",
+  "productionBaselineSha": "35f5e735d1ba2570968447ece20ffed60d2a0069",
+  "V1_0_sourceMainSha": "35f5e735d1ba2570968447ece20ffed60d2a0069",
+  "master": {
+    "path": "app/src/main/assets/Water World：鲫鱼凝字六帧分镜.png",
+    "sha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+    "expectedSha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+    "immutable": true
+  },
+  "V1_0": {
+    "directory": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0",
+    "zipPath": "releases/water-world-v2-v21/delivery/WATER_WORLD_V2_1_VISUAL_EXECUTION_RESOURCE_PACK_V1_0.zip",
+    "zipSha256": "f597ecc4d900cb6f93016a056abe57b2f295cd936c1be773bc10afc491cbfcd7",
+    "expectedZipSha256": "f597ecc4d900cb6f93016a056abe57b2f295cd936c1be773bc10afc491cbfcd7",
+    "zipBytes": 46304882,
+    "memberCount": 753,
+    "historicalAdmissionStatus": "RESOURCE_ADMISSION_BLOCKED",
+    "historicalReportsImmutable": true
+  },
+  "dynamicVideoReferences": [
+    {
+      "path": "public/assets/aistudio/SVID_20261120_144715_1_af7572d7.mp4",
+      "sha256": "af7572d7a9af2e4b3fcb0d4821753a1319f8c6502ab3d36cfc4b8920db46a1e9",
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 868,
+            "height": 1918,
+            "avg_frame_rate": "16000/911",
+            "nb_frames": "80"
+          }
+        ],
+        "format": {
+          "duration": "4.555000",
+          "size": "2303558"
+        }
+      },
+      "decodedBy": "ffmpeg libavcodec; contact sheet reviewed"
+    },
+    {
+      "path": "public/assets/aistudio/SVID_20261122_125445_1_06d6959e.mp4",
+      "sha256": "06d6959eed06a14ae5c056ae9bbdf196938b5ccd35545e71269254002fa36342",
+      "ffprobe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 868,
+            "height": 1920,
+            "avg_frame_rate": "360000/14123",
+            "nb_frames": "296"
+          }
+        ],
+        "format": {
+          "duration": "11.883000",
+          "size": "7442517"
+        }
+      },
+      "decodedBy": "ffmpeg libavcodec; contact sheet reviewed"
+    }
+  ],
+  "runtimeProductionChangesAllowed": false,
+  "evidenceStatus": "NO_CURRENT_SCENE_GPU_WATER_CONTRIBUTION_MASK_CAPTURE_FOUND"
+}

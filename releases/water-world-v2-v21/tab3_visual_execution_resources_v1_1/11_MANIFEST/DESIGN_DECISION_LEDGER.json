@@ -1,0 +1,46 @@
+{
+  "schema": "water-world-v2.1-design-decision-ledger/1.0",
+  "allNovelMotion": "AUTHORED_DESIGN",
+  "decisions": [
+    {
+      "id": "D01",
+      "decision": "one shared scene transform",
+      "status": "FROZEN"
+    },
+    {
+      "id": "D02",
+      "decision": "preserve V1.0 mask identities and author object-specific release behavior",
+      "status": "FROZEN"
+    },
+    {
+      "id": "D03",
+      "decision": "use deterministic 38-group authored stream mapping",
+      "status": "FROZEN"
+    },
+    {
+      "id": "D04",
+      "decision": "retain four fish through KF03 with outline identity",
+      "status": "FROZEN"
+    },
+    {
+      "id": "D05",
+      "decision": "derive ordered fill from geometric chains and label order authored",
+      "status": "FROZEN"
+    },
+    {
+      "id": "D06",
+      "decision": "separate body, cyan interior, highlight, gold edge and glow functions",
+      "status": "FROZEN"
+    },
+    {
+      "id": "D07",
+      "decision": "do not promote reference water proxy without current-scene capture identity",
+      "status": "RUNTIME_PENDING"
+    },
+    {
+      "id": "D08",
+      "decision": "keep KF05 and KF06 energy afterglow",
+      "status": "FROZEN"
+    }
+  ]
+}

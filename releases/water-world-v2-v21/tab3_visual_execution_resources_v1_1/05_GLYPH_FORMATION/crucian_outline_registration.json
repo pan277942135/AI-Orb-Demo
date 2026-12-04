@@ -1,0 +1,59 @@
+{
+  "schema": "water-world-v2.1-crucian-outline-registration/1.1",
+  "sourceGlyph": {
+    "path": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/05_GLYPH_PATHS/species/crucian_carp/glyph_outline.svg",
+    "sha256": "044fc4239287ccf5a1e9526d63b934531f616e7a6a2b64a8818c3cd282b381de",
+    "font": "MaShanZheng-Regular.ttf",
+    "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb"
+  },
+  "referenceBoxesFramePx": {
+    "KF04": [
+      26,
+      205,
+      300,
+      450
+    ],
+    "KF05": [
+      28,
+      218,
+      298,
+      415
+    ],
+    "KF06": [
+      26,
+      205,
+      300,
+      450
+    ]
+  },
+  "referenceOutline": {
+    "path": "crucian_reference_outline.svg",
+    "method": "thresholded bright cyan/white support within the V1.0 manually marked KF06 glyph ROI, then contour traced to SVG",
+    "supportMaskPath": "crucian_reference_outline_mask.png",
+    "supportPixelCount": 12721,
+    "connectedComponentsBeforeFilter": 102,
+    "componentsKept": 20,
+    "semanticStatus": "AMBIGUOUS_OVERLAP; static ribbons/highlights can cross the glyph ROI"
+  },
+  "registration": {
+    "scaleXY": [
+      2.0,
+      2.10744
+    ],
+    "translationScenePx": [
+      157,
+      382
+    ],
+    "rotationDegrees": 0,
+    "calibration": "fixed shared output bbox fit from V1.0 glyph alpha bbox to KF05/06 manual glyph-body bounds; same transform reused for all frames",
+    "normalizedGlyphWidthHeightRatio": 1.8431372549019607
+  },
+  "differenceAnalysis": {
+    "referenceStrokeIdentity": "observed highlights overlap with refraction streaks; some original glyph strokes cannot be uniquely separated",
+    "fontSkeleton": "geometry only",
+    "authoredOutlineMayPreserveCorrectCharacter": "yes",
+    "standardStrokeOrderClaim": false,
+    "fitStatus": "OFFLINE_FIT_TO_MANUAL_REFERENCE_BOUNDS; not pixel-unique due overlap"
+  },
+  "designProvenance": "AUTHORED_DESIGN; original TTF and source SVG untouched"
+}

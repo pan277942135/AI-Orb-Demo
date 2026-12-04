@@ -1,0 +1,39 @@
+{
+  "schema": "water-world-v2.1-stream-phase-visibility/1.1",
+  "runtimeDurationMs": 3200,
+  "phaseVisibility": {
+    "KF01": {
+      "main": 0,
+      "gold": 0,
+      "secondary": 0
+    },
+    "KF02": {
+      "main": 0.18,
+      "gold": 0.12,
+      "secondary": 0.08
+    },
+    "KF03": {
+      "main": 0.48,
+      "gold": 0.4,
+      "secondary": 0.36
+    },
+    "KF04": {
+      "main": 0.72,
+      "gold": 0.68,
+      "secondary": 0.56
+    },
+    "KF05": {
+      "main": 0.88,
+      "gold": 0.82,
+      "secondary": 0.67
+    },
+    "KF06": {
+      "main": 0.72,
+      "gold": 0.62,
+      "secondary": 0.45
+    }
+  },
+  "afterglowPolicy": "KF05 retains dominant cyan/gold perimeter and KF06 retains restrained water light and gold thread; no forced fade-out at 2260ms",
+  "implementationStatus": "DESIGN_CONTRACT_ONLY; OrbGlyphShaders.kt not modified",
+  "pathIdentityPersistentAcrossFrames": true
+}

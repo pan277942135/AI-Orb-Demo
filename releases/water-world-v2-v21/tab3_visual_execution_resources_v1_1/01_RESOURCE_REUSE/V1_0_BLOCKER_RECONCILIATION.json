@@ -1,0 +1,52 @@
+{
+  "schema": "water-world-v2.1-v1.0-blocker-reconciliation/1.0",
+  "historicalV1Admission": "RESOURCE_ADMISSION_BLOCKED",
+  "historicalReportChanged": false,
+  "reconciliation": {
+    "G0_SOURCE_LOCK": {
+      "status": "CARRIED_FORWARD_PASS",
+      "evidence": "new source lock records main, production baseline, master, V1.0 ZIP"
+    },
+    "G1_SIX_FRAME_CLOSURE": {
+      "status": "DESIGN_SUPPLEMENTED",
+      "evidence": "common scene camera, semantic map, object state matrix and offline recomposition"
+    },
+    "G2_MASK_CLOSURE": {
+      "status": "PARTIAL_DESIGN_ONLY",
+      "evidence": "46 identities retained; water runtime contribution remains proxy-only; RT01 pending"
+    },
+    "G3_DISSOLVE_FIELD_CLOSURE": {
+      "status": "DESIGN_SUPPLEMENTED",
+      "evidence": "per-object directional release and behavior/timing contracts"
+    },
+    "G4_ENERGY_STREAM_CLOSURE": {
+      "status": "DESIGN_SUPPLEMENTED",
+      "evidence": "7 main/gold and 8 secondary authored paths plus explicit 38-group mapping"
+    },
+    "G5_GLYPH_CLOSURE": {
+      "status": "DESIGN_SUPPLEMENTED",
+      "evidence": "separate calibrated glyph vector, registered measurements, dynamic authored display order; standard stroke order not asserted"
+    },
+    "G6_MATERIAL_CLOSURE": {
+      "status": "DESIGN_SUPPLEMENTED_OFFLINE",
+      "evidence": "distinct SDF/height/bevel/normal and appearance functions; physical properties remain fitted design values"
+    },
+    "G7_TIMELINE_EVIDENCE": {
+      "status": "DESIGN_TIMELINE_RETAINED",
+      "evidence": "recording seconds kept separate from runtime contract ms"
+    },
+    "G8_BINDING_CLOSURE": {
+      "status": "DESIGN_MAPPING_SUPPLEMENTED",
+      "evidence": "38/38 deterministic AUTHORED_EXECUTION_MAPPING entries; runtime consumer not changed"
+    },
+    "G9_FINAL_ZIP": {
+      "status": "REVALIDATE_V1_1_DELTA",
+      "evidence": "separate delta manifest, SHA256 and ZIP CRC"
+    }
+  },
+  "openRuntimeBlockers": [
+    "RT01 true current-scene Water Contribution Mask with matching snapshot/capture/context/scene identity",
+    "RT02-RT08 real production transition and device/GPU validation"
+  ],
+  "historicalV1_0ReportRemainsBlocked": true
+}

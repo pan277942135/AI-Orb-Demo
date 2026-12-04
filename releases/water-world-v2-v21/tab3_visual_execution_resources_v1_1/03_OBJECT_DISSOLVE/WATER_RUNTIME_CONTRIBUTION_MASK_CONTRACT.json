@@ -1,0 +1,53 @@
+{
+  "schema": "water-world-v2.1-runtime-water-contribution-mask/1.1",
+  "status": "RUNTIME_MASK_VALIDATION_PENDING",
+  "previewOnlySource": {
+    "v1MaskPath": "02_MASKS/object_masks/water/water__contribution_mask.png",
+    "sha256": "64c202f2f027d54a9eada4bf818d00ce14badd8ff09299c5ca88df65476d56d3",
+    "semantics": "FROZEN_SOURCE_REFERENCE_PROXY_NOT_MAIN_RENDERER_CAPTURE",
+    "allowed": "Offline preview only"
+  },
+  "doNotPromoteProxyToRuntime": true,
+  "productionCodeChanged": false,
+  "readOnlyAudit": {
+    "snapshot": "app/src/main/java/com/example/waterworld/transition/TransitionSceneSnapshot.kt; immutable T0, 56 DrawBindings, sceneGeneration, glContextGeneration, snapshotFingerprint",
+    "captureRequest": "app/src/main/java/com/example/waterworld/TransitionMaskCapture.kt; request carries CaptureIdentity and snapshot fields",
+    "glReadback": "app/src/main/java/com/example/waterworld/transition/TransitionGlCaptureBridge.kt; GL-thread request, same snapshot fingerprint, FBO complete and GL_NO_ERROR, exact PBO/fence identity",
+    "exporter": "app/src/main/java/com/example/waterworld/transition/OrbGlyphEvidenceExporter.kt; strict evidence validator, runtime SHA manifest and ZIP"
+  },
+  "runtimeAcquisitionContract": [
+    "Use the T0 TransitionSceneSnapshot from the same live scene/render generation; do not synthesize a snapshot from KF01 PNG.",
+    "Capture the water pass from the existing TransitionMaskCapturePipeline on the owning GL thread after the matching scene pass; preserve its captureId and full TransitionCaptureIdentity.",
+    "Require snapshotFingerprint, transitionId, sceneGeneration, glContextGeneration, objectId=water, maskType=CONTRIBUTION_MASK, FBO complete, GL_NO_ERROR, PBO fence READBACK_COMPLETE.",
+    "Hash the decoded 1254x1254 mask bytes; record captureId, snapshotFingerprint, sceneGeneration, glContextGeneration, frameId, bindingFingerprint, maskSha256 and renderer build commit in one manifest row.",
+    "Run OrbGlyphEvidenceExporter strict FULL validation; compare build_identity.json, prewarm_runtime_manifest.json, attempt_journal.json, transition_mask_capture_manifest.json and transition_mask_evidence_manifest.json identities before accepting.",
+    "Only replace V1.0 proxy references in a later runtime-authorized package after all identity checks pass; preserve prior proxy provenance and keep historical V1.0 unchanged."
+  ],
+  "requiredEvidenceFields": [
+    "captureId",
+    "transitionId",
+    "snapshotFingerprint",
+    "sceneGeneration",
+    "glContextGeneration",
+    "frameId",
+    "bindingFingerprintSha256",
+    "objectId",
+    "maskType",
+    "width",
+    "height",
+    "maskSha256",
+    "runtimeBuildCommit",
+    "readbackMode",
+    "fboComplete",
+    "glError"
+  ],
+  "evidenceSearch": {
+    "existingEvidenceZipPaths": [
+      "releases/water-world-v2-v21/TAB3_TRANSITION_EVIDENCE_V1_3.zip",
+      "releases/water-world-v2-v21/tab3_orb_glyph_transition_mvp_software_evidence/OrbGlyphTransition_Evidence.zip",
+      "releases/water-world-v2-v21/work3_full_dynamic_runtime/07_DELIVERY/WATER_WORLD_V2_1_WORK3_DYNAMIC_EVIDENCE.zip"
+    ],
+    "audit": "V1.3 ZIP contains NOT_CAPTURED.json; MVP ZIP contains six software keyframes only; Work3 ZIP has software render telemetry and no live capture identity. None closes RT01."
+  },
+  "runtimeGate": "RT01"
+}

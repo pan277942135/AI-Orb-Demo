@@ -1,0 +1,1510 @@
+{
+  "schema": "water-world-v2.1-object-dissolve-timeline/1.0",
+  "durationMs": 3200,
+  "frames": [
+    {
+      "keyFrame": "KF01",
+      "runtimeDesignMs": 0,
+      "recordingCounterSeconds": 0
+    },
+    {
+      "keyFrame": "KF02",
+      "runtimeDesignMs": 320,
+      "recordingCounterSeconds": 1
+    },
+    {
+      "keyFrame": "KF03",
+      "runtimeDesignMs": 960,
+      "recordingCounterSeconds": 2
+    },
+    {
+      "keyFrame": "KF04",
+      "runtimeDesignMs": 1760,
+      "recordingCounterSeconds": 3
+    },
+    {
+      "keyFrame": "KF05",
+      "runtimeDesignMs": 2560,
+      "recordingCounterSeconds": 5
+    },
+    {
+      "keyFrame": "KF06",
+      "runtimeDesignMs": 3200,
+      "recordingCounterSeconds": 7
+    }
+  ],
+  "objects": [
+    {
+      "objectId": "A01_back_upper_left",
+      "startMs": 150,
+      "endMs": 2870,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "A01_front_left_embrace",
+      "startMs": 172,
+      "endMs": 2852,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "A02_back_lower_halo",
+      "startMs": 194,
+      "endMs": 2834,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "A02_front_lower_strand",
+      "startMs": 216,
+      "endMs": 2870,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "C01_back_lower_thread",
+      "startMs": 150,
+      "endMs": 2852,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "C01_front_lower_right",
+      "startMs": 172,
+      "endMs": 2834,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "G01_back_arch",
+      "startMs": 194,
+      "endMs": 2870,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "G01_back_outer_veil",
+      "startMs": 216,
+      "endMs": 2852,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "G01_front_lower_sweep",
+      "startMs": 150,
+      "endMs": 2834,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "G02_back_right_rim",
+      "startMs": 172,
+      "endMs": 2870,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "G02_back_upper_arc",
+      "startMs": 194,
+      "endMs": 2852,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "G02_back_upper_hairline",
+      "startMs": 216,
+      "endMs": 2834,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "G02_front_right_embrace",
+      "startMs": 150,
+      "endMs": 2870,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.22
+        ]
+      ]
+    },
+    {
+      "objectId": "IB01",
+      "startMs": 622,
+      "endMs": 3182,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB02",
+      "startMs": 644,
+      "endMs": 3164,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB03",
+      "startMs": 666,
+      "endMs": 3200,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB04",
+      "startMs": 600,
+      "endMs": 3182,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB05",
+      "startMs": 622,
+      "endMs": 3164,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB06",
+      "startMs": 644,
+      "endMs": 3200,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB07",
+      "startMs": 666,
+      "endMs": 3182,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB08",
+      "startMs": 600,
+      "endMs": 3164,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB09",
+      "startMs": 622,
+      "endMs": 3200,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB10",
+      "startMs": 644,
+      "endMs": 3182,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB11",
+      "startMs": 666,
+      "endMs": 3164,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB12",
+      "startMs": 600,
+      "endMs": 3200,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB13",
+      "startMs": 622,
+      "endMs": 3182,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "IB14",
+      "startMs": 644,
+      "endMs": 3164,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.32
+        ]
+      ]
+    },
+    {
+      "objectId": "WW_FISH_01",
+      "startMs": 526,
+      "endMs": 2480,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "WW_FISH_02",
+      "startMs": 460,
+      "endMs": 2462,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "WW_FISH_03",
+      "startMs": 482,
+      "endMs": 2444,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "WW_FISH_04",
+      "startMs": 504,
+      "endMs": 2480,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "far_plant_left_bg",
+      "startMs": 366,
+      "endMs": 1982,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "far_plant_mid_bg",
+      "startMs": 300,
+      "endMs": 1964,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "far_plant_right_bg",
+      "startMs": 322,
+      "endMs": 2000,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "far_rock_left_bg",
+      "startMs": 694,
+      "endMs": 2102,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "far_rock_right_bg",
+      "startMs": 716,
+      "endMs": 2084,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "plant_left",
+      "startMs": 300,
+      "endMs": 2000,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "plant_mid_sprout",
+      "startMs": 322,
+      "endMs": 1982,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "plant_right",
+      "startMs": 344,
+      "endMs": 1964,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "rock_01",
+      "startMs": 716,
+      "endMs": 2120,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "rock_02",
+      "startMs": 650,
+      "endMs": 2102,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "rock_03",
+      "startMs": 672,
+      "endMs": 2084,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "sphere_back",
+      "startMs": 224,
+      "endMs": 920,
+      "nextIdentity": "OUTER_WATER_ORBIT",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "sphere_front",
+      "startMs": 246,
+      "endMs": 902,
+      "nextIdentity": "OUTER_WATER_ORBIT",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    },
+    {
+      "objectId": "underwater_caustics_lighting",
+      "startMs": 300,
+      "endMs": 1884,
+      "nextIdentity": "GLYPH_TARGET_CRUCIAN",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.16
+        ]
+      ]
+    },
+    {
+      "objectId": "water",
+      "startMs": 322,
+      "endMs": 1880,
+      "nextIdentity": "OUTER_WATER_ORBIT",
+      "shapeCurve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.1,
+          0.96
+        ],
+        [
+          0.3,
+          0.82
+        ],
+        [
+          0.5,
+          0.58
+        ],
+        [
+          0.75,
+          0.24
+        ],
+        [
+          1,
+          0.0
+        ]
+      ]
+    }
+  ]
+}

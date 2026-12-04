@@ -1,0 +1,99 @@
+{
+  "schema": "water-world-v2.1-common-scene-coordinate-contract/1.1",
+  "masterPx": {
+    "width": 1024,
+    "height": 1536,
+    "origin": "top-left"
+  },
+  "framePx": "V1.0 exact 323x626 frame crops; source coordinates unchanged",
+  "effectRoiPx": "V1.0 manually annotated per frame; used as the comparison viewport only",
+  "sceneCanvasPx": {
+    "width": 1254,
+    "height": 1254,
+    "origin": "top-left"
+  },
+  "sharedCamera": {
+    "scale": 3.45,
+    "anchorFramePx": [
+      161.5,
+      326.5
+    ],
+    "anchorScenePx": [
+      627,
+      627
+    ],
+    "matrix": [
+      [
+        3.45,
+        0,
+        69.825
+      ],
+      [
+        0,
+        3.45,
+        -499.425
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "selection": "one fixed scale and anchor for all keyframes; no per-frame fit/scale"
+  },
+  "sceneAnchors": {
+    "sceneCenterPx": [
+      627,
+      627
+    ],
+    "kf01OrbCenterPx": [
+      627,
+      596
+    ],
+    "kf01OrbRadiusPx": [
+      416,
+      414
+    ],
+    "backgroundFixedFeatures": [
+      {
+        "id": "ENV_BOKEH_LEFT_MID",
+        "scenePx": [
+          154,
+          250
+        ]
+      },
+      {
+        "id": "ENV_BOKEH_RIGHT_UPPER",
+        "scenePx": [
+          1062,
+          282
+        ]
+      }
+    ],
+    "glyphTargetRegionPx": [
+      155,
+      340,
+      1099,
+      894
+    ],
+    "glyphTargetCenterPx": [
+      627,
+      637
+    ],
+    "finalVisualWeightAnchorPx": [
+      627,
+      630
+    ]
+  },
+  "coordinateSpaces": {
+    "MASTER_PX": "master screenshot; not renderer space",
+    "FRAME_PX": "individual V1.0 frame crop",
+    "EFFECT_ROI": "manually marked comparison ROI",
+    "SCENE_CANVAS_PX": "shared 1254x1254 design canvas",
+    "OBJECT_LOCAL_UV": "mask bounds normalized to [0,1]",
+    "GLYPH_LOCAL_UV": "calibrated two-character mask normalized to [0,1]"
+  },
+  "perFrameV1TransformsPreservedForProvenance": true,
+  "sceneCameraPerFrameOverride": false,
+  "matrixUnits": "px"
+}

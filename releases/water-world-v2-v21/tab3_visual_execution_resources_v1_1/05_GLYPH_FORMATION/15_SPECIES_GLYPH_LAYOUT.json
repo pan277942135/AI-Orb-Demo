@@ -1,0 +1,201 @@
+{
+  "schema": "water-world-v2.1-species-glyph-layout/1.0",
+  "speciesCount": 15,
+  "layouts": [
+    {
+      "speciesKey": "bighead_carp",
+      "displayNameZh": "鳙鱼",
+      "classIndex": 0,
+      "cellRectPx": [
+        25,
+        28,
+        295,
+        278
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "black_carp",
+      "displayNameZh": "青鱼",
+      "classIndex": 1,
+      "cellRectPx": [
+        320,
+        28,
+        590,
+        278
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "catfish",
+      "displayNameZh": "鲶鱼",
+      "classIndex": 2,
+      "cellRectPx": [
+        615,
+        28,
+        885,
+        278
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "channel_catfish",
+      "displayNameZh": "叉尾鮰",
+      "classIndex": 3,
+      "cellRectPx": [
+        910,
+        28,
+        1180,
+        278
+      ],
+      "targetAspectRatio": 2.35,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "chinese_perch",
+      "displayNameZh": "鳜鱼",
+      "classIndex": 4,
+      "cellRectPx": [
+        1205,
+        28,
+        1475,
+        278
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "crucian_carp",
+      "displayNameZh": "鲫鱼",
+      "classIndex": 5,
+      "cellRectPx": [
+        25,
+        358,
+        295,
+        608
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "culter",
+      "displayNameZh": "翘嘴鱼",
+      "classIndex": 6,
+      "cellRectPx": [
+        320,
+        358,
+        590,
+        608
+      ],
+      "targetAspectRatio": 2.35,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "grass_carp",
+      "displayNameZh": "草鱼",
+      "classIndex": 7,
+      "cellRectPx": [
+        615,
+        358,
+        885,
+        608
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "redfin_culter",
+      "displayNameZh": "红梢",
+      "classIndex": 8,
+      "cellRectPx": [
+        910,
+        358,
+        1180,
+        608
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "silver_carp",
+      "displayNameZh": "白鲢",
+      "classIndex": 9,
+      "cellRectPx": [
+        1205,
+        358,
+        1475,
+        608
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "snakehead",
+      "displayNameZh": "黑鱼",
+      "classIndex": 10,
+      "cellRectPx": [
+        25,
+        688,
+        295,
+        938
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "striped_bass",
+      "displayNameZh": "鲈鱼",
+      "classIndex": 11,
+      "cellRectPx": [
+        320,
+        688,
+        590,
+        938
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "tilapia",
+      "displayNameZh": "罗非鱼",
+      "classIndex": 12,
+      "cellRectPx": [
+        615,
+        688,
+        885,
+        938
+      ],
+      "targetAspectRatio": 2.35,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "white_amur_bream",
+      "displayNameZh": "鳊鱼",
+      "classIndex": 13,
+      "cellRectPx": [
+        910,
+        688,
+        1180,
+        938
+      ],
+      "targetAspectRatio": 1.97,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    },
+    {
+      "speciesKey": "yellow_catfish",
+      "displayNameZh": "黄骨鱼",
+      "classIndex": 14,
+      "cellRectPx": [
+        1205,
+        688,
+        1475,
+        938
+      ],
+      "targetAspectRatio": 2.35,
+      "layoutStatus": "V1.0_VECTOR_OUTLINE_REUSED; NEW_DISPLAY_ORDER_SCHEMA"
+    }
+  ]
+}

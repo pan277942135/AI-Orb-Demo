@@ -1,0 +1,1435 @@
+{
+  "schema": "water-world-v2.1-visual-execution-resource-manifest/1.1",
+  "taskId": "WATER_WORLD_V21_VISUAL_EXECUTION_DESIGN_CLOSURE_R1",
+  "status": "VISUAL_EXECUTION_RESOURCE_BLOCKED",
+  "sourceMainSha": "df4db04e8a357b3c258861ad1b5fd7ad4ee0f710",
+  "productionBaselineSha": "35f5e735d1ba2570968447ece20ffed60d2a0069",
+  "sourceLock": "00_SOURCE_LOCK/SOURCE_LOCK.json",
+  "dimensions": {
+    "sceneCanvasPx": [
+      1254,
+      1254
+    ],
+    "durationMs": 3200,
+    "fps": 30,
+    "frameCount": 96
+  },
+  "resourceCounts": {
+    "objects": 46,
+    "particleSourceGroups": 38,
+    "candidateTraceDependencies": 97,
+    "authoredPrimaryAndGoldStreams": 7,
+    "authoredSecondaryStreams": 8,
+    "speciesGlyphDependencies": 15,
+    "materialLayers": 8
+  },
+  "runtimeClaims": {
+    "waterContributionMask": "RUNTIME_MASK_VALIDATION_PENDING",
+    "androidRuntime": "NOT_RUN",
+    "hardwareGpu": "NOT_RUN",
+    "apk": "NOT_BUILT"
+  },
+  "dependencies": [
+    {
+      "repositoryPath": "app/src/main/assets/Water World：鲫鱼凝字六帧分镜.png",
+      "sha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+      "bytes": 2139389,
+      "resolution": "required unchanged dependency; not copied into delta ZIP"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/delivery/WATER_WORLD_V2_1_VISUAL_EXECUTION_RESOURCE_PACK_V1_0.zip",
+      "sha256": "f597ecc4d900cb6f93016a056abe57b2f295cd936c1be773bc10afc491cbfcd7",
+      "bytes": 46304882,
+      "resolution": "required unchanged dependency; not copied into delta ZIP"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/00_SOURCE_LOCK/source_lock.json",
+      "sha256": "66357125b916f30aa7e3a862b6e23930db6c93c48e3c6c4389dde5304faf7f1e",
+      "bytes": 9587,
+      "resolution": "required unchanged dependency; not copied into delta ZIP"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/02_MASKS/mask_manifest.json",
+      "sha256": "6762c9299b900bc6789055baae0f1839715d201d3ad5bb950fe928d249fe87b3",
+      "bytes": 499880,
+      "resolution": "required unchanged dependency; not copied into delta ZIP"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/03_DISSOLVE_FIELDS/dissolve_manifest.json",
+      "sha256": "fe37a75e16e27f276dc9527ae08e2f84f3580786d9c875168191f21eea0050d2",
+      "bytes": 296399,
+      "resolution": "required unchanged dependency; not copied into delta ZIP"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/energy_stream_manifest.json",
+      "sha256": "d09e2371d1122d3c4f5df20df4a1d5d964c32c1ed35203a51e0f63f1a0aea67e",
+      "bytes": 8631654,
+      "resolution": "required unchanged dependency; not copied into delta ZIP"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/08_BINDINGS/particle_stream_binding.json",
+      "sha256": "8703aa92bcaf521c103ed6e12f4de7804c1608428c356091e6531885eeaa2db7",
+      "bytes": 67247,
+      "resolution": "required unchanged dependency; not copied into delta ZIP"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/05_GLYPH_PATHS/glyph_manifest.json",
+      "sha256": "9e27f07f09fea5b06ba4ef002448a53e0ec62994e695aba33e6b4f23815e2a11",
+      "bytes": 28129,
+      "resolution": "required unchanged dependency; not copied into delta ZIP"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/05_GLYPH_PATHS/species/crucian_carp/glyph_outline.svg",
+      "sha256": "044fc4239287ccf5a1e9526d63b934531f616e7a6a2b64a8818c3cd282b381de",
+      "bytes": 6923,
+      "resolution": "required unchanged dependency; not copied into delta ZIP"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0001.json",
+      "sha256": "7c23ccde25e6e8a6730f432c2eb0557f9603ecc0e78986b24a3338f0ab37597c",
+      "bytes": 1192609,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0002.json",
+      "sha256": "ee546211641a8fb5bd5ba31212cdb33942c479a050c01c1ae5e498f57ba82650",
+      "bytes": 46522,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0003.json",
+      "sha256": "a26d2bfa40f954d369be02bee6ba2f1df862c31c219df669b2878f5d4891c327",
+      "bytes": 12414,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0004.json",
+      "sha256": "e5be1995ac310b5095b8ee24a8ba10e38e9be932d9998918a90624b9d223db66",
+      "bytes": 10200,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0005.json",
+      "sha256": "8b77f79e96a361b294f110f49df8af5a6314f376f7043c559e2fc044a256f130",
+      "bytes": 7925,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0006.json",
+      "sha256": "efa2ff9ff75575869c161dcdac174473eb8a71cd42248995b12b73088f00ba44",
+      "bytes": 6989,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0007.json",
+      "sha256": "d83ea78ae9c0e24e65992d30994840f52712b5607b784f401a201d07363571c8",
+      "bytes": 6228,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0008.json",
+      "sha256": "c4de3e84a143275b8c50ee4a0f0a1c6618f699da30d8c4eeb85bc2816cab5d0a",
+      "bytes": 6051,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0009.json",
+      "sha256": "1ca6a059b2ce4510ce72b9da3cb117743cb61c5c5d0bb77c8bc88838ba5818e6",
+      "bytes": 4920,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0010.json",
+      "sha256": "da36e2564ebf8784d6266042c2e14d29b9692b6801bb6fe8765b98927fe999a8",
+      "bytes": 8853,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF01/kf01_trace_0011.json",
+      "sha256": "fd3943fcfab8c65765e596c416813d3656d249b3aa98a15c2b476f432e979258",
+      "bytes": 8159,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0001.json",
+      "sha256": "a0ccc693708c167459c1dcd340037164bbf4251f9716fef9f0baeb6933e80ef5",
+      "bytes": 1334891,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0002.json",
+      "sha256": "0ac402be7fdf9bb3df1dc5c49fd4e810673cedc911130ac994cd2437f09308e7",
+      "bytes": 33927,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0003.json",
+      "sha256": "532c25c65ed227ea147fae515132eea753570579367f56fcf3a834cdaf83d022",
+      "bytes": 44571,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0004.json",
+      "sha256": "90c99fdfd33c4bfa3f6c6117d5c20e64db950d0b6dc066381bfdccd5c83fd763",
+      "bytes": 24354,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0005.json",
+      "sha256": "5b2f35254ba755a9560f3989428822133eda1d8bdc73b2c555eeed2ea015dea0",
+      "bytes": 5871,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0006.json",
+      "sha256": "0695239a1b18d62af5c9768ee9d1645cdcd6d99ba4e82228e34970fcfa9f9b79",
+      "bytes": 5996,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0007.json",
+      "sha256": "fd566e517e9b7be71d3e91a9b16d268e9d29fb7bba88cdafec6ceafe8aefc122",
+      "bytes": 3658,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0008.json",
+      "sha256": "2136d1c043678f053c10c842c79857d8fdc604727092e4ad0ce8a4e4f473d8ac",
+      "bytes": 5431,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0009.json",
+      "sha256": "3639ab1f151b2d3e64f9b08dd38984f9b09fb6ec813dd7665af3be2c592eab42",
+      "bytes": 4911,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0010.json",
+      "sha256": "cf20684cd34352e9bb0510699d2ae0e5bf424abe29741fc2aae96187635666ff",
+      "bytes": 4567,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF02/kf02_trace_0011.json",
+      "sha256": "dd21575d70a3cf69e56c0eefb7b50e9ce51e1487d7e3f53f1321a43cca89a560",
+      "bytes": 5690,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0001.json",
+      "sha256": "8d92921864bb4a12cea32455ba0cb8f94421230939f5cbb4c6af5dfcd2400ea8",
+      "bytes": 303686,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0002.json",
+      "sha256": "85e269d6acdb403ab18b65ddcfc771c918bb61f141333a0eb1af9c66d09eede9",
+      "bytes": 191068,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0003.json",
+      "sha256": "ec09b679eb59837ffb3b6c1f0b9ba729183105fc8ad0991f44094a134cd220a8",
+      "bytes": 155035,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0004.json",
+      "sha256": "9e1b31fd36669f0e5b016def08b6f6fe0c64b659beff23ccf396a51a51abab86",
+      "bytes": 58677,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0005.json",
+      "sha256": "73ee80fac5ff87044f0c96260c959bb82ac4d67a480a15cc767c22a190bfc6cd",
+      "bytes": 73086,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0006.json",
+      "sha256": "58b4d9a184583a39544164562023dbed66f700431efe22f53465b4a50d4409b3",
+      "bytes": 57908,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0007.json",
+      "sha256": "7caf10072b0d7ff4a34ad37001ab83a70c5f4a7b53a5648f793285baba0d82d9",
+      "bytes": 39194,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0008.json",
+      "sha256": "92882f5333402910f1e57cb9eb9e57ac743833c8e3413bcb8f9017fdf73d30cf",
+      "bytes": 23649,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0009.json",
+      "sha256": "d2e901730580be7de61026494e55439d455dc1474303b586d41739a87060c21c",
+      "bytes": 20050,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0010.json",
+      "sha256": "57c92469835014a9b68e935022d87778908539164474d57a192322169e08cf7b",
+      "bytes": 17077,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0011.json",
+      "sha256": "c3231056adb2cabf67b68229382299859b5c04cefe7ac2f15134d46802252d8b",
+      "bytes": 9083,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0012.json",
+      "sha256": "8bbc9e2b802e64a928f2fe983c9304f6dd1b039c6192041dd7a645e68463ae27",
+      "bytes": 11248,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0013.json",
+      "sha256": "003cc0211808f6fab6635a742334d0ac9f75c95025562b25f0f4eead60160ae5",
+      "bytes": 7785,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0014.json",
+      "sha256": "b80e8f4feb158b2884c03a03c2b9bc58bec5d1ac1ee0986945facbaa89e2bc01",
+      "bytes": 10505,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0015.json",
+      "sha256": "827dac2086a9739d8397b5316696c0c13b3f645deaeca75ac1ffd7f533ecef13",
+      "bytes": 11331,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0016.json",
+      "sha256": "2317d80a651a703a04b5d378f2b8b9a3369abe71709106d61e5d5040628f1890",
+      "bytes": 9168,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0017.json",
+      "sha256": "4f5b311d61899a9a5af689cd018179e4c8d5e8659772c7f279c612440ec3e937",
+      "bytes": 10607,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0018.json",
+      "sha256": "42f291435336aabb0eea8c3774dc3c270524dadb369529495ef642bc56796c04",
+      "bytes": 8686,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0019.json",
+      "sha256": "aed2ca39389d8f1883f20da11eebf14b8459de068589dedb065a23c5bde806be",
+      "bytes": 9873,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0020.json",
+      "sha256": "2440c496e9679737f14342260ed07f14f9232f9c758c0d7a30e0cc0752ed7648",
+      "bytes": 8801,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0021.json",
+      "sha256": "fbb441a6767778e6e87fef23326451b7ed9f421aba83570f5a12aec7b9f21907",
+      "bytes": 4882,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0022.json",
+      "sha256": "6bfb0b0e373cd08c45367faf570391de1ad2061f88052302cc9938326be14d5e",
+      "bytes": 3463,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0023.json",
+      "sha256": "850ccb24a22d195002266de1063e1c7d75204054445e5f8bd84991ba3ce600eb",
+      "bytes": 5589,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0024.json",
+      "sha256": "34065fed3f47b238fbeaa78862c9bb43b1c1c9fd005388fb7c01361efde63ad0",
+      "bytes": 8256,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0025.json",
+      "sha256": "274f96ee10bbfac04b0f38cbbe801f8c6865263e35be51b48d07c7b07edbee09",
+      "bytes": 4639,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0026.json",
+      "sha256": "b959dae0995c93a83502887651779a378a8039bfd9f4c009ee647d628bd38c2b",
+      "bytes": 5635,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0027.json",
+      "sha256": "a9faf72b7fc047dcee4ad488f76e662199f95b5b11abec7c3f82dbbdacf3da67",
+      "bytes": 5595,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF03/kf03_trace_0028.json",
+      "sha256": "fd1d527156b41bd18d5ca4651f73eafa182a15921c58105c9dc438f360c4e41a",
+      "bytes": 5165,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0001.json",
+      "sha256": "8320e4bcb70a2e333e20ea306d8527c4fd544dc04fc962625de0bd2a68fa72b3",
+      "bytes": 923554,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0002.json",
+      "sha256": "0466ac9927d1ad67b4fd787da3f07b740ab01bc46976157b9488fdab9ace484f",
+      "bytes": 11618,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0003.json",
+      "sha256": "8bf0247088f1d23cdd55f86842445d65ea2eeb49e902701c63e75d36c2301eb5",
+      "bytes": 12459,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0004.json",
+      "sha256": "4560940dfecb5386afd8af484c5c3efd86cc141e400ca8f919cc4a82aaa47953",
+      "bytes": 16899,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0005.json",
+      "sha256": "20fc289f00be490fa3d7aab94e62a68ff3dd7b9af93b65964cfe60c16c85935c",
+      "bytes": 12548,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0006.json",
+      "sha256": "88a6ab941c63e19612d4acfa05e591d853d5576dbdd4e97c3c117862ff2d2709",
+      "bytes": 5484,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0007.json",
+      "sha256": "9b0cd5c82e3da45aeca1a876a4a145211ff4bef1fa426bb28e097c6617a31373",
+      "bytes": 8810,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0008.json",
+      "sha256": "8a5427268d57f05bb83eb0adf2b9efcfc4c862422bf57808324d413f5c19550f",
+      "bytes": 5786,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0009.json",
+      "sha256": "18a7969acb7b9c7adcae4f3d93c80a8fca2db5a61cfa3f3ac9ff6d4d8a142817",
+      "bytes": 5260,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0010.json",
+      "sha256": "956db3f070de047860ec78f29894616c5516fc3832dec82c48092e30f5f833d9",
+      "bytes": 6440,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0011.json",
+      "sha256": "d149f277861fc1a01b7b60a899dea11cd5fc40923ba7ba679486ab9b1c7dbdee",
+      "bytes": 5800,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF04/kf04_trace_0012.json",
+      "sha256": "febf520f8a70a91a505e5cb61fc10b727b89dfe94456e44f66afeef90340008a",
+      "bytes": 6108,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0001.json",
+      "sha256": "c88196dd98289a258196ada4ddc1d83da337cc4d06989f4e3e4b0d9f47c8d132",
+      "bytes": 391721,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0002.json",
+      "sha256": "f2ea8aaef3211c863e5e8e70fa086bf8c0bacc35aa7644375d7bdf4559c12b9f",
+      "bytes": 366300,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0003.json",
+      "sha256": "c18a54d184ac19996a9714868a6d37949472e383227c0f6dbdf62c6b67546d78",
+      "bytes": 78698,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0004.json",
+      "sha256": "f2376037e82f7237a4f387f4fd7d4f31e5827dbb5b3c068835f384a866c13660",
+      "bytes": 74849,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0005.json",
+      "sha256": "f4ed0262c727c76a83f22dd97fd3e50117fff183b22ed85edd6bd3d21fdbafd0",
+      "bytes": 16574,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0006.json",
+      "sha256": "1c043da1bbd523ec61c5a41d0da4453268e048c66f7754e8b90aa1aa8602d2fd",
+      "bytes": 6122,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0007.json",
+      "sha256": "0bf86610925a33ff7965dc38b6cba4299e1daa7f4efa24780e0f9975ce1e32f0",
+      "bytes": 16890,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0008.json",
+      "sha256": "ceb397d6e11361a503db2ef443692f3994570e0fe7e6aa8190d22ad9ccf2441b",
+      "bytes": 7881,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0009.json",
+      "sha256": "c855baf4ec898ce48f1dcf92074d0ff1a5db760d827cdd4f13f64735aac95727",
+      "bytes": 7220,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0010.json",
+      "sha256": "4826cae0451aa938622b719374b95171aae9bb282264ffdc3930088ffc24b25b",
+      "bytes": 8334,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0011.json",
+      "sha256": "657b33fe073f4b9d5c5249925702b3efcfedcef188d5789b407460d3cea12379",
+      "bytes": 5412,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0012.json",
+      "sha256": "92f42359be0e13086c0984310a5a29d6ca3a18b7b418f45da0d506c0bdbd011a",
+      "bytes": 6851,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0013.json",
+      "sha256": "fa8ab89095e8843de1681d05c5ca68dcad2c60404d521e003cf120dc910b8f38",
+      "bytes": 5811,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0014.json",
+      "sha256": "49e222a8eea6916e0f79e77dfb12593f316d8eade6508864c9193b5cf12eaee3",
+      "bytes": 8858,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0015.json",
+      "sha256": "a3fb083d0acab42d2dbd624c393a5974688850fea8c5951071b1a0f1627433ce",
+      "bytes": 6287,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF05/kf05_trace_0016.json",
+      "sha256": "ab4b250c0fbdbcf0ebbce921c77d77419a39c67f7ccf89421362e081c420f7a2",
+      "bytes": 4255,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0001.json",
+      "sha256": "8aa41ebdea0f39c25d3ea131b042a00ffa65d09cbf4ddb3a6da7ee567df09886",
+      "bytes": 387671,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0002.json",
+      "sha256": "5e23eccea2fefaac04dc5ef89bd16f89c8cf32b05e4e740b6a4f1627c7395a5b",
+      "bytes": 133109,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0003.json",
+      "sha256": "7a0dd0a2686c79fca5161557bb17249ce8def714bc2593aa3a02b17aa754ebc8",
+      "bytes": 98289,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0004.json",
+      "sha256": "15099fcfb97c0c9008032067f40467c832052c61dc660fc130e9d5f0bc7ca614",
+      "bytes": 88712,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0005.json",
+      "sha256": "af7465201639b30c49b47b279070c31b94334d787bb6d171d4045eee7a67ca13",
+      "bytes": 85226,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0006.json",
+      "sha256": "9fbcc3259085280f7c5dd346a0ae7a0990a43d9743b76b1df99869909bbd15e4",
+      "bytes": 61297,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0007.json",
+      "sha256": "e7fee81ef3a341770e88953fea926e22ec123c3ccb3d5ce41cd1d33a9dd95698",
+      "bytes": 26231,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0008.json",
+      "sha256": "5b1f5b179f4f6bf646409cc8ac743f9712ed2eea7a78d7908b11d1b5a6a8a587",
+      "bytes": 6645,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0009.json",
+      "sha256": "09734e29506dc6abf3bdf0836b0ae22d8538718254534cd9e0ffb3b0f8a467a9",
+      "bytes": 14390,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0010.json",
+      "sha256": "b53b0afd3e4b76249d495ba734009145dabdca245e092e0b1e64c975f2b92b34",
+      "bytes": 4899,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0011.json",
+      "sha256": "f5d2ac3ee5fec48a79e6ffaea7dd2f14fe501ac1e669637393b442a6c06afe34",
+      "bytes": 8820,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0012.json",
+      "sha256": "5156caf2436111659db193536415f6b07a52498f6cb1d6150fb6386a7499d827",
+      "bytes": 6407,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0013.json",
+      "sha256": "2732e9f94f482d180f16cdc4e56a0ba0d40db3068f313300a865cd04f19eddda",
+      "bytes": 6325,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0014.json",
+      "sha256": "644b52e8ec524fe2d4e327c08c8cc826067036f65597effcf386906cfa7581a2",
+      "bytes": 5438,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0015.json",
+      "sha256": "ca469ccde3a55e28b296498729545dd5ae78e77fae649906ae77b4d3ca3f8147",
+      "bytes": 6710,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0016.json",
+      "sha256": "06b34bec94ca3d7b4089703a5c50858d614b80d454850fe1530871c79306f22d",
+      "bytes": 5732,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0017.json",
+      "sha256": "bb77ee96e70952f6c3dd238ac3aaa9db91c295490ef8216cd53510483dcbae5e",
+      "bytes": 3981,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0018.json",
+      "sha256": "eb4f4991cb75fbac482887f9556aeae427b5fc101b66a7429e3702c579b6746b",
+      "bytes": 4457,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    },
+    {
+      "repositoryPath": "releases/water-world-v2-v21/tab3_visual_execution_resources_v1_0/04_ENERGY_STREAMS/observed_traces/KF06/kf06_trace_0019.json",
+      "sha256": "44cea7cd592ceee1b5d2b4bee5724eec87aeaff1680c102dd6f9183a5d5ca4c8",
+      "bytes": 6130,
+      "resolution": "V1.0 candidate trace; unchanged, referenced only"
+    }
+  ],
+  "files": [
+    {
+      "path": "00_SOURCE_LOCK/SOURCE_LOCK.json",
+      "bytes": 2651,
+      "sha256": "535aa7314f4284664ee8792b5c2a9bc0cdca5e48e23e225d9742cc262591c0e6",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "01_RESOURCE_REUSE/MOTION_REFERENCE_AUDIT.md",
+      "bytes": 1343,
+      "sha256": "a3df04f11858a8c659f00d11c064bd8f57dc830dc027924e7f133b127274d889",
+      "mediaType": "text/markdown"
+    },
+    {
+      "path": "01_RESOURCE_REUSE/R1_RESOURCE_REUSE_MATRIX.csv",
+      "bytes": 1838,
+      "sha256": "aaf959db75667e483269ae09018c28b92dca655ee462ee7dba16955f54363f87",
+      "mediaType": "text/csv"
+    },
+    {
+      "path": "01_RESOURCE_REUSE/V1_0_BLOCKER_RECONCILIATION.json",
+      "bytes": 2196,
+      "sha256": "6ff07d8917788c8a57877112be96d572979d90d3aad56ab5bd8f863ab18a8842",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "02_SEMANTIC_REGIONS/COMMON_SCENE_COORDINATE_CONTRACT.json",
+      "bytes": 1982,
+      "sha256": "2924e3d4c34383d38916d6253a87a8548403532e52f9cc6cc7f801bc46a12f2a",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "02_SEMANTIC_REGIONS/KF01_KF06_OBJECT_STATE_MATRIX.csv",
+      "bytes": 17360,
+      "sha256": "a79562ad5d7ed6ff2fe13c8739085caadf3b3726f356a1cb5e59aa026b145012",
+      "mediaType": "text/csv"
+    },
+    {
+      "path": "02_SEMANTIC_REGIONS/KF01_KF06_SEMANTIC_REGIONS.json",
+      "bytes": 34459,
+      "sha256": "e4d42c403851514f61d6fcf381cdc66a6feda8b90611234b74bd1b0610199bf4",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "02_SEMANTIC_REGIONS/KF01_SEMANTIC_OVERLAY.png",
+      "bytes": 1477819,
+      "sha256": "10ff57b35083d64a1796a49862cd4aa9d82fa955a7d7429946f46d73a7a93721",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "02_SEMANTIC_REGIONS/KF02_SEMANTIC_OVERLAY.png",
+      "bytes": 1630464,
+      "sha256": "689dc447086df7cbd5ee9422e8e7f32e9043ac558fcf1a7e4321f88699f85d02",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "02_SEMANTIC_REGIONS/KF03_SEMANTIC_OVERLAY.png",
+      "bytes": 1556596,
+      "sha256": "e1672dfe5c500d070f4d3a6f046015bab29cb5cc673d55b4f4f0a86b9130e941",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "02_SEMANTIC_REGIONS/KF04_SEMANTIC_OVERLAY.png",
+      "bytes": 1511342,
+      "sha256": "8b0f51395004f1b4b08d6a1f66d4b21c8b97fb4b1956f6cbbb91f21b3725d9fb",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "02_SEMANTIC_REGIONS/KF05_SEMANTIC_OVERLAY.png",
+      "bytes": 1450827,
+      "sha256": "52b1068533e19007c923a30702fa0666f52b121fb613186e582b9aefbecc8fa4",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "02_SEMANTIC_REGIONS/KF06_SEMANTIC_OVERLAY.png",
+      "bytes": 1313121,
+      "sha256": "8d7499ad0206286b4a097b2a5072d5ad0608e49f7d232f96bab15be7ce346f9d",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "03_OBJECT_DISSOLVE/DISSOLVE_BEHAVIOR_PREVIEW.mp4",
+      "bytes": 176328,
+      "sha256": "3d28b02fc80ed70fb28cf06d273694fe5694a89eea09667e8f7d532ff27bdf86",
+      "mediaType": "video/mp4"
+    },
+    {
+      "path": "03_OBJECT_DISSOLVE/OBJECT_DISSOLVE_BEHAVIOR_CONTRACT.json",
+      "bytes": 97759,
+      "sha256": "a2eed256b018235c77712ff9d4ad61cc13a8d6966297a9f061cbe667f7762c3b",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "03_OBJECT_DISSOLVE/OBJECT_DISSOLVE_TIMELINE.json",
+      "bytes": 22110,
+      "sha256": "18745adc591bf8098adb305d05534fc795c11f3d3b2b7a01c4325d9aaae9ecd9",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "03_OBJECT_DISSOLVE/OBJECT_RELEASE_OVERLAY.png",
+      "bytes": 1471455,
+      "sha256": "576f66100f2cbd9188ed3ca7241170f551765edc54d7ab6e5a132c7a7678eb75",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "03_OBJECT_DISSOLVE/WATER_RUNTIME_CONTRIBUTION_MASK_CONTRACT.json",
+      "bytes": 3339,
+      "sha256": "1d8e636ebbfb03048b6fc7d8d2af2ef7f8156464ca24bb4b24e886513fbfaebd",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "04_ENERGY_PATHS/ENERGY_STREAM_CONTINUITY_PREVIEW.mp4",
+      "bytes": 396956,
+      "sha256": "f72103347df87869cb2515f05a088ac235ded14a72da66a099b75c7804a1acec",
+      "mediaType": "video/mp4"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF01_ENERGY_PATHS.svg",
+      "bytes": 142,
+      "sha256": "f9798bf83532da8b487e1a9858a38fe8aa0cb4543b9c92d312ac03434a2eec51",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF01_ENERGY_PATH_OVERLAY.png",
+      "bytes": 6175,
+      "sha256": "71b4809e58bfa617b24c9132a4eb9dd00da3e88b1c323ef5ba63d8feae82e473",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF02_ENERGY_PATHS.svg",
+      "bytes": 68139,
+      "sha256": "a7eb5e9f55eca5cfd3638512f37e6deedeb57d57e5371246a30218917cd2e8ee",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF02_ENERGY_PATH_OVERLAY.png",
+      "bytes": 34185,
+      "sha256": "422991557dd6009110f07ffb8c4d3071a9a4d92f6fb1358b7e7f7f9a88c67128",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF03_ENERGY_PATHS.svg",
+      "bytes": 68139,
+      "sha256": "a792a36d197bfc4efda1bfdc5466a2acfbc0b6143e20accfa5e01d3b91f50062",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF03_ENERGY_PATH_OVERLAY.png",
+      "bytes": 34215,
+      "sha256": "f512cb4a3cf5e0a1ade56569b46689805060215f482bc5713d7a1be6b4b8927b",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF04_ENERGY_PATHS.svg",
+      "bytes": 68139,
+      "sha256": "92e2fa05cad145891f5b901557f7f8b66af2d374e9f6ee93118f64f4a47bfcf1",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF04_ENERGY_PATH_OVERLAY.png",
+      "bytes": 34190,
+      "sha256": "e9bdd6d84a50c79cee66874b1cbdea9c46b667af47b380a14f790efd4da067dc",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF05_ENERGY_PATHS.svg",
+      "bytes": 68139,
+      "sha256": "2dc55c178525563e728d56c89b51b57d7a04900671cdc2bf26f622c2afce41cb",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF05_ENERGY_PATH_OVERLAY.png",
+      "bytes": 34124,
+      "sha256": "611f40e5e3015179f2db42a0305630dd1d6f56096fee3ee9a0d8c033a68e734f",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF06_ENERGY_PATHS.svg",
+      "bytes": 68139,
+      "sha256": "2272b9c31b68b2753e2dc47afe906a5d310a173f457d6107bd7d56b81c3fc177",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "path": "04_ENERGY_PATHS/KF06_ENERGY_PATH_OVERLAY.png",
+      "bytes": 34148,
+      "sha256": "dc2f17bab148363f57516792ed054a76786287ab5ada8b12c2b18c9aa72a4886",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "04_ENERGY_PATHS/MAIN_ENERGY_PATH_LIBRARY.json",
+      "bytes": 462397,
+      "sha256": "1d4757200e4a8766b9070114d2a3283a30639ce227c591c8a4639f852e3605a1",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "04_ENERGY_PATHS/PARTICLE_GROUP_TO_STREAM_BINDING.json",
+      "bytes": 771356,
+      "sha256": "f4fad3a4e83c520dc3cfd42ab18a552303b027576e66003cfb49abdbc8d79d42",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "04_ENERGY_PATHS/SECONDARY_ENERGY_PATH_LIBRARY.json",
+      "bytes": 220006,
+      "sha256": "b48302e04c8b2ca11cd3cea21a3bcc3978e3b17e4745092542c58204e553c392",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "04_ENERGY_PATHS/STREAM_PHASE_VISIBILITY_CONTRACT.json",
+      "bytes": 900,
+      "sha256": "75b820bc0fc19938f41f58c6e8e984c2214b73db45e867371e1a0fb2c16b85ad",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/15_SPECIES_GLYPH_LAYOUT.json",
+      "bytes": 4561,
+      "sha256": "00b892dfc13a43a73d4bff8b034e415ec55bdae5d74bb3fd71516ffe67e985f5",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/15_SPECIES_GLYPH_LAYOUT_PREVIEW.png",
+      "bytes": 121308,
+      "sha256": "ff4d6c28dcffb0c2a2a5dd34dad3b86c12ecab6696b4a0f97094215e07054c7a",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/GLYPH_FORMATION_PREVIEW.mp4",
+      "bytes": 396956,
+      "sha256": "9aa3b1468fbcd6ca5f22e9badfdc4123c46f314e436634535f5cab7d30b6d38f",
+      "mediaType": "video/mp4"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/GLYPH_STROKE_FORMATION_CONTRACT.json",
+      "bytes": 65809,
+      "sha256": "388d681fb67d609a1e81e50c3837ed87a0e7cdf43b132cdc6cd5bcbfd30c6122",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/GLYPH_STROKE_ORDER_MAP.png",
+      "bytes": 9699,
+      "sha256": "c4ef5c9f568ba9d4fcfa9106daced6e010d1e9d6654ccad4283731b1cbe1eac1",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/GLYPH_STROKE_ORDER_MAP_LOCAL.png",
+      "bytes": 6428,
+      "sha256": "fce02c43c1f9bce217867094f1359ee73b2fa725b884f79a74bab7e7cdd04ff4",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/crucian_authored_outline.svg",
+      "bytes": 6779,
+      "sha256": "8a489756c54335945eca5ddafe50ae2544ec8ffa3fe80c71c556eeb95c46f674",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/crucian_outline_comparison.png",
+      "bytes": 534057,
+      "sha256": "e0bd87a9a9abe493e1cc8a7db4bef76a7c981fa966154d94c538cbee036061c3",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/crucian_outline_registration.json",
+      "bytes": 1956,
+      "sha256": "33dc61b3320d5afa292ac3185d08c7d17cc54284de038107c7f882cc0b798a02",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/crucian_reference_outline.svg",
+      "bytes": 36123,
+      "sha256": "561208f3e854862ac00894a5708d5bed989cb27481ba2b62ac89a458ad9fa244",
+      "mediaType": "image/svg+xml"
+    },
+    {
+      "path": "05_GLYPH_FORMATION/crucian_reference_outline_mask.png",
+      "bytes": 2993,
+      "sha256": "be700656a89787a0e0fe2b0c6cfb9302d4e11d01a3453406e51759cb1ee07841",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/CRYSTAL_MATERIAL_EXECUTION_PRESET.json",
+      "bytes": 2817,
+      "sha256": "7181192143f9107b1eabb74495f948757da68f938202008520f548ccee0cefc1",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/CRYSTAL_STROKE_MATERIAL_SWATCH.png",
+      "bytes": 91855,
+      "sha256": "27f58488c3bd4c3e2a8ea7924e9539be2dd9f06b983dd3c8f09520a6698be4b4",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/DIRECTIONAL_HIGHLIGHT_MASK.png",
+      "bytes": 14934,
+      "sha256": "8148abf496fb7ce8e9fdcfe9d5728fb6f35e00a064b16874e34409dc8172f9ee",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/GLYPH_APPEARANCE_CONTRACT.json",
+      "bytes": 6797,
+      "sha256": "12d3988c8ce6fb87f3a47911c61f0174867c44bda8e3347444dd73bcc451e174",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/GLYPH_BEVEL_FIELD.png",
+      "bytes": 39398,
+      "sha256": "7b3ea0424813d86031a39131652bc65b798049a35de76f6adae78b502074fd6e",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/GLYPH_FILL_MASK.png",
+      "bytes": 60169,
+      "sha256": "17108d24ad8c43344cf828a65dc364e9201190afaf7b58c19f3ab047657a5b1b",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/GLYPH_HEIGHT_FIELD.png",
+      "bytes": 40198,
+      "sha256": "0a89eea290e2f665e0ec818672abb5df3feba08f475227f50cbdbb903177f773",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/GLYPH_NORMAL_MAP.png",
+      "bytes": 70817,
+      "sha256": "cde2da04cea0ede18752fc7ae0afb98d069a8ce7acf67eecb4d5f9c97115c0f9",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/GLYPH_SDF.png",
+      "bytes": 76911,
+      "sha256": "cdafc3da996f8f0fe914069f8327dda31dd4681c52a9575a8128d6b98cfa7d5e",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/GOLD_EDGE_PROFILE.png",
+      "bytes": 29975,
+      "sha256": "80a76e55e18db0b1879ca1899fe1c1ca8907f3c06fe5d95cef98bf5fc74730f8",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/KF04_KF06_MATERIAL_COMPARISON.png",
+      "bytes": 117685,
+      "sha256": "da33189579301aa5e5f7b23f652e8f4d9dee1b15cbdf9415986f6f82fb723921",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/MATERIAL_LAYER_PROVENANCE.json",
+      "bytes": 1263,
+      "sha256": "d94bb7ca00b2478444394227988190a1ccae16a98de9bffce089821c7ec9f260",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "06_CRYSTAL_MATERIAL/VOLUME_GLOW_PROFILE.png",
+      "bytes": 82094,
+      "sha256": "246c9b4ee92231254941e646eacbc1d8de1635c9d8f63497477693803723df94",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "07_TIMELINE/SIX_FRAME_VISUAL_EXECUTION_TIMELINE.json",
+      "bytes": 8797,
+      "sha256": "30df6747c465483f0771bf2f7f0d9e6cbb309f7b54442b32b668a6d98a902d97",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF01/KF01_ANNOTATED_DESIGN.png",
+      "bytes": 1859311,
+      "sha256": "db016cdb8c8a61579548a08dc41f48e6bc6926a745d4a8e424dabf224af3a9fe",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF01/KF01_DIFFERENCE_HEATMAP.png",
+      "bytes": 1763880,
+      "sha256": "7ec3930f70a973ce8f6f98c070f612c9409613ba2b718ab697ec98fe484c5ebc",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF01/KF01_OVERLAY_50.png",
+      "bytes": 1947057,
+      "sha256": "2a7c96cbf73173f8329b3b02b89811c628e33bb334d7f3e97fb44f3f09af299a",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF01/KF01_RECOMPOSED.png",
+      "bytes": 1624095,
+      "sha256": "6294a389abbc0ad65bdb1defdad8ce538de77e8b92b8a44e34dbbe70afd68569",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF01/KF01_REFERENCE_IN_COMMON_SCENE.png",
+      "bytes": 1264196,
+      "sha256": "ee63b9d56de0a1010b5690aa2923d6f008060812404bed04fa3f2870833e63ea",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF01/KF01_VISUAL_METRICS.json",
+      "bytes": 792,
+      "sha256": "9189be49babe483f6c5d2414803d3608c6c1a8440f650d6d7e477da21055cdbe",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF02/KF02_ANNOTATED_DESIGN.png",
+      "bytes": 1858870,
+      "sha256": "041d3a9db2160fc397ee03eb9a6826cf2e27973106a40193f304483502a60bd8",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF02/KF02_DIFFERENCE_HEATMAP.png",
+      "bytes": 1846724,
+      "sha256": "17368f8679347e70fc17f151552267e35e54e178faab92be25075e55af5196d0",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF02/KF02_OVERLAY_50.png",
+      "bytes": 2002642,
+      "sha256": "d2bc2d6586543c4627fd53fc0030f02ac5c5ffad9d4f72eb9bc16509a9b90dd5",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF02/KF02_RECOMPOSED.png",
+      "bytes": 1621300,
+      "sha256": "ba5280bdb79f3d00cc048e30fe9320e1bf3745004bcb0810bfb43bce061378b4",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF02/KF02_REFERENCE_IN_COMMON_SCENE.png",
+      "bytes": 1401063,
+      "sha256": "bd1b9c7a1c0d235dba6200a1c94d34bcf9a603a1eb7a0e279295d888cb96cc74",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF02/KF02_VISUAL_METRICS.json",
+      "bytes": 793,
+      "sha256": "583134e3e8cf0e6310353a37d6b5c74098d076eded09ef29ee789de536adda2b",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF03/KF03_ANNOTATED_DESIGN.png",
+      "bytes": 1801026,
+      "sha256": "39315db2a1e34c33e2ec007fdfe3115a39c35c82a8aa04574003cb089216ffff",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF03/KF03_DIFFERENCE_HEATMAP.png",
+      "bytes": 1867222,
+      "sha256": "7cc77521c2af422819bfcedb2ea1feafcc87bb80d01581a82b763fe55363ae1a",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF03/KF03_OVERLAY_50.png",
+      "bytes": 1967661,
+      "sha256": "77e89f9920ab1a79e69061dc6feb077ac629a3c6445faa3a1afe9d02e4bf5fb1",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF03/KF03_RECOMPOSED.png",
+      "bytes": 1570860,
+      "sha256": "1b9f5a0282c4d929f77bcf222b50746579d3265f428d55668617db2881d86487",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF03/KF03_REFERENCE_IN_COMMON_SCENE.png",
+      "bytes": 1337049,
+      "sha256": "6c18e6b610a794de6ea2658d3d5140a64d0340ddda17144492429f57030863dd",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF03/KF03_VISUAL_METRICS.json",
+      "bytes": 794,
+      "sha256": "d50b9e58687102cb833bfc278a7852195a769c99f32305fd782dfee5bd345bec",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF04/KF04_ANNOTATED_DESIGN.png",
+      "bytes": 1673600,
+      "sha256": "724f00e8f2dc65c17da52148c87a48aa88bfc4276e27dc970a222b0d427bb4d1",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF04/KF04_DIFFERENCE_HEATMAP.png",
+      "bytes": 1767906,
+      "sha256": "4ee08cf8efeb11bc7437ba88936f92b6c48da4533ac20fcc8a28d09d6a65f67a",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF04/KF04_OVERLAY_50.png",
+      "bytes": 1913174,
+      "sha256": "ad05f467a6ef950c5edcc9ef8a388f64e9b757b4be11e95f33256b40c26b4d9a",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF04/KF04_RECOMPOSED.png",
+      "bytes": 1471774,
+      "sha256": "4f1624c940b6789f17637bd9617f0d4665f424b5943288f12f7ab3ae6cf99565",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF04/KF04_REFERENCE_IN_COMMON_SCENE.png",
+      "bytes": 1296713,
+      "sha256": "debb4dd49af1ed9364c45979e70dd1e1b72ae5bc961a20663596cf0eb656dcd1",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF04/KF04_VISUAL_METRICS.json",
+      "bytes": 795,
+      "sha256": "5b65c83869a60adc039409e32bf6f81ae11dbf2dbe96f3b056ee87acdb42f8af",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF05/KF05_ANNOTATED_DESIGN.png",
+      "bytes": 1624160,
+      "sha256": "2c2c0ed1868a1a0d1ee9e83a1b64f0dfd3aa10300a010976cf0d0e25c71bdb16",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF05/KF05_DIFFERENCE_HEATMAP.png",
+      "bytes": 1672023,
+      "sha256": "372aa23222b4967951400690d4ba7510b538799e139a6d999d21bd321236b5f9",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF05/KF05_OVERLAY_50.png",
+      "bytes": 1880861,
+      "sha256": "4bd11fde915eb19fbfc343cc7c07003af7571dd7dee625374acd0dc9c65d9155",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF05/KF05_RECOMPOSED.png",
+      "bytes": 1431577,
+      "sha256": "74293761957b9e026404de5e37d77ef2ed25bff9e21125acc9e0bc419ecb0684",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF05/KF05_REFERENCE_IN_COMMON_SCENE.png",
+      "bytes": 1239408,
+      "sha256": "e8090efbe651669dfd056e374014840e7c2137defd933d7a728b7c6f5d0cd96d",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF05/KF05_VISUAL_METRICS.json",
+      "bytes": 795,
+      "sha256": "aaafb4adeeaf212d779b95aa066cd14b284fa4f48a9287672a3ff3bd4adf06de",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF06/KF06_ANNOTATED_DESIGN.png",
+      "bytes": 1644609,
+      "sha256": "206f2a45f4983bc9d532609e71fd818ce61a6252da6441a0dd26fdbc2a0a9e65",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF06/KF06_DIFFERENCE_HEATMAP.png",
+      "bytes": 1629004,
+      "sha256": "8d8c579909a70a108d36aa159b4dfaf9b4fbd94297c58bc040f43577bf03ecab",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF06/KF06_OVERLAY_50.png",
+      "bytes": 1831395,
+      "sha256": "dd6841e2cd698a9b3b9c1fbdf44ff2deee8a503e0d7d17b1f03be74b40043470",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF06/KF06_RECOMPOSED.png",
+      "bytes": 1448312,
+      "sha256": "cc0fb1e8de6c6ce94c736c965531eda25eaf943f43feed8e79846ef21fa35ba8",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF06/KF06_REFERENCE_IN_COMMON_SCENE.png",
+      "bytes": 1121949,
+      "sha256": "b177f3b04043504796bce2a184b813eb6049428e6166c4754bd3d51ffe79602f",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "08_RECOMPOSITION/KF06/KF06_VISUAL_METRICS.json",
+      "bytes": 795,
+      "sha256": "06044bc998834aea0a3f2507da31df9473485cdcfd16ca4f194eea0c3bcb8a3f",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "08_RECOMPOSITION/RECOMPOSITION_EVALUATION.md",
+      "bytes": 1761,
+      "sha256": "7bc05ef0b849087aef64fdd5aba55fef1a1049d157a5e5b6aaf275dd97618306",
+      "mediaType": "text/markdown"
+    },
+    {
+      "path": "08_RECOMPOSITION/SIX_FRAME_METRICS_SUMMARY.json",
+      "bytes": 5695,
+      "sha256": "ba76d83bd8665575bcd07afe8c34fdf985b03e684701d2ad4092df50eba84e90",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "09_PREVIEWS/CRYSTAL_MATERIAL_SWATCH.png",
+      "bytes": 91855,
+      "sha256": "27f58488c3bd4c3e2a8ea7924e9539be2dd9f06b983dd3c8f09520a6698be4b4",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/DISSOLVE_BEHAVIOR_PREVIEW.mp4",
+      "bytes": 176328,
+      "sha256": "3d28b02fc80ed70fb28cf06d273694fe5694a89eea09667e8f7d532ff27bdf86",
+      "mediaType": "video/mp4"
+    },
+    {
+      "path": "09_PREVIEWS/ENERGY_STREAM_CONTINUITY_PREVIEW.mp4",
+      "bytes": 396956,
+      "sha256": "f72103347df87869cb2515f05a088ac235ded14a72da66a099b75c7804a1acec",
+      "mediaType": "video/mp4"
+    },
+    {
+      "path": "09_PREVIEWS/ENERGY_STREAM_OVERLAY.png",
+      "bytes": 326991,
+      "sha256": "1bc5d92ac401ba2e0fe52cb6b7f811698ca888800e66fdc528fad9facdbb555f",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/GLYPH_FORMATION_PREVIEW.mp4",
+      "bytes": 396956,
+      "sha256": "9aa3b1468fbcd6ca5f22e9badfdc4123c46f314e436634535f5cab7d30b6d38f",
+      "mediaType": "video/mp4"
+    },
+    {
+      "path": "09_PREVIEWS/GLYPH_OUTLINE_COMPARISON.png",
+      "bytes": 534057,
+      "sha256": "e0bd87a9a9abe493e1cc8a7db4bef76a7c981fa966154d94c538cbee036061c3",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_0_GLYPH_OUTLINE_COMPARISON.png",
+      "bytes": 1009737,
+      "sha256": "55b54e083c76143c625cd2d11ec6bcb816b4451227919fa1d8fd4fcb48b54216",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_0_OBJECT_RELEASE_OVERLAY.png",
+      "bytes": 1374751,
+      "sha256": "44a58739b3cf0c7dd0c3ee58b0cea9e77d62975891202ea94a08a7f7e11c540f",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_0_SIX_FRAME_COMPARISON.png",
+      "bytes": 997849,
+      "sha256": "3dbb5583acdf920570ab79e3d518b66dfeae5f913f0f430d83cb0125f47d1b54",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_1_CRYSTAL_MATERIAL_SWATCH.png",
+      "bytes": 92232,
+      "sha256": "92731a96b1bfd318b31749416eca3fd11d3b85329faa4eb483fdccc23c38ea1c",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_1_GLYPH_OUTLINE_COMPARISON.png",
+      "bytes": 534057,
+      "sha256": "e0bd87a9a9abe493e1cc8a7db4bef76a7c981fa966154d94c538cbee036061c3",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_1_OBJECT_RELEASE_OVERLAY.png",
+      "bytes": 1371146,
+      "sha256": "fd999b9332f4b7b3e9f353453f7980b99aebd3662abfb9b306751399f6ad4d3b",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_1_SIX_FRAME_COMPARISON.png",
+      "bytes": 993702,
+      "sha256": "cda59d5b659b246142bf184dfbf3798aa9d8e1fd12569c8c4bfe477d25287869",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_2_CRYSTAL_MATERIAL_SWATCH.png",
+      "bytes": 91880,
+      "sha256": "0a9025eeb51b74818f249d825b013fd6b00ca01495c188459e8e573a8c3d3a43",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_2_GLYPH_OUTLINE_COMPARISON.png",
+      "bytes": 534057,
+      "sha256": "e0bd87a9a9abe493e1cc8a7db4bef76a7c981fa966154d94c538cbee036061c3",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_2_OBJECT_RELEASE_OVERLAY.png",
+      "bytes": 1421705,
+      "sha256": "0f94f7df853704553f9beb396bf5e2f13e30a0b6f8c389f5484d5e4d77f43ce9",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/ITERATION_2_SIX_FRAME_COMPARISON.png",
+      "bytes": 1021053,
+      "sha256": "ed48cfc0196e702aa9a1613a1ce716ca7ebf48a9d4abddae9de4cb5dc3dd9df9",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/OBJECT_RELEASE_OVERLAY.png",
+      "bytes": 1471455,
+      "sha256": "576f66100f2cbd9188ed3ca7241170f551765edc54d7ab6e5a132c7a7678eb75",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/SIX_FRAME_COMPARISON.png",
+      "bytes": 1036636,
+      "sha256": "cfa0067e1e085080168b400eae8f85cae5c953802646d565fba50ababa5d2d29",
+      "mediaType": "image/png"
+    },
+    {
+      "path": "09_PREVIEWS/VISUAL_CORRECTION_LOG.md",
+      "bytes": 1772,
+      "sha256": "c3aab6f1ac62457d8159e187c312518f09e85047a204d3a6a21d7634a7dc2fae",
+      "mediaType": "text/markdown"
+    },
+    {
+      "path": "09_PREVIEWS/WATER_WORLD_VISUAL_EXECUTION_PREVIEW.mp4",
+      "bytes": 396956,
+      "sha256": "84c0475442ac6edf3d1b2c2f1227e3292c9e141e18238e0d047cfcb3c99d312f",
+      "mediaType": "video/mp4"
+    },
+    {
+      "path": "10_RUNTIME_HANDOFF/RT01_RT08_RUNTIME_GATE_REGISTER.json",
+      "bytes": 1893,
+      "sha256": "53c4aeb8e969e3ab911f57cf2e0975b124f4027007b3bfb0fbc65ee4e8f62ec9",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "10_RUNTIME_HANDOFF/RUNTIME_HANDOFF.md",
+      "bytes": 957,
+      "sha256": "096bac622c40dcc4d9f6636e4529fb2ec6526cb6af34094c4e90f6c3ae789b85",
+      "mediaType": "text/markdown"
+    },
+    {
+      "path": "11_MANIFEST/DESIGN_DECISION_LEDGER.json",
+      "bytes": 1208,
+      "sha256": "826c472e53721f9ba3517e8e0630dd260f0f539874773fd1aba4dfc6a4b53b4c",
+      "mediaType": "application/json"
+    },
+    {
+      "path": "11_MANIFEST/RESOURCE_ADMISSION_REPORT.md",
+      "bytes": 1835,
+      "sha256": "0b4093935c8fa8246a2e6b239a387ea66d3295c5320c3252456d8d30856f6e6c",
+      "mediaType": "text/markdown"
+    },
+    {
+      "path": "11_MANIFEST/RESOURCE_REUSE_MATRIX.csv",
+      "bytes": 1838,
+      "sha256": "aaf959db75667e483269ae09018c28b92dca655ee462ee7dba16955f54363f87",
+      "mediaType": "text/csv"
+    },
+    {
+      "path": "11_MANIFEST/RESOURCE_VALIDATION_REPORT.md",
+      "bytes": 1715,
+      "sha256": "b37602b4bb21047f3befc0af86688191dd84b8b3893c8963f1d284cb1afe1084",
+      "mediaType": "text/markdown"
+    },
+    {
+      "path": "11_MANIFEST/ZIP_VALIDATION.json",
+      "bytes": 387,
+      "sha256": "6a6441a735b63122743cc38891aea0acf790f93b88da8dec70d47a21d202a9e5",
+      "mediaType": "application/json"
+    }
+  ],
+  "fileCount": 126,
+  "externalDependencyCount": 106,
+  "userReview": {
+    "required": true,
+    "signed": false,
+    "finalAdmission": "BLOCKED_BY_R5_R7_VISUAL_FIDELITY"
+  }
+}

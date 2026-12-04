@@ -1,0 +1,59 @@
+{
+  "schema": "water-world-v2.1-r1-runtime-gate-register/1.0",
+  "gates": [
+    {
+      "gate": "RT01",
+      "status": "RUNTIME_VALIDATION_PENDING",
+      "requirement": "current live T0 Water Contribution Mask with snapshot/capture/context/scene identity and decoded SHA256"
+    },
+    {
+      "gate": "RT02",
+      "status": "RUNTIME_VALIDATION_PENDING",
+      "requirement": "46 object fields consumed by production renderer with directional continuity evidence"
+    },
+    {
+      "gate": "RT03",
+      "status": "RUNTIME_VALIDATION_PENDING",
+      "requirement": "38 source groups traced into main stream IDs from the same runtime capture identity"
+    },
+    {
+      "gate": "RT04",
+      "status": "RUNTIME_VALIDATION_PENDING",
+      "requirement": "GPU continuous crucian stroke generation and no full glyph bitmap pop-in"
+    },
+    {
+      "gate": "RT05",
+      "status": "RUNTIME_VALIDATION_PENDING",
+      "requirement": "crystal material Shader output on GLES device with brightness/edge checks"
+    },
+    {
+      "gate": "RT06",
+      "status": "RUNTIME_VALIDATION_PENDING",
+      "requirement": "3200 ms production transition and phase continuity at six timestamps"
+    },
+    {
+      "gate": "RT07",
+      "status": "RUNTIME_VALIDATION_PENDING",
+      "requirement": "six frame high-fidelity device review against the master under fixed viewport"
+    },
+    {
+      "gate": "RT08",
+      "status": "RUNTIME_VALIDATION_PENDING",
+      "requirement": "real click, prewarm, cache and stability regression with exact build/scene evidence"
+    }
+  ],
+  "deviceTestingRun": false,
+  "androidBuildRun": false,
+  "apkProduced": false,
+  "evidenceRequired": true,
+  "requiredIdentityFields": [
+    "runtimeBuildCommit",
+    "snapshotFingerprint",
+    "captureId",
+    "sceneGeneration",
+    "glContextGeneration",
+    "frameId",
+    "bindingFingerprintSha256",
+    "maskSha256"
+  ]
+}

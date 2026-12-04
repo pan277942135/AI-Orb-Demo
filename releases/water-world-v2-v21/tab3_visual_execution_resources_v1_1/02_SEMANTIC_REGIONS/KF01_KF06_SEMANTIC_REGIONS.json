@@ -1,0 +1,1340 @@
+{
+  "schema": "water-world-v2.1-kf-semantic-regions/1.1",
+  "masterSha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+  "coordinateContract": "COMMON_SCENE_COORDINATE_CONTRACT.json",
+  "provenance": "manual visual annotation cross-checked with frozen V1.0 model masks; ambiguous overlaps retained as AMBIGUOUS",
+  "records": [
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "GLASS_SHELL",
+      "referenceIdentity": "glass_shell",
+      "visibilityStatus": "VISIBLE_CLEAR",
+      "framePxBBox": [
+        35,
+        181,
+        281,
+        478
+      ],
+      "normalizedFrameBounds01": [
+        0.10836,
+        0.28914,
+        0.86997,
+        0.76358
+      ],
+      "overlayColorRgb": [
+        126,
+        235,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "GLASS_SHELL",
+      "referenceIdentity": "glass_shell",
+      "visibilityStatus": "VISIBLE_WITH_INCREASING_OVERLAP",
+      "framePxBBox": [
+        34,
+        181,
+        284,
+        470
+      ],
+      "normalizedFrameBounds01": [
+        0.10526,
+        0.28914,
+        0.87926,
+        0.7508
+      ],
+      "overlayColorRgb": [
+        126,
+        235,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "GLASS_SHELL",
+      "referenceIdentity": "glass_shell",
+      "visibilityStatus": "AMBIGUOUS_OVERLAPPING_FLUID_AND_LIGHT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        126,
+        235,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "GLASS_SHELL",
+      "referenceIdentity": "glass_shell",
+      "visibilityStatus": "AMBIGUOUS_OVERLAPPING_FLUID_AND_LIGHT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        126,
+        235,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "GLASS_SHELL",
+      "referenceIdentity": "glass_shell",
+      "visibilityStatus": "AMBIGUOUS_OVERLAPPING_FLUID_AND_LIGHT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        126,
+        235,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "GLASS_SHELL",
+      "referenceIdentity": "glass_shell",
+      "visibilityStatus": "AMBIGUOUS_OVERLAPPING_FLUID_AND_LIGHT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        126,
+        235,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "WATER_VOLUME",
+      "referenceIdentity": "water_interior",
+      "visibilityStatus": "VISIBLE_AMBIGUOUS_OVERLAP",
+      "framePxBBox": [
+        35,
+        191,
+        280,
+        472
+      ],
+      "normalizedFrameBounds01": [
+        0.10836,
+        0.30511,
+        0.86687,
+        0.75399
+      ],
+      "overlayColorRgb": [
+        40,
+        197,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "WATER_VOLUME",
+      "referenceIdentity": "water_interior",
+      "visibilityStatus": "VISIBLE_WITH_INCREASING_OVERLAP",
+      "framePxBBox": [
+        35,
+        190,
+        286,
+        470
+      ],
+      "normalizedFrameBounds01": [
+        0.10836,
+        0.30351,
+        0.88545,
+        0.7508
+      ],
+      "overlayColorRgb": [
+        40,
+        197,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "WATER_VOLUME",
+      "referenceIdentity": "water_interior",
+      "visibilityStatus": "AMBIGUOUS_OVERLAPPING_FLUID_AND_LIGHT",
+      "framePxBBox": [
+        25,
+        190,
+        300,
+        475
+      ],
+      "normalizedFrameBounds01": [
+        0.0774,
+        0.30351,
+        0.92879,
+        0.75879
+      ],
+      "overlayColorRgb": [
+        40,
+        197,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "WATER_VOLUME",
+      "referenceIdentity": "water_interior",
+      "visibilityStatus": "AMBIGUOUS_OVERLAPPING_FLUID_AND_LIGHT",
+      "framePxBBox": [
+        10,
+        185,
+        305,
+        475
+      ],
+      "normalizedFrameBounds01": [
+        0.03096,
+        0.29553,
+        0.94427,
+        0.75879
+      ],
+      "overlayColorRgb": [
+        40,
+        197,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "WATER_VOLUME",
+      "referenceIdentity": "water_interior",
+      "visibilityStatus": "AMBIGUOUS_OVERLAPPING_FLUID_AND_LIGHT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        40,
+        197,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "WATER_VOLUME",
+      "referenceIdentity": "water_interior",
+      "visibilityStatus": "AMBIGUOUS_OVERLAPPING_FLUID_AND_LIGHT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        40,
+        197,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "FISH_LIQUID_FORM",
+      "referenceIdentity": "four_fish",
+      "visibilityStatus": "VISIBLE_COUNT_4",
+      "framePxBBox": [
+        90,
+        244,
+        230,
+        380
+      ],
+      "normalizedFrameBounds01": [
+        0.27864,
+        0.38978,
+        0.71207,
+        0.60703
+      ],
+      "overlayColorRgb": [
+        255,
+        211,
+        85
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "FISH_LIQUID_FORM",
+      "referenceIdentity": "four_fish",
+      "visibilityStatus": "VISIBLE_COUNT_4",
+      "framePxBBox": [
+        74,
+        237,
+        277,
+        390
+      ],
+      "normalizedFrameBounds01": [
+        0.2291,
+        0.37859,
+        0.85759,
+        0.623
+      ],
+      "overlayColorRgb": [
+        255,
+        211,
+        85
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "FISH_LIQUID_FORM",
+      "referenceIdentity": "four_fish",
+      "visibilityStatus": "VISIBLE_COUNT_4",
+      "framePxBBox": [
+        22,
+        246,
+        301,
+        441
+      ],
+      "normalizedFrameBounds01": [
+        0.06811,
+        0.39297,
+        0.93189,
+        0.70447
+      ],
+      "overlayColorRgb": [
+        255,
+        211,
+        85
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "FISH_LIQUID_FORM",
+      "referenceIdentity": "four_fish",
+      "visibilityStatus": "AMBIGUOUS_FISH_SHAPED_LIGHT",
+      "framePxBBox": [
+        30,
+        251,
+        295,
+        429
+      ],
+      "normalizedFrameBounds01": [
+        0.09288,
+        0.40096,
+        0.91331,
+        0.6853
+      ],
+      "overlayColorRgb": [
+        255,
+        211,
+        85
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "FISH_LIQUID_FORM",
+      "referenceIdentity": "four_fish",
+      "visibilityStatus": "NOT_IDENTIFIABLE_AS_SOURCE_FISH",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        255,
+        211,
+        85
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "FISH_LIQUID_FORM",
+      "referenceIdentity": "four_fish",
+      "visibilityStatus": "NOT_IDENTIFIABLE_AS_SOURCE_FISH",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        255,
+        211,
+        85
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "PLANT_FLOW",
+      "referenceIdentity": "aquatic_plants",
+      "visibilityStatus": "VISIBLE_CLEAR",
+      "framePxBBox": [
+        38,
+        333,
+        276,
+        458
+      ],
+      "normalizedFrameBounds01": [
+        0.11765,
+        0.53195,
+        0.85449,
+        0.73163
+      ],
+      "overlayColorRgb": [
+        83,
+        255,
+        120
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "PLANT_FLOW",
+      "referenceIdentity": "aquatic_plants",
+      "visibilityStatus": "VISIBLE_WITH_INCREASING_OVERLAP",
+      "framePxBBox": [
+        33,
+        329,
+        278,
+        461
+      ],
+      "normalizedFrameBounds01": [
+        0.10217,
+        0.52556,
+        0.86068,
+        0.73642
+      ],
+      "overlayColorRgb": [
+        83,
+        255,
+        120
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "PLANT_FLOW",
+      "referenceIdentity": "aquatic_plants",
+      "visibilityStatus": "AMBIGUOUS_DISSOLVING_ECOLOGY",
+      "framePxBBox": [
+        10,
+        336,
+        302,
+        462
+      ],
+      "normalizedFrameBounds01": [
+        0.03096,
+        0.53674,
+        0.93498,
+        0.73802
+      ],
+      "overlayColorRgb": [
+        83,
+        255,
+        120
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "PLANT_FLOW",
+      "referenceIdentity": "aquatic_plants",
+      "visibilityStatus": "NOT_IDENTIFIABLE_AS_SOURCE_OBJECT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        83,
+        255,
+        120
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "PLANT_FLOW",
+      "referenceIdentity": "aquatic_plants",
+      "visibilityStatus": "NOT_IDENTIFIABLE_AS_SOURCE_OBJECT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        83,
+        255,
+        120
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "PLANT_FLOW",
+      "referenceIdentity": "aquatic_plants",
+      "visibilityStatus": "NOT_IDENTIFIABLE_AS_SOURCE_OBJECT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        83,
+        255,
+        120
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "ROCK_RELEASE",
+      "referenceIdentity": "rocks",
+      "visibilityStatus": "VISIBLE_CLEAR",
+      "framePxBBox": [
+        76,
+        370,
+        249,
+        459
+      ],
+      "normalizedFrameBounds01": [
+        0.23529,
+        0.59105,
+        0.7709,
+        0.73323
+      ],
+      "overlayColorRgb": [
+        194,
+        186,
+        124
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "ROCK_RELEASE",
+      "referenceIdentity": "rocks",
+      "visibilityStatus": "VISIBLE_WITH_INCREASING_OVERLAP",
+      "framePxBBox": [
+        58,
+        368,
+        266,
+        465
+      ],
+      "normalizedFrameBounds01": [
+        0.17957,
+        0.58786,
+        0.82353,
+        0.74281
+      ],
+      "overlayColorRgb": [
+        194,
+        186,
+        124
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "ROCK_RELEASE",
+      "referenceIdentity": "rocks",
+      "visibilityStatus": "AMBIGUOUS_DISSOLVING_ECOLOGY",
+      "framePxBBox": [
+        22,
+        377,
+        296,
+        471
+      ],
+      "normalizedFrameBounds01": [
+        0.06811,
+        0.60224,
+        0.91641,
+        0.7524
+      ],
+      "overlayColorRgb": [
+        194,
+        186,
+        124
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "ROCK_RELEASE",
+      "referenceIdentity": "rocks",
+      "visibilityStatus": "NOT_IDENTIFIABLE_AS_SOURCE_OBJECT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        194,
+        186,
+        124
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "ROCK_RELEASE",
+      "referenceIdentity": "rocks",
+      "visibilityStatus": "NOT_IDENTIFIABLE_AS_SOURCE_OBJECT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        194,
+        186,
+        124
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "ROCK_RELEASE",
+      "referenceIdentity": "rocks",
+      "visibilityStatus": "NOT_IDENTIFIABLE_AS_SOURCE_OBJECT",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        194,
+        186,
+        124
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "RESIDENT_RIBBON",
+      "referenceIdentity": "resident_water_light",
+      "visibilityStatus": "VISIBLE_OVERLAP",
+      "framePxBBox": [
+        8,
+        150,
+        316,
+        495
+      ],
+      "normalizedFrameBounds01": [
+        0.02477,
+        0.23962,
+        0.97833,
+        0.79073
+      ],
+      "overlayColorRgb": [
+        103,
+        244,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "RESIDENT_RIBBON",
+      "referenceIdentity": "resident_water_light",
+      "visibilityStatus": "VISIBLE_WITH_INCREASING_OVERLAP",
+      "framePxBBox": [
+        7,
+        150,
+        316,
+        495
+      ],
+      "normalizedFrameBounds01": [
+        0.02167,
+        0.23962,
+        0.97833,
+        0.79073
+      ],
+      "overlayColorRgb": [
+        103,
+        244,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "RESIDENT_RIBBON",
+      "referenceIdentity": "resident_water_light",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        6,
+        150,
+        317,
+        500
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23962,
+        0.98142,
+        0.79872
+      ],
+      "overlayColorRgb": [
+        103,
+        244,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "RESIDENT_RIBBON",
+      "referenceIdentity": "resident_water_light",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        6,
+        150,
+        317,
+        500
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23962,
+        0.98142,
+        0.79872
+      ],
+      "overlayColorRgb": [
+        103,
+        244,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "RESIDENT_RIBBON",
+      "referenceIdentity": "resident_water_light",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        6,
+        150,
+        317,
+        500
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23962,
+        0.98142,
+        0.79872
+      ],
+      "overlayColorRgb": [
+        103,
+        244,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "RESIDENT_RIBBON",
+      "referenceIdentity": "resident_water_light",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        6,
+        150,
+        317,
+        500
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23962,
+        0.98142,
+        0.79872
+      ],
+      "overlayColorRgb": [
+        103,
+        244,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "GOLD_FILAMENT",
+      "referenceIdentity": "golden_filaments",
+      "visibilityStatus": "VISIBLE_OVERLAP",
+      "framePxBBox": [
+        6,
+        145,
+        317,
+        505
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23163,
+        0.98142,
+        0.80671
+      ],
+      "overlayColorRgb": [
+        255,
+        194,
+        65
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "GOLD_FILAMENT",
+      "referenceIdentity": "golden_filaments",
+      "visibilityStatus": "VISIBLE_WITH_INCREASING_OVERLAP",
+      "framePxBBox": [
+        6,
+        145,
+        317,
+        505
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23163,
+        0.98142,
+        0.80671
+      ],
+      "overlayColorRgb": [
+        255,
+        194,
+        65
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "GOLD_FILAMENT",
+      "referenceIdentity": "golden_filaments",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        6,
+        145,
+        317,
+        505
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23163,
+        0.98142,
+        0.80671
+      ],
+      "overlayColorRgb": [
+        255,
+        194,
+        65
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "GOLD_FILAMENT",
+      "referenceIdentity": "golden_filaments",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        6,
+        145,
+        317,
+        505
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23163,
+        0.98142,
+        0.80671
+      ],
+      "overlayColorRgb": [
+        255,
+        194,
+        65
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "GOLD_FILAMENT",
+      "referenceIdentity": "golden_filaments",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        6,
+        145,
+        317,
+        505
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23163,
+        0.98142,
+        0.80671
+      ],
+      "overlayColorRgb": [
+        255,
+        194,
+        65
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "GOLD_FILAMENT",
+      "referenceIdentity": "golden_filaments",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        6,
+        145,
+        317,
+        505
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23163,
+        0.98142,
+        0.80671
+      ],
+      "overlayColorRgb": [
+        255,
+        194,
+        65
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "BUBBLE_DROPLET",
+      "referenceIdentity": "bubbles_droplets",
+      "visibilityStatus": "VISIBLE_COUNT_AMBIGUOUS",
+      "framePxBBox": [
+        20,
+        155,
+        310,
+        495
+      ],
+      "normalizedFrameBounds01": [
+        0.06192,
+        0.2476,
+        0.95975,
+        0.79073
+      ],
+      "overlayColorRgb": [
+        149,
+        238,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "BUBBLE_DROPLET",
+      "referenceIdentity": "bubbles_droplets",
+      "visibilityStatus": "VISIBLE_WITH_INCREASING_OVERLAP",
+      "framePxBBox": [
+        20,
+        155,
+        310,
+        495
+      ],
+      "normalizedFrameBounds01": [
+        0.06192,
+        0.2476,
+        0.95975,
+        0.79073
+      ],
+      "overlayColorRgb": [
+        149,
+        238,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "BUBBLE_DROPLET",
+      "referenceIdentity": "bubbles_droplets",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        20,
+        155,
+        310,
+        495
+      ],
+      "normalizedFrameBounds01": [
+        0.06192,
+        0.2476,
+        0.95975,
+        0.79073
+      ],
+      "overlayColorRgb": [
+        149,
+        238,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "BUBBLE_DROPLET",
+      "referenceIdentity": "bubbles_droplets",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        20,
+        155,
+        310,
+        495
+      ],
+      "normalizedFrameBounds01": [
+        0.06192,
+        0.2476,
+        0.95975,
+        0.79073
+      ],
+      "overlayColorRgb": [
+        149,
+        238,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "BUBBLE_DROPLET",
+      "referenceIdentity": "bubbles_droplets",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        20,
+        155,
+        310,
+        495
+      ],
+      "normalizedFrameBounds01": [
+        0.06192,
+        0.2476,
+        0.95975,
+        0.79073
+      ],
+      "overlayColorRgb": [
+        149,
+        238,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "BUBBLE_DROPLET",
+      "referenceIdentity": "bubbles_droplets",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        20,
+        155,
+        310,
+        495
+      ],
+      "normalizedFrameBounds01": [
+        0.06192,
+        0.2476,
+        0.95975,
+        0.79073
+      ],
+      "overlayColorRgb": [
+        149,
+        238,
+        255
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "GLYPH",
+      "referenceIdentity": "glyph_strokes",
+      "visibilityStatus": "NOT_VISIBLE",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        255,
+        224,
+        126
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "GLYPH",
+      "referenceIdentity": "glyph_strokes",
+      "visibilityStatus": "NOT_VISIBLE",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        255,
+        224,
+        126
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "GLYPH",
+      "referenceIdentity": "glyph_strokes",
+      "visibilityStatus": "NOT_VISIBLE",
+      "framePxBBox": null,
+      "normalizedFrameBounds01": null,
+      "overlayColorRgb": [
+        255,
+        224,
+        126
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "GLYPH",
+      "referenceIdentity": "glyph_strokes",
+      "visibilityStatus": "PARTIAL_BODY_VISIBLE",
+      "framePxBBox": [
+        26,
+        205,
+        300,
+        450
+      ],
+      "normalizedFrameBounds01": [
+        0.0805,
+        0.32748,
+        0.92879,
+        0.71885
+      ],
+      "overlayColorRgb": [
+        255,
+        224,
+        126
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "GLYPH",
+      "referenceIdentity": "glyph_strokes",
+      "visibilityStatus": "BODY_VISIBLE_OVERLAP_WITH_GLOW",
+      "framePxBBox": [
+        28,
+        218,
+        298,
+        415
+      ],
+      "normalizedFrameBounds01": [
+        0.08669,
+        0.34824,
+        0.9226,
+        0.66294
+      ],
+      "overlayColorRgb": [
+        255,
+        224,
+        126
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "GLYPH",
+      "referenceIdentity": "glyph_strokes",
+      "visibilityStatus": "BODY_VISIBLE_OVERLAP_WITH_GLOW",
+      "framePxBBox": [
+        26,
+        205,
+        300,
+        450
+      ],
+      "normalizedFrameBounds01": [
+        0.0805,
+        0.32748,
+        0.92879,
+        0.71885
+      ],
+      "overlayColorRgb": [
+        255,
+        224,
+        126
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF01",
+      "semanticRole": "CAUSTICS",
+      "referenceIdentity": "caustic_background",
+      "visibilityStatus": "VISIBLE_COMPOSITE",
+      "framePxBBox": [
+        7,
+        145,
+        316,
+        508
+      ],
+      "normalizedFrameBounds01": [
+        0.02167,
+        0.23163,
+        0.97833,
+        0.8115
+      ],
+      "overlayColorRgb": [
+        98,
+        181,
+        197
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF02",
+      "semanticRole": "CAUSTICS",
+      "referenceIdentity": "caustic_background",
+      "visibilityStatus": "VISIBLE_WITH_INCREASING_OVERLAP",
+      "framePxBBox": [
+        6,
+        140,
+        317,
+        505
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.22364,
+        0.98142,
+        0.80671
+      ],
+      "overlayColorRgb": [
+        98,
+        181,
+        197
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF03",
+      "semanticRole": "CAUSTICS",
+      "referenceIdentity": "caustic_background",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        6,
+        145,
+        317,
+        503
+      ],
+      "normalizedFrameBounds01": [
+        0.01858,
+        0.23163,
+        0.98142,
+        0.80351
+      ],
+      "overlayColorRgb": [
+        98,
+        181,
+        197
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF04",
+      "semanticRole": "CAUSTICS",
+      "referenceIdentity": "caustic_background",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        7,
+        166,
+        316,
+        506
+      ],
+      "normalizedFrameBounds01": [
+        0.02167,
+        0.26518,
+        0.97833,
+        0.80831
+      ],
+      "overlayColorRgb": [
+        98,
+        181,
+        197
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF05",
+      "semanticRole": "CAUSTICS",
+      "referenceIdentity": "caustic_background",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        7,
+        160,
+        316,
+        502
+      ],
+      "normalizedFrameBounds01": [
+        0.02167,
+        0.25559,
+        0.97833,
+        0.80192
+      ],
+      "overlayColorRgb": [
+        98,
+        181,
+        197
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    },
+    {
+      "keyFrame": "KF06",
+      "semanticRole": "CAUSTICS",
+      "referenceIdentity": "caustic_background",
+      "visibilityStatus": "AMBIGUOUS_COMPOSITE",
+      "framePxBBox": [
+        7,
+        166,
+        316,
+        506
+      ],
+      "normalizedFrameBounds01": [
+        0.02167,
+        0.26518,
+        0.97833,
+        0.80831
+      ],
+      "overlayColorRgb": [
+        98,
+        181,
+        197
+      ],
+      "confidence": "MANUAL_VISUAL_REGION_ANNOTATION",
+      "identityCaution": "overlapping luminous pixels do not uniquely identify material/object ownership"
+    }
+  ],
+  "v1ModelMaskIdentityCount": 46,
+  "semanticIdentityClaimsDoNotPromoteV1WaterProxy": true
+}

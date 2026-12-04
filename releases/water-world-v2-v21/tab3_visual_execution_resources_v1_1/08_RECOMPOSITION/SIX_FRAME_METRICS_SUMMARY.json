@@ -1,0 +1,112 @@
+{
+  "schema": "water-world-v2.1-r1-visual-evaluation/1.0",
+  "fixedEvaluationScale": 3.45,
+  "frames": [
+    {
+      "fullEffectRoiMAE_RGB01": 0.167332,
+      "fullEffectRoiSSIM_global": 0.407656,
+      "subjectRegionMAE_RGB01": 0.217693,
+      "subjectRegionPixelFraction": 0.3803,
+      "candidateOverexposedPixelFraction_luma_gt_0_985": 0.0,
+      "comparisonCoordinateSpace": "SCENE_CANVAS_PX_FIXED_SCALE_3_45_FROM_V1_0_EFFECT_ROI",
+      "regionAnnotation": "manual visual subject ROI; overlap and identity are not ground truth",
+      "keyFrame": "KF01",
+      "runtimeDesignMs": 0,
+      "globalScale": 3.45,
+      "candidateRenderedFrom": "V1.0 masks + authored R1 paths/glyph/material assets",
+      "referencePixelReuseInRecompose": false,
+      "semanticObjectIoU": "NOT_GROUND_TRUTH_AVAILABLE; manual visual labels are annotations only",
+      "contourDeviation": "SEE OVERLAY/HEATMAP; source effects overlap and cannot be separated uniquely"
+    },
+    {
+      "fullEffectRoiMAE_RGB01": 0.154413,
+      "fullEffectRoiSSIM_global": 0.381428,
+      "subjectRegionMAE_RGB01": 0.18417,
+      "subjectRegionPixelFraction": 0.3803,
+      "candidateOverexposedPixelFraction_luma_gt_0_985": 0.0,
+      "comparisonCoordinateSpace": "SCENE_CANVAS_PX_FIXED_SCALE_3_45_FROM_V1_0_EFFECT_ROI",
+      "regionAnnotation": "manual visual subject ROI; overlap and identity are not ground truth",
+      "keyFrame": "KF02",
+      "runtimeDesignMs": 320,
+      "globalScale": 3.45,
+      "candidateRenderedFrom": "V1.0 masks + authored R1 paths/glyph/material assets",
+      "referencePixelReuseInRecompose": false,
+      "semanticObjectIoU": "NOT_GROUND_TRUTH_AVAILABLE; manual visual labels are annotations only",
+      "contourDeviation": "SEE OVERLAY/HEATMAP; source effects overlap and cannot be separated uniquely"
+    },
+    {
+      "fullEffectRoiMAE_RGB01": 0.128892,
+      "fullEffectRoiSSIM_global": 0.378027,
+      "subjectRegionMAE_RGB01": 0.152952,
+      "subjectRegionPixelFraction": 0.3803,
+      "candidateOverexposedPixelFraction_luma_gt_0_985": 0.0,
+      "comparisonCoordinateSpace": "SCENE_CANVAS_PX_FIXED_SCALE_3_45_FROM_V1_0_EFFECT_ROI",
+      "regionAnnotation": "manual visual subject ROI; overlap and identity are not ground truth",
+      "keyFrame": "KF03",
+      "runtimeDesignMs": 960,
+      "globalScale": 3.45,
+      "candidateRenderedFrom": "V1.0 masks + authored R1 paths/glyph/material assets",
+      "referencePixelReuseInRecompose": false,
+      "semanticObjectIoU": "NOT_GROUND_TRUTH_AVAILABLE; manual visual labels are annotations only",
+      "contourDeviation": "SEE OVERLAY/HEATMAP; source effects overlap and cannot be separated uniquely"
+    },
+    {
+      "fullEffectRoiMAE_RGB01": 0.145862,
+      "fullEffectRoiSSIM_global": 0.371237,
+      "subjectRegionMAE_RGB01": 0.206876,
+      "subjectRegionPixelFraction": 0.3917,
+      "candidateOverexposedPixelFraction_luma_gt_0_985": 0.0,
+      "comparisonCoordinateSpace": "SCENE_CANVAS_PX_FIXED_SCALE_3_45_FROM_V1_0_EFFECT_ROI",
+      "regionAnnotation": "manual visual subject ROI; overlap and identity are not ground truth",
+      "keyFrame": "KF04",
+      "runtimeDesignMs": 1760,
+      "globalScale": 3.45,
+      "candidateRenderedFrom": "V1.0 masks + authored R1 paths/glyph/material assets",
+      "referencePixelReuseInRecompose": false,
+      "semanticObjectIoU": "NOT_GROUND_TRUTH_AVAILABLE; manual visual labels are annotations only",
+      "contourDeviation": "SEE OVERLAY/HEATMAP; source effects overlap and cannot be separated uniquely"
+    },
+    {
+      "fullEffectRoiMAE_RGB01": 0.159812,
+      "fullEffectRoiSSIM_global": 0.439502,
+      "subjectRegionMAE_RGB01": 0.255018,
+      "subjectRegionPixelFraction": 0.3767,
+      "candidateOverexposedPixelFraction_luma_gt_0_985": 0.0,
+      "comparisonCoordinateSpace": "SCENE_CANVAS_PX_FIXED_SCALE_3_45_FROM_V1_0_EFFECT_ROI",
+      "regionAnnotation": "manual visual subject ROI; overlap and identity are not ground truth",
+      "keyFrame": "KF05",
+      "runtimeDesignMs": 2560,
+      "globalScale": 3.45,
+      "candidateRenderedFrom": "V1.0 masks + authored R1 paths/glyph/material assets",
+      "referencePixelReuseInRecompose": false,
+      "semanticObjectIoU": "NOT_GROUND_TRUTH_AVAILABLE; manual visual labels are annotations only",
+      "contourDeviation": "SEE OVERLAY/HEATMAP; source effects overlap and cannot be separated uniquely"
+    },
+    {
+      "fullEffectRoiMAE_RGB01": 0.155621,
+      "fullEffectRoiSSIM_global": 0.420109,
+      "subjectRegionMAE_RGB01": 0.254985,
+      "subjectRegionPixelFraction": 0.3999,
+      "candidateOverexposedPixelFraction_luma_gt_0_985": 0.0,
+      "comparisonCoordinateSpace": "SCENE_CANVAS_PX_FIXED_SCALE_3_45_FROM_V1_0_EFFECT_ROI",
+      "regionAnnotation": "manual visual subject ROI; overlap and identity are not ground truth",
+      "keyFrame": "KF06",
+      "runtimeDesignMs": 3200,
+      "globalScale": 3.45,
+      "candidateRenderedFrom": "V1.0 masks + authored R1 paths/glyph/material assets",
+      "referencePixelReuseInRecompose": false,
+      "semanticObjectIoU": "NOT_GROUND_TRUTH_AVAILABLE; manual visual labels are annotations only",
+      "contourDeviation": "SEE OVERLAY/HEATMAP; source effects overlap and cannot be separated uniquely"
+    }
+  ],
+  "aggregate": {
+    "meanSSIM_global": 0.39966,
+    "meanSubjectMAE": 0.211949
+  },
+  "metricLimitations": [
+    "global SSIM is a simple whole-image statistic and is not a visual admission gate by itself",
+    "manual subject ROIs are review windows, not semantic ground-truth masks",
+    "object IoU and exact contour error remain unmeasurable from the overlapping static composite"
+  ],
+  "previewsAreRequiredForReview": true
+}

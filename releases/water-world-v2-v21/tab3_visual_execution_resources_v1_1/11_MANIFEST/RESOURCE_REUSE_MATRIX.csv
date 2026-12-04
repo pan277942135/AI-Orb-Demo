@@ -1,0 +1,13 @@
+﻿resourceSet,classification,evidenceOrAction
+Six exact frame crops / source master,REUSE_UNCHANGED,V1.0 01_REFERENCE_ANALYSIS/KF01..KF06/frame_crop.png and immutable master; no replacement crops.
+50 ordinary masks / 46 object mask fields,REUSE_WITH_CALIBRATION,Keep V1.0 identities and dissolve fields; add per-object behavior/timeline parameters. Water stays proxy-only.
+Water Contribution Mask,RUNTIME_VALIDATION_REQUIRED,V1.0 reference_snapshot proxy; no current scene GPU evidence found.
+97 visible color-support traces,REUSE_WITH_CALIBRATION,No extraction rerun; select reference IDs and author connected design curves with explicit provenance.
+38 particle source groups,NEW_DESIGN_REQUIRED,Create deterministic authored source-to-stream mapping; no static-source attribution claim.
+15 species glyph outlines / TTFs,REUSE_UNCHANGED,Use V1.0 font and glyph assets by dependency path+SHA; do not duplicate font files.
+Crucian KF04-KF06 outline registration,NEW_DESIGN_REQUIRED,Calibrate separate authored vector outline and preserve original MaShanZheng outline.
+43 geometric skeleton chains,REUSE_WITH_CALIBRATION,Use as geometric animation paths; authored presentation ordering is not standard calligraphic stroke order.
+7 V1.0 material-role maps per frame,REUSE_WITH_CALIBRATION,Keep measured color-support records; create distinct SDF/height/bevel/normal and appearance functions.
+Orb static runtime textures / DrawBindings / Prewarm / Atlas,REUSE_UNCHANGED,Current production baseline SHA and V1.0 dependencies only; no reconstruction.
+Six-frame visual execution / 3200 ms preview,NEW_DESIGN_REQUIRED,Generate offline object-level preview from reused masks + authored paths/material/stroke resources.
+Android / device / GLES acceptance,RUNTIME_VALIDATION_REQUIRED,RT01-RT08 remain pending; no device or build work in this task.

@@ -1,0 +1,3617 @@
+{
+  "schema": "water-world-v2.1-object-dissolve-behavior/1.1",
+  "objectCount": 46,
+  "totalDurationMs": 3200,
+  "keyframeBehavior": {
+    "KF02": {
+      "ms": 320,
+      "requirement": "ecology and four fish remain identifiable; shell begins directional liquid release"
+    },
+    "KF03": {
+      "ms": 960,
+      "requirement": "shell may be gone; four fish silhouettes remain readable while water and ecology become continuous fluid forms"
+    },
+    "KF04": {
+      "ms": 1760,
+      "requirement": "major streams enter connected writing strokes; do not replace with long-lived point cloud"
+    },
+    "KF05": {
+      "ms": 2560,
+      "requirement": "same crucian glyph body gains crystal fill; dominant/secondary streams retain phase visibility"
+    },
+    "KF06": {
+      "ms": 3200,
+      "requirement": "same glyph remains complete; restrained water and gold afterglow persists"
+    }
+  },
+  "objects": [
+    {
+      "objectId": "A01_back_upper_left",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/A01_back_upper_left/a01_back_upper_left__resident_segment_mask.png",
+        "sha256": "750269f4afda42759121f7215dc3ec6d555c793b7ffcc9ed0e50620099505ec6",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:A01",
+      "releaseStartMs": 150,
+      "releaseEndMs": 2870,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/A01_back_upper_left/dissolve_front.png",
+        "sha256": "1391bd85b0cdfbcc403d4160e83dc606c66436d92e94b2586deb30a0f620de5e",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "A01_front_left_embrace",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/A01_front_left_embrace/a01_front_left_embrace__resident_segment_mask.png",
+        "sha256": "abb0664b7b3d9fe9d735dda6694b19783f880b3bbeade230ae940c6116aba93b",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:A01",
+      "releaseStartMs": 172,
+      "releaseEndMs": 2852,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/A01_front_left_embrace/dissolve_front.png",
+        "sha256": "07fd34af0a78c18fd91ef46944d3a5433612551eb67bce8042a53758cb39553e",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "A02_back_lower_halo",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/A02_back_lower_halo/a02_back_lower_halo__resident_segment_mask.png",
+        "sha256": "adee7714f19750a2c0cf38d76e5e36551d526c54820c280cc40d03a9faa40382",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:A02",
+      "releaseStartMs": 194,
+      "releaseEndMs": 2834,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/A02_back_lower_halo/dissolve_front.png",
+        "sha256": "caa11930835a1abae781c44a8831e06db5ab51154ef06effe1ae3a019e2e2e2d",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "A02_front_lower_strand",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/A02_front_lower_strand/a02_front_lower_strand__resident_segment_mask.png",
+        "sha256": "b87de7208879ea9da4705361958b16b176537a56d2548d3a4de0b521c55e6d91",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:A02",
+      "releaseStartMs": 216,
+      "releaseEndMs": 2870,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/A02_front_lower_strand/dissolve_front.png",
+        "sha256": "05e039a11f68948a6e6da7234a59b7327b95a961284ac55ae1d0115562821e17",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "C01_back_lower_thread",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/C01_back_lower_thread/c01_back_lower_thread__resident_segment_mask.png",
+        "sha256": "3916bb9dd3191abae9f67f19f89b31988357e790654ac921ec5b42945619eee0",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:C01",
+      "releaseStartMs": 150,
+      "releaseEndMs": 2852,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/C01_back_lower_thread/dissolve_front.png",
+        "sha256": "c0ab26941a613b0b989176412ce6fc26a2f879c477c6e3ddd2d9d9648be3215f",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "C01_front_lower_right",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/C01_front_lower_right/c01_front_lower_right__resident_segment_mask.png",
+        "sha256": "60bf1cb4d7fd707bb658afd24b65a83ed02c253bf19d32257a4e10b1c2084116",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:C01",
+      "releaseStartMs": 172,
+      "releaseEndMs": 2834,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/C01_front_lower_right/dissolve_front.png",
+        "sha256": "500a06e2f1b57d65373e482458afe9a6b6d218fb4485adace5e27698875c926e",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "G01_back_arch",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/G01_back_arch/g01_back_arch__resident_segment_mask.png",
+        "sha256": "56465ecd8cffd4d06af81281671bf5f9e94266bf990e06d8cccc5391398ef56a",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:G01",
+      "releaseStartMs": 194,
+      "releaseEndMs": 2870,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/G01_back_arch/dissolve_front.png",
+        "sha256": "9191313bb0d211c750750597edad8bf89a685eb05c53de209376ebfc208addb4",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "G01_back_outer_veil",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/G01_back_outer_veil/g01_back_outer_veil__resident_segment_mask.png",
+        "sha256": "39f745a0dff5bba174e7b54c0805d46bb9a425144db4c76c56ee706cdbc30d82",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:G01",
+      "releaseStartMs": 216,
+      "releaseEndMs": 2852,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/G01_back_outer_veil/dissolve_front.png",
+        "sha256": "708205045397104d44cf41722e8e3e22cae0435931dec5d77cfd0a5efbdd3e46",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "G01_front_lower_sweep",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/G01_front_lower_sweep/g01_front_lower_sweep__resident_segment_mask.png",
+        "sha256": "e60ceb85f8e1bfe64d764f0517f22c3738ad1a915a26617e85510e61b27afa18",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:G01",
+      "releaseStartMs": 150,
+      "releaseEndMs": 2834,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/G01_front_lower_sweep/dissolve_front.png",
+        "sha256": "a00de933c944ee874d3b29d9b33f8f48a5baf7ef3269060996ca77e811316fa6",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "G02_back_right_rim",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/G02_back_right_rim/g02_back_right_rim__resident_segment_mask.png",
+        "sha256": "ba1585e731704c0ef645d01ef24ae2042766e16db8bb3b3fc85cf19d54099346",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:G02",
+      "releaseStartMs": 172,
+      "releaseEndMs": 2870,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/G02_back_right_rim/dissolve_front.png",
+        "sha256": "e671ecb16b6ca4bbf07657e10b2c150008e30660ff1f7a758f5dd74d39c44e5a",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "G02_back_upper_arc",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/G02_back_upper_arc/g02_back_upper_arc__resident_segment_mask.png",
+        "sha256": "ad15321c5d05cf6647ff974adc7ca40baf041f270c73970d4c5bbccc0e060d31",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:G02",
+      "releaseStartMs": 194,
+      "releaseEndMs": 2852,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/G02_back_upper_arc/dissolve_front.png",
+        "sha256": "1432e5110ec297f9f9768fac884ae4f88e7816ae35d6022b4d7329df77892fe7",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "G02_back_upper_hairline",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/G02_back_upper_hairline/g02_back_upper_hairline__resident_segment_mask.png",
+        "sha256": "62aaf4b32cb1c8fd9cc51f9805971ce348d21d98c81fd3f19573eb22920187c4",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:G02",
+      "releaseStartMs": 216,
+      "releaseEndMs": 2834,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/G02_back_upper_hairline/dissolve_front.png",
+        "sha256": "bc5ce79bfd33591509e6a742f9ffac241f86b36d4feee3a9eb2e722e8c15e95d",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "G02_front_right_embrace",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/G02_front_right_embrace/g02_front_right_embrace__resident_segment_mask.png",
+        "sha256": "d22277b999582dbfb001cc6ad6144dfc96532d2111cbc1be42ba19d8e2600e32",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "RESIDENT_SEGMENT_MASK"
+      },
+      "sourceGroupId": "resident:G02",
+      "releaseStartMs": 150,
+      "releaseEndMs": 2870,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/G02_front_right_embrace/dissolve_front.png",
+        "sha256": "89b0c2a644848d47dca2c267527dec73691711c27c33e30c099cf9b18c54097b",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.22,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB01",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB01/ib01__projected_coverage_mask.png",
+        "sha256": "40b387391ebbbc715e623a738f4a29521e6d86640fbd0485993b70b50e629a86",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB01",
+      "releaseStartMs": 622,
+      "releaseEndMs": 3182,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB01/dissolve_front.png",
+        "sha256": "b33f003888a47672835f6634e1015e34c48ca3c616ee62aa52fc1a75acf262fa",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB02",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB02/ib02__projected_coverage_mask.png",
+        "sha256": "26cf4854d8621ddaab782e1ac896ae6c92d29ab172daec85543f779560ad2433",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB02",
+      "releaseStartMs": 644,
+      "releaseEndMs": 3164,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB02/dissolve_front.png",
+        "sha256": "63708f0da64c7fb48eec449b2e102dc9ee50b60798f3ea84f1f1338b91644dc5",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB03",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB03/ib03__projected_coverage_mask.png",
+        "sha256": "b4ebad1a08a6acec68576340465cce233234bd98bbd9c5f292ef13d61bb2d713",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB03",
+      "releaseStartMs": 666,
+      "releaseEndMs": 3200,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB03/dissolve_front.png",
+        "sha256": "af3d3f4f81d11584d635ac4e677348f7a89d25a2c3f2ca045250190e56a6de1b",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB04",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB04/ib04__projected_coverage_mask.png",
+        "sha256": "a9b7569df8c2b5f6cd5ee34d12c6c9e52974aca2a373a9b343384958cfff87f3",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB04",
+      "releaseStartMs": 600,
+      "releaseEndMs": 3182,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB04/dissolve_front.png",
+        "sha256": "28f3ef66e63c6393e602d9e28da7de38a472918238c4814df205cdf5a4a14e2c",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB05",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB05/ib05__projected_coverage_mask.png",
+        "sha256": "7286056f1debc285a28097637842e19445696799e9ef1e3bba860433cabcbb1c",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB05",
+      "releaseStartMs": 622,
+      "releaseEndMs": 3164,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB05/dissolve_front.png",
+        "sha256": "02bdccbb85a6dd9f2ba67b89d8b897df411be4fdce0e79feb4b31e65ffaad388",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB06",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB06/ib06__projected_coverage_mask.png",
+        "sha256": "76cea00bdab6d04c0dd652079122a5a3f72d466fcb46708af7b6d57b1e8cc309",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB06",
+      "releaseStartMs": 644,
+      "releaseEndMs": 3200,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB06/dissolve_front.png",
+        "sha256": "048e1a2d6d892fd5852ce62a96d7759de5910bf4685f23b6e5c594c11261f2a0",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB07",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB07/ib07__projected_coverage_mask.png",
+        "sha256": "8e8eb5ebdfd6e33dac0b3955501bbef0888b7da60cab2e0ec688b659b22f9017",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB07",
+      "releaseStartMs": 666,
+      "releaseEndMs": 3182,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB07/dissolve_front.png",
+        "sha256": "dbf27e667c219a51f0e74bb915229f824c78c3452850538e7fce5b213b426711",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB08",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB08/ib08__projected_coverage_mask.png",
+        "sha256": "90c5596ab50b1bf6d9088b843b2100cf7ea486d67b8ece29dd1383480d90de3e",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB08",
+      "releaseStartMs": 600,
+      "releaseEndMs": 3164,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB08/dissolve_front.png",
+        "sha256": "245a1f6d8f30e9bb9a9a44633ceaec8cbd36d1f8555c422ca875beb933297d7e",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB09",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB09/ib09__projected_coverage_mask.png",
+        "sha256": "475d7eb007e7d61e88b59e0359c65fbdb7e801e9d2ef3f140cf850302d938780",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB09",
+      "releaseStartMs": 622,
+      "releaseEndMs": 3200,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB09/dissolve_front.png",
+        "sha256": "1e0fcf38d22fb0e5727d52671be51aad35dcf76bc983550307f02cf5136f58a8",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB10",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB10/ib10__projected_coverage_mask.png",
+        "sha256": "9879f73e5966c3e49f41abcca730133162fdf59b50bd6f8cf4872ef9b9175762",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB10",
+      "releaseStartMs": 644,
+      "releaseEndMs": 3182,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB10/dissolve_front.png",
+        "sha256": "e02cf2849dfb39baeb2944de08ff02942585f7ab90ae422965546b66196e2ada",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB11",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB11/ib11__projected_coverage_mask.png",
+        "sha256": "0daa67d7013484a006b668aadfbec6b136195b53e34f94eda9a5cd239fb512a8",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB11",
+      "releaseStartMs": 666,
+      "releaseEndMs": 3164,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB11/dissolve_front.png",
+        "sha256": "b418c0e52698937a2985562687686769251cbf89547b2f0cbba6e357e2f6e8d6",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB12",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB12/ib12__projected_coverage_mask.png",
+        "sha256": "b86b59d7d9cb6d46d73321013d9d487f774f4d62f55651a4f42e75fa47ea884e",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB12",
+      "releaseStartMs": 600,
+      "releaseEndMs": 3200,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB12/dissolve_front.png",
+        "sha256": "d4ccf93420ec4ccd4baf0dfa6bb2460ba4817f5c4edf36b964418b34982e9388",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB13",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB13/ib13__projected_coverage_mask.png",
+        "sha256": "1a7333ce5cf35a706c13b2cf627245fb21d02562a53f3be76fbb927931033b49",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB13",
+      "releaseStartMs": 622,
+      "releaseEndMs": 3182,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB13/dissolve_front.png",
+        "sha256": "8cc3db296e1f99571fda3058aaef0e5199ffd7e98ddcd66dea5fd79ca477af5e",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "IB14",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/IB14/ib14__projected_coverage_mask.png",
+        "sha256": "6f488bc4d41b9d890690067a196b7bd3e0b99eb2b17bbd03db7dd53646c599eb",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:IB14",
+      "releaseStartMs": 644,
+      "releaseEndMs": 3164,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/IB14/dissolve_front.png",
+        "sha256": "8feb4ae4283dd8b9d4015dd94cfa4672a933225d9727d2e450712a18320993be",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.32,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "WW_FISH_01",
+      "behaviorType": "FISH_LIQUID_FORM",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/WW_FISH_01/ww_fish_01__projected_coverage_mask.png",
+        "sha256": "3f47220708ba34cb5787106d88ea37f0cf44b81477aa17a55f068ff04d4c896b",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "four_fish:WW_FISH_01",
+      "releaseStartMs": 526,
+      "releaseEndMs": 2480,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/WW_FISH_01/dissolve_front.png",
+        "sha256": "c7271b339363fde6809f2c916dddeeb84155703350738f261897cdebe8c6c189",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "WW_FISH_02",
+      "behaviorType": "FISH_LIQUID_FORM",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/WW_FISH_02/ww_fish_02__projected_coverage_mask.png",
+        "sha256": "404039019f177f8f31e5b42cc916e350e101a74246bc901baffdc7bd23cc5b6e",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "four_fish:WW_FISH_02",
+      "releaseStartMs": 460,
+      "releaseEndMs": 2462,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/WW_FISH_02/dissolve_front.png",
+        "sha256": "b2582b7f98b39aa3d21d69598c7f7c74fa2288a209d2da887bdbe46d08f81f02",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "WW_FISH_03",
+      "behaviorType": "FISH_LIQUID_FORM",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/WW_FISH_03/ww_fish_03__projected_coverage_mask.png",
+        "sha256": "b68953fe4adcefbb62659f961b42b019742d3f94404ee68d5eb52cf22f39fb55",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "four_fish:WW_FISH_03",
+      "releaseStartMs": 482,
+      "releaseEndMs": 2444,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/WW_FISH_03/dissolve_front.png",
+        "sha256": "ed6bc74fb61349c911f755f20b8cad3b0613e544198f2af0d4e3c4d2980a32bc",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "WW_FISH_04",
+      "behaviorType": "FISH_LIQUID_FORM",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/WW_FISH_04/ww_fish_04__projected_coverage_mask.png",
+        "sha256": "04d54c39af46e61b7bb1701ed1a4aa3dfe04876eeb3a88ddab7a02f6ab3ef85c",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "four_fish:WW_FISH_04",
+      "releaseStartMs": 504,
+      "releaseEndMs": 2480,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/WW_FISH_04/dissolve_front.png",
+        "sha256": "d8912033da3396f0c9389bb7ddd115965e414ed2982d0f293246dc2902b7e740",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "far_plant_left_bg",
+      "behaviorType": "PLANT_FLOW",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/far_plant_left_bg/far_plant_left_bg__projected_coverage_mask.png",
+        "sha256": "78f0a5a3bb74edf307bc763d9bb1b05a8b89b90960e6db6e36ab8f03246342ee",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:far_plant_left_bg",
+      "releaseStartMs": 366,
+      "releaseEndMs": 1982,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/far_plant_left_bg/dissolve_front.png",
+        "sha256": "6993a0faf5954bcd3086f4b4fa6e2d955c2faa77127009024086d8b90b544cd4",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "far_plant_mid_bg",
+      "behaviorType": "PLANT_FLOW",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/far_plant_mid_bg/far_plant_mid_bg__projected_coverage_mask.png",
+        "sha256": "ab1ec786d89ed16d6f8fffd95ea6987de00fec5483dcf3af319b5f5a834a1cf8",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:far_plant_mid_bg",
+      "releaseStartMs": 300,
+      "releaseEndMs": 1964,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/far_plant_mid_bg/dissolve_front.png",
+        "sha256": "f2e09e2986a271d5785d82384ba217c1ecdc45780f7d6ebacad377308341094f",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "far_plant_right_bg",
+      "behaviorType": "PLANT_FLOW",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/far_plant_right_bg/far_plant_right_bg__projected_coverage_mask.png",
+        "sha256": "e4f1ac96dbbe8e22d9f2ed884a553a47831dd8122f9c0aa0db7189957e9df4bf",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:far_plant_right_bg",
+      "releaseStartMs": 322,
+      "releaseEndMs": 2000,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/far_plant_right_bg/dissolve_front.png",
+        "sha256": "2c30f158a375811a94841e16cdf4a1a7c900c9704c1a79495435141b1cc48406",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "far_rock_left_bg",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/far_rock_left_bg/far_rock_left_bg__projected_coverage_mask.png",
+        "sha256": "560b585638bf2f2c041dc21068d714aebd2da810de24b85d46e76d9dcb4f9564",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:far_rock_left_bg",
+      "releaseStartMs": 694,
+      "releaseEndMs": 2102,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/far_rock_left_bg/dissolve_front.png",
+        "sha256": "f08c143202e9bb7e2ee6954a7173b27425004e4c4a33a94d115e389c432b497a",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "far_rock_right_bg",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/far_rock_right_bg/far_rock_right_bg__projected_coverage_mask.png",
+        "sha256": "c75264f24682e265366085302a557a8b86ce88e78d68590f24c06b7210b1f2fc",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:far_rock_right_bg",
+      "releaseStartMs": 716,
+      "releaseEndMs": 2084,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/far_rock_right_bg/dissolve_front.png",
+        "sha256": "978c8374596b585561c77cf86eb2002e912fcafffd7133e8cdde132c5037f6a0",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "plant_left",
+      "behaviorType": "PLANT_FLOW",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/plant_left/plant_left__projected_coverage_mask.png",
+        "sha256": "a67e17a95481cd1919ce4ce4e1b546dcee5748036b8cacfee854e03b40b26169",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:plant_left",
+      "releaseStartMs": 300,
+      "releaseEndMs": 2000,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/plant_left/dissolve_front.png",
+        "sha256": "1919837fb30f464c4dd5f5fa2e9871556e25de5bc70463d219449b547b6d8b80",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "plant_mid_sprout",
+      "behaviorType": "PLANT_FLOW",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/plant_mid_sprout/plant_mid_sprout__projected_coverage_mask.png",
+        "sha256": "061af9c9991659d4f7723475f21e03fad4d08c88c9a49cddcd9c7e31d7e6b2ba",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:plant_mid_sprout",
+      "releaseStartMs": 322,
+      "releaseEndMs": 1982,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/plant_mid_sprout/dissolve_front.png",
+        "sha256": "bf691e307401fe10beb1d4ed532a57d3ee16767c88cb8d0af002dd06d20b501c",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "plant_right",
+      "behaviorType": "PLANT_FLOW",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/plant_right/plant_right__projected_coverage_mask.png",
+        "sha256": "23742174611d1d4c33ae7594a9ff8db9a73167c5b7de952eeccc79d65e9a2a4c",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:plant_right",
+      "releaseStartMs": 344,
+      "releaseEndMs": 1964,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/plant_right/dissolve_front.png",
+        "sha256": "918be3bc174be9eaf25714786744d32bf592485cca2e97e26674e48d18651d8d",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "rock_01",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/rock_01/rock_01__projected_coverage_mask.png",
+        "sha256": "d851010ee3a3d0e923e73095e1c233ffae34e5f30679933850327a51ad63971b",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:rock_01",
+      "releaseStartMs": 716,
+      "releaseEndMs": 2120,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/rock_01/dissolve_front.png",
+        "sha256": "35f1e79dbc02e48c429541a55f8ff596a6d450ab5849b4921cd5df70be6124a7",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "rock_02",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/rock_02/rock_02__projected_coverage_mask.png",
+        "sha256": "ff5a8af10f6ba3e72831e344cf6145ad7b6a530e159cae1cf4269222ab90ed87",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:rock_02",
+      "releaseStartMs": 650,
+      "releaseEndMs": 2102,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/rock_02/dissolve_front.png",
+        "sha256": "442f35f3a8b707ff90d8fb1c3b09d8b8b3ca17dea146b36c82918a3cd53e254c",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "rock_03",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/rock_03/rock_03__projected_coverage_mask.png",
+        "sha256": "8eed9ce9124ff8c62fcf4602696eda0e3b267f318a7e2619ee11909f1dd0b90d",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "PROJECTED_COVERAGE_MASK"
+      },
+      "sourceGroupId": "orb_core:rock_03",
+      "releaseStartMs": 672,
+      "releaseEndMs": 2084,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/rock_03/dissolve_front.png",
+        "sha256": "fc01a1dda5c0271dcd49fb3ed83e3ab53721fd720005e48dbc1f266ab87d9d1f",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "sphere_back",
+      "behaviorType": "GLASS_SHELL",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/sphere_back/sphere_back__contribution_mask.png",
+        "sha256": "fe611ca48b9ecdcbab6ab3c9b4145effd00ed64df3cc959783c59e2b559570e4",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "CONTRIBUTION_MASK"
+      },
+      "sourceGroupId": "orb_core:sphere_back",
+      "releaseStartMs": 224,
+      "releaseEndMs": 920,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "TOP_LEFT_TO_LOWER_RIGHT_CURVED_TEARDOWN",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/sphere_back/dissolve_front.png",
+        "sha256": "80b62b45afa761ba3f3b47528b4fa9b45df768c279c0306e055eb71ac2f6aca6",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "OUTER_WATER_ORBIT",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "sphere_front",
+      "behaviorType": "GLASS_SHELL",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/sphere_front/sphere_front__contribution_mask.png",
+        "sha256": "18275807de4f92f7e899cff2a0c3a74ea4fcc6883fca7f2aa58e6a69f04971a7",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "CONTRIBUTION_MASK"
+      },
+      "sourceGroupId": "orb_core:sphere_front",
+      "releaseStartMs": 246,
+      "releaseEndMs": 902,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "TOP_LEFT_TO_LOWER_RIGHT_CURVED_TEARDOWN",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/sphere_front/dissolve_front.png",
+        "sha256": "6579da91152755d4856566ff5deb75256be6fbf1062ff2e7b4d4f8aa3453211e",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "OUTER_WATER_ORBIT",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "underwater_caustics_lighting",
+      "behaviorType": "CAUSTIC_LIGHT",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/underwater_caustics_lighting/underwater_caustics_lighting__contribution_mask.png",
+        "sha256": "18f9eee11215c63955a1243de519881f05b21351bfe07a5ad6c4e34a505dfc51",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "CONTRIBUTION_MASK"
+      },
+      "sourceGroupId": "orb_core:underwater_caustics_lighting",
+      "releaseStartMs": 300,
+      "releaseEndMs": 1884,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.16
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "DOWNSTREAM_DIMMING",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/underwater_caustics_lighting/dissolve_front.png",
+        "sha256": "df4604fcad745911df39fe932d7c4a56c73c6a36dd539719c2f1f3a7b3cba30d",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "residualVisibility": 0.16,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    },
+    {
+      "objectId": "water",
+      "behaviorType": "WATER_VOLUME",
+      "sourceMaskIdentity": {
+        "path": "02_MASKS/object_masks/water/water__contribution_mask.png",
+        "sha256": "64c202f2f027d54a9eada4bf818d00ce14badd8ff09299c5ca88df65476d56d3",
+        "sourceCoordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+        "maskType": "CONTRIBUTION_MASK"
+      },
+      "sourceGroupId": "orb_core:water",
+      "releaseStartMs": 322,
+      "releaseEndMs": 1880,
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "dissolveFrontDirection": "WIDE_OUTWARD_AND_DOWNSTREAM",
+      "dissolveFrontField": {
+        "path": "03_DISSOLVE_FIELDS/object_fields/water/dissolve_front.png",
+        "sha256": "787eeb85e25f70640bc8a38ea700028b0b4f8eb3c16650c2ddb81a08750d743d",
+        "use": "OFFLINE DESIGN PREVIEW ONLY; follows V1.0 direction field"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "OUTER_WATER_ORBIT",
+      "residualVisibility": 0.0,
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "designProvenance": "AUTHORED_DESIGN; behavior and timing calibrated to frozen stills, not recovered from original motion"
+    }
+  ]
+}

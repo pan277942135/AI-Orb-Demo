@@ -1,0 +1,98 @@
+{
+  "schema": "water-world-v2.1-crystal-material-execution-preset/1.1",
+  "profileId": "CRYSTAL_CYAN_GOLD_R1",
+  "colorSpace": "sRGB inputs; convert to linear RGB before shading; output sRGB after tone limit",
+  "units": {
+    "bevelWidth": "scene pixels",
+    "refractionOffset": "scene pixels at 1254 canvas",
+    "glowRadius": "scene pixels",
+    "highlightDirection": "normalized tangent-space direction"
+  },
+  "parameters": {
+    "baseColor": {
+      "value": [
+        0.015,
+        0.12,
+        0.17
+      ],
+      "provenance": "AUTHORED_INITIAL"
+    },
+    "crystalColor": {
+      "value": [
+        0.02,
+        0.58,
+        0.78
+      ],
+      "provenance": "OBSERVED_REFERENCE + OFFLINE_FITTED"
+    },
+    "interiorOpacity": {
+      "value": 0.92,
+      "provenance": "AUTHORED_INITIAL; static image cannot identify physical alpha"
+    },
+    "bevelWidth": {
+      "value": 7.0,
+      "provenance": "DERIVED from 1254px output edge field"
+    },
+    "highlightDirection": {
+      "value": [
+        -0.42,
+        -0.72,
+        0.55
+      ],
+      "provenance": "OBSERVED_REFERENCE orientation + AUTHORED_INITIAL"
+    },
+    "highlightStrength": {
+      "value": 0.78,
+      "provenance": "OFFLINE_FITTED"
+    },
+    "refractionOffset": {
+      "value": 2.4,
+      "provenance": "AUTHORED_INITIAL; not physically measured"
+    },
+    "reflectionStrength": {
+      "value": 0.64,
+      "provenance": "OFFLINE_FITTED"
+    },
+    "glowRadius": {
+      "value": 18,
+      "provenance": "MEASURED from visible halo extent; semantic split uncertain"
+    },
+    "glowStrength": {
+      "value": 0.48,
+      "provenance": "OFFLINE_FITTED"
+    },
+    "edgeGoldWeight": {
+      "value": 0.26,
+      "provenance": "MEASURED color-area support + OFFLINE_FITTED"
+    },
+    "luminanceLimit": {
+      "value": 0.96,
+      "provenance": "AUTHORED_INITIAL output ceiling"
+    }
+  },
+  "materialFunctions": {
+    "GLYPH_FILL_MASK": "alpha body of registered glyph",
+    "GLYPH_SDF": "signed distance normalized to 128 +/- 2 px",
+    "GLYPH_HEIGHT_FIELD": "smooth relief field from interior distance",
+    "GLYPH_BEVEL_FIELD": "edge ring with 7 px interior bevel",
+    "GLYPH_NORMAL_MAP": "sobel gradient of height field",
+    "DIRECTIONAL_HIGHLIGHT_MASK": "upper-left band mask",
+    "GOLD_EDGE_PROFILE": "independent narrow edge support",
+    "VOLUME_GLOW_PROFILE": "gaussian halo support"
+  },
+  "physicalProperties": {
+    "roughness": {
+      "value": 0.24,
+      "provenance": "RUNTIME_VALIDATION_PENDING; authored bound only"
+    },
+    "ior": {
+      "value": 1.33,
+      "provenance": "RUNTIME_VALIDATION_PENDING; not uniquely inferable from opaque still"
+    },
+    "alpha": {
+      "value": 0.92,
+      "provenance": "RUNTIME_VALIDATION_PENDING"
+    }
+  },
+  "parametersDoNotClaimPhysicalRecovery": true
+}
