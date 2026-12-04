@@ -1,0 +1,6788 @@
+{
+  "schema": "water-world-glyph-skeleton/1.0",
+  "speciesKey": "tilapia",
+  "sourceFillMask": "05_GLYPH_PATHS/species/tilapia/glyph_fill_mask.png",
+  "sourceFillMaskSha256": "0a4e43d072bb011d77768cfb1ae4d86ca5241588a9c668715f0042c4f41aab63",
+  "sizePx": [
+    1024,
+    512
+  ],
+  "algorithm": "ZHANG_SUEN_THINNING",
+  "centerlinePixelCount": 2201,
+  "nodeCount": 560,
+  "nodes": [
+    {
+      "x": 289,
+      "y": 154,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 290,
+      "y": 154,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 203,
+      "y": 155,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 204,
+      "y": 155,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 268,
+      "y": 155,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 269,
+      "y": 155,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 290,
+      "y": 155,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 291,
+      "y": 155,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 202,
+      "y": 156,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 203,
+      "y": 156,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 266,
+      "y": 156,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 267,
+      "y": 156,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 268,
+      "y": 156,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 196,
+      "y": 157,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 197,
+      "y": 157,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 265,
+      "y": 157,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 266,
+      "y": 157,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 195,
+      "y": 158,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 196,
+      "y": 158,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 265,
+      "y": 158,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 540,
+      "y": 160,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 748,
+      "y": 160,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 748,
+      "y": 161,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 747,
+      "y": 162,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 748,
+      "y": 162,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 747,
+      "y": 163,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 746,
+      "y": 164,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 747,
+      "y": 164,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 746,
+      "y": 165,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 219,
+      "y": 173,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 486,
+      "y": 177,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 742,
+      "y": 178,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 259,
+      "y": 179,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 741,
+      "y": 179,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 742,
+      "y": 179,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 258,
+      "y": 180,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 259,
+      "y": 180,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 783,
+      "y": 180,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 258,
+      "y": 181,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 784,
+      "y": 181,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 734,
+      "y": 182,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 735,
+      "y": 182,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 733,
+      "y": 183,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 734,
+      "y": 183,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 255,
+      "y": 186,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 254,
+      "y": 187,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 255,
+      "y": 187,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 787,
+      "y": 187,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 797,
+      "y": 187,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 225,
+      "y": 188,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 254,
+      "y": 188,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 787,
+      "y": 188,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 788,
+      "y": 188,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 225,
+      "y": 189,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 226,
+      "y": 189,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 311,
+      "y": 189,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 787,
+      "y": 189,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 226,
+      "y": 190,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 310,
+      "y": 190,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 311,
+      "y": 190,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 227,
+      "y": 191,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 310,
+      "y": 191,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 725,
+      "y": 191,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 726,
+      "y": 191,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 192,
+      "y": 192,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 310,
+      "y": 192,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 724,
+      "y": 192,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 725,
+      "y": 192,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 192,
+      "y": 193,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 193,
+      "y": 193,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 309,
+      "y": 193,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 310,
+      "y": 193,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 724,
+      "y": 193,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 193,
+      "y": 194,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 309,
+      "y": 194,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 723,
+      "y": 194,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 308,
+      "y": 195,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 309,
+      "y": 195,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 541,
+      "y": 195,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 722,
+      "y": 195,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 723,
+      "y": 195,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 308,
+      "y": 196,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 541,
+      "y": 196,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 542,
+      "y": 196,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 721,
+      "y": 196,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 722,
+      "y": 196,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 541,
+      "y": 197,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 582,
+      "y": 197,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 720,
+      "y": 197,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 721,
+      "y": 197,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 719,
+      "y": 198,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 720,
+      "y": 198,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 782,
+      "y": 198,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 718,
+      "y": 199,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 719,
+      "y": 199,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 781,
+      "y": 199,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 457,
+      "y": 200,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 717,
+      "y": 200,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 718,
+      "y": 200,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 780,
+      "y": 200,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 465,
+      "y": 201,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 716,
+      "y": 201,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 717,
+      "y": 201,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 779,
+      "y": 201,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 780,
+      "y": 201,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 716,
+      "y": 202,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 779,
+      "y": 202,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 778,
+      "y": 203,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 777,
+      "y": 204,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 713,
+      "y": 205,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 197,
+      "y": 206,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 712,
+      "y": 206,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 775,
+      "y": 206,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 197,
+      "y": 207,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 198,
+      "y": 207,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 302,
+      "y": 207,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 774,
+      "y": 207,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 775,
+      "y": 207,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 198,
+      "y": 208,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 301,
+      "y": 208,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 302,
+      "y": 208,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 773,
+      "y": 208,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 774,
+      "y": 208,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 247,
+      "y": 209,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 300,
+      "y": 209,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 301,
+      "y": 209,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 710,
+      "y": 209,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 773,
+      "y": 209,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 300,
+      "y": 210,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 200,
+      "y": 212,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 298,
+      "y": 212,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 200,
+      "y": 213,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 201,
+      "y": 213,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 297,
+      "y": 213,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 298,
+      "y": 213,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 201,
+      "y": 214,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 229,
+      "y": 214,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 230,
+      "y": 214,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 297,
+      "y": 214,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 514,
+      "y": 214,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 767,
+      "y": 214,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 768,
+      "y": 214,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 202,
+      "y": 215,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 228,
+      "y": 215,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 229,
+      "y": 215,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 513,
+      "y": 215,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 766,
+      "y": 215,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 767,
+      "y": 215,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 203,
+      "y": 216,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 221,
+      "y": 216,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 222,
+      "y": 216,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 512,
+      "y": 216,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 513,
+      "y": 216,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 766,
+      "y": 216,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 220,
+      "y": 217,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 221,
+      "y": 217,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 293,
+      "y": 217,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 294,
+      "y": 217,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 511,
+      "y": 217,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 512,
+      "y": 217,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 764,
+      "y": 217,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 765,
+      "y": 217,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 292,
+      "y": 218,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 293,
+      "y": 218,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 510,
+      "y": 218,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 511,
+      "y": 218,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 218,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 764,
+      "y": 218,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 509,
+      "y": 219,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 510,
+      "y": 219,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 219,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 508,
+      "y": 220,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 509,
+      "y": 220,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 508,
+      "y": 221,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 504,
+      "y": 225,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 761,
+      "y": 225,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 503,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 504,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 760,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 761,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 503,
+      "y": 227,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 760,
+      "y": 227,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 501,
+      "y": 229,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 500,
+      "y": 230,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 501,
+      "y": 230,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 500,
+      "y": 231,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 759,
+      "y": 231,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 499,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 758,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 759,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 760,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 461,
+      "y": 233,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 498,
+      "y": 233,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 499,
+      "y": 233,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 757,
+      "y": 233,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 496,
+      "y": 234,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 497,
+      "y": 234,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 498,
+      "y": 234,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 494,
+      "y": 235,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 495,
+      "y": 235,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 496,
+      "y": 235,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 444,
+      "y": 236,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 493,
+      "y": 236,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 494,
+      "y": 236,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 742,
+      "y": 236,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 743,
+      "y": 236,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 236,
+      "y": 237,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 741,
+      "y": 237,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 742,
+      "y": 237,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 485,
+      "y": 238,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 734,
+      "y": 238,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 735,
+      "y": 238,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 485,
+      "y": 239,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 486,
+      "y": 239,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 733,
+      "y": 239,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 734,
+      "y": 239,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 485,
+      "y": 240,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 811,
+      "y": 240,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 237,
+      "y": 241,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 580,
+      "y": 241,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 812,
+      "y": 241,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 237,
+      "y": 242,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 238,
+      "y": 242,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 726,
+      "y": 242,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 727,
+      "y": 242,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 235,
+      "y": 243,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 236,
+      "y": 243,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 565,
+      "y": 243,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 566,
+      "y": 243,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 724,
+      "y": 243,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 725,
+      "y": 243,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 726,
+      "y": 243,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 234,
+      "y": 244,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 235,
+      "y": 244,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 541,
+      "y": 244,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 564,
+      "y": 244,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 565,
+      "y": 244,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 723,
+      "y": 244,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 724,
+      "y": 244,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 233,
+      "y": 245,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 234,
+      "y": 245,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 541,
+      "y": 245,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 542,
+      "y": 245,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 233,
+      "y": 246,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 541,
+      "y": 246,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 720,
+      "y": 246,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 721,
+      "y": 246,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 718,
+      "y": 247,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 719,
+      "y": 247,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 720,
+      "y": 247,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 231,
+      "y": 248,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 717,
+      "y": 248,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 718,
+      "y": 248,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 230,
+      "y": 249,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 231,
+      "y": 249,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 716,
+      "y": 249,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 229,
+      "y": 250,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 230,
+      "y": 250,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 715,
+      "y": 250,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 716,
+      "y": 250,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 229,
+      "y": 251,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 715,
+      "y": 251,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 223,
+      "y": 258,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 222,
+      "y": 259,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 223,
+      "y": 259,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 221,
+      "y": 260,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 222,
+      "y": 260,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 481,
+      "y": 260,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 220,
+      "y": 261,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 221,
+      "y": 261,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 480,
+      "y": 261,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 481,
+      "y": 261,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 220,
+      "y": 262,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 480,
+      "y": 262,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 479,
+      "y": 265,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 478,
+      "y": 266,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 479,
+      "y": 266,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 266,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 769,
+      "y": 266,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 479,
+      "y": 267,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 267,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 764,
+      "y": 267,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 268,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 213,
+      "y": 269,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 212,
+      "y": 270,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 213,
+      "y": 270,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 463,
+      "y": 270,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 464,
+      "y": 270,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 211,
+      "y": 271,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 212,
+      "y": 271,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 462,
+      "y": 271,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 463,
+      "y": 271,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 271,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 210,
+      "y": 272,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 211,
+      "y": 272,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 461,
+      "y": 272,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 462,
+      "y": 272,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 762,
+      "y": 272,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 272,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 209,
+      "y": 273,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 210,
+      "y": 273,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 460,
+      "y": 273,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 461,
+      "y": 273,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 273,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 208,
+      "y": 274,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 209,
+      "y": 274,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 459,
+      "y": 274,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 460,
+      "y": 274,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 207,
+      "y": 275,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 208,
+      "y": 275,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 268,
+      "y": 275,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 206,
+      "y": 276,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 267,
+      "y": 276,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 268,
+      "y": 276,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 205,
+      "y": 277,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 206,
+      "y": 277,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 267,
+      "y": 277,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 456,
+      "y": 277,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 204,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 205,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 455,
+      "y": 278,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 456,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 721,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 722,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 203,
+      "y": 279,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 454,
+      "y": 279,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 455,
+      "y": 279,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 720,
+      "y": 279,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 721,
+      "y": 279,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 202,
+      "y": 280,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 203,
+      "y": 280,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 265,
+      "y": 280,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 717,
+      "y": 280,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 719,
+      "y": 280,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 720,
+      "y": 280,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 201,
+      "y": 281,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 202,
+      "y": 281,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 264,
+      "y": 281,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 265,
+      "y": 281,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 717,
+      "y": 281,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 718,
+      "y": 281,
+      "degree": 5,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 719,
+      "y": 281,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 199,
+      "y": 282,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 200,
+      "y": 282,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 264,
+      "y": 282,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 451,
+      "y": 282,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 718,
+      "y": 282,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 198,
+      "y": 283,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 199,
+      "y": 283,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 263,
+      "y": 283,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 264,
+      "y": 283,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 450,
+      "y": 283,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 451,
+      "y": 283,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 198,
+      "y": 284,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 263,
+      "y": 284,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 449,
+      "y": 284,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 450,
+      "y": 284,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 196,
+      "y": 285,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 197,
+      "y": 285,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 448,
+      "y": 285,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 449,
+      "y": 285,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 195,
+      "y": 286,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 196,
+      "y": 286,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 262,
+      "y": 286,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 447,
+      "y": 286,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 448,
+      "y": 286,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 193,
+      "y": 287,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 194,
+      "y": 287,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 261,
+      "y": 287,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 262,
+      "y": 287,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 447,
+      "y": 287,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 594,
+      "y": 287,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 192,
+      "y": 288,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 193,
+      "y": 288,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 261,
+      "y": 288,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 191,
+      "y": 289,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 260,
+      "y": 289,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 261,
+      "y": 289,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 444,
+      "y": 289,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 445,
+      "y": 289,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 541,
+      "y": 289,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 190,
+      "y": 290,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 260,
+      "y": 290,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 443,
+      "y": 290,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 444,
+      "y": 290,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 541,
+      "y": 290,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 542,
+      "y": 290,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 443,
+      "y": 291,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 541,
+      "y": 291,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 185,
+      "y": 293,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 441,
+      "y": 293,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 440,
+      "y": 294,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 441,
+      "y": 294,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 439,
+      "y": 295,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 440,
+      "y": 295,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 439,
+      "y": 296,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 255,
+      "y": 298,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 230,
+      "y": 299,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 253,
+      "y": 299,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 254,
+      "y": 299,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 814,
+      "y": 299,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 252,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 253,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 435,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 813,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 814,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 233,
+      "y": 301,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 234,
+      "y": 301,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 250,
+      "y": 301,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 251,
+      "y": 301,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 434,
+      "y": 301,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 435,
+      "y": 301,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 813,
+      "y": 301,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 234,
+      "y": 302,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 235,
+      "y": 302,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 249,
+      "y": 302,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 250,
+      "y": 302,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 433,
+      "y": 302,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 434,
+      "y": 302,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 302,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 248,
+      "y": 303,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 249,
+      "y": 303,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 432,
+      "y": 303,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 433,
+      "y": 303,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 762,
+      "y": 303,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 763,
+      "y": 303,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 812,
+      "y": 303,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 247,
+      "y": 304,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 248,
+      "y": 304,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 431,
+      "y": 304,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 432,
+      "y": 304,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 761,
+      "y": 304,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 762,
+      "y": 304,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 811,
+      "y": 304,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 812,
+      "y": 304,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 246,
+      "y": 305,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 247,
+      "y": 305,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 430,
+      "y": 305,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 760,
+      "y": 305,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 761,
+      "y": 305,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 811,
+      "y": 305,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 244,
+      "y": 306,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 245,
+      "y": 306,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 246,
+      "y": 306,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 759,
+      "y": 306,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 760,
+      "y": 306,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 245,
+      "y": 307,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 758,
+      "y": 307,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 759,
+      "y": 307,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 757,
+      "y": 308,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 808,
+      "y": 310,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 478,
+      "y": 311,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 807,
+      "y": 311,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 808,
+      "y": 311,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 477,
+      "y": 312,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 478,
+      "y": 312,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 807,
+      "y": 312,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 477,
+      "y": 313,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 782,
+      "y": 313,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 783,
+      "y": 314,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 726,
+      "y": 316,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 727,
+      "y": 316,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 727,
+      "y": 317,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 728,
+      "y": 317,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 245,
+      "y": 318,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 727,
+      "y": 318,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 244,
+      "y": 319,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 245,
+      "y": 319,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 243,
+      "y": 320,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 244,
+      "y": 320,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 242,
+      "y": 321,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 243,
+      "y": 321,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 241,
+      "y": 322,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 242,
+      "y": 322,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 240,
+      "y": 323,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 241,
+      "y": 323,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 239,
+      "y": 324,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 240,
+      "y": 324,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 238,
+      "y": 325,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 239,
+      "y": 325,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 475,
+      "y": 325,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 237,
+      "y": 326,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 238,
+      "y": 326,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 236,
+      "y": 327,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 237,
+      "y": 327,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 253,
+      "y": 327,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 726,
+      "y": 330,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 230,
+      "y": 333,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 229,
+      "y": 334,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 230,
+      "y": 334,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 228,
+      "y": 335,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 229,
+      "y": 335,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 227,
+      "y": 336,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 228,
+      "y": 336,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 226,
+      "y": 337,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 227,
+      "y": 337,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 225,
+      "y": 338,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 226,
+      "y": 338,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 219,
+      "y": 343,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 220,
+      "y": 343,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 218,
+      "y": 344,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 219,
+      "y": 344,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 217,
+      "y": 345,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 218,
+      "y": 345,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 216,
+      "y": 346,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 217,
+      "y": 346,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 210,
+      "y": 350,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 211,
+      "y": 350,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 209,
+      "y": 351,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 210,
+      "y": 351,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 208,
+      "y": 352,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 209,
+      "y": 352,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 850,
+      "y": 356,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 851,
+      "y": 356,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 201,
+      "y": 357,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 202,
+      "y": 357,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 851,
+      "y": 357,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 852,
+      "y": 357,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 856,
+      "y": 357,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 199,
+      "y": 358,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 200,
+      "y": 358,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 201,
+      "y": 358,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 198,
+      "y": 359,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 199,
+      "y": 359,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 722,
+      "y": 359,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 723,
+      "y": 359,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 196,
+      "y": 360,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 197,
+      "y": 360,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 721,
+      "y": 360,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 722,
+      "y": 360,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 195,
+      "y": 361,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 196,
+      "y": 361,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 194,
+      "y": 362,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 195,
+      "y": 362,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 191,
+      "y": 364,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 192,
+      "y": 364,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 190,
+      "y": 365,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 191,
+      "y": 365,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 688,
+      "y": 366,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 689,
+      "y": 366,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 185,
+      "y": 367,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 186,
+      "y": 367,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 680,
+      "y": 367,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 686,
+      "y": 367,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 687,
+      "y": 367,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 688,
+      "y": 367,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 184,
+      "y": 368,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 185,
+      "y": 368,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 685,
+      "y": 368,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 686,
+      "y": 368,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 181,
+      "y": 369,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 182,
+      "y": 369,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 180,
+      "y": 370,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 181,
+      "y": 370,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 174,
+      "y": 373,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 175,
+      "y": 373,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 535,
+      "y": 373,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 173,
+      "y": 374,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 174,
+      "y": 374,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 169,
+      "y": 376,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    }
+  ],
+  "chains": [
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0001",
+      "geometricOrder": 1,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          265.0,
+          157.0
+        ],
+        [
+          260.0,
+          151.0
+        ],
+        [
+          247.0,
+          151.0
+        ],
+        [
+          246.0,
+          150.0
+        ],
+        [
+          232.0,
+          151.0
+        ],
+        [
+          196.0,
+          157.0
+        ],
+        [
+          196.0,
+          158.0
+        ],
+        [
+          190.0,
+          160.0
+        ],
+        [
+          187.0,
+          164.0
+        ],
+        [
+          188.0,
+          175.0
+        ],
+        [
+          190.0,
+          179.0
+        ],
+        [
+          192.0,
+          193.0
+        ],
+        [
+          193.0,
+          193.0
+        ],
+        [
+          197.0,
+          207.0
+        ],
+        [
+          198.0,
+          207.0
+        ],
+        [
+          202.0,
+          216.0
+        ],
+        [
+          207.0,
+          218.0
+        ],
+        [
+          221.0,
+          217.0
+        ],
+        [
+          221.0,
+          216.0
+        ],
+        [
+          241.0,
+          212.0
+        ],
+        [
+          247.0,
+          209.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.0,
+        16.0,
+        10.0,
+        10.0,
+        10.0,
+        10.770329614269007,
+        12.0,
+        10.0,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.198039027185569,
+        10.0,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        11.661903789690601,
+        10.0,
+        12.0,
+        12.165525060596439,
+        13.416407864998739,
+        13.416407864998739,
+        13.416407864998739,
+        15.231546211727817,
+        16.0,
+        16.0,
+        15.231546211727817,
+        14.560219778561036,
+        14.0,
+        12.649110640673518,
+        12.165525060596439,
+        12.165525060596439,
+        12.165525060596439,
+        10.770329614269007,
+        12.0,
+        12.165525060596439,
+        13.416407864998739,
+        12.649110640673518,
+        11.661903789690601,
+        11.661903789690601,
+        13.416407864998739,
+        13.416407864998739,
+        15.231546211727817,
+        14.560219778561036,
+        16.0,
+        16.0,
+        14.142135623730951,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.0,
+        14.560219778561036,
+        16.0,
+        16.492422502470642,
+        17.88854381999832,
+        16.1245154965971,
+        18.0,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 185,
+      "startNodePx": [
+        265.0,
+        157.0
+      ],
+      "endNodePx": [
+        247.0,
+        209.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0002",
+      "geometricOrder": 2,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          265.0,
+          157.0
+        ],
+        [
+          273.0,
+          153.0
+        ],
+        [
+          274.0,
+          154.0
+        ],
+        [
+          290.0,
+          154.0
+        ],
+        [
+          290.0,
+          155.0
+        ],
+        [
+          296.0,
+          155.0
+        ],
+        [
+          306.0,
+          158.0
+        ],
+        [
+          315.0,
+          173.0
+        ],
+        [
+          310.0,
+          193.0
+        ],
+        [
+          309.0,
+          193.0
+        ],
+        [
+          302.0,
+          208.0
+        ],
+        [
+          293.0,
+          218.0
+        ],
+        [
+          288.0,
+          216.0
+        ],
+        [
+          276.0,
+          215.0
+        ],
+        [
+          265.0,
+          211.0
+        ],
+        [
+          249.0,
+          211.0
+        ],
+        [
+          247.0,
+          209.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.0,
+        20.0,
+        18.0,
+        12.649110640673518,
+        13.416407864998739,
+        12.0,
+        12.0,
+        12.0,
+        10.198039027185569,
+        10.0,
+        12.0,
+        10.198039027185569,
+        12.0,
+        13.416407864998739,
+        14.0,
+        14.560219778561036,
+        18.973665961010276,
+        22.0,
+        24.0,
+        28.0,
+        30.0,
+        28.635642126552707,
+        28.635642126552707,
+        30.463092423455635,
+        30.463092423455635,
+        31.04834939252005,
+        30.463092423455635,
+        30.463092423455635,
+        30.463092423455635,
+        31.304951684997057,
+        31.622776601683793,
+        32.2490309931942,
+        33.1058907144937,
+        33.1058907144937,
+        32.2490309931942,
+        31.240998703626616,
+        32.2490309931942,
+        31.240998703626616,
+        27.784887978899608,
+        23.323807579381203,
+        20.8806130178211,
+        18.0,
+        18.439088914585774,
+        18.867962264113206,
+        20.396078054371138,
+        18.0,
+        18.0,
+        16.0,
+        16.0,
+        17.08800749063506,
+        18.0,
+        18.0,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 158,
+      "startNodePx": [
+        265.0,
+        157.0
+      ],
+      "endNodePx": [
+        247.0,
+        209.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0003",
+      "geometricOrder": 3,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          265.0,
+          157.0
+        ],
+        [
+          264.0,
+          168.0
+        ],
+        [
+          260.0,
+          175.0
+        ],
+        [
+          259.0,
+          180.0
+        ],
+        [
+          254.0,
+          187.0
+        ],
+        [
+          250.0,
+          196.0
+        ],
+        [
+          247.0,
+          209.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.09975124224178,
+        18.439088914585774,
+        18.973665961010276,
+        19.697715603592208,
+        20.591260281974,
+        21.540659228538015,
+        21.540659228538015,
+        20.8806130178211,
+        21.540659228538015,
+        20.396078054371138,
+        20.8806130178211,
+        19.697715603592208,
+        20.396078054371138,
+        18.973665961010276,
+        19.697715603592208,
+        20.396078054371138,
+        18.973665961010276,
+        19.697715603592208,
+        19.697715603592208,
+        18.867962264113206,
+        19.697715603592208,
+        18.867962264113206,
+        19.697715603592208,
+        18.439088914585774,
+        18.973665961010276,
+        17.88854381999832,
+        18.867962264113206,
+        17.08800749063506,
+        17.88854381999832,
+        18.867962264113206,
+        17.88854381999832,
+        18.439088914585774,
+        17.88854381999832,
+        17.88854381999832,
+        18.439088914585774,
+        17.88854381999832,
+        18.867962264113206,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.110770276274835,
+        20.396078054371138,
+        20.8806130178211,
+        21.540659228538015,
+        22.360679774997898,
+        24.0,
+        22.0
+      ],
+      "sourceSkeletonPixelCount": 55,
+      "startNodePx": [
+        265.0,
+        157.0
+      ],
+      "endNodePx": [
+        247.0,
+        209.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0004",
+      "geometricOrder": 4,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          540.0,
+          160.0
+        ],
+        [
+          541.0,
+          161.0
+        ],
+        [
+          541.0,
+          181.0
+        ],
+        [
+          540.0,
+          182.0
+        ],
+        [
+          541.0,
+          196.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        15.231546211727817,
+        17.88854381999832,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 37,
+      "startNodePx": [
+        540.0,
+        160.0
+      ],
+      "endNodePx": [
+        541.0,
+        196.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0005",
+      "geometricOrder": 5,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          748.0,
+          160.0
+        ],
+        [
+          743.0,
+          171.0
+        ],
+        [
+          742.0,
+          179.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.360679774997898,
+        23.323807579381203,
+        22.80350850198276,
+        22.360679774997898,
+        23.323807579381203,
+        22.360679774997898,
+        22.360679774997898,
+        23.323807579381203,
+        22.360679774997898,
+        22.80350850198276,
+        22.360679774997898,
+        22.360679774997898,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        22.0,
+        22.0,
+        22.090722034374522,
+        20.396078054371138
+      ],
+      "sourceSkeletonPixelCount": 22,
+      "startNodePx": [
+        748.0,
+        160.0
+      ],
+      "endNodePx": [
+        742.0,
+        179.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0006",
+      "geometricOrder": 6,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          219.0,
+          173.0
+        ],
+        [
+          225.0,
+          185.0
+        ],
+        [
+          225.0,
+          189.0
+        ],
+        [
+          227.0,
+          191.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        12.0,
+        14.0,
+        14.0,
+        16.0,
+        16.0,
+        18.0,
+        17.88854381999832,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.110770276274835,
+        18.439088914585774,
+        17.08800749063506,
+        17.88854381999832,
+        18.0,
+        18.0,
+        17.88854381999832,
+        16.0,
+        16.0,
+        14.0
+      ],
+      "sourceSkeletonPixelCount": 20,
+      "startNodePx": [
+        219.0,
+        173.0
+      ],
+      "endNodePx": [
+        227.0,
+        191.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0007",
+      "geometricOrder": 7,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          486.0,
+          177.0
+        ],
+        [
+          488.0,
+          181.0
+        ],
+        [
+          488.0,
+          185.0
+        ],
+        [
+          486.0,
+          197.0
+        ],
+        [
+          485.0,
+          239.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        14.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        17.08800749063506,
+        16.492422502470642,
+        16.1245154965971,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0
+      ],
+      "sourceSkeletonPixelCount": 63,
+      "startNodePx": [
+        486.0,
+        177.0
+      ],
+      "endNodePx": [
+        485.0,
+        239.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0008",
+      "geometricOrder": 8,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          742.0,
+          179.0
+        ],
+        [
+          734.0,
+          182.0
+        ],
+        [
+          724.0,
+          192.0
+        ],
+        [
+          723.0,
+          195.0
+        ],
+        [
+          712.0,
+          205.0
+        ],
+        [
+          710.0,
+          209.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.396078054371138,
+        20.09975124224178,
+        18.0,
+        18.110770276274835,
+        16.492422502470642,
+        17.08800749063506,
+        16.1245154965971,
+        17.204650534085253,
+        17.88854381999832,
+        16.97056274847714,
+        17.204650534085253,
+        16.97056274847714,
+        17.204650534085253,
+        17.88854381999832,
+        17.204650534085253,
+        16.97056274847714,
+        16.97056274847714,
+        16.1245154965971,
+        15.620499351813308,
+        14.560219778561036,
+        15.231546211727817,
+        13.416407864998739,
+        14.422205101855956,
+        14.142135623730951,
+        14.142135623730951,
+        13.416407864998739,
+        13.416407864998739,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.649110640673518,
+        12.806248474865697,
+        11.661903789690601,
+        12.806248474865697,
+        12.806248474865697,
+        12.649110640673518,
+        11.661903789690601,
+        10.0,
+        11.313708498984761,
+        10.770329614269007,
+        10.0,
+        10.0
+      ],
+      "sourceSkeletonPixelCount": 47,
+      "startNodePx": [
+        742.0,
+        179.0
+      ],
+      "endNodePx": [
+        710.0,
+        209.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0009",
+      "geometricOrder": 9,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          742.0,
+          179.0
+        ],
+        [
+          748.0,
+          184.0
+        ],
+        [
+          766.0,
+          181.0
+        ],
+        [
+          784.0,
+          180.0
+        ],
+        [
+          787.0,
+          188.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.396078054371138,
+        18.973665961010276,
+        17.88854381999832,
+        17.204650534085253,
+        16.97056274847714,
+        16.97056274847714,
+        16.1245154965971,
+        15.231546211727817,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        14.0,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        16.0,
+        18.110770276274835,
+        18.867962264113206,
+        19.697715603592208,
+        18.973665961010276,
+        20.396078054371138,
+        20.09975124224178,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 51,
+      "startNodePx": [
+        742.0,
+        179.0
+      ],
+      "endNodePx": [
+        787.0,
+        188.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0010",
+      "geometricOrder": 10,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          797.0,
+          187.0
+        ],
+        [
+          787.0,
+          188.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.439088914585774,
+        19.697715603592208,
+        20.591260281974,
+        21.540659228538015,
+        22.360679774997898,
+        23.323807579381203,
+        24.166091947189145,
+        25.059928172283335,
+        24.08318915758459,
+        22.0,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 11,
+      "startNodePx": [
+        797.0,
+        187.0
+      ],
+      "endNodePx": [
+        787.0,
+        188.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0011",
+      "geometricOrder": 11,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          787.0,
+          188.0
+        ],
+        [
+          785.0,
+          195.0
+        ],
+        [
+          782.0,
+          199.0
+        ],
+        [
+          763.0,
+          218.0
+        ],
+        [
+          759.0,
+          232.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.0,
+        20.09975124224178,
+        20.396078054371138,
+        18.973665961010276,
+        19.697715603592208,
+        18.867962264113206,
+        19.697715603592208,
+        20.591260281974,
+        19.697715603592208,
+        18.867962264113206,
+        17.88854381999832,
+        17.204650534085253,
+        17.08800749063506,
+        16.1245154965971,
+        16.97056274847714,
+        15.231546211727817,
+        16.1245154965971,
+        15.620499351813308,
+        14.422205101855956,
+        15.231546211727817,
+        14.422205101855956,
+        14.142135623730951,
+        14.142135623730951,
+        13.416407864998739,
+        14.142135623730951,
+        12.806248474865697,
+        14.142135623730951,
+        13.416407864998739,
+        12.806248474865697,
+        12.806248474865697,
+        12.649110640673518,
+        11.661903789690601,
+        10.770329614269007,
+        11.313708498984761,
+        10.0,
+        11.313708498984761,
+        11.313708498984761,
+        10.0,
+        11.313708498984761,
+        10.770329614269007,
+        11.313708498984761,
+        10.0,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        15.231546211727817,
+        16.1245154965971,
+        17.204650534085253,
+        20.0,
+        21.2602916254693,
+        22.627416997969522,
+        22.80350850198276
+      ],
+      "sourceSkeletonPixelCount": 55,
+      "startNodePx": [
+        787.0,
+        188.0
+      ],
+      "endNodePx": [
+        759.0,
+        232.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0012",
+      "geometricOrder": 12,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          541.0,
+          196.0
+        ],
+        [
+          541.0,
+          245.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 50,
+      "startNodePx": [
+        541.0,
+        196.0
+      ],
+      "endNodePx": [
+        541.0,
+        245.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0013",
+      "geometricOrder": 13,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          541.0,
+          196.0
+        ],
+        [
+          557.0,
+          196.0
+        ],
+        [
+          568.0,
+          199.0
+        ],
+        [
+          575.0,
+          196.0
+        ],
+        [
+          582.0,
+          197.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.0,
+        20.591260281974,
+        18.867962264113206,
+        17.204650534085253,
+        15.620499351813308,
+        14.142135623730951,
+        12.806248474865697,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        11.661903789690601,
+        12.165525060596439,
+        14.560219778561036,
+        15.231546211727817,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        19.697715603592208,
+        20.591260281974,
+        21.540659228538015,
+        22.360679774997898,
+        23.323807579381203,
+        22.360679774997898,
+        22.090722034374522,
+        24.0,
+        24.0,
+        24.0,
+        24.331050121192877,
+        24.08318915758459,
+        22.0,
+        22.0,
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        21.633307652783937,
+        20.591260281974,
+        19.697715603592208
+      ],
+      "sourceSkeletonPixelCount": 42,
+      "startNodePx": [
+        541.0,
+        196.0
+      ],
+      "endNodePx": [
+        582.0,
+        197.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0014",
+      "geometricOrder": 14,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          457.0,
+          200.0
+        ],
+        [
+          465.0,
+          201.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        20.0,
+        20.09975124224178
+      ],
+      "sourceSkeletonPixelCount": 9,
+      "startNodePx": [
+        457.0,
+        200.0
+      ],
+      "endNodePx": [
+        465.0,
+        201.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0015",
+      "geometricOrder": 15,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          514.0,
+          214.0
+        ],
+        [
+          503.0,
+          226.0
+        ],
+        [
+          498.0,
+          234.0
+        ],
+        [
+          485.0,
+          239.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.0,
+        2.8284271247461903,
+        2.8284271247461903,
+        2.8284271247461903,
+        4.0,
+        4.0,
+        4.47213595499958,
+        4.47213595499958,
+        5.656854249492381,
+        5.656854249492381,
+        5.656854249492381,
+        5.656854249492381,
+        6.324555320336759,
+        7.211102550927978,
+        6.324555320336759,
+        7.211102550927978,
+        7.211102550927978,
+        7.211102550927978,
+        6.324555320336759,
+        8.246211251235321,
+        8.0,
+        8.0,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        13.416407864998739,
+        14.422205101855956,
+        17.204650534085253,
+        18.439088914585774,
+        20.591260281974,
+        20.0,
+        18.0
+      ],
+      "sourceSkeletonPixelCount": 44,
+      "startNodePx": [
+        514.0,
+        214.0
+      ],
+      "endNodePx": [
+        485.0,
+        239.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0016",
+      "geometricOrder": 16,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          759.0,
+          232.0
+        ],
+        [
+          787.0,
+          233.0
+        ],
+        [
+          808.0,
+          238.0
+        ],
+        [
+          812.0,
+          240.0
+        ],
+        [
+          815.0,
+          245.0
+        ],
+        [
+          818.0,
+          251.0
+        ],
+        [
+          820.0,
+          260.0
+        ],
+        [
+          818.0,
+          281.0
+        ],
+        [
+          814.0,
+          300.0
+        ],
+        [
+          813.0,
+          300.0
+        ],
+        [
+          808.0,
+          311.0
+        ],
+        [
+          800.0,
+          320.0
+        ],
+        [
+          784.0,
+          315.0
+        ],
+        [
+          782.0,
+          314.0
+        ],
+        [
+          779.0,
+          309.0
+        ],
+        [
+          775.0,
+          307.0
+        ],
+        [
+          767.0,
+          307.0
+        ],
+        [
+          763.0,
+          303.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.80350850198276,
+        19.697715603592208,
+        18.110770276274835,
+        17.88854381999832,
+        16.1245154965971,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        14.142135623730951,
+        16.0,
+        14.560219778561036,
+        14.560219778561036,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        18.110770276274835,
+        18.973665961010276,
+        22.0,
+        24.0,
+        26.0,
+        28.0,
+        28.0,
+        30.0,
+        29.732137494637012,
+        30.0,
+        30.066592756745816,
+        31.04834939252005,
+        30.066592756745816,
+        31.04834939252005,
+        30.066592756745816,
+        31.04834939252005,
+        30.265491900843113,
+        29.732137494637012,
+        31.04834939252005,
+        31.04834939252005,
+        30.463092423455635,
+        30.463092423455635,
+        30.463092423455635,
+        31.304951684997057,
+        31.11269837220809,
+        30.0,
+        30.0,
+        31.11269837220809,
+        28.42534080710379,
+        23.323807579381203,
+        18.973665961010276,
+        16.0,
+        12.165525060596439,
+        12.806248474865697,
+        13.416407864998739,
+        16.0,
+        18.439088914585774,
+        20.0,
+        20.0,
+        20.0,
+        26.076809620810597
+      ],
+      "sourceSkeletonPixelCount": 176,
+      "startNodePx": [
+        759.0,
+        232.0
+      ],
+      "endNodePx": [
+        763.0,
+        303.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0017",
+      "geometricOrder": 17,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          461.0,
+          233.0
+        ],
+        [
+          459.0,
+          233.0
+        ],
+        [
+          457.0,
+          235.0
+        ],
+        [
+          445.0,
+          235.0
+        ],
+        [
+          444.0,
+          236.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        18.110770276274835,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        18.867962264113206,
+        17.88854381999832,
+        16.97056274847714,
+        15.620499351813308,
+        14.142135623730951,
+        12.806248474865697,
+        11.313708498984761,
+        10.0,
+        8.48528137423857,
+        6.324555320336759
+      ],
+      "sourceSkeletonPixelCount": 18,
+      "startNodePx": [
+        461.0,
+        233.0
+      ],
+      "endNodePx": [
+        444.0,
+        236.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0018",
+      "geometricOrder": 18,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          757.0,
+          233.0
+        ],
+        [
+          734.0,
+          238.0
+        ],
+        [
+          734.0,
+          239.0
+        ],
+        [
+          724.0,
+          243.0
+        ],
+        [
+          715.0,
+          250.0
+        ],
+        [
+          714.0,
+          252.0
+        ],
+        [
+          714.0,
+          264.0
+        ],
+        [
+          716.0,
+          271.0
+        ],
+        [
+          716.0,
+          277.0
+        ],
+        [
+          717.0,
+          281.0
+        ],
+        [
+          718.0,
+          281.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.323807579381203,
+        22.360679774997898,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        16.0,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.1245154965971,
+        14.560219778561036,
+        15.231546211727817,
+        16.0,
+        16.1245154965971,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        15.231546211727817,
+        15.231546211727817,
+        14.560219778561036,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        14.422205101855956,
+        15.620499351813308,
+        14.422205101855956,
+        15.620499351813308,
+        15.231546211727817,
+        16.1245154965971,
+        16.97056274847714,
+        15.620499351813308,
+        16.1245154965971,
+        16.1245154965971,
+        15.231546211727817,
+        16.97056274847714,
+        16.1245154965971,
+        17.08800749063506,
+        17.204650534085253,
+        17.88854381999832,
+        17.88854381999832,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        17.88854381999832,
+        17.08800749063506,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.439088914585774,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        20.0,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        20.396078054371138
+      ],
+      "sourceSkeletonPixelCount": 82,
+      "startNodePx": [
+        757.0,
+        233.0
+      ],
+      "endNodePx": [
+        718.0,
+        281.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0019",
+      "geometricOrder": 19,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          757.0,
+          233.0
+        ],
+        [
+          759.0,
+          235.0
+        ],
+        [
+          759.0,
+          249.0
+        ],
+        [
+          762.0,
+          254.0
+        ],
+        [
+          763.0,
+          267.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.323807579381203,
+        21.2602916254693,
+        18.439088914585774,
+        17.204650534085253,
+        16.1245154965971,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        14.0,
+        14.142135623730951,
+        14.142135623730951,
+        14.0,
+        14.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        16.0,
+        18.0,
+        18.0,
+        20.09975124224178,
+        20.396078054371138,
+        22.80350850198276,
+        23.40939982143925,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        26.0,
+        26.0,
+        26.076809620810597,
+        26.30589287593181,
+        26.68332812825267,
+        27.202941017470888,
+        27.85677655436824,
+        28.635642126552707
+      ],
+      "sourceSkeletonPixelCount": 35,
+      "startNodePx": [
+        757.0,
+        233.0
+      ],
+      "endNodePx": [
+        763.0,
+        267.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0020",
+      "geometricOrder": 20,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          236.0,
+          237.0
+        ],
+        [
+          237.0,
+          242.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        17.88854381999832,
+        20.591260281974,
+        21.540659228538015,
+        22.360679774997898,
+        23.323807579381203,
+        23.323807579381203
+      ],
+      "sourceSkeletonPixelCount": 6,
+      "startNodePx": [
+        236.0,
+        237.0
+      ],
+      "endNodePx": [
+        237.0,
+        242.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0021",
+      "geometricOrder": 21,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          485.0,
+          239.0
+        ],
+        [
+          482.0,
+          257.0
+        ],
+        [
+          481.0,
+          261.0
+        ],
+        [
+          479.0,
+          263.0
+        ],
+        [
+          479.0,
+          266.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.0,
+        18.0,
+        18.110770276274835,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832,
+        18.0,
+        18.0,
+        18.110770276274835,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832,
+        17.88854381999832,
+        17.08800749063506,
+        17.88854381999832,
+        18.110770276274835,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        20.0,
+        20.0,
+        22.0,
+        22.0,
+        22.0,
+        21.540659228538015
+      ],
+      "sourceSkeletonPixelCount": 29,
+      "startNodePx": [
+        485.0,
+        239.0
+      ],
+      "endNodePx": [
+        479.0,
+        266.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0022",
+      "geometricOrder": 22,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          580.0,
+          241.0
+        ],
+        [
+          572.0,
+          241.0
+        ],
+        [
+          561.0,
+          245.0
+        ],
+        [
+          541.0,
+          245.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.09975124224178,
+        20.396078054371138,
+        20.8806130178211,
+        21.540659228538015,
+        22.0,
+        22.0,
+        22.0,
+        22.090722034374522,
+        22.360679774997898,
+        20.8806130178211,
+        21.540659228538015,
+        22.090722034374522,
+        20.396078054371138,
+        20.8806130178211,
+        21.540659228538015,
+        21.540659228538015,
+        20.09975124224178,
+        20.396078054371138,
+        20.8806130178211,
+        20.8806130178211,
+        20.0,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.110770276274835,
+        18.439088914585774,
+        18.973665961010276,
+        19.697715603592208,
+        20.591260281974,
+        21.633307652783937,
+        22.80350850198276,
+        24.0,
+        22.0,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 41,
+      "startNodePx": [
+        580.0,
+        241.0
+      ],
+      "endNodePx": [
+        541.0,
+        245.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0023",
+      "geometricOrder": 23,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          237.0,
+          242.0
+        ],
+        [
+          233.0,
+          245.0
+        ],
+        [
+          223.0,
+          259.0
+        ],
+        [
+          202.0,
+          281.0
+        ],
+        [
+          199.0,
+          282.0
+        ],
+        [
+          191.0,
+          290.0
+        ],
+        [
+          185.0,
+          293.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.323807579381203,
+        22.360679774997898,
+        21.540659228538015,
+        21.633307652783937,
+        20.591260281974,
+        21.2602916254693,
+        19.697715603592208,
+        20.591260281974,
+        20.0,
+        19.697715603592208,
+        19.79898987322333,
+        18.867962264113206,
+        19.79898987322333,
+        18.439088914585774,
+        19.697715603592208,
+        18.867962264113206,
+        18.439088914585774,
+        18.867962264113206,
+        19.697715603592208,
+        19.697715603592208,
+        18.867962264113206,
+        18.439088914585774,
+        18.439088914585774,
+        18.439088914585774,
+        18.439088914585774,
+        17.88854381999832,
+        18.439088914585774,
+        17.204650534085253,
+        18.439088914585774,
+        18.439088914585774,
+        17.88854381999832,
+        17.204650534085253,
+        16.97056274847714,
+        16.97056274847714,
+        16.1245154965971,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.231546211727817,
+        15.231546211727817,
+        14.422205101855956,
+        14.422205101855956,
+        14.142135623730951,
+        14.142135623730951,
+        14.142135623730951,
+        13.416407864998739,
+        13.416407864998739,
+        12.806248474865697,
+        12.649110640673518,
+        12.806248474865697,
+        11.661903789690601,
+        12.649110640673518,
+        11.661903789690601,
+        10.770329614269007,
+        11.313708498984761,
+        10.0,
+        10.770329614269007,
+        10.0,
+        10.0,
+        8.94427190999916,
+        10.0,
+        8.94427190999916,
+        8.48528137423857,
+        8.246211251235321,
+        8.246211251235321,
+        7.211102550927978,
+        6.324555320336759,
+        7.211102550927978,
+        6.0,
+        5.656854249492381,
+        5.656854249492381,
+        4.47213595499958,
+        4.0
+      ],
+      "sourceSkeletonPixelCount": 79,
+      "startNodePx": [
+        237.0,
+        242.0
+      ],
+      "endNodePx": [
+        185.0,
+        293.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0024",
+      "geometricOrder": 24,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          237.0,
+          242.0
+        ],
+        [
+          241.0,
+          243.0
+        ],
+        [
+          248.0,
+          250.0
+        ],
+        [
+          259.0,
+          252.0
+        ],
+        [
+          265.0,
+          255.0
+        ],
+        [
+          271.0,
+          264.0
+        ],
+        [
+          268.0,
+          276.0
+        ],
+        [
+          264.0,
+          281.0
+        ],
+        [
+          257.0,
+          296.0
+        ],
+        [
+          255.0,
+          299.0
+        ],
+        [
+          250.0,
+          301.0
+        ],
+        [
+          245.0,
+          306.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.323807579381203,
+        22.360679774997898,
+        21.540659228538015,
+        18.973665961010276,
+        18.0,
+        16.0,
+        14.0,
+        12.0,
+        10.0,
+        8.0,
+        6.324555320336759,
+        5.656854249492381,
+        4.47213595499958,
+        4.0,
+        6.0,
+        6.0,
+        6.0,
+        6.324555320336759,
+        8.94427190999916,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        11.661903789690601,
+        14.0,
+        14.0,
+        16.0,
+        16.0,
+        18.0,
+        18.0,
+        19.697715603592208,
+        20.8806130178211,
+        21.633307652783937,
+        22.360679774997898,
+        21.540659228538015,
+        22.80350850198276,
+        24.331050121192877,
+        24.08318915758459,
+        26.0,
+        24.0,
+        24.0,
+        24.08318915758459,
+        24.331050121192877,
+        22.80350850198276,
+        23.40939982143925,
+        24.166091947189145,
+        24.73863375370596,
+        23.40939982143925,
+        24.166091947189145,
+        25.059928172283335,
+        25.612496949731394,
+        24.166091947189145,
+        25.059928172283335,
+        24.166091947189145,
+        24.73863375370596,
+        23.40939982143925,
+        24.166091947189145,
+        22.360679774997898,
+        23.323807579381203,
+        24.166091947189145,
+        22.360679774997898,
+        23.323807579381203,
+        24.08318915758459,
+        23.323807579381203,
+        23.323807579381203,
+        22.360679774997898,
+        23.323807579381203,
+        22.80350850198276,
+        22.360679774997898,
+        23.323807579381203,
+        22.360679774997898,
+        22.80350850198276,
+        22.360679774997898,
+        22.360679774997898,
+        22.80350850198276,
+        22.360679774997898,
+        23.323807579381203,
+        24.08318915758459,
+        22.80350850198276,
+        24.08318915758459,
+        22.80350850198276,
+        24.413111231467404,
+        23.323807579381203,
+        24.166091947189145,
+        23.40939982143925,
+        25.298221281347036,
+        24.73863375370596,
+        26.68332812825267,
+        26.30589287593181,
+        28.284271247461902,
+        28.071337695236398,
+        30.066592756745816,
+        30.0,
+        32.0,
+        32.0624390837628
+      ],
+      "sourceSkeletonPixelCount": 94,
+      "startNodePx": [
+        237.0,
+        242.0
+      ],
+      "endNodePx": [
+        245.0,
+        306.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0025",
+      "geometricOrder": 25,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          541.0,
+          245.0
+        ],
+        [
+          541.0,
+          290.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 46,
+      "startNodePx": [
+        541.0,
+        245.0
+      ],
+      "endNodePx": [
+        541.0,
+        290.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0026",
+      "geometricOrder": 26,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          479.0,
+          266.0
+        ],
+        [
+          475.0,
+          266.0
+        ],
+        [
+          463.0,
+          270.0
+        ],
+        [
+          443.0,
+          290.0
+        ],
+        [
+          435.0,
+          301.0
+        ],
+        [
+          430.0,
+          305.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        21.540659228538015,
+        23.40939982143925,
+        24.413111231467404,
+        23.323807579381203,
+        22.360679774997898,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        16.1245154965971,
+        16.0,
+        16.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        15.620499351813308,
+        15.620499351813308,
+        15.231546211727817,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        15.620499351813308,
+        16.1245154965971,
+        16.97056274847714,
+        16.97056274847714,
+        16.1245154965971,
+        16.97056274847714,
+        16.97056274847714,
+        16.97056274847714,
+        17.204650534085253,
+        17.88854381999832,
+        18.439088914585774,
+        17.204650534085253,
+        18.439088914585774,
+        17.88854381999832,
+        18.439088914585774,
+        18.439088914585774,
+        18.439088914585774,
+        18.439088914585774,
+        18.439088914585774,
+        18.439088914585774,
+        18.867962264113206,
+        19.697715603592208,
+        18.439088914585774,
+        19.79898987322333,
+        18.867962264113206,
+        20.0,
+        20.591260281974,
+        21.2602916254693,
+        20.0,
+        21.2602916254693,
+        20.591260281974,
+        21.2602916254693,
+        21.2602916254693,
+        21.633307652783937,
+        22.360679774997898,
+        22.627416997969522,
+        22.627416997969522,
+        21.633307652783937,
+        22.627416997969522,
+        22.360679774997898,
+        22.627416997969522,
+        22.627416997969522,
+        22.627416997969522,
+        22.0,
+        21.540659228538015,
+        18.973665961010276
+      ],
+      "sourceSkeletonPixelCount": 70,
+      "startNodePx": [
+        479.0,
+        266.0
+      ],
+      "endNodePx": [
+        430.0,
+        305.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0027",
+      "geometricOrder": 27,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          479.0,
+          266.0
+        ],
+        [
+          480.0,
+          297.0
+        ],
+        [
+          475.0,
+          325.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        20.0,
+        20.0,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.110770276274835,
+        18.439088914585774,
+        18.973665961010276,
+        19.697715603592208,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.396078054371138,
+        20.8806130178211,
+        21.540659228538015,
+        22.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        17.88854381999832,
+        17.08800749063506,
+        14.560219778561036
+      ],
+      "sourceSkeletonPixelCount": 61,
+      "startNodePx": [
+        479.0,
+        266.0
+      ],
+      "endNodePx": [
+        475.0,
+        325.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0028",
+      "geometricOrder": 28,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          769.0,
+          266.0
+        ],
+        [
+          763.0,
+          267.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        26.90724809414742,
+        29.732137494637012,
+        31.11269837220809,
+        32.55764119219941,
+        32.31098884280702,
+        30.463092423455635,
+        28.635642126552707
+      ],
+      "sourceSkeletonPixelCount": 7,
+      "startNodePx": [
+        769.0,
+        266.0
+      ],
+      "endNodePx": [
+        763.0,
+        267.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0029",
+      "geometricOrder": 29,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          763.0,
+          267.0
+        ],
+        [
+          763.0,
+          272.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        28.635642126552707,
+        29.5296461204668,
+        30.528675044947494,
+        31.622776601683793,
+        32.802438933713454,
+        32.2490309931942
+      ],
+      "sourceSkeletonPixelCount": 6,
+      "startNodePx": [
+        763.0,
+        267.0
+      ],
+      "endNodePx": [
+        763.0,
+        272.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0030",
+      "geometricOrder": 30,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          763.0,
+          272.0
+        ],
+        [
+          743.0,
+          273.0
+        ],
+        [
+          735.0,
+          277.0
+        ],
+        [
+          723.0,
+          277.0
+        ],
+        [
+          718.0,
+          281.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        32.2490309931942,
+        32.55764119219941,
+        31.11269837220809,
+        29.732137494637012,
+        28.284271247461902,
+        26.90724809414742,
+        25.45584412271571,
+        24.08318915758459,
+        22.80350850198276,
+        21.633307652783937,
+        20.591260281974,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        16.1245154965971,
+        16.0,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        16.492422502470642,
+        16.1245154965971,
+        17.08800749063506,
+        16.492422502470642,
+        17.08800749063506,
+        17.08800749063506,
+        16.492422502470642,
+        16.97056274847714,
+        16.0,
+        15.231546211727817,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        11.661903789690601,
+        14.422205101855956,
+        15.620499351813308,
+        16.1245154965971,
+        17.88854381999832,
+        17.08800749063506,
+        18.973665961010276,
+        18.439088914585774,
+        20.396078054371138
+      ],
+      "sourceSkeletonPixelCount": 49,
+      "startNodePx": [
+        763.0,
+        272.0
+      ],
+      "endNodePx": [
+        718.0,
+        281.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0031",
+      "geometricOrder": 31,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          763.0,
+          272.0
+        ],
+        [
+          763.0,
+          303.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        32.2490309931942,
+        31.304951684997057,
+        30.463092423455635,
+        29.732137494637012,
+        29.120439557122072,
+        28.635642126552707,
+        28.284271247461902,
+        28.071337695236398,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.071337695236398,
+        28.284271247461902,
+        28.635642126552707,
+        29.120439557122072,
+        29.732137494637012,
+        28.284271247461902
+      ],
+      "sourceSkeletonPixelCount": 32,
+      "startNodePx": [
+        763.0,
+        272.0
+      ],
+      "endNodePx": [
+        763.0,
+        303.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0032",
+      "geometricOrder": 32,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          718.0,
+          281.0
+        ],
+        [
+          720.0,
+          302.0
+        ],
+        [
+          722.0,
+          304.0
+        ],
+        [
+          725.0,
+          315.0
+        ],
+        [
+          727.0,
+          317.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.396078054371138,
+        20.09975124224178,
+        20.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        15.231546211727817,
+        16.1245154965971,
+        17.08800749063506,
+        16.1245154965971,
+        17.08800749063506,
+        16.492422502470642,
+        16.492422502470642,
+        16.1245154965971,
+        16.1245154965971,
+        16.1245154965971,
+        15.231546211727817,
+        14.560219778561036,
+        16.1245154965971,
+        18.110770276274835,
+        18.0
+      ],
+      "sourceSkeletonPixelCount": 38,
+      "startNodePx": [
+        718.0,
+        281.0
+      ],
+      "endNodePx": [
+        727.0,
+        317.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0033",
+      "geometricOrder": 33,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          594.0,
+          287.0
+        ],
+        [
+          592.0,
+          286.0
+        ],
+        [
+          571.0,
+          286.0
+        ],
+        [
+          570.0,
+          287.0
+        ],
+        [
+          562.0,
+          287.0
+        ],
+        [
+          557.0,
+          289.0
+        ],
+        [
+          541.0,
+          290.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        26.30589287593181,
+        26.076809620810597,
+        26.0,
+        26.0,
+        26.0,
+        26.0,
+        26.0,
+        25.298221281347036,
+        24.73863375370596,
+        24.331050121192877,
+        24.08318915758459,
+        23.40939982143925,
+        22.80350850198276,
+        22.360679774997898,
+        22.090722034374522,
+        22.0,
+        22.0,
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        20.0,
+        20.0,
+        20.0,
+        18.0,
+        18.110770276274835,
+        18.439088914585774,
+        18.973665961010276,
+        19.697715603592208,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        20.0,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        19.697715603592208,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.110770276274835,
+        18.439088914585774,
+        18.973665961010276,
+        19.697715603592208,
+        20.591260281974,
+        21.633307652783937,
+        24.413111231467404,
+        24.0,
+        22.0,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 54,
+      "startNodePx": [
+        594.0,
+        287.0
+      ],
+      "endNodePx": [
+        541.0,
+        290.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0034",
+      "geometricOrder": 34,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          541.0,
+          290.0
+        ],
+        [
+          540.0,
+          348.0
+        ],
+        [
+          539.0,
+          349.0
+        ],
+        [
+          539.0,
+          358.0
+        ],
+        [
+          535.0,
+          373.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        16.1245154965971,
+        16.0,
+        16.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        10.0,
+        10.0,
+        10.0,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        6.0,
+        6.0,
+        6.0,
+        6.0
+      ],
+      "sourceSkeletonPixelCount": 84,
+      "startNodePx": [
+        541.0,
+        290.0
+      ],
+      "endNodePx": [
+        535.0,
+        373.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0035",
+      "geometricOrder": 35,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          230.0,
+          299.0
+        ],
+        [
+          234.0,
+          302.0
+        ],
+        [
+          242.0,
+          304.0
+        ],
+        [
+          245.0,
+          306.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        24.0,
+        26.0,
+        26.0,
+        27.85677655436824,
+        27.202941017470888,
+        29.120439557122072,
+        28.635642126552707,
+        28.284271247461902,
+        29.732137494637012,
+        29.120439557122072,
+        28.635642126552707,
+        30.265491900843113,
+        29.732137494637012,
+        29.120439557122072,
+        30.59411708155671,
+        32.2490309931942,
+        32.0624390837628
+      ],
+      "sourceSkeletonPixelCount": 17,
+      "startNodePx": [
+        230.0,
+        299.0
+      ],
+      "endNodePx": [
+        245.0,
+        306.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0036",
+      "geometricOrder": 36,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          763.0,
+          303.0
+        ],
+        [
+          752.0,
+          312.0
+        ],
+        [
+          727.0,
+          317.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        28.284271247461902,
+        28.284271247461902,
+        26.68332812825267,
+        26.68332812825267,
+        25.298221281347036,
+        25.298221281347036,
+        24.08318915758459,
+        24.166091947189145,
+        22.360679774997898,
+        22.80350850198276,
+        21.633307652783937,
+        21.540659228538015,
+        20.591260281974,
+        20.0,
+        21.2602916254693,
+        19.697715603592208,
+        17.08800749063506,
+        16.492422502470642,
+        16.1245154965971,
+        16.0,
+        14.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        15.231546211727817,
+        14.560219778561036,
+        14.560219778561036,
+        15.231546211727817,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        14.142135623730951,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        19.697715603592208,
+        18.0
+      ],
+      "sourceSkeletonPixelCount": 42,
+      "startNodePx": [
+        763.0,
+        303.0
+      ],
+      "endNodePx": [
+        727.0,
+        317.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0037",
+      "geometricOrder": 37,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          245.0,
+          306.0
+        ],
+        [
+          245.0,
+          319.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        32.0624390837628,
+        34.058772731852805,
+        34.52535300326414,
+        34.23448553724738,
+        34.058772731852805,
+        34.0,
+        34.0,
+        34.0,
+        34.0,
+        34.0,
+        34.0,
+        34.0,
+        34.0,
+        32.2490309931942
+      ],
+      "sourceSkeletonPixelCount": 14,
+      "startNodePx": [
+        245.0,
+        306.0
+      ],
+      "endNodePx": [
+        245.0,
+        319.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0038",
+      "geometricOrder": 38,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          727.0,
+          317.0
+        ],
+        [
+          726.0,
+          330.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.0,
+        18.0,
+        18.0,
+        16.0,
+        16.0,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        13.416407864998739,
+        12.649110640673518,
+        11.661903789690601,
+        10.770329614269007,
+        10.0,
+        8.48528137423857
+      ],
+      "sourceSkeletonPixelCount": 14,
+      "startNodePx": [
+        727.0,
+        317.0
+      ],
+      "endNodePx": [
+        726.0,
+        330.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0039",
+      "geometricOrder": 39,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          245.0,
+          319.0
+        ],
+        [
+          217.0,
+          346.0
+        ],
+        [
+          210.0,
+          350.0
+        ],
+        [
+          201.0,
+          358.0
+        ],
+        [
+          196.0,
+          360.0
+        ],
+        [
+          191.0,
+          365.0
+        ],
+        [
+          189.0,
+          365.0
+        ],
+        [
+          169.0,
+          376.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        32.2490309931942,
+        30.066592756745816,
+        28.0,
+        26.076809620810597,
+        24.331050121192877,
+        22.80350850198276,
+        21.540659228538015,
+        20.591260281974,
+        20.0,
+        21.2602916254693,
+        21.2602916254693,
+        20.0,
+        19.79898987322333,
+        19.79898987322333,
+        19.79898987322333,
+        19.697715603592208,
+        18.867962264113206,
+        19.79898987322333,
+        19.697715603592208,
+        18.439088914585774,
+        18.439088914585774,
+        17.88854381999832,
+        17.204650534085253,
+        17.88854381999832,
+        16.97056274847714,
+        17.204650534085253,
+        16.97056274847714,
+        16.1245154965971,
+        16.97056274847714,
+        15.620499351813308,
+        16.1245154965971,
+        15.620499351813308,
+        15.231546211727817,
+        14.422205101855956,
+        14.422205101855956,
+        14.142135623730951,
+        13.416407864998739,
+        13.416407864998739,
+        12.649110640673518,
+        11.661903789690601,
+        10.198039027185569,
+        10.0,
+        8.94427190999916,
+        8.246211251235321,
+        8.246211251235321,
+        8.48528137423857,
+        7.211102550927978,
+        6.324555320336759,
+        6.324555320336759,
+        7.211102550927978,
+        5.656854249492381,
+        4.47213595499958
+      ],
+      "sourceSkeletonPixelCount": 103,
+      "startNodePx": [
+        245.0,
+        319.0
+      ],
+      "endNodePx": [
+        169.0,
+        376.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0040",
+      "geometricOrder": 40,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          245.0,
+          319.0
+        ],
+        [
+          253.0,
+          327.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        32.2490309931942,
+        30.59411708155671,
+        29.120439557122072,
+        27.85677655436824,
+        26.0,
+        24.0,
+        22.0,
+        20.0,
+        18.0
+      ],
+      "sourceSkeletonPixelCount": 9,
+      "startNodePx": [
+        245.0,
+        319.0
+      ],
+      "endNodePx": [
+        253.0,
+        327.0
+      ]
+    },
+    {
+      "geometricPathId": "tilapia_CENTERLINE_0041",
+      "geometricOrder": 41,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          856.0,
+          357.0
+        ],
+        [
+          851.0,
+          357.0
+        ],
+        [
+          851.0,
+          356.0
+        ],
+        [
+          845.0,
+          355.0
+        ],
+        [
+          834.0,
+          355.0
+        ],
+        [
+          833.0,
+          354.0
+        ],
+        [
+          760.0,
+          354.0
+        ],
+        [
+          759.0,
+          355.0
+        ],
+        [
+          741.0,
+          356.0
+        ],
+        [
+          728.0,
+          359.0
+        ],
+        [
+          722.0,
+          359.0
+        ],
+        [
+          722.0,
+          360.0
+        ],
+        [
+          703.0,
+          362.0
+        ],
+        [
+          688.0,
+          366.0
+        ],
+        [
+          686.0,
+          368.0
+        ],
+        [
+          680.0,
+          367.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        24.08318915758459,
+        24.73863375370596,
+        24.0,
+        24.331050121192877,
+        22.360679774997898,
+        22.0,
+        22.0,
+        22.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        18.439088914585774,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        16.492422502470642,
+        16.0,
+        16.0,
+        18.0,
+        18.0,
+        17.08800749063506,
+        16.0,
+        16.492422502470642,
+        16.0,
+        16.492422502470642,
+        16.0,
+        16.492422502470642,
+        16.492422502470642,
+        16.492422502470642,
+        17.88854381999832,
+        16.1245154965971,
+        17.08800749063506,
+        17.08800749063506,
+        16.492422502470642,
+        17.08800749063506,
+        16.492422502470642,
+        17.08800749063506,
+        17.08800749063506,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832,
+        18.110770276274835,
+        18.867962264113206,
+        18.867962264113206,
+        17.08800749063506,
+        12.649110640673518
+      ],
+      "sourceSkeletonPixelCount": 181,
+      "startNodePx": [
+        856.0,
+        357.0
+      ],
+      "endNodePx": [
+        680.0,
+        367.0
+      ]
+    }
+  ],
+  "strokeIdentity": "GEOMETRIC_CENTERLINE_CHAINS_NOT_SEMANTIC_CHINESE_STROKES"
+}

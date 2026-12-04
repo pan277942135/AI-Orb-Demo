@@ -1,0 +1,174 @@
+{
+  "schema": "water-world-glyph-metrics/1.0",
+  "speciesKey": "redfin_culter",
+  "displayNameZh": "红梢",
+  "uniqueCharacters": [
+    "红",
+    "梢"
+  ],
+  "characterMetrics": [
+    {
+      "character": "红",
+      "codepoint": "U+7EA2",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni7EA2",
+      "unitsPerEm": 1000,
+      "advanceWidthUnits": 1000,
+      "leftSideBearingUnits": 53,
+      "outlineBoundsFontUnits": [
+        59.34615384615385,
+        -42.90909090909091,
+        941,
+        749.0666666666667
+      ],
+      "fontAscenderUnits": 880,
+      "fontDescenderUnits": -120,
+      "scaleToOutputPxPerFontUnit": 0.26
+    },
+    {
+      "character": "梢",
+      "codepoint": "U+68A2",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni68A2",
+      "unitsPerEm": 1000,
+      "advanceWidthUnits": 1000,
+      "leftSideBearingUnits": 88,
+      "outlineBoundsFontUnits": [
+        88.0,
+        -106.0,
+        912,
+        812.7575757575758
+      ],
+      "fontAscenderUnits": 880,
+      "fontDescenderUnits": -120,
+      "scaleToOutputPxPerFontUnit": 0.26
+    }
+  ],
+  "textBoundsPx": [
+    267,
+    143,
+    749,
+    382
+  ],
+  "textAspectRatioWidthOverHeight": 2.01673640167364,
+  "canvasSizePx": [
+    1024,
+    512
+  ],
+  "fontSizePxBeforeFit": 260.0,
+  "fontSizeFitScale": 1.0,
+  "charSpacingPx": 0.0,
+  "tiltDegrees": 0.0,
+  "tiltEvidence": "NO_TILT_APPLIED; REFERENCE MATCH NOT MEASURED",
+  "strokeWidthPxSamples": [
+    2.0,
+    12.165525060596439,
+    11.661903789690601,
+    12.649110640673518,
+    22.0,
+    10.0,
+    10.0,
+    7.211102550927978,
+    2.0,
+    8.246211251235321,
+    20.591260281974,
+    11.661903789690601,
+    12.165525060596439,
+    10.770329614269007,
+    5.656854249492381,
+    5.656854249492381,
+    8.94427190999916,
+    8.48528137423857,
+    6.0,
+    2.0,
+    8.94427190999916,
+    8.246211251235321,
+    2.0,
+    14.142135623730951,
+    27.85677655436824,
+    26.0,
+    4.47213595499958,
+    8.94427190999916,
+    6.324555320336759,
+    10.198039027185569,
+    6.0,
+    18.0,
+    14.0,
+    14.560219778561036,
+    6.324555320336759,
+    10.0,
+    2.0,
+    14.0,
+    10.198039027185569,
+    6.0,
+    14.142135623730951,
+    14.0,
+    10.0,
+    10.770329614269007,
+    12.0,
+    14.0,
+    19.697715603592208,
+    8.0,
+    21.633307652783937,
+    8.0,
+    24.0,
+    4.0,
+    10.198039027185569,
+    20.396078054371138,
+    6.0,
+    8.246211251235321,
+    16.0,
+    12.0,
+    2.0,
+    16.0,
+    12.0,
+    5.656854249492381,
+    2.0,
+    6.324555320336759,
+    4.47213595499958
+  ],
+  "strokeWidthStatus": "DERIVED_FROM_FONT_FILL_MASK_MEDIAL_AXIS",
+  "characterPositions": [
+    {
+      "character": "红",
+      "codepoint": "U+7EA2",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni7EA2",
+      "penOriginOutputPx": [
+        252.0,
+        354.8
+      ],
+      "advanceOutputPx": 260.0,
+      "fontOutlineBoundsOutputPx": [
+        267.43,
+        160.04266666666666,
+        496.65999999999997,
+        365.9563636363637
+      ],
+      "fontMetricsStatus": "MEASURED_FROM_SELECTED_TTF"
+    },
+    {
+      "character": "梢",
+      "codepoint": "U+68A2",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni68A2",
+      "penOriginOutputPx": [
+        512.0,
+        354.8
+      ],
+      "advanceOutputPx": 260.0,
+      "fontOutlineBoundsOutputPx": [
+        534.88,
+        143.48303030303032,
+        749.12,
+        382.36
+      ],
+      "fontMetricsStatus": "MEASURED_FROM_SELECTED_TTF"
+    }
+  ],
+  "referenceComparison": "NO_SPECIES_REFERENCE_FRAME_IN_FROZEN_STORYBOARD"
+}

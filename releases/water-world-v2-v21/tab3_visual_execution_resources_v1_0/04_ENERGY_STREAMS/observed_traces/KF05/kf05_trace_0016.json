@@ -1,0 +1,227 @@
+{
+  "streamId": "KF05_TRACE_0016",
+  "pathType": "SECONDARY_CYAN_WISP_CANDIDATE",
+  "phaseVisibility": [
+    "KF05"
+  ],
+  "sourceGroupIds": [],
+  "sourceObjectIds": [],
+  "targetGlyphId": "crucian_carp",
+  "bezierSegments": [
+    {
+      "p0": [
+        606.8333333333333,
+        1089.0
+      ],
+      "c1": [
+        598.2777777777777,
+        1089.611111111111
+      ],
+      "c2": [
+        564.0555555555555,
+        1092.0555555555559
+      ],
+      "p1": [
+        555.5,
+        1092.666666666667
+      ]
+    }
+  ],
+  "centerline": [
+    [
+      [
+        606.8333333333333,
+        1089.0
+      ],
+      [
+        555.5,
+        1092.666666666667
+      ]
+    ]
+  ],
+  "widthProfilePx": [
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333,
+    10.370899457402697,
+    10.370899457402697,
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333,
+    7.333333333333333
+  ],
+  "opacityProfile": [
+    0.49172234535217285,
+    0.38754981756210327,
+    0.37665489315986633,
+    0.5222768783569336,
+    0.38904237747192383,
+    0.34060394763946533,
+    0.35939842462539673,
+    0.37645331025123596,
+    0.36800312995910645,
+    0.3662792146205902,
+    0.5134086012840271,
+    0.5573482513427734,
+    0.47874823212623596,
+    0.3607419431209564,
+    0.34956392645835876,
+    0.34422197937965393
+  ],
+  "colorProfileSrgb01": [
+    [
+      71,
+      142,
+      121
+    ],
+    [
+      45,
+      114,
+      107
+    ],
+    [
+      39,
+      112,
+      106
+    ],
+    [
+      77,
+      150,
+      132
+    ],
+    [
+      35,
+      117,
+      112
+    ],
+    [
+      19,
+      106,
+      97
+    ],
+    [
+      20,
+      112,
+      101
+    ],
+    [
+      27,
+      116,
+      101
+    ],
+    [
+      31,
+      112,
+      99
+    ],
+    [
+      36,
+      110,
+      98
+    ],
+    [
+      93,
+      144,
+      113
+    ],
+    [
+      107,
+      155,
+      118
+    ],
+    [
+      78,
+      136,
+      114
+    ],
+    [
+      28,
+      110,
+      102
+    ],
+    [
+      22,
+      108,
+      100
+    ],
+    [
+      23,
+      106,
+      98
+    ]
+  ],
+  "meanColorSrgb01": [
+    0.1874762808349146,
+    0.47185325743200507,
+    0.41783681214421253
+  ],
+  "flowDirection": {
+    "status": "PHASE_ORDER_INFERRED_SOURCE_TO_GLYPH",
+    "fromCenterCanvasPx": [
+      582.2311827956987,
+      1089.1182795698924
+    ],
+    "targetReference": "later storyboard glyph target; direction is not recorded in the still"
+  },
+  "branchNodes": [
+    {
+      "positionCanvasPx": [
+        592.1666666666667,
+        1089.0
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        595.8333333333333,
+        1089.0
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        588.5,
+        1092.666666666667
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        592.1666666666667,
+        1092.666666666667
+      ],
+      "skeletonDegree": 3
+    }
+  ],
+  "measuredWidthClassBasis": {
+    "componentMedianWidthPx": 7.333333333333333,
+    "frameCandidateWidth75thPercentilePx": 10.370899457402697,
+    "classificationStatus": "WIDTH_RANK_HEURISTIC_REQUIRES_VISUAL_REVIEW"
+  },
+  "provenance": {
+    "keyframeId": "KF05",
+    "sourceFrameSha256": "a41c8f869d62a0fc26e7fc117896eefa3dfaf9aeb68f148db451098914302715",
+    "coordinateSpace": "RUNTIME_CANVAS_PX_TOP_LEFT",
+    "segmentationAlgorithm": "MEASURED_RGB_COLOR_BAND_CONNECTED_COMPONENTS",
+    "segmentationThresholds": {
+      "cyan": "luma>=55,max(G,B)>=105,G>=1.11*R,B>=1.09*R",
+      "gold": "luma>=55,R>=82,G>=55,R>=1.18*B,G>=1.08*B",
+      "neutral": "min(R,G,B)>=145,abs(R-G)<=70",
+      "removeConnectedComponentsBelowPixels": 30,
+      "skeleton": "Zhang-Suen thinning of measured color-band support pixels",
+      "bezierFit": "Catmull-Rom cubic segments fit through RDP-simplified skeleton chain"
+    },
+    "renderClass": "PIXEL_TRACE_FROM_FROZEN_STORYBOARD_NOT_RUNTIME_RENDER"
+  },
+  "associationStatus": "VISUAL_TRACE_WITH_SOURCE_OBJECT_ASSOCIATION_UNRESOLVED",
+  "connectedComponentAreaPixels": 31,
+  "skeletonPixelCount": 16,
+  "skeletonChains": 1
+}

@@ -1,0 +1,242 @@
+{
+  "streamId": "KF03_TRACE_0025",
+  "pathType": "MAIN_CYAN_BAND_CANDIDATE",
+  "phaseVisibility": [
+    "KF03"
+  ],
+  "sourceGroupIds": [],
+  "sourceObjectIds": [],
+  "targetGlyphId": "GlyphTarget:selectedSpecies",
+  "bezierSegments": [
+    {
+      "p0": [
+        194.40502793296082,
+        490.391061452514
+      ],
+      "c1": [
+        192.65363128491617,
+        493.89385474860336
+      ],
+      "c2": [
+        182.1452513966482,
+        509.6564245810055
+      ],
+      "p1": [
+        183.89664804469294,
+        511.4078212290502
+      ]
+    },
+    {
+      "p0": [
+        183.89664804469294,
+        511.4078212290502
+      ],
+      "c1": [
+        185.64804469273767,
+        513.1592178770949
+      ],
+      "c2": [
+        201.41061452513978,
+        502.6508379888268
+      ],
+      "p1": [
+        204.91340782122916,
+        500.8994413407821
+      ]
+    }
+  ],
+  "centerline": [
+    [
+      [
+        194.40502793296082,
+        490.391061452514
+      ],
+      [
+        183.89664804469294,
+        511.4078212290502
+      ],
+      [
+        204.91340782122916,
+        500.8994413407821
+      ]
+    ]
+  ],
+  "widthProfilePx": [
+    7.005586592178771,
+    9.90739557103833,
+    7.005586592178771,
+    7.005586592178771,
+    9.90739557103833,
+    7.005586592178771,
+    7.005586592178771,
+    9.90739557103833,
+    7.005586592178771,
+    7.005586592178771,
+    9.90739557103833,
+    7.005586592178771,
+    7.005586592178771,
+    7.005586592178771,
+    7.005586592178771
+  ],
+  "opacityProfile": [
+    0.8216454386711121,
+    0.9748391509056091,
+    0.6123976707458496,
+    0.4077349007129669,
+    0.8686941266059875,
+    0.8518085479736328,
+    0.5628486275672913,
+    0.583310604095459,
+    0.39297565817832947,
+    0.3927035331726074,
+    0.5499733090400696,
+    0.6162376403808594,
+    0.397309809923172,
+    0.4011686146259308,
+    0.654727041721344
+  ],
+  "colorProfileSrgb01": [
+    [
+      167,
+      221,
+      221
+    ],
+    [
+      243,
+      250,
+      251
+    ],
+    [
+      115,
+      167,
+      170
+    ],
+    [
+      51,
+      118,
+      121
+    ],
+    [
+      148,
+      241,
+      245
+    ],
+    [
+      120,
+      243,
+      248
+    ],
+    [
+      36,
+      171,
+      188
+    ],
+    [
+      39,
+      177,
+      192
+    ],
+    [
+      7,
+      124,
+      139
+    ],
+    [
+      8,
+      123,
+      145
+    ],
+    [
+      35,
+      166,
+      195
+    ],
+    [
+      63,
+      181,
+      198
+    ],
+    [
+      28,
+      119,
+      142
+    ],
+    [
+      33,
+      120,
+      131
+    ],
+    [
+      90,
+      187,
+      195
+    ]
+  ],
+  "meanColorSrgb01": [
+    0.2604382929642445,
+    0.6100346020761246,
+    0.6502883506343714
+  ],
+  "flowDirection": {
+    "status": "PHASE_ORDER_INFERRED_SOURCE_TO_GLYPH",
+    "fromCenterCanvasPx": [
+      193.68386460729516,
+      504.29921130463356
+    ],
+    "targetReference": "later storyboard glyph target; direction is not recorded in the still"
+  },
+  "branchNodes": [
+    {
+      "positionCanvasPx": [
+        204.91340782122916,
+        504.4022346368714
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        183.89664804469294,
+        507.90502793296093
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        201.41061452513986,
+        507.90502793296093
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        187.39944134078223,
+        511.4078212290502
+      ],
+      "skeletonDegree": 3
+    }
+  ],
+  "measuredWidthClassBasis": {
+    "componentMedianWidthPx": 7.005586592178771,
+    "frameCandidateWidth75thPercentilePx": 7.005586592178771,
+    "classificationStatus": "WIDTH_RANK_HEURISTIC_REQUIRES_VISUAL_REVIEW"
+  },
+  "provenance": {
+    "keyframeId": "KF03",
+    "sourceFrameSha256": "d46dc9950ed61235701c215cf1fa579e67d72d3e916eaba700b1d65ab44b0043",
+    "coordinateSpace": "RUNTIME_CANVAS_PX_TOP_LEFT",
+    "segmentationAlgorithm": "MEASURED_RGB_COLOR_BAND_CONNECTED_COMPONENTS",
+    "segmentationThresholds": {
+      "cyan": "luma>=55,max(G,B)>=105,G>=1.11*R,B>=1.09*R",
+      "gold": "luma>=55,R>=82,G>=55,R>=1.18*B,G>=1.08*B",
+      "neutral": "min(R,G,B)>=145,abs(R-G)<=70",
+      "removeConnectedComponentsBelowPixels": 30,
+      "skeleton": "Zhang-Suen thinning of measured color-band support pixels",
+      "bezierFit": "Catmull-Rom cubic segments fit through RDP-simplified skeleton chain"
+    },
+    "renderClass": "PIXEL_TRACE_FROM_FROZEN_STORYBOARD_NOT_RUNTIME_RENDER"
+  },
+  "associationStatus": "VISUAL_TRACE_WITH_SOURCE_OBJECT_ASSOCIATION_UNRESOLVED",
+  "connectedComponentAreaPixels": 34,
+  "skeletonPixelCount": 15,
+  "skeletonChains": 1
+}

@@ -1,0 +1,241 @@
+{
+  "schema": "water-world-v2.1-visual-resource-source-lock/1.0",
+  "sourceBranch": "main",
+  "sourceMainSha": "35f5e735d1ba2570968447ece20ffed60d2a0069",
+  "sourceParentSha": "7586ab49945cb3abf5a779a134e52de7234ef791",
+  "remoteMainShaAtLock": "35f5e735d1ba2570968447ece20ffed60d2a0069",
+  "lockedArchives": {
+    "app/src/main/assets/Water World：鲫鱼凝字六帧分镜.png": {
+      "sha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+      "bytes": 2139389,
+      "verified": true
+    },
+    "releases/water-world-v2-v21/TAB3_TRANSITION_RESOURCE_PACK_V1_3.zip": {
+      "sha256": "15353563aa30b72e91ef28ce9fe987e113eb6eaafa4c7aeb4d6af1e8eec31ecd",
+      "bytes": 52480301,
+      "verified": true
+    },
+    "releases/water-world-v2-v21/delivery/WATER_WORLD_V2_1_ASSETS.zip": {
+      "sha256": "28f8918c39f6e875602d3a7e90775e9d455aa6c4e42783247d1104c3b4509679",
+      "bytes": 65417819,
+      "verified": true
+    },
+    "releases/water-world-v2/WATER_WORLD_V2_ASSETS.zip": {
+      "sha256": "6b85708fc5eccf8f5c130b1d9c48bfd59abc829b178db9dd0729b4ef7b065095",
+      "bytes": 11678323,
+      "verified": true
+    }
+  },
+  "currentDrawBindings": {
+    "path": "releases/water-world-v2-v21/work1_5_scene_assembly/WATER_WORLD_V2_1/03_SCENE_GRAPH/draw_bindings.json",
+    "sha256": "0518a3a179be9801a37256bc4f626e5be4303d438183be51e0652da55af3ebf7",
+    "schemaVersion": "water-world-draw-bindings/2.1-work2",
+    "drawCount": 56,
+    "sourceOfTruth": true
+  },
+  "currentMainInputs": {
+    "releases/water-world-v2-v21/work1_5_scene_assembly/WATER_WORLD_V2_1/03_SCENE_GRAPH/draw_bindings.json": {
+      "sha256": "0518a3a179be9801a37256bc4f626e5be4303d438183be51e0652da55af3ebf7",
+      "bytes": 56809
+    },
+    "releases/water-world-v2-v21/work1_5_scene_assembly/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/materials/optical_config.json": {
+      "sha256": "b2fdb79de8612bca7121f8f4aee386f3f9b39171c70fae7cff5653230c6ccc12",
+      "bytes": 8246
+    },
+    "releases/water-world-v2-v21/work1_5_scene_assembly/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/materials/materials.json": {
+      "sha256": "47db1dadf758baac382a93bcdbaefcd3e7598bdc09c695891a32cf590969604b",
+      "bytes": 1796
+    },
+    "app/src/main/assets/transition_contracts/particle_source_contract.json": {
+      "sha256": "62a0d88b965422ae118af0e01128ff89a629e6709babf104441d5a7a1c83da74",
+      "bytes": 20133
+    },
+    "app/src/main/assets/transition_contracts/orb_glyph_runtime_contract_v2.json": {
+      "sha256": "ce407f23bf978cd18b90acc534d86048521751b1c1544b27b296083a1dfa6760",
+      "bytes": 2744
+    },
+    "app/src/main/assets/transition_contracts/glyph_coverage_matrix.json": {
+      "sha256": "3a1fe9f962c7680735d99a23b9dd5b03bf0918f5ddf17bfb14184e02b94635d1",
+      "bytes": 10544
+    },
+    "app/src/main/java/com/example/waterworld/transition/DemoSpeciesCatalog.kt": {
+      "sha256": "7e48f514ee0664d5d5eed296a3fae97312d5b912f81a911f26ed16d540b6113e",
+      "bytes": 1921
+    },
+    "app/src/main/assets/fonts/MaShanZheng-Regular.ttf": {
+      "sha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "bytes": 5857936
+    },
+    "app/src/main/assets/fonts/NotoSansSC-variable.ttf": {
+      "sha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+      "bytes": 17772300
+    }
+  },
+  "coreVolumeSlices": [
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z00.webp",
+      "sha256": "e0518ca9cfc22df378d6d6d5a97e7a14b658221211a82ce79f78502cea910961",
+      "bytes": 280
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z01.webp",
+      "sha256": "f818f59b9f2e3bcddae3e23987f568a6a35b1963090bb2f305bf6f9b81b4b576",
+      "bytes": 3090
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z02.webp",
+      "sha256": "446d8ffaf053fffe73c525554790cf8bb513087f4a771dc3bc37e1b553e8033b",
+      "bytes": 6202
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z03.webp",
+      "sha256": "b217c082bee8ab8c0f9f581daa3458f7ef571d15db1d2297ee494cd4d755a94a",
+      "bytes": 9174
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z04.webp",
+      "sha256": "fe917b438ce3b8f0afdc73a8d1d9b8fd854bd997cb189c1b3274b42134d9c49b",
+      "bytes": 11474
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z05.webp",
+      "sha256": "9f27b03a97f55b887c0055fdc7e611b1c2e920e788d174a5e253e4d6b300943f",
+      "bytes": 13510
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z06.webp",
+      "sha256": "ac6ac6ac06c201e58559187d994832fce8a42ae69f3357348287fa3932809b52",
+      "bytes": 15022
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z07.webp",
+      "sha256": "6b74e282f2775852c72c8777e66c25983184fb4dbd9f93b1f0f66307747ab7fe",
+      "bytes": 16468
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z08.webp",
+      "sha256": "d0ce5b2a3de11597d8652965a79a5765d852fe8b78cbabad47003cda9cacc5c1",
+      "bytes": 18032
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z09.webp",
+      "sha256": "349dfb5b23c95b05d7c4975d88c7a6afbfa241fc37ad283fc6e22de919adefc8",
+      "bytes": 19070
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z10.webp",
+      "sha256": "cf02311e0e7212788f49360cfd53c06971a622b0c75c864e2a094d4368149c41",
+      "bytes": 19702
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z11.webp",
+      "sha256": "db3fd10c70f8b1d80f4d70afd59da2f12034ad15ee0915dcf380faf521611bda",
+      "bytes": 20210
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z12.webp",
+      "sha256": "c52d1b4261874ce7cbed25a9dd3f2af6af5267e5a7d383d7199bbb511098a4db",
+      "bytes": 19710
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z13.webp",
+      "sha256": "33321c3477aaca4c9d8b850be9bf098b16ef1c3202ea0c1372e030d436e60f04",
+      "bytes": 20680
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z14.webp",
+      "sha256": "f37f0b1b858e44f184f9bef13cf485552ffe67c81dac058ea2da5974bcc7f979",
+      "bytes": 25702
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z15.webp",
+      "sha256": "14c424c95f2898606c6b81796983defccec80de8c5fccc21932f04f909369cc9",
+      "bytes": 30556
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z16.webp",
+      "sha256": "6d5bf0227f6f3026d3701e4d041d40012d68df6d77eb1d406a92703f348b8a46",
+      "bytes": 33864
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z17.webp",
+      "sha256": "c01e4a6dc7ccecb82cda3497cecccbcd75e9f83a2d3a2dc436f382dd49a5f67e",
+      "bytes": 35282
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z18.webp",
+      "sha256": "9e42cb1c14f8b9f69d166d88d162e10a97aa74a60e28d225e49f3a8f27c884b7",
+      "bytes": 37188
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z19.webp",
+      "sha256": "ad208eea52ddd8291ee48f8d2c18f127071d6c660cdc5dfae3526fd36ec20501",
+      "bytes": 39386
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z20.webp",
+      "sha256": "beb4fe15b5baa55587f14e9bb86f9d12a72f04b41c033686a0cc717e94bb1b02",
+      "bytes": 41428
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z21.webp",
+      "sha256": "9ae8523dcd911d9cb6da37e967c772d4c79559872df0d3ef13d07d2ba152d302",
+      "bytes": 42116
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z22.webp",
+      "sha256": "29901876e028f5e3c23e3182f5f523f6e3f283d3829a54352d035ce676fa7c2c",
+      "bytes": 42758
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z23.webp",
+      "sha256": "315f17359379ba7f86a1eff77aaee65d5face4bb3e9a03ad341a17504308e4bb",
+      "bytes": 41714
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z24.webp",
+      "sha256": "e07a79998cca6d780ffe3ffb72d848dfefa364b7c5b895747632c137b730d24b",
+      "bytes": 39688
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z25.webp",
+      "sha256": "ae725619b70831be17d086e895ab93814b9bb760c69ce99539552cd29881f4de",
+      "bytes": 35608
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z26.webp",
+      "sha256": "683d4888ccea336d6673c828eb25d732cc705ecc809c5cb2d8859e6609f711a6",
+      "bytes": 30642
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z27.webp",
+      "sha256": "a8f5ae056b4070dd36cc880792f643bf2215e3ce5502da5f98d0ee8585cfdba0",
+      "bytes": 25830
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z28.webp",
+      "sha256": "1e3bc6153004cfb22c0e66f5bc654aef3a89bac65222ab106a9e60c1cd054c5a",
+      "bytes": 19996
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z29.webp",
+      "sha256": "9c79a2c8c796d99e98cb6920f1fe81327dee81d84025e38d893e4f8baa0ceda5",
+      "bytes": 12766
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z30.webp",
+      "sha256": "8a1998cd3cd64729a821627968661bb140f33a60b3f0d13cc43457698e8fac04",
+      "bytes": 6742
+    },
+    {
+      "path": "app/src/main/assets/orb_v3/volume/fluid_color_z31.webp",
+      "sha256": "fefc0ce809112ebdcae75ef5b33ed49c06f905a0b807ee47fdbabc36eb8b689d",
+      "bytes": 216
+    }
+  ],
+  "overwriteAudit": {
+    "outputDirectoryAbsentAtStart": true,
+    "deliveryZipAbsentAtStart": true,
+    "historicalV1_3ArchivePreserved": true
+  }
+}

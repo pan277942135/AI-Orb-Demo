@@ -1,0 +1,8036 @@
+{
+  "schema": "water-world-glyph-skeleton/1.0",
+  "speciesKey": "bighead_carp",
+  "sourceFillMask": "05_GLYPH_PATHS/species/bighead_carp/glyph_fill_mask.png",
+  "sourceFillMaskSha256": "56aa51bfeb461ffff5a1ec678299928c57f94295496beb48e3bec70a79f958ed",
+  "sizePx": [
+    1024,
+    512
+  ],
+  "algorithm": "ZHANG_SUEN_THINNING",
+  "centerlinePixelCount": 2441,
+  "nodeCount": 561,
+  "nodes": [
+    {
+      "x": 400,
+      "y": 155,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 401,
+      "y": 156,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 402,
+      "y": 157,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 403,
+      "y": 158,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 403,
+      "y": 159,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 404,
+      "y": 159,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 404,
+      "y": 160,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 618,
+      "y": 160,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 618,
+      "y": 161,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 617,
+      "y": 162,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 618,
+      "y": 162,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 617,
+      "y": 163,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 616,
+      "y": 164,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 617,
+      "y": 164,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 616,
+      "y": 165,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 406,
+      "y": 170,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 311,
+      "y": 171,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 406,
+      "y": 171,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 407,
+      "y": 171,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 311,
+      "y": 172,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 405,
+      "y": 172,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 310,
+      "y": 173,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 311,
+      "y": 173,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 404,
+      "y": 173,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 405,
+      "y": 173,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 310,
+      "y": 174,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 403,
+      "y": 174,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 404,
+      "y": 174,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 403,
+      "y": 175,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 402,
+      "y": 176,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 401,
+      "y": 177,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 389,
+      "y": 178,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 390,
+      "y": 178,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 612,
+      "y": 178,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 388,
+      "y": 179,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 389,
+      "y": 179,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 458,
+      "y": 179,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 611,
+      "y": 179,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 612,
+      "y": 179,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 653,
+      "y": 180,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 654,
+      "y": 181,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 604,
+      "y": 182,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 605,
+      "y": 182,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 603,
+      "y": 183,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 604,
+      "y": 183,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 306,
+      "y": 185,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 372,
+      "y": 185,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 304,
+      "y": 186,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 305,
+      "y": 186,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 306,
+      "y": 186,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 307,
+      "y": 186,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 302,
+      "y": 187,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 303,
+      "y": 187,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 304,
+      "y": 187,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 657,
+      "y": 187,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 667,
+      "y": 187,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 301,
+      "y": 188,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 302,
+      "y": 188,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 657,
+      "y": 188,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 658,
+      "y": 188,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 300,
+      "y": 189,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 301,
+      "y": 189,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 657,
+      "y": 189,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 300,
+      "y": 190,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 595,
+      "y": 191,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 596,
+      "y": 191,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 298,
+      "y": 192,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 594,
+      "y": 192,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 595,
+      "y": 192,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 297,
+      "y": 193,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 298,
+      "y": 193,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 330,
+      "y": 193,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 193,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 594,
+      "y": 193,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 296,
+      "y": 194,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 297,
+      "y": 194,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 331,
+      "y": 194,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 593,
+      "y": 194,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 296,
+      "y": 195,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 592,
+      "y": 195,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 593,
+      "y": 195,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 295,
+      "y": 196,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 591,
+      "y": 196,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 592,
+      "y": 196,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 294,
+      "y": 197,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 295,
+      "y": 197,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 590,
+      "y": 197,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 591,
+      "y": 197,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 293,
+      "y": 198,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 294,
+      "y": 198,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 589,
+      "y": 198,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 590,
+      "y": 198,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 652,
+      "y": 198,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 293,
+      "y": 199,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 333,
+      "y": 199,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 588,
+      "y": 199,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 589,
+      "y": 199,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 651,
+      "y": 199,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 333,
+      "y": 200,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 334,
+      "y": 200,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 587,
+      "y": 200,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 588,
+      "y": 200,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 650,
+      "y": 200,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 332,
+      "y": 201,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 333,
+      "y": 201,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 339,
+      "y": 201,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 586,
+      "y": 201,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 587,
+      "y": 201,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 649,
+      "y": 201,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 650,
+      "y": 201,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 290,
+      "y": 202,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 331,
+      "y": 202,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 332,
+      "y": 202,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 586,
+      "y": 202,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 649,
+      "y": 202,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 289,
+      "y": 203,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 290,
+      "y": 203,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 331,
+      "y": 203,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 374,
+      "y": 203,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 648,
+      "y": 203,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 288,
+      "y": 204,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 289,
+      "y": 204,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 647,
+      "y": 204,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 287,
+      "y": 205,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 288,
+      "y": 205,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 583,
+      "y": 205,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 287,
+      "y": 206,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 206,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 420,
+      "y": 206,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 421,
+      "y": 206,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 582,
+      "y": 206,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 645,
+      "y": 206,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 207,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 419,
+      "y": 207,
+      "degree": 5,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 420,
+      "y": 207,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 644,
+      "y": 207,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 645,
+      "y": 207,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 327,
+      "y": 208,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 328,
+      "y": 208,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 208,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 208,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 643,
+      "y": 208,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 644,
+      "y": 208,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 284,
+      "y": 209,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 326,
+      "y": 209,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 327,
+      "y": 209,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 399,
+      "y": 209,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 400,
+      "y": 209,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 209,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 580,
+      "y": 209,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 643,
+      "y": 209,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 283,
+      "y": 210,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 284,
+      "y": 210,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 326,
+      "y": 210,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 398,
+      "y": 210,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 399,
+      "y": 210,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 282,
+      "y": 211,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 283,
+      "y": 211,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 396,
+      "y": 211,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 281,
+      "y": 212,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 324,
+      "y": 212,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 280,
+      "y": 213,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 281,
+      "y": 213,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 323,
+      "y": 213,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 324,
+      "y": 213,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 279,
+      "y": 214,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 280,
+      "y": 214,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 322,
+      "y": 214,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 323,
+      "y": 214,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 637,
+      "y": 214,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 638,
+      "y": 214,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 279,
+      "y": 215,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 321,
+      "y": 215,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 322,
+      "y": 215,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 636,
+      "y": 215,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 637,
+      "y": 215,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 321,
+      "y": 216,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 636,
+      "y": 216,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 634,
+      "y": 217,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 635,
+      "y": 217,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 218,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 634,
+      "y": 218,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 219,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 274,
+      "y": 220,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 448,
+      "y": 220,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 273,
+      "y": 221,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 274,
+      "y": 221,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 447,
+      "y": 221,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 448,
+      "y": 221,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 449,
+      "y": 221,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 272,
+      "y": 222,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 273,
+      "y": 222,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 447,
+      "y": 222,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 271,
+      "y": 223,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 272,
+      "y": 223,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 271,
+      "y": 224,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 224,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 446,
+      "y": 224,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 270,
+      "y": 225,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 225,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 419,
+      "y": 225,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 445,
+      "y": 225,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 446,
+      "y": 225,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 631,
+      "y": 225,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 269,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 318,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 446,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 480,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 481,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 630,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 631,
+      "y": 226,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 481,
+      "y": 227,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 482,
+      "y": 227,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 630,
+      "y": 227,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 267,
+      "y": 228,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 303,
+      "y": 228,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 304,
+      "y": 228,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 228,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 490,
+      "y": 228,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 266,
+      "y": 229,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 302,
+      "y": 229,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 303,
+      "y": 229,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 229,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 229,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 301,
+      "y": 230,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 302,
+      "y": 230,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 230,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 265,
+      "y": 231,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 294,
+      "y": 231,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 295,
+      "y": 231,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 396,
+      "y": 231,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 397,
+      "y": 231,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 629,
+      "y": 231,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 291,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 292,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 293,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 294,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 395,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 396,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 628,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 629,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 630,
+      "y": 232,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 289,
+      "y": 233,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 290,
+      "y": 233,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 291,
+      "y": 233,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 627,
+      "y": 233,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 287,
+      "y": 234,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 288,
+      "y": 234,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 289,
+      "y": 234,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 376,
+      "y": 234,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 286,
+      "y": 235,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 287,
+      "y": 235,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 376,
+      "y": 235,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 377,
+      "y": 235,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 376,
+      "y": 236,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 612,
+      "y": 236,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 613,
+      "y": 236,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 281,
+      "y": 237,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 282,
+      "y": 237,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 611,
+      "y": 237,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 612,
+      "y": 237,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 280,
+      "y": 238,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 281,
+      "y": 238,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 604,
+      "y": 238,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 605,
+      "y": 238,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 280,
+      "y": 239,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 603,
+      "y": 239,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 604,
+      "y": 239,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 681,
+      "y": 240,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 682,
+      "y": 241,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 596,
+      "y": 242,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 597,
+      "y": 242,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 594,
+      "y": 243,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 595,
+      "y": 243,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 596,
+      "y": 243,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 445,
+      "y": 244,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 593,
+      "y": 244,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 594,
+      "y": 244,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 444,
+      "y": 245,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 445,
+      "y": 245,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 446,
+      "y": 245,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 246,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 443,
+      "y": 246,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 444,
+      "y": 246,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 590,
+      "y": 246,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 591,
+      "y": 246,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 247,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 419,
+      "y": 247,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 451,
+      "y": 247,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 588,
+      "y": 247,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 589,
+      "y": 247,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 590,
+      "y": 247,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 248,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 587,
+      "y": 248,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 588,
+      "y": 248,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 249,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 586,
+      "y": 249,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 250,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 250,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 250,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 585,
+      "y": 250,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 586,
+      "y": 250,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 251,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 585,
+      "y": 251,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 400,
+      "y": 252,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 401,
+      "y": 252,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 399,
+      "y": 253,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 400,
+      "y": 253,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 320,
+      "y": 255,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 391,
+      "y": 256,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 310,
+      "y": 257,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 311,
+      "y": 257,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 310,
+      "y": 258,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 308,
+      "y": 262,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 307,
+      "y": 263,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 308,
+      "y": 263,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 308,
+      "y": 264,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 283,
+      "y": 266,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 284,
+      "y": 266,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 266,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 266,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 639,
+      "y": 266,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 282,
+      "y": 267,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 283,
+      "y": 267,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 267,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 267,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 267,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 634,
+      "y": 267,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 282,
+      "y": 268,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 268,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 268,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 271,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 445,
+      "y": 272,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 632,
+      "y": 272,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 272,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 446,
+      "y": 273,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 273,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 399,
+      "y": 274,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 400,
+      "y": 274,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 415,
+      "y": 274,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 274,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 447,
+      "y": 274,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 398,
+      "y": 275,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 399,
+      "y": 275,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 275,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 448,
+      "y": 275,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 450,
+      "y": 277,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 391,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 392,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 450,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 451,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 591,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 592,
+      "y": 278,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 284,
+      "y": 279,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 390,
+      "y": 279,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 391,
+      "y": 279,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 451,
+      "y": 279,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 590,
+      "y": 279,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 591,
+      "y": 279,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 284,
+      "y": 280,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 285,
+      "y": 280,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 389,
+      "y": 280,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 587,
+      "y": 280,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 589,
+      "y": 280,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 590,
+      "y": 280,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 285,
+      "y": 281,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 388,
+      "y": 281,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 389,
+      "y": 281,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 587,
+      "y": 281,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 588,
+      "y": 281,
+      "degree": 5,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 589,
+      "y": 281,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 388,
+      "y": 282,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 588,
+      "y": 282,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 309,
+      "y": 289,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 310,
+      "y": 289,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 429,
+      "y": 289,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 308,
+      "y": 290,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 309,
+      "y": 290,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 290,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 288,
+      "y": 291,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 308,
+      "y": 291,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 291,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 291,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 289,
+      "y": 292,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 306,
+      "y": 292,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 307,
+      "y": 292,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 292,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 305,
+      "y": 293,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 306,
+      "y": 293,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 304,
+      "y": 294,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 305,
+      "y": 294,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 294,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 415,
+      "y": 295,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 295,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 296,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 389,
+      "y": 298,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 390,
+      "y": 298,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 365,
+      "y": 299,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 388,
+      "y": 299,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 389,
+      "y": 299,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 684,
+      "y": 299,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 364,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 365,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 388,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 683,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 684,
+      "y": 300,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 364,
+      "y": 301,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 683,
+      "y": 301,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 364,
+      "y": 302,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 302,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 363,
+      "y": 303,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 364,
+      "y": 303,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 632,
+      "y": 303,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 633,
+      "y": 303,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 682,
+      "y": 303,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 363,
+      "y": 304,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 631,
+      "y": 304,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 632,
+      "y": 304,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 681,
+      "y": 304,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 682,
+      "y": 304,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 454,
+      "y": 305,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 630,
+      "y": 305,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 631,
+      "y": 305,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 681,
+      "y": 305,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 453,
+      "y": 306,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 454,
+      "y": 306,
+      "degree": 5,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 455,
+      "y": 306,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 629,
+      "y": 306,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 630,
+      "y": 306,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 452,
+      "y": 307,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 453,
+      "y": 307,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 455,
+      "y": 307,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 628,
+      "y": 307,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 629,
+      "y": 307,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 451,
+      "y": 308,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 452,
+      "y": 308,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 627,
+      "y": 308,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 678,
+      "y": 310,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 311,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 677,
+      "y": 311,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 678,
+      "y": 311,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 312,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 312,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 418,
+      "y": 312,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 677,
+      "y": 312,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 359,
+      "y": 313,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 313,
+      "degree": 5,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 652,
+      "y": 313,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 358,
+      "y": 314,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 359,
+      "y": 314,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 416,
+      "y": 314,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 314,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 653,
+      "y": 314,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 358,
+      "y": 315,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 417,
+      "y": 315,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 596,
+      "y": 316,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 597,
+      "y": 316,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 387,
+      "y": 317,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 597,
+      "y": 317,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 598,
+      "y": 317,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 387,
+      "y": 318,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 388,
+      "y": 318,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 597,
+      "y": 318,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 386,
+      "y": 319,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 387,
+      "y": 319,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 386,
+      "y": 320,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 354,
+      "y": 324,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 353,
+      "y": 325,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 354,
+      "y": 325,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 353,
+      "y": 326,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 310,
+      "y": 327,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 311,
+      "y": 327,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 352,
+      "y": 327,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 353,
+      "y": 327,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 307,
+      "y": 328,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 308,
+      "y": 328,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 309,
+      "y": 328,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 310,
+      "y": 328,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 352,
+      "y": 328,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 306,
+      "y": 329,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 307,
+      "y": 329,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 596,
+      "y": 330,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 347,
+      "y": 332,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 348,
+      "y": 332,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 347,
+      "y": 333,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 286,
+      "y": 337,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 287,
+      "y": 337,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 284,
+      "y": 338,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 285,
+      "y": 338,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 286,
+      "y": 338,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 345,
+      "y": 338,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 283,
+      "y": 339,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 284,
+      "y": 339,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 344,
+      "y": 339,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 345,
+      "y": 339,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 281,
+      "y": 340,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 343,
+      "y": 340,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 344,
+      "y": 340,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 343,
+      "y": 341,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 342,
+      "y": 342,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 343,
+      "y": 342,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 342,
+      "y": 343,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 338,
+      "y": 348,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 337,
+      "y": 349,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 338,
+      "y": 349,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 337,
+      "y": 350,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 385,
+      "y": 351,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 452,
+      "y": 351,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 335,
+      "y": 352,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 451,
+      "y": 352,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 452,
+      "y": 352,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 334,
+      "y": 353,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 451,
+      "y": 353,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 333,
+      "y": 354,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 450,
+      "y": 354,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 451,
+      "y": 354,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 332,
+      "y": 355,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 333,
+      "y": 355,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 450,
+      "y": 355,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 331,
+      "y": 356,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 332,
+      "y": 356,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 449,
+      "y": 356,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 720,
+      "y": 356,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 721,
+      "y": 356,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 330,
+      "y": 357,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 448,
+      "y": 357,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 449,
+      "y": 357,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 721,
+      "y": 357,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 722,
+      "y": 357,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 726,
+      "y": 357,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 329,
+      "y": 358,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 330,
+      "y": 358,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 442,
+      "y": 358,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 447,
+      "y": 358,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 448,
+      "y": 358,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 328,
+      "y": 359,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 329,
+      "y": 359,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 592,
+      "y": 359,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 593,
+      "y": 359,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 328,
+      "y": 360,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 591,
+      "y": 360,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 592,
+      "y": 360,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 327,
+      "y": 361,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 326,
+      "y": 362,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 327,
+      "y": 362,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 325,
+      "y": 363,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 326,
+      "y": 363,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 324,
+      "y": 364,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 325,
+      "y": 364,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 324,
+      "y": 365,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 558,
+      "y": 366,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 559,
+      "y": 366,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 323,
+      "y": 367,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 550,
+      "y": 367,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    },
+    {
+      "x": 556,
+      "y": 367,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 557,
+      "y": 367,
+      "degree": 4,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 558,
+      "y": 367,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 555,
+      "y": 368,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 556,
+      "y": 368,
+      "degree": 3,
+      "kind": "JUNCTION"
+    },
+    {
+      "x": 415,
+      "y": 369,
+      "degree": 1,
+      "kind": "ENDPOINT"
+    }
+  ],
+  "chains": [
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0001",
+      "geometricOrder": 1,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          400.0,
+          155.0
+        ],
+        [
+          404.0,
+          159.0
+        ],
+        [
+          406.0,
+          171.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        16.1245154965971,
+        18.0,
+        18.0,
+        19.697715603592208,
+        20.8806130178211,
+        20.8806130178211,
+        22.360679774997898,
+        22.360679774997898,
+        22.090722034374522,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        22.0,
+        22.0,
+        22.0,
+        22.090722034374522
+      ],
+      "sourceSkeletonPixelCount": 19,
+      "startNodePx": [
+        400.0,
+        155.0
+      ],
+      "endNodePx": [
+        406.0,
+        171.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0002",
+      "geometricOrder": 2,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          618.0,
+          160.0
+        ],
+        [
+          613.0,
+          171.0
+        ],
+        [
+          612.0,
+          179.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.360679774997898,
+        23.323807579381203,
+        22.80350850198276,
+        22.360679774997898,
+        23.323807579381203,
+        22.360679774997898,
+        22.360679774997898,
+        23.323807579381203,
+        22.360679774997898,
+        22.80350850198276,
+        22.360679774997898,
+        22.360679774997898,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        22.0,
+        22.0,
+        22.090722034374522,
+        20.396078054371138
+      ],
+      "sourceSkeletonPixelCount": 22,
+      "startNodePx": [
+        618.0,
+        160.0
+      ],
+      "endNodePx": [
+        612.0,
+        179.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0003",
+      "geometricOrder": 3,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          311.0,
+          171.0
+        ],
+        [
+          311.0,
+          173.0
+        ],
+        [
+          308.0,
+          177.0
+        ],
+        [
+          306.0,
+          186.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.8806130178211,
+        21.540659228538015,
+        22.360679774997898,
+        20.396078054371138,
+        20.8806130178211,
+        19.697715603592208,
+        20.591260281974,
+        19.697715603592208,
+        20.591260281974,
+        20.0,
+        20.591260281974,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        20.0,
+        18.439088914585774
+      ],
+      "sourceSkeletonPixelCount": 17,
+      "startNodePx": [
+        311.0,
+        171.0
+      ],
+      "endNodePx": [
+        306.0,
+        186.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0004",
+      "geometricOrder": 4,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          406.0,
+          171.0
+        ],
+        [
+          402.0,
+          177.0
+        ],
+        [
+          389.0,
+          178.0
+        ],
+        [
+          389.0,
+          179.0
+        ],
+        [
+          380.0,
+          181.0
+        ],
+        [
+          372.0,
+          185.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.090722034374522,
+        20.396078054371138,
+        20.8806130178211,
+        18.973665961010276,
+        19.697715603592208,
+        17.88854381999832,
+        18.0,
+        16.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        13.416407864998739,
+        12.0,
+        12.0,
+        12.0,
+        12.165525060596439,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        11.661903789690601,
+        12.0,
+        12.0,
+        12.165525060596439,
+        11.661903789690601,
+        11.661903789690601,
+        12.165525060596439,
+        11.661903789690601,
+        11.661903789690601,
+        12.165525060596439,
+        11.661903789690601,
+        12.165525060596439,
+        12.165525060596439,
+        11.661903789690601,
+        12.649110640673518,
+        11.661903789690601,
+        12.649110640673518,
+        12.165525060596439,
+        12.806248474865697
+      ],
+      "sourceSkeletonPixelCount": 40,
+      "startNodePx": [
+        406.0,
+        171.0
+      ],
+      "endNodePx": [
+        372.0,
+        185.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0005",
+      "geometricOrder": 5,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          406.0,
+          171.0
+        ],
+        [
+          413.0,
+          175.0
+        ],
+        [
+          424.0,
+          175.0
+        ],
+        [
+          433.0,
+          177.0
+        ],
+        [
+          448.0,
+          177.0
+        ],
+        [
+          458.0,
+          179.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.090722034374522,
+        24.08318915758459,
+        22.360679774997898,
+        22.090722034374522,
+        20.0,
+        18.0,
+        17.88854381999832,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        13.416407864998739,
+        14.0,
+        14.0,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.165525060596439,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        15.231546211727817,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951
+      ],
+      "sourceSkeletonPixelCount": 53,
+      "startNodePx": [
+        406.0,
+        171.0
+      ],
+      "endNodePx": [
+        458.0,
+        179.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0006",
+      "geometricOrder": 6,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          612.0,
+          179.0
+        ],
+        [
+          604.0,
+          182.0
+        ],
+        [
+          594.0,
+          192.0
+        ],
+        [
+          593.0,
+          195.0
+        ],
+        [
+          582.0,
+          205.0
+        ],
+        [
+          580.0,
+          209.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.396078054371138,
+        20.09975124224178,
+        18.0,
+        18.110770276274835,
+        16.492422502470642,
+        17.08800749063506,
+        16.1245154965971,
+        17.204650534085253,
+        17.88854381999832,
+        16.97056274847714,
+        17.204650534085253,
+        16.97056274847714,
+        17.204650534085253,
+        17.88854381999832,
+        17.204650534085253,
+        16.97056274847714,
+        16.97056274847714,
+        16.1245154965971,
+        15.620499351813308,
+        14.560219778561036,
+        15.231546211727817,
+        13.416407864998739,
+        14.422205101855956,
+        14.142135623730951,
+        14.142135623730951,
+        13.416407864998739,
+        13.416407864998739,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.649110640673518,
+        12.806248474865697,
+        11.661903789690601,
+        12.806248474865697,
+        12.806248474865697,
+        12.649110640673518,
+        11.661903789690601,
+        10.0,
+        11.313708498984761,
+        10.770329614269007,
+        10.0,
+        10.0
+      ],
+      "sourceSkeletonPixelCount": 47,
+      "startNodePx": [
+        612.0,
+        179.0
+      ],
+      "endNodePx": [
+        580.0,
+        209.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0007",
+      "geometricOrder": 7,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          612.0,
+          179.0
+        ],
+        [
+          618.0,
+          184.0
+        ],
+        [
+          636.0,
+          181.0
+        ],
+        [
+          654.0,
+          180.0
+        ],
+        [
+          657.0,
+          188.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.396078054371138,
+        18.973665961010276,
+        17.88854381999832,
+        17.204650534085253,
+        16.97056274847714,
+        16.97056274847714,
+        16.1245154965971,
+        15.231546211727817,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        14.0,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        16.0,
+        18.110770276274835,
+        18.867962264113206,
+        19.697715603592208,
+        18.973665961010276,
+        20.396078054371138,
+        20.09975124224178,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 51,
+      "startNodePx": [
+        612.0,
+        179.0
+      ],
+      "endNodePx": [
+        657.0,
+        188.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0008",
+      "geometricOrder": 8,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          306.0,
+          186.0
+        ],
+        [
+          304.0,
+          186.0
+        ],
+        [
+          300.0,
+          189.0
+        ],
+        [
+          295.0,
+          197.0
+        ],
+        [
+          274.0,
+          221.0
+        ],
+        [
+          269.0,
+          225.0
+        ],
+        [
+          265.0,
+          231.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.439088914585774,
+        18.973665961010276,
+        19.697715603592208,
+        17.88854381999832,
+        18.867962264113206,
+        18.439088914585774,
+        18.439088914585774,
+        17.88854381999832,
+        18.439088914585774,
+        17.08800749063506,
+        17.88854381999832,
+        17.204650534085253,
+        16.97056274847714,
+        16.97056274847714,
+        16.1245154965971,
+        16.97056274847714,
+        15.231546211727817,
+        16.1245154965971,
+        15.620499351813308,
+        15.620499351813308,
+        15.231546211727817,
+        15.620499351813308,
+        14.422205101855956,
+        15.620499351813308,
+        15.231546211727817,
+        14.422205101855956,
+        14.142135623730951,
+        14.142135623730951,
+        14.142135623730951,
+        14.142135623730951,
+        13.416407864998739,
+        14.142135623730951,
+        12.806248474865697,
+        14.142135623730951,
+        14.142135623730951,
+        13.416407864998739,
+        12.806248474865697,
+        12.649110640673518,
+        12.649110640673518,
+        11.661903789690601,
+        11.661903789690601,
+        11.313708498984761,
+        11.313708498984761,
+        10.770329614269007,
+        11.313708498984761,
+        10.0,
+        11.313708498984761,
+        10.770329614269007,
+        10.0,
+        10.0,
+        8.94427190999916,
+        8.48528137423857,
+        8.48528137423857,
+        8.246211251235321,
+        8.246211251235321,
+        7.211102550927978,
+        7.211102550927978,
+        6.324555320336759,
+        7.211102550927978,
+        6.324555320336759,
+        4.47213595499958,
+        5.656854249492381,
+        5.656854249492381,
+        4.47213595499958,
+        4.0,
+        4.0,
+        2.0,
+        2.0
+      ],
+      "sourceSkeletonPixelCount": 68,
+      "startNodePx": [
+        306.0,
+        186.0
+      ],
+      "endNodePx": [
+        265.0,
+        231.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0009",
+      "geometricOrder": 9,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          306.0,
+          186.0
+        ],
+        [
+          311.0,
+          190.0
+        ],
+        [
+          331.0,
+          193.0
+        ],
+        [
+          333.0,
+          200.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.439088914585774,
+        18.0,
+        16.0,
+        14.0,
+        12.0,
+        10.198039027185569,
+        10.770329614269007,
+        10.0,
+        8.94427190999916,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.0,
+        12.0,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.142135623730951,
+        16.492422502470642,
+        17.08800749063506,
+        18.439088914585774,
+        18.867962264113206,
+        17.88854381999832,
+        17.08800749063506,
+        18.439088914585774,
+        18.110770276274835,
+        18.0
+      ],
+      "sourceSkeletonPixelCount": 33,
+      "startNodePx": [
+        306.0,
+        186.0
+      ],
+      "endNodePx": [
+        333.0,
+        200.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0010",
+      "geometricOrder": 10,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          667.0,
+          187.0
+        ],
+        [
+          657.0,
+          188.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.439088914585774,
+        19.697715603592208,
+        20.591260281974,
+        21.540659228538015,
+        22.360679774997898,
+        23.323807579381203,
+        24.166091947189145,
+        25.059928172283335,
+        24.08318915758459,
+        22.0,
+        20.0
+      ],
+      "sourceSkeletonPixelCount": 11,
+      "startNodePx": [
+        667.0,
+        187.0
+      ],
+      "endNodePx": [
+        657.0,
+        188.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0011",
+      "geometricOrder": 11,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          657.0,
+          188.0
+        ],
+        [
+          655.0,
+          195.0
+        ],
+        [
+          652.0,
+          199.0
+        ],
+        [
+          633.0,
+          218.0
+        ],
+        [
+          629.0,
+          232.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.0,
+        20.09975124224178,
+        20.396078054371138,
+        18.973665961010276,
+        19.697715603592208,
+        18.867962264113206,
+        19.697715603592208,
+        20.591260281974,
+        19.697715603592208,
+        18.867962264113206,
+        17.88854381999832,
+        17.204650534085253,
+        17.08800749063506,
+        16.1245154965971,
+        16.97056274847714,
+        15.231546211727817,
+        16.1245154965971,
+        15.620499351813308,
+        14.422205101855956,
+        15.231546211727817,
+        14.422205101855956,
+        14.142135623730951,
+        14.142135623730951,
+        13.416407864998739,
+        14.142135623730951,
+        12.806248474865697,
+        14.142135623730951,
+        13.416407864998739,
+        12.806248474865697,
+        12.806248474865697,
+        12.649110640673518,
+        11.661903789690601,
+        10.770329614269007,
+        11.313708498984761,
+        10.0,
+        11.313708498984761,
+        11.313708498984761,
+        10.0,
+        11.313708498984761,
+        10.770329614269007,
+        11.313708498984761,
+        10.0,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        15.231546211727817,
+        16.1245154965971,
+        17.204650534085253,
+        20.0,
+        21.2602916254693,
+        22.627416997969522,
+        22.80350850198276
+      ],
+      "sourceSkeletonPixelCount": 55,
+      "startNodePx": [
+        657.0,
+        188.0
+      ],
+      "endNodePx": [
+        629.0,
+        232.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0012",
+      "geometricOrder": 12,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          417.0,
+          193.0
+        ],
+        [
+          419.0,
+          199.0
+        ],
+        [
+          418.0,
+          207.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        12.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        16.1245154965971,
+        17.08800749063506,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        19.697715603592208,
+        20.591260281974,
+        21.633307652783937,
+        22.80350850198276,
+        24.08318915758459,
+        24.166091947189145
+      ],
+      "sourceSkeletonPixelCount": 15,
+      "startNodePx": [
+        417.0,
+        193.0
+      ],
+      "endNodePx": [
+        418.0,
+        207.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0013",
+      "geometricOrder": 13,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          333.0,
+          200.0
+        ],
+        [
+          331.0,
+          202.0
+        ],
+        [
+          330.0,
+          206.0
+        ],
+        [
+          321.0,
+          215.0
+        ],
+        [
+          318.0,
+          226.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.0,
+        18.0,
+        16.0,
+        16.1245154965971,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        14.422205101855956,
+        15.620499351813308,
+        15.231546211727817,
+        14.422205101855956,
+        13.416407864998739,
+        14.142135623730951,
+        12.806248474865697,
+        14.142135623730951,
+        13.416407864998739,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.806248474865697,
+        12.649110640673518,
+        12.806248474865697,
+        11.661903789690601,
+        12.806248474865697,
+        11.661903789690601,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        17.88854381999832,
+        16.0
+      ],
+      "sourceSkeletonPixelCount": 34,
+      "startNodePx": [
+        333.0,
+        200.0
+      ],
+      "endNodePx": [
+        318.0,
+        226.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0014",
+      "geometricOrder": 14,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          333.0,
+          200.0
+        ],
+        [
+          339.0,
+          201.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.0,
+        20.0,
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        19.697715603592208,
+        17.08800749063506
+      ],
+      "sourceSkeletonPixelCount": 7,
+      "startNodePx": [
+        333.0,
+        200.0
+      ],
+      "endNodePx": [
+        339.0,
+        201.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0015",
+      "geometricOrder": 15,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          374.0,
+          203.0
+        ],
+        [
+          377.0,
+          217.0
+        ],
+        [
+          376.0,
+          235.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        7.211102550927978,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832
+      ],
+      "sourceSkeletonPixelCount": 33,
+      "startNodePx": [
+        374.0,
+        203.0
+      ],
+      "endNodePx": [
+        376.0,
+        235.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0016",
+      "geometricOrder": 16,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          418.0,
+          207.0
+        ],
+        [
+          420.0,
+          207.0
+        ],
+        [
+          420.0,
+          206.0
+        ],
+        [
+          438.0,
+          206.0
+        ],
+        [
+          441.0,
+          207.0
+        ],
+        [
+          445.0,
+          212.0
+        ],
+        [
+          448.0,
+          218.0
+        ],
+        [
+          448.0,
+          221.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        24.166091947189145,
+        22.360679774997898,
+        20.591260281974,
+        21.2602916254693,
+        19.79898987322333,
+        18.439088914585774,
+        16.97056274847714,
+        15.620499351813308,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        12.0,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        12.0,
+        12.0,
+        12.0,
+        13.416407864998739,
+        14.560219778561036,
+        15.231546211727817,
+        16.492422502470642,
+        18.110770276274835,
+        18.0,
+        20.0,
+        20.0,
+        22.090722034374522,
+        22.360679774997898,
+        24.73863375370596,
+        25.298221281347036,
+        26.0,
+        26.68332812825267
+      ],
+      "sourceSkeletonPixelCount": 39,
+      "startNodePx": [
+        418.0,
+        207.0
+      ],
+      "endNodePx": [
+        448.0,
+        221.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0017",
+      "geometricOrder": 17,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          417.0,
+          208.0
+        ],
+        [
+          416.0,
+          207.0
+        ],
+        [
+          407.0,
+          207.0
+        ],
+        [
+          399.0,
+          209.0
+        ],
+        [
+          396.0,
+          211.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.360679774997898,
+        21.633307652783937,
+        20.0,
+        18.439088914585774,
+        16.97056274847714,
+        15.620499351813308,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        11.661903789690601,
+        10.0,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        10.0,
+        10.770329614269007,
+        10.0,
+        8.94427190999916,
+        10.198039027185569,
+        10.198039027185569,
+        10.0,
+        10.198039027185569
+      ],
+      "sourceSkeletonPixelCount": 23,
+      "startNodePx": [
+        417.0,
+        208.0
+      ],
+      "endNodePx": [
+        396.0,
+        211.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0018",
+      "geometricOrder": 18,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          417.0,
+          208.0
+        ],
+        [
+          418.0,
+          225.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.360679774997898,
+        21.540659228538015,
+        20.8806130178211,
+        22.090722034374522,
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.09975124224178,
+        20.0,
+        20.09975124224178,
+        20.396078054371138,
+        20.8806130178211,
+        21.540659228538015
+      ],
+      "sourceSkeletonPixelCount": 18,
+      "startNodePx": [
+        417.0,
+        208.0
+      ],
+      "endNodePx": [
+        418.0,
+        225.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0019",
+      "geometricOrder": 19,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          448.0,
+          221.0
+        ],
+        [
+          447.0,
+          221.0
+        ],
+        [
+          446.0,
+          225.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        26.68332812825267,
+        24.73863375370596,
+        25.298221281347036,
+        26.0,
+        25.059928172283335,
+        26.076809620810597
+      ],
+      "sourceSkeletonPixelCount": 6,
+      "startNodePx": [
+        448.0,
+        221.0
+      ],
+      "endNodePx": [
+        446.0,
+        225.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0020",
+      "geometricOrder": 20,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          448.0,
+          221.0
+        ],
+        [
+          453.0,
+          225.0
+        ],
+        [
+          473.0,
+          225.0
+        ],
+        [
+          490.0,
+          228.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        26.68332812825267,
+        25.298221281347036,
+        24.166091947189145,
+        23.323807579381203,
+        21.633307652783937,
+        18.867962264113206,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        16.1245154965971,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        14.0,
+        14.0,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.560219778561036,
+        15.231546211727817,
+        16.0,
+        16.0,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        14.0,
+        16.0,
+        16.0
+      ],
+      "sourceSkeletonPixelCount": 44,
+      "startNodePx": [
+        448.0,
+        221.0
+      ],
+      "endNodePx": [
+        490.0,
+        228.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0021",
+      "geometricOrder": 21,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          418.0,
+          225.0
+        ],
+        [
+          446.0,
+          225.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        21.540659228538015,
+        21.633307652783937,
+        20.0,
+        18.439088914585774,
+        16.97056274847714,
+        15.620499351813308,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        14.422205101855956,
+        15.620499351813308,
+        16.97056274847714,
+        18.439088914585774,
+        19.79898987322333,
+        21.2602916254693,
+        22.80350850198276,
+        24.413111231467404,
+        26.076809620810597
+      ],
+      "sourceSkeletonPixelCount": 29,
+      "startNodePx": [
+        418.0,
+        225.0
+      ],
+      "endNodePx": [
+        446.0,
+        225.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0022",
+      "geometricOrder": 22,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          418.0,
+          225.0
+        ],
+        [
+          418.0,
+          229.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        21.540659228538015,
+        22.360679774997898,
+        22.360679774997898,
+        21.540659228538015,
+        20.8806130178211
+      ],
+      "sourceSkeletonPixelCount": 5,
+      "startNodePx": [
+        418.0,
+        225.0
+      ],
+      "endNodePx": [
+        418.0,
+        229.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0023",
+      "geometricOrder": 23,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          446.0,
+          225.0
+        ],
+        [
+          445.0,
+          245.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        26.076809620810597,
+        25.059928172283335,
+        24.166091947189145,
+        21.540659228538015,
+        20.591260281974,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.110770276274835,
+        18.439088914585774,
+        18.973665961010276,
+        19.697715603592208,
+        20.09975124224178,
+        18.110770276274835
+      ],
+      "sourceSkeletonPixelCount": 21,
+      "startNodePx": [
+        446.0,
+        225.0
+      ],
+      "endNodePx": [
+        445.0,
+        245.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0024",
+      "geometricOrder": 24,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          318.0,
+          226.0
+        ],
+        [
+          313.0,
+          228.0
+        ],
+        [
+          303.0,
+          228.0
+        ],
+        [
+          302.0,
+          230.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        16.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        12.165525060596439,
+        12.0,
+        12.0
+      ],
+      "sourceSkeletonPixelCount": 19,
+      "startNodePx": [
+        318.0,
+        226.0
+      ],
+      "endNodePx": [
+        302.0,
+        230.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0025",
+      "geometricOrder": 25,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          318.0,
+          226.0
+        ],
+        [
+          323.0,
+          228.0
+        ],
+        [
+          332.0,
+          229.0
+        ],
+        [
+          337.0,
+          232.0
+        ],
+        [
+          343.0,
+          243.0
+        ],
+        [
+          342.0,
+          266.0
+        ],
+        [
+          338.0,
+          281.0
+        ],
+        [
+          333.0,
+          287.0
+        ],
+        [
+          331.0,
+          287.0
+        ],
+        [
+          329.0,
+          289.0
+        ],
+        [
+          309.0,
+          289.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        16.0,
+        14.0,
+        14.0,
+        12.649110640673518,
+        13.416407864998739,
+        12.165525060596439,
+        13.416407864998739,
+        12.165525060596439,
+        13.416407864998739,
+        14.142135623730951,
+        15.231546211727817,
+        16.1245154965971,
+        20.0,
+        22.0,
+        24.0,
+        26.0,
+        26.0,
+        26.0,
+        26.0,
+        26.0,
+        26.0,
+        26.0,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        22.090722034374522,
+        22.80350850198276,
+        24.0,
+        24.08318915758459,
+        22.80350850198276,
+        22.360679774997898,
+        21.540659228538015,
+        23.323807579381203,
+        23.323807579381203,
+        22.627416997969522,
+        23.323807579381203,
+        21.540659228538015,
+        22.0,
+        20.8806130178211,
+        20.09975124224178,
+        20.0,
+        20.09975124224178,
+        20.0,
+        20.0,
+        20.09975124224178,
+        20.8806130178211,
+        22.360679774997898,
+        23.323807579381203
+      ],
+      "sourceSkeletonPixelCount": 99,
+      "startNodePx": [
+        318.0,
+        226.0
+      ],
+      "endNodePx": [
+        309.0,
+        289.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0026",
+      "geometricOrder": 26,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          418.0,
+          229.0
+        ],
+        [
+          407.0,
+          229.0
+        ],
+        [
+          396.0,
+          231.0
+        ],
+        [
+          396.0,
+          232.0
+        ],
+        [
+          389.0,
+          234.0
+        ],
+        [
+          376.0,
+          235.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.8806130178211,
+        22.80350850198276,
+        22.627416997969522,
+        21.2602916254693,
+        19.79898987322333,
+        18.439088914585774,
+        17.204650534085253,
+        16.1245154965971,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        13.416407864998739,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        11.661903789690601,
+        10.770329614269007,
+        11.661903789690601,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        10.770329614269007,
+        11.661903789690601,
+        10.770329614269007,
+        10.770329614269007,
+        10.770329614269007,
+        10.198039027185569,
+        10.770329614269007,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.0,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        14.422205101855956,
+        15.620499351813308,
+        16.97056274847714,
+        18.439088914585774,
+        17.88854381999832
+      ],
+      "sourceSkeletonPixelCount": 44,
+      "startNodePx": [
+        418.0,
+        229.0
+      ],
+      "endNodePx": [
+        376.0,
+        235.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0027",
+      "geometricOrder": 27,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          418.0,
+          229.0
+        ],
+        [
+          418.0,
+          247.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.09975124224178,
+        20.396078054371138,
+        20.8806130178211,
+        21.540659228538015,
+        22.360679774997898,
+        23.323807579381203
+      ],
+      "sourceSkeletonPixelCount": 19,
+      "startNodePx": [
+        418.0,
+        229.0
+      ],
+      "endNodePx": [
+        418.0,
+        247.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0028",
+      "geometricOrder": 28,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          302.0,
+          230.0
+        ],
+        [
+          297.0,
+          230.0
+        ],
+        [
+          294.0,
+          232.0
+        ],
+        [
+          291.0,
+          232.0
+        ],
+        [
+          291.0,
+          233.0
+        ],
+        [
+          280.0,
+          238.0
+        ],
+        [
+          279.0,
+          240.0
+        ],
+        [
+          279.0,
+          255.0
+        ],
+        [
+          280.0,
+          256.0
+        ],
+        [
+          280.0,
+          263.0
+        ],
+        [
+          282.0,
+          267.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.165525060596439,
+        11.661903789690601,
+        11.661903789690601,
+        12.165525060596439,
+        11.661903789690601,
+        10.770329614269007,
+        11.661903789690601,
+        11.661903789690601,
+        10.770329614269007,
+        11.661903789690601,
+        12.165525060596439,
+        11.661903789690601,
+        11.661903789690601,
+        12.165525060596439,
+        11.661903789690601,
+        10.770329614269007,
+        11.661903789690601,
+        11.661903789690601,
+        11.661903789690601,
+        11.661903789690601,
+        12.649110640673518,
+        11.661903789690601,
+        12.806248474865697,
+        12.649110640673518,
+        12.806248474865697,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        11.661903789690601,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        8.94427190999916,
+        8.246211251235321,
+        10.0,
+        10.0,
+        8.94427190999916,
+        10.198039027185569
+      ],
+      "sourceSkeletonPixelCount": 57,
+      "startNodePx": [
+        302.0,
+        230.0
+      ],
+      "endNodePx": [
+        282.0,
+        267.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0029",
+      "geometricOrder": 29,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          302.0,
+          230.0
+        ],
+        [
+          305.0,
+          233.0
+        ],
+        [
+          305.0,
+          238.0
+        ],
+        [
+          308.0,
+          245.0
+        ],
+        [
+          308.0,
+          255.0
+        ],
+        [
+          310.0,
+          257.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        12.0,
+        10.198039027185569,
+        8.94427190999916,
+        6.324555320336759,
+        6.0,
+        6.0,
+        6.0,
+        6.0,
+        6.0,
+        8.246211251235321,
+        8.94427190999916,
+        10.0,
+        12.0,
+        12.0,
+        12.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        16.0,
+        16.0,
+        16.0,
+        18.110770276274835,
+        20.396078054371138
+      ],
+      "sourceSkeletonPixelCount": 28,
+      "startNodePx": [
+        302.0,
+        230.0
+      ],
+      "endNodePx": [
+        310.0,
+        257.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0030",
+      "geometricOrder": 30,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          629.0,
+          232.0
+        ],
+        [
+          657.0,
+          233.0
+        ],
+        [
+          678.0,
+          238.0
+        ],
+        [
+          682.0,
+          240.0
+        ],
+        [
+          685.0,
+          245.0
+        ],
+        [
+          688.0,
+          251.0
+        ],
+        [
+          690.0,
+          260.0
+        ],
+        [
+          688.0,
+          281.0
+        ],
+        [
+          684.0,
+          300.0
+        ],
+        [
+          683.0,
+          300.0
+        ],
+        [
+          678.0,
+          311.0
+        ],
+        [
+          670.0,
+          320.0
+        ],
+        [
+          654.0,
+          315.0
+        ],
+        [
+          652.0,
+          314.0
+        ],
+        [
+          649.0,
+          309.0
+        ],
+        [
+          645.0,
+          307.0
+        ],
+        [
+          637.0,
+          307.0
+        ],
+        [
+          633.0,
+          303.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.80350850198276,
+        19.697715603592208,
+        18.110770276274835,
+        17.88854381999832,
+        16.1245154965971,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        14.142135623730951,
+        16.0,
+        14.560219778561036,
+        14.560219778561036,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        18.110770276274835,
+        18.973665961010276,
+        22.0,
+        24.0,
+        26.0,
+        28.0,
+        28.0,
+        30.0,
+        29.732137494637012,
+        30.0,
+        30.066592756745816,
+        31.04834939252005,
+        30.066592756745816,
+        31.04834939252005,
+        30.066592756745816,
+        31.04834939252005,
+        30.265491900843113,
+        29.732137494637012,
+        31.04834939252005,
+        31.04834939252005,
+        30.463092423455635,
+        30.463092423455635,
+        30.463092423455635,
+        31.304951684997057,
+        31.11269837220809,
+        30.0,
+        30.0,
+        31.11269837220809,
+        28.42534080710379,
+        23.323807579381203,
+        18.973665961010276,
+        16.0,
+        12.165525060596439,
+        12.806248474865697,
+        13.416407864998739,
+        16.0,
+        18.439088914585774,
+        20.0,
+        20.0,
+        20.0,
+        26.076809620810597
+      ],
+      "sourceSkeletonPixelCount": 176,
+      "startNodePx": [
+        629.0,
+        232.0
+      ],
+      "endNodePx": [
+        633.0,
+        303.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0031",
+      "geometricOrder": 31,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          627.0,
+          233.0
+        ],
+        [
+          604.0,
+          238.0
+        ],
+        [
+          604.0,
+          239.0
+        ],
+        [
+          594.0,
+          243.0
+        ],
+        [
+          585.0,
+          250.0
+        ],
+        [
+          584.0,
+          252.0
+        ],
+        [
+          584.0,
+          264.0
+        ],
+        [
+          586.0,
+          271.0
+        ],
+        [
+          586.0,
+          277.0
+        ],
+        [
+          587.0,
+          281.0
+        ],
+        [
+          588.0,
+          281.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.323807579381203,
+        22.360679774997898,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        16.0,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.1245154965971,
+        14.560219778561036,
+        15.231546211727817,
+        16.0,
+        16.1245154965971,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        15.231546211727817,
+        15.231546211727817,
+        14.560219778561036,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        15.231546211727817,
+        14.422205101855956,
+        15.620499351813308,
+        14.422205101855956,
+        15.620499351813308,
+        15.231546211727817,
+        16.1245154965971,
+        16.97056274847714,
+        15.620499351813308,
+        16.1245154965971,
+        16.1245154965971,
+        15.231546211727817,
+        16.97056274847714,
+        16.1245154965971,
+        17.08800749063506,
+        17.204650534085253,
+        17.88854381999832,
+        17.88854381999832,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        17.88854381999832,
+        17.08800749063506,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.439088914585774,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        20.0,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        20.396078054371138
+      ],
+      "sourceSkeletonPixelCount": 82,
+      "startNodePx": [
+        627.0,
+        233.0
+      ],
+      "endNodePx": [
+        588.0,
+        281.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0032",
+      "geometricOrder": 32,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          627.0,
+          233.0
+        ],
+        [
+          629.0,
+          235.0
+        ],
+        [
+          629.0,
+          249.0
+        ],
+        [
+          632.0,
+          254.0
+        ],
+        [
+          633.0,
+          267.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.323807579381203,
+        21.2602916254693,
+        18.439088914585774,
+        17.204650534085253,
+        16.1245154965971,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        14.0,
+        14.142135623730951,
+        14.142135623730951,
+        14.0,
+        14.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        16.0,
+        18.0,
+        18.0,
+        20.09975124224178,
+        20.396078054371138,
+        22.80350850198276,
+        23.40939982143925,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        26.0,
+        26.0,
+        26.076809620810597,
+        26.30589287593181,
+        26.68332812825267,
+        27.202941017470888,
+        27.85677655436824,
+        28.635642126552707
+      ],
+      "sourceSkeletonPixelCount": 35,
+      "startNodePx": [
+        627.0,
+        233.0
+      ],
+      "endNodePx": [
+        633.0,
+        267.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0033",
+      "geometricOrder": 33,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          376.0,
+          235.0
+        ],
+        [
+          371.0,
+          275.0
+        ],
+        [
+          365.0,
+          300.0
+        ],
+        [
+          364.0,
+          300.0
+        ],
+        [
+          364.0,
+          303.0
+        ],
+        [
+          363.0,
+          303.0
+        ],
+        [
+          353.0,
+          327.0
+        ],
+        [
+          350.0,
+          331.0
+        ],
+        [
+          347.0,
+          332.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        17.88854381999832,
+        18.0,
+        17.08800749063506,
+        16.1245154965971,
+        17.08800749063506,
+        17.08800749063506,
+        16.1245154965971,
+        16.1245154965971,
+        17.08800749063506,
+        18.0,
+        17.88854381999832,
+        16.0,
+        16.492422502470642,
+        17.88854381999832,
+        17.08800749063506,
+        16.0,
+        16.492422502470642,
+        16.492422502470642,
+        16.0,
+        16.492422502470642,
+        16.492422502470642,
+        16.1245154965971,
+        17.08800749063506,
+        16.0,
+        16.492422502470642,
+        16.0,
+        16.492422502470642,
+        16.0,
+        16.492422502470642,
+        16.0,
+        16.492422502470642,
+        16.1245154965971,
+        17.08800749063506,
+        16.1245154965971,
+        16.492422502470642,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        16.492422502470642,
+        16.1245154965971,
+        16.1245154965971,
+        14.560219778561036,
+        16.1245154965971,
+        16.1245154965971,
+        16.1245154965971,
+        15.231546211727817,
+        15.231546211727817,
+        14.422205101855956,
+        14.422205101855956,
+        15.231546211727817,
+        15.231546211727817,
+        15.620499351813308,
+        14.0
+      ],
+      "sourceSkeletonPixelCount": 105,
+      "startNodePx": [
+        376.0,
+        235.0
+      ],
+      "endNodePx": [
+        347.0,
+        332.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0034",
+      "geometricOrder": 34,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          445.0,
+          245.0
+        ],
+        [
+          444.0,
+          246.0
+        ],
+        [
+          418.0,
+          247.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.110770276274835,
+        18.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        15.620499351813308,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        14.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        16.1245154965971,
+        17.204650534085253,
+        18.439088914585774,
+        19.79898987322333,
+        21.2602916254693,
+        22.80350850198276,
+        23.323807579381203
+      ],
+      "sourceSkeletonPixelCount": 29,
+      "startNodePx": [
+        445.0,
+        245.0
+      ],
+      "endNodePx": [
+        418.0,
+        247.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0035",
+      "geometricOrder": 35,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          445.0,
+          245.0
+        ],
+        [
+          451.0,
+          247.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.110770276274835,
+        18.439088914585774,
+        17.08800749063506,
+        17.88854381999832,
+        16.0,
+        16.0,
+        16.1245154965971
+      ],
+      "sourceSkeletonPixelCount": 7,
+      "startNodePx": [
+        445.0,
+        245.0
+      ],
+      "endNodePx": [
+        451.0,
+        247.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0036",
+      "geometricOrder": 36,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          418.0,
+          247.0
+        ],
+        [
+          418.0,
+          250.0
+        ],
+        [
+          417.0,
+          250.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.323807579381203,
+        24.166091947189145,
+        23.323807579381203,
+        22.360679774997898,
+        24.166091947189145
+      ],
+      "sourceSkeletonPixelCount": 5,
+      "startNodePx": [
+        418.0,
+        247.0
+      ],
+      "endNodePx": [
+        417.0,
+        250.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0037",
+      "geometricOrder": 37,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          417.0,
+          250.0
+        ],
+        [
+          404.0,
+          251.0
+        ],
+        [
+          391.0,
+          256.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        24.166091947189145,
+        22.80350850198276,
+        21.2602916254693,
+        19.79898987322333,
+        18.439088914585774,
+        16.97056274847714,
+        15.620499351813308,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        11.661903789690601,
+        10.770329614269007,
+        10.770329614269007,
+        11.661903789690601,
+        11.661903789690601,
+        10.770329614269007,
+        10.770329614269007,
+        11.661903789690601,
+        11.661903789690601,
+        10.770329614269007,
+        11.661903789690601,
+        10.770329614269007,
+        10.0,
+        10.0,
+        10.0,
+        8.0
+      ],
+      "sourceSkeletonPixelCount": 28,
+      "startNodePx": [
+        417.0,
+        250.0
+      ],
+      "endNodePx": [
+        391.0,
+        256.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0038",
+      "geometricOrder": 38,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          417.0,
+          250.0
+        ],
+        [
+          417.0,
+          267.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        24.166091947189145,
+        23.323807579381203,
+        22.360679774997898,
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.09975124224178,
+        20.396078054371138,
+        20.8806130178211,
+        21.540659228538015
+      ],
+      "sourceSkeletonPixelCount": 18,
+      "startNodePx": [
+        417.0,
+        250.0
+      ],
+      "endNodePx": [
+        417.0,
+        267.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0039",
+      "geometricOrder": 39,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          320.0,
+          255.0
+        ],
+        [
+          310.0,
+          257.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        14.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        19.697715603592208,
+        20.591260281974,
+        20.396078054371138
+      ],
+      "sourceSkeletonPixelCount": 11,
+      "startNodePx": [
+        320.0,
+        255.0
+      ],
+      "endNodePx": [
+        310.0,
+        257.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0040",
+      "geometricOrder": 40,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          310.0,
+          257.0
+        ],
+        [
+          308.0,
+          263.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.396078054371138,
+        20.8806130178211,
+        19.697715603592208,
+        20.591260281974,
+        21.633307652783937,
+        21.2602916254693,
+        22.360679774997898
+      ],
+      "sourceSkeletonPixelCount": 7,
+      "startNodePx": [
+        310.0,
+        257.0
+      ],
+      "endNodePx": [
+        308.0,
+        263.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0041",
+      "geometricOrder": 41,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          308.0,
+          263.0
+        ],
+        [
+          302.0,
+          265.0
+        ],
+        [
+          290.0,
+          265.0
+        ],
+        [
+          282.0,
+          267.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.360679774997898,
+        21.2602916254693,
+        20.0,
+        18.867962264113206,
+        17.88854381999832,
+        17.08800749063506,
+        14.560219778561036,
+        14.142135623730951,
+        14.0,
+        14.0,
+        14.0,
+        13.416407864998739,
+        12.649110640673518,
+        11.313708498984761,
+        10.0,
+        8.94427190999916,
+        8.246211251235321,
+        6.324555320336759,
+        4.47213595499958,
+        4.0,
+        4.0,
+        4.0,
+        4.47213595499958,
+        5.656854249492381,
+        7.211102550927978,
+        8.94427190999916,
+        8.246211251235321,
+        10.198039027185569
+      ],
+      "sourceSkeletonPixelCount": 28,
+      "startNodePx": [
+        308.0,
+        263.0
+      ],
+      "endNodePx": [
+        282.0,
+        267.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0042",
+      "geometricOrder": 42,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          308.0,
+          263.0
+        ],
+        [
+          308.0,
+          288.0
+        ],
+        [
+          309.0,
+          289.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.360679774997898,
+        21.540659228538015,
+        20.591260281974,
+        19.697715603592208,
+        18.867962264113206,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        16.1245154965971,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832,
+        18.110770276274835,
+        18.439088914585774,
+        18.973665961010276,
+        19.697715603592208,
+        20.591260281974,
+        23.323807579381203
+      ],
+      "sourceSkeletonPixelCount": 27,
+      "startNodePx": [
+        308.0,
+        263.0
+      ],
+      "endNodePx": [
+        309.0,
+        289.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0043",
+      "geometricOrder": 43,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          639.0,
+          266.0
+        ],
+        [
+          633.0,
+          267.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        26.90724809414742,
+        29.732137494637012,
+        31.11269837220809,
+        32.55764119219941,
+        32.31098884280702,
+        30.463092423455635,
+        28.635642126552707
+      ],
+      "sourceSkeletonPixelCount": 7,
+      "startNodePx": [
+        639.0,
+        266.0
+      ],
+      "endNodePx": [
+        633.0,
+        267.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0044",
+      "geometricOrder": 44,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          282.0,
+          267.0
+        ],
+        [
+          283.0,
+          276.0
+        ],
+        [
+          288.0,
+          289.0
+        ],
+        [
+          288.0,
+          292.0
+        ],
+        [
+          294.0,
+          295.0
+        ],
+        [
+          302.0,
+          295.0
+        ],
+        [
+          305.0,
+          294.0
+        ],
+        [
+          309.0,
+          289.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        10.198039027185569,
+        10.0,
+        10.0,
+        8.94427190999916,
+        10.0,
+        10.0,
+        10.198039027185569,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.198039027185569,
+        10.198039027185569,
+        10.0,
+        8.94427190999916,
+        10.198039027185569,
+        10.198039027185569,
+        10.0,
+        8.94427190999916,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.770329614269007,
+        10.198039027185569,
+        11.661903789690601,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        12.165525060596439,
+        14.0,
+        13.416407864998739,
+        14.560219778561036,
+        14.142135623730951,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832,
+        18.867962264113206,
+        18.973665961010276,
+        18.439088914585774,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        20.396078054371138,
+        19.697715603592208,
+        21.2602916254693,
+        20.8806130178211,
+        22.360679774997898,
+        22.360679774997898,
+        23.40939982143925,
+        23.323807579381203
+      ],
+      "sourceSkeletonPixelCount": 52,
+      "startNodePx": [
+        282.0,
+        267.0
+      ],
+      "endNodePx": [
+        309.0,
+        289.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0045",
+      "geometricOrder": 45,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          417.0,
+          267.0
+        ],
+        [
+          416.0,
+          274.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        21.540659228538015,
+        22.360679774997898,
+        23.323807579381203,
+        22.360679774997898,
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        22.090722034374522
+      ],
+      "sourceSkeletonPixelCount": 8,
+      "startNodePx": [
+        417.0,
+        267.0
+      ],
+      "endNodePx": [
+        416.0,
+        274.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0046",
+      "geometricOrder": 46,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          417.0,
+          267.0
+        ],
+        [
+          436.0,
+          268.0
+        ],
+        [
+          443.0,
+          270.0
+        ],
+        [
+          448.0,
+          274.0
+        ],
+        [
+          454.0,
+          283.0
+        ],
+        [
+          454.0,
+          306.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        21.540659228538015,
+        23.40939982143925,
+        22.627416997969522,
+        21.2602916254693,
+        19.79898987322333,
+        18.439088914585774,
+        16.97056274847714,
+        15.620499351813308,
+        14.422205101855956,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        12.0,
+        12.0,
+        11.661903789690601,
+        10.770329614269007,
+        12.165525060596439,
+        12.0,
+        11.661903789690601,
+        12.649110640673518,
+        14.142135623730951,
+        14.0,
+        15.620499351813308,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        18.439088914585774,
+        19.697715603592208,
+        18.973665961010276,
+        20.8806130178211,
+        20.396078054371138,
+        22.090722034374522,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        23.40939982143925,
+        22.80350850198276,
+        22.360679774997898,
+        22.090722034374522,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.090722034374522,
+        22.360679774997898,
+        22.80350850198276,
+        23.40939982143925
+      ],
+      "sourceSkeletonPixelCount": 66,
+      "startNodePx": [
+        417.0,
+        267.0
+      ],
+      "endNodePx": [
+        454.0,
+        306.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0047",
+      "geometricOrder": 47,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          633.0,
+          267.0
+        ],
+        [
+          633.0,
+          272.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        28.635642126552707,
+        29.5296461204668,
+        30.528675044947494,
+        31.622776601683793,
+        32.802438933713454,
+        32.2490309931942
+      ],
+      "sourceSkeletonPixelCount": 6,
+      "startNodePx": [
+        633.0,
+        267.0
+      ],
+      "endNodePx": [
+        633.0,
+        272.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0048",
+      "geometricOrder": 48,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          633.0,
+          272.0
+        ],
+        [
+          613.0,
+          273.0
+        ],
+        [
+          605.0,
+          277.0
+        ],
+        [
+          593.0,
+          277.0
+        ],
+        [
+          588.0,
+          281.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        32.2490309931942,
+        32.55764119219941,
+        31.11269837220809,
+        29.732137494637012,
+        28.284271247461902,
+        26.90724809414742,
+        25.45584412271571,
+        24.08318915758459,
+        22.80350850198276,
+        21.633307652783937,
+        20.591260281974,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        16.1245154965971,
+        16.0,
+        16.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        16.492422502470642,
+        16.1245154965971,
+        17.08800749063506,
+        16.492422502470642,
+        17.08800749063506,
+        17.08800749063506,
+        16.492422502470642,
+        16.97056274847714,
+        16.0,
+        15.231546211727817,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        11.661903789690601,
+        14.422205101855956,
+        15.620499351813308,
+        16.1245154965971,
+        17.88854381999832,
+        17.08800749063506,
+        18.973665961010276,
+        18.439088914585774,
+        20.396078054371138
+      ],
+      "sourceSkeletonPixelCount": 49,
+      "startNodePx": [
+        633.0,
+        272.0
+      ],
+      "endNodePx": [
+        588.0,
+        281.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0049",
+      "geometricOrder": 49,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          633.0,
+          272.0
+        ],
+        [
+          633.0,
+          303.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        32.2490309931942,
+        31.304951684997057,
+        30.463092423455635,
+        29.732137494637012,
+        29.120439557122072,
+        28.635642126552707,
+        28.284271247461902,
+        28.071337695236398,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.0,
+        28.071337695236398,
+        28.284271247461902,
+        28.635642126552707,
+        29.120439557122072,
+        29.732137494637012,
+        28.284271247461902
+      ],
+      "sourceSkeletonPixelCount": 32,
+      "startNodePx": [
+        633.0,
+        272.0
+      ],
+      "endNodePx": [
+        633.0,
+        303.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0050",
+      "geometricOrder": 50,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          416.0,
+          274.0
+        ],
+        [
+          404.0,
+          273.0
+        ],
+        [
+          399.0,
+          274.0
+        ],
+        [
+          399.0,
+          275.0
+        ],
+        [
+          391.0,
+          278.0
+        ],
+        [
+          388.0,
+          281.0
+        ],
+        [
+          388.0,
+          297.0
+        ],
+        [
+          389.0,
+          298.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.090722034374522,
+        23.323807579381203,
+        22.627416997969522,
+        21.2602916254693,
+        19.79898987322333,
+        18.439088914585774,
+        16.97056274847714,
+        15.620499351813308,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        11.661903789690601,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        10.770329614269007,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        10.0,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.770329614269007,
+        10.770329614269007,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        12.0
+      ],
+      "sourceSkeletonPixelCount": 49,
+      "startNodePx": [
+        416.0,
+        274.0
+      ],
+      "endNodePx": [
+        389.0,
+        298.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0051",
+      "geometricOrder": 51,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          416.0,
+          274.0
+        ],
+        [
+          416.0,
+          291.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        22.090722034374522,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.090722034374522,
+        22.360679774997898,
+        22.80350850198276,
+        23.40939982143925
+      ],
+      "sourceSkeletonPixelCount": 18,
+      "startNodePx": [
+        416.0,
+        274.0
+      ],
+      "endNodePx": [
+        416.0,
+        291.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0052",
+      "geometricOrder": 52,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          588.0,
+          281.0
+        ],
+        [
+          590.0,
+          302.0
+        ],
+        [
+          592.0,
+          304.0
+        ],
+        [
+          595.0,
+          315.0
+        ],
+        [
+          597.0,
+          317.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        20.396078054371138,
+        20.09975124224178,
+        20.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        15.231546211727817,
+        16.1245154965971,
+        17.08800749063506,
+        16.1245154965971,
+        17.08800749063506,
+        16.492422502470642,
+        16.492422502470642,
+        16.1245154965971,
+        16.1245154965971,
+        16.1245154965971,
+        15.231546211727817,
+        14.560219778561036,
+        16.1245154965971,
+        18.110770276274835,
+        18.0
+      ],
+      "sourceSkeletonPixelCount": 38,
+      "startNodePx": [
+        588.0,
+        281.0
+      ],
+      "endNodePx": [
+        597.0,
+        317.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0053",
+      "geometricOrder": 53,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          429.0,
+          289.0
+        ],
+        [
+          416.0,
+          291.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        11.661903789690601,
+        12.0,
+        12.0,
+        12.165525060596439,
+        12.649110640673518,
+        15.231546211727817,
+        16.1245154965971,
+        17.204650534085253,
+        18.439088914585774,
+        21.2602916254693,
+        22.627416997969522,
+        24.08318915758459,
+        25.298221281347036,
+        23.40939982143925
+      ],
+      "sourceSkeletonPixelCount": 14,
+      "startNodePx": [
+        429.0,
+        289.0
+      ],
+      "endNodePx": [
+        416.0,
+        291.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0054",
+      "geometricOrder": 54,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          416.0,
+          291.0
+        ],
+        [
+          416.0,
+          295.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.40939982143925,
+        24.166091947189145,
+        25.059928172283335,
+        25.298221281347036,
+        24.73863375370596
+      ],
+      "sourceSkeletonPixelCount": 5,
+      "startNodePx": [
+        416.0,
+        291.0
+      ],
+      "endNodePx": [
+        416.0,
+        295.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0055",
+      "geometricOrder": 55,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          416.0,
+          295.0
+        ],
+        [
+          406.0,
+          295.0
+        ],
+        [
+          389.0,
+          298.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        24.73863375370596,
+        24.413111231467404,
+        22.80350850198276,
+        21.2602916254693,
+        19.79898987322333,
+        18.439088914585774,
+        16.97056274847714,
+        15.620499351813308,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        10.198039027185569,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        11.661903789690601,
+        11.661903789690601,
+        10.198039027185569,
+        10.770329614269007,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        13.416407864998739,
+        14.0,
+        12.0
+      ],
+      "sourceSkeletonPixelCount": 28,
+      "startNodePx": [
+        416.0,
+        295.0
+      ],
+      "endNodePx": [
+        389.0,
+        298.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0056",
+      "geometricOrder": 56,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          416.0,
+          295.0
+        ],
+        [
+          416.0,
+          312.0
+        ],
+        [
+          417.0,
+          312.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        24.73863375370596,
+        24.331050121192877,
+        24.08318915758459,
+        23.40939982143925,
+        22.80350850198276,
+        22.360679774997898,
+        22.090722034374522,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.090722034374522,
+        22.360679774997898,
+        22.80350850198276,
+        23.40939982143925,
+        25.298221281347036
+      ],
+      "sourceSkeletonPixelCount": 19,
+      "startNodePx": [
+        416.0,
+        295.0
+      ],
+      "endNodePx": [
+        417.0,
+        312.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0057",
+      "geometricOrder": 57,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          389.0,
+          298.0
+        ],
+        [
+          386.0,
+          308.0
+        ],
+        [
+          387.0,
+          318.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        12.0,
+        12.0,
+        10.0,
+        10.0,
+        10.0,
+        8.0,
+        8.0,
+        8.246211251235321,
+        8.94427190999916,
+        8.246211251235321,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        8.0,
+        8.246211251235321,
+        8.94427190999916,
+        11.661903789690601,
+        12.0,
+        12.0
+      ],
+      "sourceSkeletonPixelCount": 22,
+      "startNodePx": [
+        389.0,
+        298.0
+      ],
+      "endNodePx": [
+        387.0,
+        318.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0058",
+      "geometricOrder": 58,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          633.0,
+          303.0
+        ],
+        [
+          622.0,
+          312.0
+        ],
+        [
+          597.0,
+          317.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        28.284271247461902,
+        28.284271247461902,
+        26.68332812825267,
+        26.68332812825267,
+        25.298221281347036,
+        25.298221281347036,
+        24.08318915758459,
+        24.166091947189145,
+        22.360679774997898,
+        22.80350850198276,
+        21.633307652783937,
+        21.540659228538015,
+        20.591260281974,
+        20.0,
+        21.2602916254693,
+        19.697715603592208,
+        17.08800749063506,
+        16.492422502470642,
+        16.1245154965971,
+        16.0,
+        14.0,
+        14.142135623730951,
+        14.560219778561036,
+        15.231546211727817,
+        15.231546211727817,
+        14.560219778561036,
+        14.560219778561036,
+        15.231546211727817,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        14.142135623730951,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        16.0,
+        16.1245154965971,
+        16.492422502470642,
+        17.08800749063506,
+        19.697715603592208,
+        18.0
+      ],
+      "sourceSkeletonPixelCount": 42,
+      "startNodePx": [
+        633.0,
+        303.0
+      ],
+      "endNodePx": [
+        597.0,
+        317.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0059",
+      "geometricOrder": 59,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          454.0,
+          306.0
+        ],
+        [
+          452.0,
+          308.0
+        ],
+        [
+          446.0,
+          309.0
+        ],
+        [
+          427.0,
+          309.0
+        ],
+        [
+          421.0,
+          312.0
+        ],
+        [
+          417.0,
+          312.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.40939982143925,
+        21.540659228538015,
+        22.360679774997898,
+        20.591260281974,
+        21.633307652783937,
+        20.0,
+        18.439088914585774,
+        16.97056274847714,
+        15.620499351813308,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        12.0,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.198039027185569,
+        12.649110640673518,
+        13.416407864998739,
+        14.422205101855956,
+        17.204650534085253,
+        18.439088914585774,
+        20.591260281974,
+        22.360679774997898,
+        24.08318915758459,
+        25.612496949731394,
+        25.298221281347036
+      ],
+      "sourceSkeletonPixelCount": 40,
+      "startNodePx": [
+        454.0,
+        306.0
+      ],
+      "endNodePx": [
+        417.0,
+        312.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0060",
+      "geometricOrder": 60,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          454.0,
+          306.0
+        ],
+        [
+          455.0,
+          306.0
+        ],
+        [
+          456.0,
+          312.0
+        ],
+        [
+          456.0,
+          327.0
+        ],
+        [
+          455.0,
+          328.0
+        ],
+        [
+          454.0,
+          347.0
+        ],
+        [
+          448.0,
+          358.0
+        ],
+        [
+          444.0,
+          360.0
+        ],
+        [
+          442.0,
+          358.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        23.40939982143925,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.110770276274835,
+        18.439088914585774,
+        18.973665961010276,
+        19.697715603592208,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        18.973665961010276,
+        19.697715603592208,
+        20.09975124224178,
+        20.396078054371138,
+        20.8806130178211,
+        20.396078054371138,
+        20.396078054371138,
+        20.8806130178211,
+        19.697715603592208,
+        20.591260281974,
+        21.540659228538015,
+        19.697715603592208,
+        20.591260281974,
+        21.2602916254693,
+        19.697715603592208,
+        20.591260281974,
+        20.0,
+        20.0,
+        19.79898987322333,
+        20.591260281974,
+        20.0,
+        20.591260281974,
+        19.697715603592208,
+        20.8806130178211,
+        18.439088914585774,
+        16.1245154965971
+      ],
+      "sourceSkeletonPixelCount": 63,
+      "startNodePx": [
+        454.0,
+        306.0
+      ],
+      "endNodePx": [
+        442.0,
+        358.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0061",
+      "geometricOrder": 61,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          417.0,
+          314.0
+        ],
+        [
+          410.0,
+          314.0
+        ],
+        [
+          387.0,
+          318.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        26.0,
+        25.059928172283335,
+        23.323807579381203,
+        21.633307652783937,
+        20.0,
+        18.439088914585774,
+        16.97056274847714,
+        15.620499351813308,
+        14.422205101855956,
+        13.416407864998739,
+        12.649110640673518,
+        12.165525060596439,
+        12.0,
+        11.661903789690601,
+        10.0,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        10.198039027185569,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        13.416407864998739,
+        14.0,
+        12.0
+      ],
+      "sourceSkeletonPixelCount": 31,
+      "startNodePx": [
+        417.0,
+        314.0
+      ],
+      "endNodePx": [
+        387.0,
+        318.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0062",
+      "geometricOrder": 62,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          417.0,
+          314.0
+        ],
+        [
+          418.0,
+          321.0
+        ],
+        [
+          417.0,
+          335.0
+        ],
+        [
+          418.0,
+          337.0
+        ],
+        [
+          417.0,
+          338.0
+        ],
+        [
+          417.0,
+          356.0
+        ],
+        [
+          415.0,
+          369.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        26.0,
+        25.298221281347036,
+        24.73863375370596,
+        24.331050121192877,
+        24.08318915758459,
+        23.40939982143925,
+        22.80350850198276,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        22.0,
+        21.540659228538015,
+        20.8806130178211,
+        20.396078054371138,
+        20.09975124224178,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        19.697715603592208,
+        18.973665961010276,
+        18.439088914585774,
+        18.110770276274835,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        17.88854381999832,
+        17.08800749063506,
+        16.492422502470642,
+        14.142135623730951,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        14.0,
+        13.416407864998739,
+        12.649110640673518,
+        10.198039027185569,
+        10.0,
+        10.0
+      ],
+      "sourceSkeletonPixelCount": 56,
+      "startNodePx": [
+        417.0,
+        314.0
+      ],
+      "endNodePx": [
+        415.0,
+        369.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0063",
+      "geometricOrder": 63,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          597.0,
+          317.0
+        ],
+        [
+          596.0,
+          330.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        18.0,
+        18.0,
+        18.0,
+        16.0,
+        16.0,
+        15.231546211727817,
+        14.560219778561036,
+        14.142135623730951,
+        13.416407864998739,
+        12.649110640673518,
+        11.661903789690601,
+        10.770329614269007,
+        10.0,
+        8.48528137423857
+      ],
+      "sourceSkeletonPixelCount": 14,
+      "startNodePx": [
+        597.0,
+        317.0
+      ],
+      "endNodePx": [
+        596.0,
+        330.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0064",
+      "geometricOrder": 64,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          387.0,
+          318.0
+        ],
+        [
+          386.0,
+          319.0
+        ],
+        [
+          385.0,
+          343.0
+        ],
+        [
+          384.0,
+          344.0
+        ],
+        [
+          385.0,
+          351.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        12.0,
+        12.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.198039027185569,
+        10.198039027185569,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.0,
+        10.198039027185569,
+        10.770329614269007,
+        11.661903789690601,
+        11.661903789690601,
+        10.770329614269007,
+        10.198039027185569,
+        10.0,
+        10.0,
+        8.94427190999916,
+        7.211102550927978,
+        6.324555320336759,
+        6.324555320336759,
+        6.0,
+        5.656854249492381,
+        4.47213595499958,
+        4.0,
+        4.0
+      ],
+      "sourceSkeletonPixelCount": 35,
+      "startNodePx": [
+        387.0,
+        318.0
+      ],
+      "endNodePx": [
+        385.0,
+        351.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0065",
+      "geometricOrder": 65,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          347.0,
+          332.0
+        ],
+        [
+          343.0,
+          328.0
+        ],
+        [
+          339.0,
+          328.0
+        ],
+        [
+          332.0,
+          322.0
+        ],
+        [
+          327.0,
+          322.0
+        ],
+        [
+          299.0,
+          331.0
+        ],
+        [
+          281.0,
+          340.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        14.0,
+        12.165525060596439,
+        10.198039027185569,
+        8.0,
+        6.0,
+        6.324555320336759,
+        7.211102550927978,
+        8.0,
+        8.0,
+        10.0,
+        12.0,
+        14.0,
+        14.142135623730951,
+        16.492422502470642,
+        18.973665961010276,
+        20.8806130178211,
+        22.0,
+        22.090722034374522,
+        22.360679774997898,
+        22.80350850198276,
+        23.40939982143925,
+        22.090722034374522,
+        22.360679774997898,
+        22.80350850198276,
+        22.80350850198276,
+        22.360679774997898,
+        22.360679774997898,
+        22.80350850198276,
+        22.360679774997898,
+        22.090722034374522,
+        22.360679774997898,
+        22.360679774997898,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        20.8806130178211,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        20.8806130178211,
+        21.540659228538015,
+        21.540659228538015,
+        20.8806130178211,
+        21.540659228538015,
+        21.540659228538015,
+        21.540659228538015,
+        21.540659228538015,
+        20.8806130178211,
+        22.360679774997898,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        22.360679774997898,
+        21.540659228538015,
+        21.633307652783937,
+        22.360679774997898,
+        21.2602916254693,
+        22.360679774997898,
+        21.633307652783937,
+        22.360679774997898,
+        21.540659228538015
+      ],
+      "sourceSkeletonPixelCount": 71,
+      "startNodePx": [
+        347.0,
+        332.0
+      ],
+      "endNodePx": [
+        281.0,
+        340.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0066",
+      "geometricOrder": 66,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          347.0,
+          332.0
+        ],
+        [
+          343.0,
+          342.0
+        ],
+        [
+          338.0,
+          349.0
+        ],
+        [
+          334.0,
+          352.0
+        ],
+        [
+          333.0,
+          355.0
+        ],
+        [
+          328.0,
+          359.0
+        ],
+        [
+          323.0,
+          367.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        14.0,
+        14.0,
+        12.165525060596439,
+        12.649110640673518,
+        13.416407864998739,
+        12.806248474865697,
+        14.142135623730951,
+        13.416407864998739,
+        13.416407864998739,
+        14.142135623730951,
+        12.649110640673518,
+        13.416407864998739,
+        13.416407864998739,
+        12.806248474865697,
+        14.142135623730951,
+        13.416407864998739,
+        12.806248474865697,
+        13.416407864998739,
+        13.416407864998739,
+        12.649110640673518,
+        12.806248474865697,
+        11.661903789690601,
+        12.806248474865697,
+        12.649110640673518,
+        11.661903789690601,
+        10.0,
+        10.770329614269007,
+        10.0,
+        10.0,
+        10.0,
+        8.94427190999916,
+        8.94427190999916,
+        8.48528137423857,
+        8.48528137423857,
+        8.246211251235321,
+        8.48528137423857,
+        7.211102550927978,
+        8.246211251235321,
+        7.211102550927978,
+        7.211102550927978,
+        6.324555320336759,
+        6.324555320336759,
+        5.656854249492381,
+        5.656854249492381,
+        4.47213595499958,
+        5.656854249492381,
+        4.47213595499958,
+        4.0
+      ],
+      "sourceSkeletonPixelCount": 48,
+      "startNodePx": [
+        347.0,
+        332.0
+      ],
+      "endNodePx": [
+        323.0,
+        367.0
+      ]
+    },
+    {
+      "geometricPathId": "bighead_carp_CENTERLINE_0067",
+      "geometricOrder": 67,
+      "formationOrderEvidence": "GEOMETRIC_TOP_LEFT_SORT_ONLY_NOT_STANDARD_CHINESE_STROKE_ORDER",
+      "centerlinePointsPx": [
+        [
+          726.0,
+          357.0
+        ],
+        [
+          721.0,
+          357.0
+        ],
+        [
+          721.0,
+          356.0
+        ],
+        [
+          715.0,
+          355.0
+        ],
+        [
+          704.0,
+          355.0
+        ],
+        [
+          703.0,
+          354.0
+        ],
+        [
+          630.0,
+          354.0
+        ],
+        [
+          629.0,
+          355.0
+        ],
+        [
+          611.0,
+          356.0
+        ],
+        [
+          598.0,
+          359.0
+        ],
+        [
+          592.0,
+          359.0
+        ],
+        [
+          592.0,
+          360.0
+        ],
+        [
+          573.0,
+          362.0
+        ],
+        [
+          558.0,
+          366.0
+        ],
+        [
+          556.0,
+          368.0
+        ],
+        [
+          550.0,
+          367.0
+        ]
+      ],
+      "sampledCenterlineWidthPx": [
+        24.08318915758459,
+        24.73863375370596,
+        24.0,
+        24.331050121192877,
+        22.360679774997898,
+        22.0,
+        22.0,
+        22.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        20.0,
+        18.439088914585774,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        18.0,
+        16.492422502470642,
+        16.0,
+        16.0,
+        18.0,
+        18.0,
+        17.08800749063506,
+        16.0,
+        16.492422502470642,
+        16.0,
+        16.492422502470642,
+        16.0,
+        16.492422502470642,
+        16.492422502470642,
+        16.492422502470642,
+        17.88854381999832,
+        16.1245154965971,
+        17.08800749063506,
+        17.08800749063506,
+        16.492422502470642,
+        17.08800749063506,
+        16.492422502470642,
+        17.08800749063506,
+        17.08800749063506,
+        16.492422502470642,
+        17.08800749063506,
+        17.88854381999832,
+        18.110770276274835,
+        18.867962264113206,
+        18.867962264113206,
+        17.08800749063506,
+        12.649110640673518
+      ],
+      "sourceSkeletonPixelCount": 181,
+      "startNodePx": [
+        726.0,
+        357.0
+      ],
+      "endNodePx": [
+        550.0,
+        367.0
+      ]
+    }
+  ],
+  "strokeIdentity": "GEOMETRIC_CENTERLINE_CHAINS_NOT_SEMANTIC_CHINESE_STROKES"
+}

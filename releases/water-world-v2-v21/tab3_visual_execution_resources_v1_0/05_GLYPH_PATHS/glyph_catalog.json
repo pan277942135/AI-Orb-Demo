@@ -1,0 +1,520 @@
+{
+  "species": [
+    {
+      "classIndex": 0,
+      "speciesKey": "bighead_carp",
+      "displayNameZh": "鳙鱼",
+      "characters": [
+        {
+          "character": "鳙",
+          "codepoint": "U+9CD9",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        264,
+        146,
+        741,
+        380
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/bighead_carp/glyph_outline.svg"
+    },
+    {
+      "classIndex": 1,
+      "speciesKey": "black_carp",
+      "displayNameZh": "青鱼",
+      "characters": [
+        {
+          "character": "青",
+          "codepoint": "U+9752",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        284,
+        141,
+        741,
+        385
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/black_carp/glyph_outline.svg"
+    },
+    {
+      "classIndex": 2,
+      "speciesKey": "catfish",
+      "displayNameZh": "鲶鱼",
+      "characters": [
+        {
+          "character": "鲶",
+          "codepoint": "U+9CB6",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        264,
+        146,
+        741,
+        380
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/catfish/glyph_outline.svg"
+    },
+    {
+      "classIndex": 3,
+      "speciesKey": "channel_catfish",
+      "displayNameZh": "叉尾鮰",
+      "characters": [
+        {
+          "character": "叉",
+          "codepoint": "U+53C9",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "尾",
+          "codepoint": "U+5C3E",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鮰",
+          "codepoint": "U+9BB0",
+          "selectedFont": "NotoSansSC-variable.ttf",
+          "fontSha256": "a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da",
+          "primaryCoverageDeclared": false,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        132,
+        139,
+        878,
+        378
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/channel_catfish/glyph_outline.svg"
+    },
+    {
+      "classIndex": 4,
+      "speciesKey": "chinese_perch",
+      "displayNameZh": "鳜鱼",
+      "characters": [
+        {
+          "character": "鳜",
+          "codepoint": "U+9CDC",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        265,
+        146,
+        741,
+        380
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/chinese_perch/glyph_outline.svg"
+    },
+    {
+      "classIndex": 5,
+      "speciesKey": "crucian_carp",
+      "displayNameZh": "鲫鱼",
+      "characters": [
+        {
+          "character": "鲫",
+          "codepoint": "U+9CAB",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        276,
+        145,
+        741,
+        381
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/crucian_carp/glyph_outline.svg"
+    },
+    {
+      "classIndex": 6,
+      "speciesKey": "culter",
+      "displayNameZh": "翘嘴鱼",
+      "characters": [
+        {
+          "character": "翘",
+          "codepoint": "U+7FD8",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "嘴",
+          "codepoint": "U+5634",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        137,
+        137,
+        871,
+        388
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/culter/glyph_outline.svg"
+    },
+    {
+      "classIndex": 7,
+      "speciesKey": "grass_carp",
+      "displayNameZh": "草鱼",
+      "characters": [
+        {
+          "character": "草",
+          "codepoint": "U+8349",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        293,
+        140,
+        741,
+        385
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/grass_carp/glyph_outline.svg"
+    },
+    {
+      "classIndex": 8,
+      "speciesKey": "redfin_culter",
+      "displayNameZh": "红梢",
+      "characters": [
+        {
+          "character": "红",
+          "codepoint": "U+7EA2",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "梢",
+          "codepoint": "U+68A2",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        267,
+        143,
+        749,
+        382
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/redfin_culter/glyph_outline.svg"
+    },
+    {
+      "classIndex": 9,
+      "speciesKey": "silver_carp",
+      "displayNameZh": "白鲢",
+      "characters": [
+        {
+          "character": "白",
+          "codepoint": "U+767D",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鲢",
+          "codepoint": "U+9CA2",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        308,
+        149,
+        759,
+        376
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/silver_carp/glyph_outline.svg"
+    },
+    {
+      "classIndex": 10,
+      "speciesKey": "snakehead",
+      "displayNameZh": "黑鱼",
+      "characters": [
+        {
+          "character": "黑",
+          "codepoint": "U+9ED1",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        282,
+        146,
+        741,
+        380
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/snakehead/glyph_outline.svg"
+    },
+    {
+      "classIndex": 11,
+      "speciesKey": "striped_bass",
+      "displayNameZh": "鲈鱼",
+      "characters": [
+        {
+          "character": "鲈",
+          "codepoint": "U+9C88",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        276,
+        146,
+        741,
+        380
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/striped_bass/glyph_outline.svg"
+    },
+    {
+      "classIndex": 12,
+      "speciesKey": "tilapia",
+      "displayNameZh": "罗非鱼",
+      "characters": [
+        {
+          "character": "罗",
+          "codepoint": "U+7F57",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "非",
+          "codepoint": "U+975E",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        167,
+        146,
+        871,
+        380
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/tilapia/glyph_outline.svg"
+    },
+    {
+      "classIndex": 13,
+      "speciesKey": "white_amur_bream",
+      "displayNameZh": "鳊鱼",
+      "characters": [
+        {
+          "character": "鳊",
+          "codepoint": "U+9CCA",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        267,
+        146,
+        741,
+        380
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/white_amur_bream/glyph_outline.svg"
+    },
+    {
+      "classIndex": 14,
+      "speciesKey": "yellow_catfish",
+      "displayNameZh": "黄骨鱼",
+      "characters": [
+        {
+          "character": "黄",
+          "codepoint": "U+9EC4",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "骨",
+          "codepoint": "U+9AA8",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        },
+        {
+          "character": "鱼",
+          "codepoint": "U+9C7C",
+          "selectedFont": "MaShanZheng-Regular.ttf",
+          "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+          "primaryCoverageDeclared": true,
+          "fallbackCoverageDeclared": true,
+          "fontCoverageVerifiedAgainstCmap": true
+        }
+      ],
+      "textBoundsPx": [
+        141,
+        142,
+        871,
+        384
+      ],
+      "outlinePath": "05_GLYPH_PATHS/species/yellow_catfish/glyph_outline.svg"
+    }
+  ]
+}

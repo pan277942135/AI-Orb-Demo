@@ -1,0 +1,429 @@
+{
+  "schema": "water-world-v2.1-frame-roi/1.0",
+  "masterSha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+  "masterSizePx": [
+    1024,
+    1536
+  ],
+  "runtimeCanvasPx": [
+    1254,
+    1254
+  ],
+  "keyframes": {
+    "KF01": {
+      "cropBoxLTRBMasterPx": [
+        14,
+        122,
+        337,
+        748
+      ],
+      "effectRoiFramePx": [
+        7,
+        145,
+        316,
+        508
+      ],
+      "effectRoiNormalizedBounds01": [
+        0.021671826625386997,
+        0.23162939297124602,
+        0.978328173374613,
+        0.8115015974440895
+      ],
+      "glyphRoiFramePx": null,
+      "glyphRoiNormalizedBounds01": null,
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.4545454545454546,
+            0.0,
+            20.727272727272705
+          ],
+          [
+            0.0,
+            3.4545454545454546,
+            -922.3636363636364
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          7,
+          145,
+          316,
+          508
+        ],
+        "sourceCropOriginInMasterPx": [
+          14,
+          122
+        ],
+        "scale": 3.4545454545454546,
+        "letterboxPx": [
+          93.27272727272725,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "effectRoiAnnotationType": "MANUAL_VISUAL_REGION_ANNOTATION"
+    },
+    "KF02": {
+      "cropBoxLTRBMasterPx": [
+        352,
+        122,
+        675,
+        748
+      ],
+      "effectRoiFramePx": [
+        6,
+        140,
+        317,
+        505
+      ],
+      "effectRoiNormalizedBounds01": [
+        0.018575851393188854,
+        0.22364217252396165,
+        0.9814241486068112,
+        0.8067092651757188
+      ],
+      "glyphRoiFramePx": null,
+      "glyphRoiNormalizedBounds01": null,
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.4356164383561643,
+            0.0,
+            -1137.1890410958904
+          ],
+          [
+            0.0,
+            3.4356164383561643,
+            -900.1315068493151
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          6,
+          140,
+          317,
+          505
+        ],
+        "sourceCropOriginInMasterPx": [
+          352,
+          122
+        ],
+        "scale": 3.4356164383561643,
+        "letterboxPx": [
+          92.7616438356165,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "effectRoiAnnotationType": "MANUAL_VISUAL_REGION_ANNOTATION"
+    },
+    "KF03": {
+      "cropBoxLTRBMasterPx": [
+        689,
+        122,
+        1012,
+        748
+      ],
+      "effectRoiFramePx": [
+        6,
+        145,
+        317,
+        503
+      ],
+      "effectRoiNormalizedBounds01": [
+        0.018575851393188854,
+        0.23162939297124602,
+        0.9814241486068112,
+        0.8035143769968051
+      ],
+      "glyphRoiFramePx": null,
+      "glyphRoiNormalizedBounds01": null,
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.5027932960893855,
+            0.0,
+            -2352.1256983240223
+          ],
+          [
+            0.0,
+            3.5027932960893855,
+            -935.245810055866
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          6,
+          145,
+          317,
+          503
+        ],
+        "sourceCropOriginInMasterPx": [
+          689,
+          122
+        ],
+        "scale": 3.5027932960893855,
+        "letterboxPx": [
+          82.31564245810057,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "effectRoiAnnotationType": "MANUAL_VISUAL_REGION_ANNOTATION"
+    },
+    "KF04": {
+      "cropBoxLTRBMasterPx": [
+        14,
+        790,
+        337,
+        1416
+      ],
+      "effectRoiFramePx": [
+        7,
+        166,
+        316,
+        506
+      ],
+      "effectRoiNormalizedBounds01": [
+        0.021671826625386997,
+        0.26517571884984026,
+        0.978328173374613,
+        0.8083067092651757
+      ],
+      "glyphRoiFramePx": [
+        26,
+        205,
+        300,
+        450
+      ],
+      "glyphRoiNormalizedBounds01": [
+        0.0804953560371517,
+        0.3274760383386581,
+        0.9287925696594427,
+        0.7188498402555911
+      ],
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.6882352941176473,
+            0.0,
+            -20.285294117647098
+          ],
+          [
+            0.0,
+            3.6882352941176473,
+            -3525.9529411764706
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          7,
+          166,
+          316,
+          506
+        ],
+        "sourceCropOriginInMasterPx": [
+          14,
+          790
+        ],
+        "scale": 3.6882352941176473,
+        "letterboxPx": [
+          57.16764705882349,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "effectRoiAnnotationType": "MANUAL_VISUAL_REGION_ANNOTATION"
+    },
+    "KF05": {
+      "cropBoxLTRBMasterPx": [
+        352,
+        790,
+        675,
+        1416
+      ],
+      "effectRoiFramePx": [
+        7,
+        160,
+        316,
+        502
+      ],
+      "effectRoiNormalizedBounds01": [
+        0.021671826625386997,
+        0.25559105431309903,
+        0.978328173374613,
+        0.8019169329073482
+      ],
+      "glyphRoiFramePx": [
+        28,
+        218,
+        298,
+        415
+      ],
+      "glyphRoiNormalizedBounds01": [
+        0.08668730650154799,
+        0.34824281150159747,
+        0.9226006191950464,
+        0.6629392971246006
+      ],
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.6666666666666665,
+            0.0,
+            -1255.8333333333333
+          ],
+          [
+            0.0,
+            3.6666666666666665,
+            -3483.333333333333
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          7,
+          160,
+          316,
+          502
+        ],
+        "sourceCropOriginInMasterPx": [
+          352,
+          790
+        ],
+        "scale": 3.6666666666666665,
+        "letterboxPx": [
+          60.5,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "effectRoiAnnotationType": "MANUAL_VISUAL_REGION_ANNOTATION"
+    },
+    "KF06": {
+      "cropBoxLTRBMasterPx": [
+        689,
+        790,
+        1012,
+        1416
+      ],
+      "effectRoiFramePx": [
+        7,
+        162,
+        316,
+        497
+      ],
+      "effectRoiNormalizedBounds01": [
+        0.021671826625386997,
+        0.25878594249201275,
+        0.978328173374613,
+        0.7939297124600639
+      ],
+      "glyphRoiFramePx": [
+        32,
+        236,
+        294,
+        419
+      ],
+      "glyphRoiNormalizedBounds01": [
+        0.09907120743034056,
+        0.3769968051118211,
+        0.9102167182662538,
+        0.6693290734824281
+      ],
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.743283582089552,
+            0.0,
+            -2556.662686567164
+          ],
+          [
+            0.0,
+            3.743283582089552,
+            -3563.6059701492536
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          7,
+          162,
+          316,
+          497
+        ],
+        "sourceCropOriginInMasterPx": [
+          689,
+          790
+        ],
+        "scale": 3.743283582089552,
+        "letterboxPx": [
+          48.6626865671642,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "effectRoiAnnotationType": "MANUAL_VISUAL_REGION_ANNOTATION"
+    }
+  },
+  "identityNote": "Keyframe crops were rederived from the immutable Main PNG and pixel-compared to the archived V1.3 crops."
+}

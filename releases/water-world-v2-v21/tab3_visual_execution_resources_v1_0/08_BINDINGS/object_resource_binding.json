@@ -1,0 +1,2960 @@
+{
+  "schema": "water-world-v2.1-object-resource-binding/1.0",
+  "sourceMainSha": "35f5e735d1ba2570968447ece20ffed60d2a0069",
+  "drawBindingsSha256": "0518a3a179be9801a37256bc4f626e5be4303d438183be51e0652da55af3ebf7",
+  "drawBindingCount": 56,
+  "orbCoreCount": 29,
+  "fishCount": 4,
+  "residentSegmentCount": 13,
+  "environmentKeepCount": 10,
+  "transitionLayerDescriptorCount": 57,
+  "partitionIdentity": "29_ORB_CORE_PLUS_4_FISH_PLUS_13_RESIDENT_SEGMENTS_PLUS_10_ENVIRONMENT_KEEP_EQUALS_56_DRAW_BINDINGS_PLUS_1_SEPARATE_CORE_VOLUME3D",
+  "drawBindings": [
+    {
+      "objectId": "background",
+      "passId": "01_BACKGROUND",
+      "shaderProgram": "OPAQUE",
+      "material": "background",
+      "sourceTexture": "01_REUSED_ASSETS/01_BACKGROUND/background.png",
+      "sourceTextureSha256": "291e38407d556ac0cb8d9b85f6b5c72b5f66cda61075f7fcde24ee9f837705a2",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/environment_quad.json",
+      "sourceMeshSha256": "f0dc5b8e9451381ad15be0c651d185ad8ccffeb5b87521704ecd0aa40b68a6f2",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1900.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/background_full_canvas.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "G01_back_arch",
+      "passId": "02_RESIDENT_BACK",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/G01_back_arch_mesh.json",
+      "sourceMeshSha256": "314939e1ad29edee47c73919daeeb40305d3216eead6061e4face0682649740c",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        520.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G01_back_arch/g01_back_arch__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/G01_back_arch",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "G01_back_outer_veil",
+      "passId": "02_RESIDENT_BACK",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/G01_back_outer_veil_mesh.json",
+      "sourceMeshSha256": "9039ff8914dd05661248b11ffd2e948f4494bfff25c15dfd21156e5a69a8c888",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        515.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G01_back_outer_veil/g01_back_outer_veil__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/G01_back_outer_veil",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "G02_back_upper_arc",
+      "passId": "02_RESIDENT_BACK",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/G02_back_upper_arc_mesh.json",
+      "sourceMeshSha256": "87f45808443bea392c20b4e97e9b5a455f9a265400d01bd981b156257b19ff00",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        505.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G02_back_upper_arc/g02_back_upper_arc__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/G02_back_upper_arc",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "G02_back_upper_hairline",
+      "passId": "02_RESIDENT_BACK",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/G02_back_upper_hairline_mesh.json",
+      "sourceMeshSha256": "8fadf5a9ef75eedeeb80f4f294b02e11c21039b53c3644adb437a780c3f4d1d0",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        502.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G02_back_upper_hairline/g02_back_upper_hairline__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/G02_back_upper_hairline",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "G02_back_right_rim",
+      "passId": "02_RESIDENT_BACK",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/G02_back_right_rim_mesh.json",
+      "sourceMeshSha256": "bdd13ed610b00b31ad0cfae6d11fcefd85fd45ad6f19c992434051aaae43433e",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        500.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G02_back_right_rim/g02_back_right_rim__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/G02_back_right_rim",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "A01_back_upper_left",
+      "passId": "02_RESIDENT_BACK",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/A01_back_upper_left_mesh.json",
+      "sourceMeshSha256": "9bb3f706a883fc675d5110de3f457b04f56b90007ca7074b6ffff4bebb3e38d2",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        495.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/A01_back_upper_left/a01_back_upper_left__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/A01_back_upper_left",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "A02_back_lower_halo",
+      "passId": "02_RESIDENT_BACK",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/A02_back_lower_halo_mesh.json",
+      "sourceMeshSha256": "4144ff29f09f2d1ef91562cb3033722cf0d7d5bf1fdb6d78b157b9a4445956e4",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        490.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/A02_back_lower_halo/a02_back_lower_halo__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/A02_back_lower_halo",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "C01_back_lower_thread",
+      "passId": "02_RESIDENT_BACK",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/C01_back_lower_thread_mesh.json",
+      "sourceMeshSha256": "8236f4286d7178d0a114bbeed289d84f50855b61079900ccd854f3a587bfeba6",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        485.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/C01_back_lower_thread/c01_back_lower_thread__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/C01_back_lower_thread",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "sphere_back",
+      "passId": "03_SPHERE_BACK",
+      "shaderProgram": "GLASS",
+      "material": "glass",
+      "sourceTexture": "01_REUSED_ASSETS/03_SPHERE/glass_back_arc_mask.png",
+      "sourceTextureSha256": "181653ab49d13d55a428e2742475861f8adab170cc99fc5b11bd7c6f1e176b70",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/sphere_mesh.json",
+      "sourceMeshSha256": "12051bac75cd53c44ccc028a20bae84d06e37c3403dcc5190518f53586b73984",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        450.0,
+        1.0
+      ],
+      "maskType": "CONTRIBUTION_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/sphere_back/sphere_back__contribution_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/sphere_back",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "water",
+      "passId": "04_WATER_INTERIOR",
+      "shaderProgram": "WATER",
+      "material": "water",
+      "sourceTexture": "01_REUSED_ASSETS/04_WATER/waterbed.png",
+      "sourceTextureSha256": "5abb414290915ca1d844f30b01ca9a2adb1864d89fd6df234427b711a18bbca2",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/water_disc.json",
+      "sourceMeshSha256": "20a67d1f8633c560d632e1ed73d34129621a81196226c037aa989186881dcccd",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        320.0,
+        1.0
+      ],
+      "maskType": "CONTRIBUTION_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/water/water__contribution_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/water",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "far_plant_left_bg",
+      "passId": "05_FAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "plant",
+      "sourceTexture": "01_REUSED_ASSETS/06_PLANTS/plant_left/plant_left.png",
+      "sourceTextureSha256": "bc958efc305204b0d35c2675645dd7ebac3d1da97ae93362c8532855e5076998",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/far_plant_left_bg_v16_mesh.json",
+      "sourceMeshSha256": "5d2c7357acbd0f9d58fe5f0ca134202db571da7806afd12bb0cff651ac8eea6a",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        240.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_plant_left_bg/far_plant_left_bg__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/far_plant_left_bg",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "far_plant_mid_bg",
+      "passId": "05_FAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "plant",
+      "sourceTexture": "01_REUSED_ASSETS/06_PLANTS/plant_right/plant_right.png",
+      "sourceTextureSha256": "f0437ca0643b5c8d6e1b25a9117390a66764bf80e8beea206e082b0c5732a172",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/far_plant_mid_bg_v16_mesh.json",
+      "sourceMeshSha256": "76a597585ce21ec604d93d14008772c0c66c3a76b55c2fb832a30b8eb863fd91",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        238.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_plant_mid_bg/far_plant_mid_bg__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/far_plant_mid_bg",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "far_plant_right_bg",
+      "passId": "05_FAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "plant",
+      "sourceTexture": "01_REUSED_ASSETS/06_PLANTS/plant_right/plant_right.png",
+      "sourceTextureSha256": "f0437ca0643b5c8d6e1b25a9117390a66764bf80e8beea206e082b0c5732a172",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/far_plant_right_bg_v16_mesh.json",
+      "sourceMeshSha256": "561b28e2ee9dd5ba23d40ff4649dc54a32e541f28c19fab233652c80bd0ec07b",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        236.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_plant_right_bg/far_plant_right_bg__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/far_plant_right_bg",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "far_rock_left_bg",
+      "passId": "05_FAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "rock",
+      "sourceTexture": "01_REUSED_ASSETS/07_ROCKS/individual/rock_02.png",
+      "sourceTextureSha256": "50238eb18b944dfdc2a1af7dbe577dde02f8a03f3220686d2cb5a43487a37315",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/far_rock_left_bg_v16_mesh.json",
+      "sourceMeshSha256": "bdf2309d7c7072d86549aa4d61373ca8125c4723037776ecdbbe9d9a7e97b8a3",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        232.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_rock_left_bg/far_rock_left_bg__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/far_rock_left_bg",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "far_rock_right_bg",
+      "passId": "05_FAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "rock",
+      "sourceTexture": "01_REUSED_ASSETS/07_ROCKS/individual/rock_03.png",
+      "sourceTextureSha256": "5d6a78e23b1ee4e96c0acb8894e2876205b601aceb4d1ef22e3fac8458e94a99",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/far_rock_right_bg_v16_mesh.json",
+      "sourceMeshSha256": "a5fe5077c688e2a50eb784ca1c1de3e1045544b6555d4fdeb19e5f2ba2c2c5a9",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        230.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_rock_right_bg/far_rock_right_bg__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/far_rock_right_bg",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "underwater_caustics_lighting",
+      "passId": "06_LIGHTING",
+      "shaderProgram": "CAUSTICS",
+      "material": "water",
+      "sourceTexture": "01_REUSED_ASSETS/04_WATER/caustics/caustics_height.png",
+      "sourceTextureSha256": "637c564a5688a8099d15eb1aa7ff0cdda9be3ef2c93ca6247bf26f93b706cb2b",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/water_disc.json",
+      "sourceMeshSha256": "20a67d1f8633c560d632e1ed73d34129621a81196226c037aa989186881dcccd",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        200.0,
+        1.0
+      ],
+      "maskType": "CONTRIBUTION_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/underwater_caustics_lighting/underwater_caustics_lighting__contribution_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/underwater_caustics_lighting",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "WW_FISH_01",
+      "passId": "07_FISH",
+      "shaderProgram": "TRANSPARENT",
+      "material": "fish",
+      "sourceTexture": "01_REUSED_ASSETS/05_FISH/fish_01.png",
+      "sourceTextureSha256": "056b55e6f61fb353b8db2fa8631176a4caca330f2f1d5460eba9a7a72d8cc134",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_01_v16_mesh.json",
+      "sourceMeshSha256": "33c871cf46be69f67e5bc039a4b76d12d32ee39f134dc9158516a9bc87152b15",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        154.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/WW_FISH_01/ww_fish_01__projected_coverage_mask.png",
+        "02_MASKS/fish/ww_fish_01__source_alpha.png",
+        "02_MASKS/fish/ww_fish_01__render_coverage.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/WW_FISH_01",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "WW_FISH_02",
+      "passId": "07_FISH",
+      "shaderProgram": "TRANSPARENT",
+      "material": "fish",
+      "sourceTexture": "01_REUSED_ASSETS/05_FISH/fish_02.png",
+      "sourceTextureSha256": "565b78326a259484fb78a542cb7c2f0ce8cf831eb080c28b1bf93a469615bbd8",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_02_v16_mesh.json",
+      "sourceMeshSha256": "9871831b649b9fd87daaf0005202661bb6a6637dd00f3ce7445aafef37bc0070",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        152.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/WW_FISH_02/ww_fish_02__projected_coverage_mask.png",
+        "02_MASKS/fish/ww_fish_02__source_alpha.png",
+        "02_MASKS/fish/ww_fish_02__render_coverage.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/WW_FISH_02",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "WW_FISH_03",
+      "passId": "07_FISH",
+      "shaderProgram": "TRANSPARENT",
+      "material": "fish",
+      "sourceTexture": "01_REUSED_ASSETS/05_FISH/fish_03.png",
+      "sourceTextureSha256": "c8def6b8d5e66463b903a2fa329f2e1f354067598931233b0e29c966d32ef6d1",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_03_v16_mesh.json",
+      "sourceMeshSha256": "1d593499f53e6c97993830d9b73012198bd4d9fb4c741a0cf12b6551e440b5dd",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        150.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/WW_FISH_03/ww_fish_03__projected_coverage_mask.png",
+        "02_MASKS/fish/ww_fish_03__source_alpha.png",
+        "02_MASKS/fish/ww_fish_03__render_coverage.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/WW_FISH_03",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "WW_FISH_04",
+      "passId": "07_FISH",
+      "shaderProgram": "TRANSPARENT",
+      "material": "fish",
+      "sourceTexture": "01_REUSED_ASSETS/05_FISH/fish_04.png",
+      "sourceTextureSha256": "714a0afa95e6c3d802044bbb745334875bd79640960b35ee40bc4125a2d3b44d",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/WW_FISH_04_v16_mesh.json",
+      "sourceMeshSha256": "2c63581c383ae223ee47f826d012bc7ca542023a3fa460eccdea6d0625382d68",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        148.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/WW_FISH_04/ww_fish_04__projected_coverage_mask.png",
+        "02_MASKS/fish/ww_fish_04__source_alpha.png",
+        "02_MASKS/fish/ww_fish_04__render_coverage.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/WW_FISH_04",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "plant_mid_sprout",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "plant",
+      "sourceTexture": "01_REUSED_ASSETS/06_PLANTS/plant_left/plant_left.png",
+      "sourceTextureSha256": "bc958efc305204b0d35c2675645dd7ebac3d1da97ae93362c8532855e5076998",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/plant_mid_sprout_v16_mesh.json",
+      "sourceMeshSha256": "50c32fcbb86e774d38e1a8732d4d7240e8e6cfc2432dc41841313a759826b588",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        128.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/plant_mid_sprout/plant_mid_sprout__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/plant_mid_sprout",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "plant_left",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "plant",
+      "sourceTexture": "01_REUSED_ASSETS/06_PLANTS/plant_left/plant_left.png",
+      "sourceTextureSha256": "bc958efc305204b0d35c2675645dd7ebac3d1da97ae93362c8532855e5076998",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/plant_left_v16_mesh.json",
+      "sourceMeshSha256": "39062e79f1b5635d81c1bc1a3ea8437b5399b513830df612d318e798c4d49cf4",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        122.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/plant_left/plant_left__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/plant_left",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "plant_right",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "plant",
+      "sourceTexture": "01_REUSED_ASSETS/06_PLANTS/plant_right/plant_right.png",
+      "sourceTextureSha256": "f0437ca0643b5c8d6e1b25a9117390a66764bf80e8beea206e082b0c5732a172",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/plant_right_v16_mesh.json",
+      "sourceMeshSha256": "c4063e490c6590a6942a2591949f758dc273a0030776eaa695e96e9f5049b48a",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        120.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/plant_right/plant_right__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/plant_right",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "rock_02",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "rock",
+      "sourceTexture": "01_REUSED_ASSETS/07_ROCKS/individual/rock_02.png",
+      "sourceTextureSha256": "50238eb18b944dfdc2a1af7dbe577dde02f8a03f3220686d2cb5a43487a37315",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/rock_02_v16_mesh.json",
+      "sourceMeshSha256": "ef440c92137eaaa9eba80436f34efb5abb5080a7889b06ae9d245246325638f4",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        114.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/rock_02/rock_02__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/rock_02",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "rock_01",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "rock",
+      "sourceTexture": "01_REUSED_ASSETS/07_ROCKS/individual/rock_01.png",
+      "sourceTextureSha256": "0128e55605b0063450d46abbbac06d2b16976faa17dacb1657b53c8b538e1986",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/rock_01_v16_mesh.json",
+      "sourceMeshSha256": "87a2f2021f56b1d2a242e7d0da8034e3e0a75f41d08c1d4f4bc1cbbaaba10843",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        110.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/rock_01/rock_01__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/rock_01",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "rock_03",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "TRANSPARENT",
+      "material": "rock",
+      "sourceTexture": "01_REUSED_ASSETS/07_ROCKS/individual/rock_03.png",
+      "sourceTextureSha256": "5d6a78e23b1ee4e96c0acb8894e2876205b601aceb4d1ef22e3fac8458e94a99",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/rock_03_v16_mesh.json",
+      "sourceMeshSha256": "f8c9cc26f96f63172a3d629ffca754d0bfa3e757ae3ba5267dd419326e5ba6b3",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        106.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/rock_03/rock_03__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/rock_03",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB01",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB01_quad.json",
+      "sourceMeshSha256": "597e0202ed8da9a55d7a6442a36a4f3c7874113487bc6f370ca6777f450a2ea5",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        95.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB01/ib01__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB01",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB02",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB02_quad.json",
+      "sourceMeshSha256": "c6e00c757ffd1e0921091a6b5698fb81ec6a9e1852fcaedbba6faeb5f7d00738",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        94.8,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB02/ib02__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB02",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB03",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB03_quad.json",
+      "sourceMeshSha256": "c0dded9507dbff34e4f5e36fe3af49e24079a17d77f7a2bf25c73857086de4a4",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        94.6,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB03/ib03__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB03",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB04",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB04_quad.json",
+      "sourceMeshSha256": "42c821b080b6d3cb8bb88cf7905e2b6606912ab31d6746db5d61d611bdc95994",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        94.4,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB04/ib04__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB04",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB05",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB05_quad.json",
+      "sourceMeshSha256": "2e189cfc10c41776178e9df0311924829b2e287c1df52358931635a81f3ba0e2",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        94.2,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB05/ib05__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB05",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB06",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB06_quad.json",
+      "sourceMeshSha256": "2cbdd9ff1c0a91ff5ea989343f0c263fdf09d332ad3338bff1b6e89a28d9ba17",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        94.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB06/ib06__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB06",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB07",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB07_quad.json",
+      "sourceMeshSha256": "1582539b6c1dce742f870d9c38d2c28195fb81b764f2f67fd8465777d2674928",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        93.8,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB07/ib07__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB07",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB08",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB08_quad.json",
+      "sourceMeshSha256": "04858677687d9f33a2dbd285fa856cfb86a76d1ed03945cbc8602ade4109c2c9",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        93.6,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB08/ib08__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB08",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB09",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB09_quad.json",
+      "sourceMeshSha256": "952cb1d8687de06c85ab680746932b4db899f5b18df98bf90fb88614ac1a29c7",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        93.4,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB09/ib09__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB09",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB10",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB10_quad.json",
+      "sourceMeshSha256": "63d3798ae480489613a52031adcf888b2103e17e4cf5f93423aab3f0324d006e",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        93.2,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB10/ib10__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB10",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB11",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB11_quad.json",
+      "sourceMeshSha256": "bc2734844ae125a6773c2fcedb3df7ae2d3ee3325723659c87687c4459ec6adb",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        93.0,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB11/ib11__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB11",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB12",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB12_quad.json",
+      "sourceMeshSha256": "1a65c49c40bee7d8439dd8711280ce615be2a2d407ff1f33288987ce72eee6e6",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        92.8,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB12/ib12__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB12",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB13",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB13_quad.json",
+      "sourceMeshSha256": "cef908df8466bded70660638ff06d5ad2efb5fb4c238bcfc25e21e5410d3067a",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        92.6,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB13/ib13__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB13",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "IB14",
+      "passId": "08_NEAR_ECOLOGY",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/IB14_quad.json",
+      "sourceMeshSha256": "6979ad65602a36a77c17ce67a629ef4f376bdd861336231e5c160acf95661bcd",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        92.4,
+        1.0
+      ],
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB14/ib14__projected_coverage_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/IB14",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "sphere_front",
+      "passId": "09_SPHERE_FRONT",
+      "shaderProgram": "GLASS",
+      "material": "glass",
+      "sourceTexture": "01_REUSED_ASSETS/03_SPHERE/glass_front_arc_mask.png",
+      "sourceTextureSha256": "1d91411eb035a8d80f58b6e1c3a37ac288b72a3c411bf2fcdd74498a80caf94f",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/sphere_mesh.json",
+      "sourceMeshSha256": "12051bac75cd53c44ccc028a20bae84d06e37c3403dcc5190518f53586b73984",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -450.0,
+        1.0
+      ],
+      "maskType": "CONTRIBUTION_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/sphere_front/sphere_front__contribution_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/sphere_front",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "G01_front_lower_sweep",
+      "passId": "10_RESIDENT_FRONT",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/G01_front_lower_sweep_mesh.json",
+      "sourceMeshSha256": "1b3ce58e4dc47897c068290b2da951750c5cd7c5c04db77eb19060f7ef1d1dcb",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -520.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G01_front_lower_sweep/g01_front_lower_sweep__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/G01_front_lower_sweep",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "G02_front_right_embrace",
+      "passId": "10_RESIDENT_FRONT",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/G02_front_right_embrace_mesh.json",
+      "sourceMeshSha256": "77fa953287fc513f6b13f14c380acc56cd48e049e9e14389bc7c08eb7df2129d",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -505.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G02_front_right_embrace/g02_front_right_embrace__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/G02_front_right_embrace",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "A01_front_left_embrace",
+      "passId": "10_RESIDENT_FRONT",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/A01_front_left_embrace_mesh.json",
+      "sourceMeshSha256": "1c7d5b8a886795974f7a88ea3b0e4e411565011dd96c9dd5d14edb9e8e337080",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -510.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/A01_front_left_embrace/a01_front_left_embrace__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/A01_front_left_embrace",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "A02_front_lower_strand",
+      "passId": "10_RESIDENT_FRONT",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/A02_front_lower_strand_mesh.json",
+      "sourceMeshSha256": "919f583bbd245b16d426264bcd93ec61f86a44ec35db63471507b928f79c657f",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -508.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/A02_front_lower_strand/a02_front_lower_strand__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/A02_front_lower_strand",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "C01_front_lower_right",
+      "passId": "10_RESIDENT_FRONT",
+      "shaderProgram": "RESIDENT_RIBBON",
+      "material": "resident",
+      "sourceTexture": null,
+      "sourceTextureSha256": null,
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/C01_front_lower_right_mesh.json",
+      "sourceMeshSha256": "06846fbd1db5b160090dd514c68d61a6b7f2d661c9c4730a4ddb2c4ab16379ec",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -512.0,
+        1.0
+      ],
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/C01_front_lower_right/c01_front_lower_right__resident_segment_mask.png"
+      ],
+      "dissolveFieldPath": "03_DISSOLVE_FIELDS/object_fields/C01_front_lower_right",
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "B01",
+      "passId": "11_FINAL_COMPOSITE",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/B01_quad.json",
+      "sourceMeshSha256": "fd6abc5a1d466500a5fdcb582e53c675b7828c800854bb59f62be7818275e0fc",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -600.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b01__outer_bubble.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "B02",
+      "passId": "11_FINAL_COMPOSITE",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/B02_quad.json",
+      "sourceMeshSha256": "d188119afa504b616ac4f234a5c9e952921af19891dc634b1cea44149779b496",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -601.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b02__outer_bubble.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "B03",
+      "passId": "11_FINAL_COMPOSITE",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/B03_quad.json",
+      "sourceMeshSha256": "ef19f7e51463d4eea5aafbf8fd6c545d2696893756621449e3992268a0b2b6ad",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -602.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b03__outer_bubble.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "B04",
+      "passId": "11_FINAL_COMPOSITE",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/B04_quad.json",
+      "sourceMeshSha256": "6244520ef6c9c5f924647cf67e83a6a9aa9e67cc03327a7f42b277b76eecf188",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -603.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b04__outer_bubble.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "B05",
+      "passId": "11_FINAL_COMPOSITE",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/B05_quad.json",
+      "sourceMeshSha256": "481ac3965d4ba89107cc78703539da074f1e5239a1d1a644788eef31b995815c",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -604.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b05__outer_bubble.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "B06",
+      "passId": "11_FINAL_COMPOSITE",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/B06_quad.json",
+      "sourceMeshSha256": "7b956027968f788eab90bb5961b44095dbf9a571b1da295723c10a2cd4f96d81",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -605.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b06__outer_bubble.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "B07",
+      "passId": "11_FINAL_COMPOSITE",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/B07_quad.json",
+      "sourceMeshSha256": "eb7ad6e37fb5442c92b955fc6ad59474b59f73326961e270ef51a992973d895d",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -606.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b07__outer_bubble.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "B08",
+      "passId": "11_FINAL_COMPOSITE",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/B08_quad.json",
+      "sourceMeshSha256": "1bece5237e18879c11d3c365034e2ae374303ee19d7680b47409a21d6a78f429",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -607.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b08__outer_bubble.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    },
+    {
+      "objectId": "B09",
+      "passId": "11_FINAL_COMPOSITE",
+      "shaderProgram": "PARTICLE_BOKEH",
+      "material": "bubble",
+      "sourceTexture": "01_REUSED_ASSETS/09_BUBBLES/bubble_sprite.png",
+      "sourceTextureSha256": "27d236c1ddfad4b309fc178d5fc5239fb66402e5ad9f40ecc842cc8b05e97088",
+      "sourceMesh": "02_SUPPLEMENTED_ASSETS/geometry/B09_quad.json",
+      "sourceMeshSha256": "dc758fab1f26751f1f389f01b27726a16e5ed1681951c2cf1589f9a2d1c0e1c1",
+      "sourceTransform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        -608.0,
+        1.0
+      ],
+      "maskType": "ENVIRONMENT_KEEP",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b09__outer_bubble.png"
+      ],
+      "dissolveFieldPath": null,
+      "sceneVisible": "UNKNOWN_NO_DEPTH_ISOLATION_CAPTURED",
+      "provenance": "CURRENT_MAIN_DRAW_BINDINGS_AND_CURRENT_MAIN_ASSETS"
+    }
+  ],
+  "transitionLayerDescriptors": [
+    {
+      "descriptorId": "DrawBinding:background",
+      "objectId": "background",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/background_full_canvas.png"
+      ],
+      "drawBindingPassId": "01_BACKGROUND"
+    },
+    {
+      "descriptorId": "DrawBinding:G01_back_arch",
+      "objectId": "G01_back_arch",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G01_back_arch/g01_back_arch__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "02_RESIDENT_BACK"
+    },
+    {
+      "descriptorId": "DrawBinding:G01_back_outer_veil",
+      "objectId": "G01_back_outer_veil",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G01_back_outer_veil/g01_back_outer_veil__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "02_RESIDENT_BACK"
+    },
+    {
+      "descriptorId": "DrawBinding:G02_back_upper_arc",
+      "objectId": "G02_back_upper_arc",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G02_back_upper_arc/g02_back_upper_arc__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "02_RESIDENT_BACK"
+    },
+    {
+      "descriptorId": "DrawBinding:G02_back_upper_hairline",
+      "objectId": "G02_back_upper_hairline",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G02_back_upper_hairline/g02_back_upper_hairline__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "02_RESIDENT_BACK"
+    },
+    {
+      "descriptorId": "DrawBinding:G02_back_right_rim",
+      "objectId": "G02_back_right_rim",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G02_back_right_rim/g02_back_right_rim__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "02_RESIDENT_BACK"
+    },
+    {
+      "descriptorId": "DrawBinding:A01_back_upper_left",
+      "objectId": "A01_back_upper_left",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/A01_back_upper_left/a01_back_upper_left__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "02_RESIDENT_BACK"
+    },
+    {
+      "descriptorId": "DrawBinding:A02_back_lower_halo",
+      "objectId": "A02_back_lower_halo",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/A02_back_lower_halo/a02_back_lower_halo__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "02_RESIDENT_BACK"
+    },
+    {
+      "descriptorId": "DrawBinding:C01_back_lower_thread",
+      "objectId": "C01_back_lower_thread",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/C01_back_lower_thread/c01_back_lower_thread__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "02_RESIDENT_BACK"
+    },
+    {
+      "descriptorId": "DrawBinding:sphere_back",
+      "objectId": "sphere_back",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/sphere_back/sphere_back__contribution_mask.png"
+      ],
+      "drawBindingPassId": "03_SPHERE_BACK"
+    },
+    {
+      "descriptorId": "DrawBinding:water",
+      "objectId": "water",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/water/water__contribution_mask.png"
+      ],
+      "drawBindingPassId": "04_WATER_INTERIOR"
+    },
+    {
+      "descriptorId": "DrawBinding:far_plant_left_bg",
+      "objectId": "far_plant_left_bg",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_plant_left_bg/far_plant_left_bg__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "05_FAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:far_plant_mid_bg",
+      "objectId": "far_plant_mid_bg",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_plant_mid_bg/far_plant_mid_bg__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "05_FAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:far_plant_right_bg",
+      "objectId": "far_plant_right_bg",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_plant_right_bg/far_plant_right_bg__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "05_FAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:far_rock_left_bg",
+      "objectId": "far_rock_left_bg",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_rock_left_bg/far_rock_left_bg__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "05_FAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:far_rock_right_bg",
+      "objectId": "far_rock_right_bg",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/far_rock_right_bg/far_rock_right_bg__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "05_FAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:underwater_caustics_lighting",
+      "objectId": "underwater_caustics_lighting",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/underwater_caustics_lighting/underwater_caustics_lighting__contribution_mask.png"
+      ],
+      "drawBindingPassId": "06_LIGHTING"
+    },
+    {
+      "descriptorId": "DrawBinding:WW_FISH_01",
+      "objectId": "WW_FISH_01",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/WW_FISH_01/ww_fish_01__projected_coverage_mask.png",
+        "02_MASKS/fish/ww_fish_01__source_alpha.png",
+        "02_MASKS/fish/ww_fish_01__render_coverage.png"
+      ],
+      "drawBindingPassId": "07_FISH"
+    },
+    {
+      "descriptorId": "DrawBinding:WW_FISH_02",
+      "objectId": "WW_FISH_02",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/WW_FISH_02/ww_fish_02__projected_coverage_mask.png",
+        "02_MASKS/fish/ww_fish_02__source_alpha.png",
+        "02_MASKS/fish/ww_fish_02__render_coverage.png"
+      ],
+      "drawBindingPassId": "07_FISH"
+    },
+    {
+      "descriptorId": "DrawBinding:WW_FISH_03",
+      "objectId": "WW_FISH_03",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/WW_FISH_03/ww_fish_03__projected_coverage_mask.png",
+        "02_MASKS/fish/ww_fish_03__source_alpha.png",
+        "02_MASKS/fish/ww_fish_03__render_coverage.png"
+      ],
+      "drawBindingPassId": "07_FISH"
+    },
+    {
+      "descriptorId": "DrawBinding:WW_FISH_04",
+      "objectId": "WW_FISH_04",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/WW_FISH_04/ww_fish_04__projected_coverage_mask.png",
+        "02_MASKS/fish/ww_fish_04__source_alpha.png",
+        "02_MASKS/fish/ww_fish_04__render_coverage.png"
+      ],
+      "drawBindingPassId": "07_FISH"
+    },
+    {
+      "descriptorId": "DrawBinding:plant_mid_sprout",
+      "objectId": "plant_mid_sprout",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/plant_mid_sprout/plant_mid_sprout__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:plant_left",
+      "objectId": "plant_left",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/plant_left/plant_left__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:plant_right",
+      "objectId": "plant_right",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/plant_right/plant_right__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:rock_02",
+      "objectId": "rock_02",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/rock_02/rock_02__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:rock_01",
+      "objectId": "rock_01",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/rock_01/rock_01__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:rock_03",
+      "objectId": "rock_03",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/rock_03/rock_03__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB01",
+      "objectId": "IB01",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB01/ib01__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB02",
+      "objectId": "IB02",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB02/ib02__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB03",
+      "objectId": "IB03",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB03/ib03__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB04",
+      "objectId": "IB04",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB04/ib04__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB05",
+      "objectId": "IB05",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB05/ib05__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB06",
+      "objectId": "IB06",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB06/ib06__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB07",
+      "objectId": "IB07",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB07/ib07__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB08",
+      "objectId": "IB08",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB08/ib08__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB09",
+      "objectId": "IB09",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB09/ib09__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB10",
+      "objectId": "IB10",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB10/ib10__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB11",
+      "objectId": "IB11",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB11/ib11__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB12",
+      "objectId": "IB12",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB12/ib12__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB13",
+      "objectId": "IB13",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB13/ib13__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:IB14",
+      "objectId": "IB14",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/IB14/ib14__projected_coverage_mask.png"
+      ],
+      "drawBindingPassId": "08_NEAR_ECOLOGY"
+    },
+    {
+      "descriptorId": "DrawBinding:sphere_front",
+      "objectId": "sphere_front",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/sphere_front/sphere_front__contribution_mask.png"
+      ],
+      "drawBindingPassId": "09_SPHERE_FRONT"
+    },
+    {
+      "descriptorId": "DrawBinding:G01_front_lower_sweep",
+      "objectId": "G01_front_lower_sweep",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G01_front_lower_sweep/g01_front_lower_sweep__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "10_RESIDENT_FRONT"
+    },
+    {
+      "descriptorId": "DrawBinding:G02_front_right_embrace",
+      "objectId": "G02_front_right_embrace",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/G02_front_right_embrace/g02_front_right_embrace__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "10_RESIDENT_FRONT"
+    },
+    {
+      "descriptorId": "DrawBinding:A01_front_left_embrace",
+      "objectId": "A01_front_left_embrace",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/A01_front_left_embrace/a01_front_left_embrace__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "10_RESIDENT_FRONT"
+    },
+    {
+      "descriptorId": "DrawBinding:A02_front_lower_strand",
+      "objectId": "A02_front_lower_strand",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/A02_front_lower_strand/a02_front_lower_strand__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "10_RESIDENT_FRONT"
+    },
+    {
+      "descriptorId": "DrawBinding:C01_front_lower_right",
+      "objectId": "C01_front_lower_right",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/object_masks/C01_front_lower_right/c01_front_lower_right__resident_segment_mask.png"
+      ],
+      "drawBindingPassId": "10_RESIDENT_FRONT"
+    },
+    {
+      "descriptorId": "DrawBinding:B01",
+      "objectId": "B01",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b01__outer_bubble.png"
+      ],
+      "drawBindingPassId": "11_FINAL_COMPOSITE"
+    },
+    {
+      "descriptorId": "DrawBinding:B02",
+      "objectId": "B02",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b02__outer_bubble.png"
+      ],
+      "drawBindingPassId": "11_FINAL_COMPOSITE"
+    },
+    {
+      "descriptorId": "DrawBinding:B03",
+      "objectId": "B03",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b03__outer_bubble.png"
+      ],
+      "drawBindingPassId": "11_FINAL_COMPOSITE"
+    },
+    {
+      "descriptorId": "DrawBinding:B04",
+      "objectId": "B04",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b04__outer_bubble.png"
+      ],
+      "drawBindingPassId": "11_FINAL_COMPOSITE"
+    },
+    {
+      "descriptorId": "DrawBinding:B05",
+      "objectId": "B05",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b05__outer_bubble.png"
+      ],
+      "drawBindingPassId": "11_FINAL_COMPOSITE"
+    },
+    {
+      "descriptorId": "DrawBinding:B06",
+      "objectId": "B06",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b06__outer_bubble.png"
+      ],
+      "drawBindingPassId": "11_FINAL_COMPOSITE"
+    },
+    {
+      "descriptorId": "DrawBinding:B07",
+      "objectId": "B07",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b07__outer_bubble.png"
+      ],
+      "drawBindingPassId": "11_FINAL_COMPOSITE"
+    },
+    {
+      "descriptorId": "DrawBinding:B08",
+      "objectId": "B08",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b08__outer_bubble.png"
+      ],
+      "drawBindingPassId": "11_FINAL_COMPOSITE"
+    },
+    {
+      "descriptorId": "DrawBinding:B09",
+      "objectId": "B09",
+      "sourceKind": "DRAW_BINDING_2D",
+      "resourceMaskPaths": [
+        "02_MASKS/environment_keep/b09__outer_bubble.png"
+      ],
+      "drawBindingPassId": "11_FINAL_COMPOSITE"
+    },
+    {
+      "descriptorId": "CoreVolume3D",
+      "objectId": "CoreVolume3D",
+      "sourceKind": "GL_TEXTURE_3D_SPATIAL_SOURCE_NOT_DRAW_BINDING",
+      "sliceCount": 32,
+      "slices": [
+        {
+          "sliceIndex": 0,
+          "zCoordinate": 0.015625,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z00.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z00.png"
+        },
+        {
+          "sliceIndex": 1,
+          "zCoordinate": 0.046875,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z01.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z01.png"
+        },
+        {
+          "sliceIndex": 2,
+          "zCoordinate": 0.078125,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z02.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z02.png"
+        },
+        {
+          "sliceIndex": 3,
+          "zCoordinate": 0.109375,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z03.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z03.png"
+        },
+        {
+          "sliceIndex": 4,
+          "zCoordinate": 0.140625,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z04.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z04.png"
+        },
+        {
+          "sliceIndex": 5,
+          "zCoordinate": 0.171875,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z05.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z05.png"
+        },
+        {
+          "sliceIndex": 6,
+          "zCoordinate": 0.203125,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z06.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z06.png"
+        },
+        {
+          "sliceIndex": 7,
+          "zCoordinate": 0.234375,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z07.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z07.png"
+        },
+        {
+          "sliceIndex": 8,
+          "zCoordinate": 0.265625,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z08.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z08.png"
+        },
+        {
+          "sliceIndex": 9,
+          "zCoordinate": 0.296875,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z09.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z09.png"
+        },
+        {
+          "sliceIndex": 10,
+          "zCoordinate": 0.328125,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z10.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z10.png"
+        },
+        {
+          "sliceIndex": 11,
+          "zCoordinate": 0.359375,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z11.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z11.png"
+        },
+        {
+          "sliceIndex": 12,
+          "zCoordinate": 0.390625,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z12.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z12.png"
+        },
+        {
+          "sliceIndex": 13,
+          "zCoordinate": 0.421875,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z13.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z13.png"
+        },
+        {
+          "sliceIndex": 14,
+          "zCoordinate": 0.453125,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z14.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z14.png"
+        },
+        {
+          "sliceIndex": 15,
+          "zCoordinate": 0.484375,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z15.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z15.png"
+        },
+        {
+          "sliceIndex": 16,
+          "zCoordinate": 0.515625,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z16.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z16.png"
+        },
+        {
+          "sliceIndex": 17,
+          "zCoordinate": 0.546875,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z17.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z17.png"
+        },
+        {
+          "sliceIndex": 18,
+          "zCoordinate": 0.578125,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z18.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z18.png"
+        },
+        {
+          "sliceIndex": 19,
+          "zCoordinate": 0.609375,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z19.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z19.png"
+        },
+        {
+          "sliceIndex": 20,
+          "zCoordinate": 0.640625,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z20.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z20.png"
+        },
+        {
+          "sliceIndex": 21,
+          "zCoordinate": 0.671875,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z21.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z21.png"
+        },
+        {
+          "sliceIndex": 22,
+          "zCoordinate": 0.703125,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z22.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z22.png"
+        },
+        {
+          "sliceIndex": 23,
+          "zCoordinate": 0.734375,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z23.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z23.png"
+        },
+        {
+          "sliceIndex": 24,
+          "zCoordinate": 0.765625,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z24.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z24.png"
+        },
+        {
+          "sliceIndex": 25,
+          "zCoordinate": 0.796875,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z25.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z25.png"
+        },
+        {
+          "sliceIndex": 26,
+          "zCoordinate": 0.828125,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z26.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z26.png"
+        },
+        {
+          "sliceIndex": 27,
+          "zCoordinate": 0.859375,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z27.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z27.png"
+        },
+        {
+          "sliceIndex": 28,
+          "zCoordinate": 0.890625,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z28.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z28.png"
+        },
+        {
+          "sliceIndex": 29,
+          "zCoordinate": 0.921875,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z29.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z29.png"
+        },
+        {
+          "sliceIndex": 30,
+          "zCoordinate": 0.953125,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z30.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z30.png"
+        },
+        {
+          "sliceIndex": 31,
+          "zCoordinate": 0.984375,
+          "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+          "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z31.webp",
+          "densityMaskPath": "02_MASKS/core_volume/density_z31.png"
+        }
+      ]
+    }
+  ],
+  "coreVolumeDescriptor": {
+    "descriptorId": "CoreVolume3D",
+    "objectId": "CoreVolume3D",
+    "sourceKind": "GL_TEXTURE_3D_SPATIAL_SOURCE_NOT_DRAW_BINDING",
+    "sliceCount": 32,
+    "slices": [
+      {
+        "sliceIndex": 0,
+        "zCoordinate": 0.015625,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z00.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z00.png"
+      },
+      {
+        "sliceIndex": 1,
+        "zCoordinate": 0.046875,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z01.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z01.png"
+      },
+      {
+        "sliceIndex": 2,
+        "zCoordinate": 0.078125,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z02.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z02.png"
+      },
+      {
+        "sliceIndex": 3,
+        "zCoordinate": 0.109375,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z03.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z03.png"
+      },
+      {
+        "sliceIndex": 4,
+        "zCoordinate": 0.140625,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z04.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z04.png"
+      },
+      {
+        "sliceIndex": 5,
+        "zCoordinate": 0.171875,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z05.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z05.png"
+      },
+      {
+        "sliceIndex": 6,
+        "zCoordinate": 0.203125,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z06.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z06.png"
+      },
+      {
+        "sliceIndex": 7,
+        "zCoordinate": 0.234375,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z07.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z07.png"
+      },
+      {
+        "sliceIndex": 8,
+        "zCoordinate": 0.265625,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z08.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z08.png"
+      },
+      {
+        "sliceIndex": 9,
+        "zCoordinate": 0.296875,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z09.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z09.png"
+      },
+      {
+        "sliceIndex": 10,
+        "zCoordinate": 0.328125,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z10.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z10.png"
+      },
+      {
+        "sliceIndex": 11,
+        "zCoordinate": 0.359375,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z11.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z11.png"
+      },
+      {
+        "sliceIndex": 12,
+        "zCoordinate": 0.390625,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z12.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z12.png"
+      },
+      {
+        "sliceIndex": 13,
+        "zCoordinate": 0.421875,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z13.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z13.png"
+      },
+      {
+        "sliceIndex": 14,
+        "zCoordinate": 0.453125,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z14.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z14.png"
+      },
+      {
+        "sliceIndex": 15,
+        "zCoordinate": 0.484375,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z15.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z15.png"
+      },
+      {
+        "sliceIndex": 16,
+        "zCoordinate": 0.515625,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z16.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z16.png"
+      },
+      {
+        "sliceIndex": 17,
+        "zCoordinate": 0.546875,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z17.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z17.png"
+      },
+      {
+        "sliceIndex": 18,
+        "zCoordinate": 0.578125,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z18.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z18.png"
+      },
+      {
+        "sliceIndex": 19,
+        "zCoordinate": 0.609375,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z19.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z19.png"
+      },
+      {
+        "sliceIndex": 20,
+        "zCoordinate": 0.640625,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z20.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z20.png"
+      },
+      {
+        "sliceIndex": 21,
+        "zCoordinate": 0.671875,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z21.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z21.png"
+      },
+      {
+        "sliceIndex": 22,
+        "zCoordinate": 0.703125,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z22.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z22.png"
+      },
+      {
+        "sliceIndex": 23,
+        "zCoordinate": 0.734375,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z23.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z23.png"
+      },
+      {
+        "sliceIndex": 24,
+        "zCoordinate": 0.765625,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z24.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z24.png"
+      },
+      {
+        "sliceIndex": 25,
+        "zCoordinate": 0.796875,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z25.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z25.png"
+      },
+      {
+        "sliceIndex": 26,
+        "zCoordinate": 0.828125,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z26.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z26.png"
+      },
+      {
+        "sliceIndex": 27,
+        "zCoordinate": 0.859375,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z27.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z27.png"
+      },
+      {
+        "sliceIndex": 28,
+        "zCoordinate": 0.890625,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z28.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z28.png"
+      },
+      {
+        "sliceIndex": 29,
+        "zCoordinate": 0.921875,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z29.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z29.png"
+      },
+      {
+        "sliceIndex": 30,
+        "zCoordinate": 0.953125,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z30.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z30.png"
+      },
+      {
+        "sliceIndex": 31,
+        "zCoordinate": 0.984375,
+        "semantics": "SPATIAL_Z_SLICE_NOT_TIME_FRAME",
+        "sourceTexturePath": "02_MASKS/core_volume/source_slices/fluid_color_z31.webp",
+        "densityMaskPath": "02_MASKS/core_volume/density_z31.png"
+      }
+    ]
+  }
+}

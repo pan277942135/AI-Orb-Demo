@@ -1,0 +1,87 @@
+{
+  "schema": "water-world-original-reference-manifest/1.0",
+  "masterPath": "app/src/main/assets/Water World：鲫鱼凝字六帧分镜.png",
+  "masterSizePx": [
+    1024,
+    1536
+  ],
+  "masterBytes": 2139389,
+  "masterSha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+  "preservedByteIdentically": true,
+  "keyframeCropMapPathInArchive": "tab3_transition_p0_01_v1_3/01_HIGH_FIDELITY/keyframe_resource_map.json",
+  "sixCropsRecomputedAndPixelCompared": true,
+  "keyframes": [
+    {
+      "keyframeId": "KF01",
+      "cropBoxLTRBMasterPx": [
+        14,
+        122,
+        337,
+        748
+      ],
+      "archivedCropPath": "01_HIGH_FIDELITY/keyframes/KF01.png",
+      "archiveCropSha256": "454621dbe679b1113baeeff2b397a7931a044574961e64cbc144eb697dd78d12",
+      "time_ms": null
+    },
+    {
+      "keyframeId": "KF02",
+      "cropBoxLTRBMasterPx": [
+        352,
+        122,
+        675,
+        748
+      ],
+      "archivedCropPath": "01_HIGH_FIDELITY/keyframes/KF02.png",
+      "archiveCropSha256": "4727a45ad62f8a7c12a8de44b8766067811edd0b79862f923b27931eb0854ec2",
+      "time_ms": null
+    },
+    {
+      "keyframeId": "KF03",
+      "cropBoxLTRBMasterPx": [
+        689,
+        122,
+        1012,
+        748
+      ],
+      "archivedCropPath": "01_HIGH_FIDELITY/keyframes/KF03.png",
+      "archiveCropSha256": "d46dc9950ed61235701c215cf1fa579e67d72d3e916eaba700b1d65ab44b0043",
+      "time_ms": null
+    },
+    {
+      "keyframeId": "KF04",
+      "cropBoxLTRBMasterPx": [
+        14,
+        790,
+        337,
+        1416
+      ],
+      "archivedCropPath": "01_HIGH_FIDELITY/keyframes/KF04.png",
+      "archiveCropSha256": "4196cbeab7f30d4b73a01a0cfa082b4f2e69b01e505b2dfc77fb90aa1ed8dc3c",
+      "time_ms": null
+    },
+    {
+      "keyframeId": "KF05",
+      "cropBoxLTRBMasterPx": [
+        352,
+        790,
+        675,
+        1416
+      ],
+      "archivedCropPath": "01_HIGH_FIDELITY/keyframes/KF05.png",
+      "archiveCropSha256": "a41c8f869d62a0fc26e7fc117896eefa3dfaf9aeb68f148db451098914302715",
+      "time_ms": null
+    },
+    {
+      "keyframeId": "KF06",
+      "cropBoxLTRBMasterPx": [
+        689,
+        790,
+        1012,
+        1416
+      ],
+      "archivedCropPath": "01_HIGH_FIDELITY/keyframes/KF06.png",
+      "archiveCropSha256": "57a9d8ea38d5b3a02de3530a2b51897df95977cc24ce2cf75ee47b5481c38193",
+      "time_ms": null
+    }
+  ]
+}

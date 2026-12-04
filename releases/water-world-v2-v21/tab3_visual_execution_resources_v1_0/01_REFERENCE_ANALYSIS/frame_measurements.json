@@ -1,0 +1,755 @@
+{
+  "schema": "water-world-v2.1-frame-measurements/1.0",
+  "frames": {
+    "KF01": {
+      "sourceImageSha256": "454621dbe679b1113baeeff2b397a7931a044574961e64cbc144eb697dd78d12",
+      "sourceFrameCropBoxLTRBMasterPx": [
+        14,
+        122,
+        337,
+        748
+      ],
+      "frameCanvasPx": [
+        323,
+        626
+      ],
+      "semantic": "完整玻璃 Orb 与水下生态",
+      "effectRoi": {
+        "boxLTRBFramePx": [
+          7,
+          145,
+          316,
+          508
+        ],
+        "normalizedBounds01": [
+          0.021671826625386997,
+          0.23162939297124602,
+          0.978328173374613,
+          0.8115015974440895
+        ],
+        "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+        "purpose": "bounds analysis and coordinate registration; not an object mask"
+      },
+      "glyphRoi": null,
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.4545454545454546,
+            0.0,
+            20.727272727272705
+          ],
+          [
+            0.0,
+            3.4545454545454546,
+            -922.3636363636364
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          7,
+          145,
+          316,
+          508
+        ],
+        "sourceCropOriginInMasterPx": [
+          14,
+          122
+        ],
+        "scale": 3.4545454545454546,
+        "letterboxPx": [
+          93.27272727272725,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "measuredColorSupport": {
+        "thresholdDefinition": {
+          "cyan": "luma>=55; max(G,B)>=105; G>=1.11*R; B>=1.09*R",
+          "gold": "luma>=55; R>=82; G>=55; R>=1.18*B; G>=1.08*B",
+          "neutralHighlight": "min(R,G,B)>=145; abs(R-G)<=70"
+        },
+        "cyanPixelCount": 24014,
+        "cyanBoundsLTRB": [
+          12,
+          159,
+          315,
+          478
+        ],
+        "goldPixelCount": 11283,
+        "goldBoundsLTRB": [
+          7,
+          149,
+          316,
+          476
+        ],
+        "neutralHighlightPixelCount": 9892,
+        "neutralHighlightBoundsLTRB": [
+          12,
+          152,
+          316,
+          476
+        ],
+        "maskSemantics": "COLOR_BAND_SUPPORT_NOT_SEMANTIC_OBJECT_SEGMENTATION"
+      },
+      "recordingTimer": {
+        "visibleString": "00:00",
+        "recordingElapsedMs": 0,
+        "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+        "runtimeAnimationTimeMs": null
+      },
+      "frameObjects": {
+        "semanticLabels": [
+          "glass_orb",
+          "water_interior",
+          "fish",
+          "plants_and_rocks",
+          "resident_filaments",
+          "energy_tracks",
+          "droplets"
+        ],
+        "individualObjectSegmentation": "NOT_SEPARABLE_FROM_SINGLE_COMPOSITE_STORYBOARD"
+      }
+    },
+    "KF02": {
+      "sourceImageSha256": "4727a45ad62f8a7c12a8de44b8766067811edd0b79862f923b27931eb0854ec2",
+      "sourceFrameCropBoxLTRBMasterPx": [
+        352,
+        122,
+        675,
+        748
+      ],
+      "frameCanvasPx": [
+        323,
+        626
+      ],
+      "semantic": "Orb 开始解体，鱼与能量仍可追踪",
+      "effectRoi": {
+        "boxLTRBFramePx": [
+          6,
+          140,
+          317,
+          505
+        ],
+        "normalizedBounds01": [
+          0.018575851393188854,
+          0.22364217252396165,
+          0.9814241486068112,
+          0.8067092651757188
+        ],
+        "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+        "purpose": "bounds analysis and coordinate registration; not an object mask"
+      },
+      "glyphRoi": null,
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.4356164383561643,
+            0.0,
+            -1137.1890410958904
+          ],
+          [
+            0.0,
+            3.4356164383561643,
+            -900.1315068493151
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          6,
+          140,
+          317,
+          505
+        ],
+        "sourceCropOriginInMasterPx": [
+          352,
+          122
+        ],
+        "scale": 3.4356164383561643,
+        "letterboxPx": [
+          92.7616438356165,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "measuredColorSupport": {
+        "thresholdDefinition": {
+          "cyan": "luma>=55; max(G,B)>=105; G>=1.11*R; B>=1.09*R",
+          "gold": "luma>=55; R>=82; G>=55; R>=1.18*B; G>=1.08*B",
+          "neutralHighlight": "min(R,G,B)>=145; abs(R-G)<=70"
+        },
+        "cyanPixelCount": 23836,
+        "cyanBoundsLTRB": [
+          7,
+          145,
+          311,
+          488
+        ],
+        "goldPixelCount": 7585,
+        "goldBoundsLTRB": [
+          6,
+          150,
+          315,
+          485
+        ],
+        "neutralHighlightPixelCount": 6944,
+        "neutralHighlightBoundsLTRB": [
+          6,
+          146,
+          313,
+          483
+        ],
+        "maskSemantics": "COLOR_BAND_SUPPORT_NOT_SEMANTIC_OBJECT_SEGMENTATION"
+      },
+      "recordingTimer": {
+        "visibleString": "00:01",
+        "recordingElapsedMs": 1000,
+        "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+        "runtimeAnimationTimeMs": null
+      },
+      "frameObjects": {
+        "semanticLabels": [
+          "orb_dissolve",
+          "released_ecology",
+          "energy_tracks",
+          "droplets"
+        ],
+        "individualObjectSegmentation": "NOT_SEPARABLE_FROM_SINGLE_COMPOSITE_STORYBOARD"
+      }
+    },
+    "KF03": {
+      "sourceImageSha256": "d46dc9950ed61235701c215cf1fa579e67d72d3e916eaba700b1d65ab44b0043",
+      "sourceFrameCropBoxLTRBMasterPx": [
+        689,
+        122,
+        1012,
+        748
+      ],
+      "frameCanvasPx": [
+        323,
+        626
+      ],
+      "semantic": "生态释放为水光轨迹、能量流与粒子",
+      "effectRoi": {
+        "boxLTRBFramePx": [
+          6,
+          145,
+          317,
+          503
+        ],
+        "normalizedBounds01": [
+          0.018575851393188854,
+          0.23162939297124602,
+          0.9814241486068112,
+          0.8035143769968051
+        ],
+        "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+        "purpose": "bounds analysis and coordinate registration; not an object mask"
+      },
+      "glyphRoi": null,
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.5027932960893855,
+            0.0,
+            -2352.1256983240223
+          ],
+          [
+            0.0,
+            3.5027932960893855,
+            -935.245810055866
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          6,
+          145,
+          317,
+          503
+        ],
+        "sourceCropOriginInMasterPx": [
+          689,
+          122
+        ],
+        "scale": 3.5027932960893855,
+        "letterboxPx": [
+          82.31564245810057,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "measuredColorSupport": {
+        "thresholdDefinition": {
+          "cyan": "luma>=55; max(G,B)>=105; G>=1.11*R; B>=1.09*R",
+          "gold": "luma>=55; R>=82; G>=55; R>=1.18*B; G>=1.08*B",
+          "neutralHighlight": "min(R,G,B)>=145; abs(R-G)<=70"
+        },
+        "cyanPixelCount": 19804,
+        "cyanBoundsLTRB": [
+          6,
+          151,
+          317,
+          502
+        ],
+        "goldPixelCount": 3053,
+        "goldBoundsLTRB": [
+          6,
+          152,
+          317,
+          491
+        ],
+        "neutralHighlightPixelCount": 4293,
+        "neutralHighlightBoundsLTRB": [
+          6,
+          152,
+          317,
+          492
+        ],
+        "maskSemantics": "COLOR_BAND_SUPPORT_NOT_SEMANTIC_OBJECT_SEGMENTATION"
+      },
+      "recordingTimer": {
+        "visibleString": "00:02",
+        "recordingElapsedMs": 2000,
+        "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+        "runtimeAnimationTimeMs": null
+      },
+      "frameObjects": {
+        "semanticLabels": [
+          "orb_dissolve",
+          "released_ecology",
+          "energy_tracks",
+          "droplets"
+        ],
+        "individualObjectSegmentation": "NOT_SEPARABLE_FROM_SINGLE_COMPOSITE_STORYBOARD"
+      }
+    },
+    "KF04": {
+      "sourceImageSha256": "4196cbeab7f30d4b73a01a0cfa082b4f2e69b01e505b2dfc77fb90aa1ed8dc3c",
+      "sourceFrameCropBoxLTRBMasterPx": [
+        14,
+        790,
+        337,
+        1416
+      ],
+      "frameCanvasPx": [
+        323,
+        626
+      ],
+      "semantic": "能量沿连续中文笔画结构聚合",
+      "effectRoi": {
+        "boxLTRBFramePx": [
+          7,
+          166,
+          316,
+          506
+        ],
+        "normalizedBounds01": [
+          0.021671826625386997,
+          0.26517571884984026,
+          0.978328173374613,
+          0.8083067092651757
+        ],
+        "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+        "purpose": "bounds analysis and coordinate registration; not an object mask"
+      },
+      "glyphRoi": {
+        "boxLTRBFramePx": [
+          26,
+          205,
+          300,
+          450
+        ],
+        "normalizedBounds01": [
+          0.0804953560371517,
+          0.3274760383386581,
+          0.9287925696594427,
+          0.7188498402555911
+        ],
+        "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+        "source": "storyboard visual review"
+      },
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.6882352941176473,
+            0.0,
+            -20.285294117647098
+          ],
+          [
+            0.0,
+            3.6882352941176473,
+            -3525.9529411764706
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          7,
+          166,
+          316,
+          506
+        ],
+        "sourceCropOriginInMasterPx": [
+          14,
+          790
+        ],
+        "scale": 3.6882352941176473,
+        "letterboxPx": [
+          57.16764705882349,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "measuredColorSupport": {
+        "thresholdDefinition": {
+          "cyan": "luma>=55; max(G,B)>=105; G>=1.11*R; B>=1.09*R",
+          "gold": "luma>=55; R>=82; G>=55; R>=1.18*B; G>=1.08*B",
+          "neutralHighlight": "min(R,G,B)>=145; abs(R-G)<=70"
+        },
+        "cyanPixelCount": 21448,
+        "cyanBoundsLTRB": [
+          8,
+          166,
+          316,
+          500
+        ],
+        "goldPixelCount": 2034,
+        "goldBoundsLTRB": [
+          8,
+          180,
+          314,
+          498
+        ],
+        "neutralHighlightPixelCount": 5847,
+        "neutralHighlightBoundsLTRB": [
+          8,
+          177,
+          313,
+          497
+        ],
+        "maskSemantics": "COLOR_BAND_SUPPORT_NOT_SEMANTIC_OBJECT_SEGMENTATION"
+      },
+      "recordingTimer": {
+        "visibleString": "00:03",
+        "recordingElapsedMs": 3000,
+        "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+        "runtimeAnimationTimeMs": null
+      },
+      "frameObjects": {
+        "semanticLabels": [
+          "glyph_鲫鱼",
+          "cyan_crystal",
+          "white_highlight",
+          "gold_edge",
+          "energy_tracks",
+          "droplets"
+        ],
+        "individualObjectSegmentation": "NOT_SEPARABLE_FROM_SINGLE_COMPOSITE_STORYBOARD"
+      }
+    },
+    "KF05": {
+      "sourceImageSha256": "a41c8f869d62a0fc26e7fc117896eefa3dfaf9aeb68f148db451098914302715",
+      "sourceFrameCropBoxLTRBMasterPx": [
+        352,
+        790,
+        675,
+        1416
+      ],
+      "frameCanvasPx": [
+        323,
+        626
+      ],
+      "semantic": "鲫鱼字形出现青晶、白色折射与金边",
+      "effectRoi": {
+        "boxLTRBFramePx": [
+          7,
+          160,
+          316,
+          502
+        ],
+        "normalizedBounds01": [
+          0.021671826625386997,
+          0.25559105431309903,
+          0.978328173374613,
+          0.8019169329073482
+        ],
+        "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+        "purpose": "bounds analysis and coordinate registration; not an object mask"
+      },
+      "glyphRoi": {
+        "boxLTRBFramePx": [
+          28,
+          218,
+          298,
+          415
+        ],
+        "normalizedBounds01": [
+          0.08668730650154799,
+          0.34824281150159747,
+          0.9226006191950464,
+          0.6629392971246006
+        ],
+        "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+        "source": "storyboard visual review"
+      },
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.6666666666666665,
+            0.0,
+            -1255.8333333333333
+          ],
+          [
+            0.0,
+            3.6666666666666665,
+            -3483.333333333333
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          7,
+          160,
+          316,
+          502
+        ],
+        "sourceCropOriginInMasterPx": [
+          352,
+          790
+        ],
+        "scale": 3.6666666666666665,
+        "letterboxPx": [
+          60.5,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "measuredColorSupport": {
+        "thresholdDefinition": {
+          "cyan": "luma>=55; max(G,B)>=105; G>=1.11*R; B>=1.09*R",
+          "gold": "luma>=55; R>=82; G>=55; R>=1.18*B; G>=1.08*B",
+          "neutralHighlight": "min(R,G,B)>=145; abs(R-G)<=70"
+        },
+        "cyanPixelCount": 22059,
+        "cyanBoundsLTRB": [
+          9,
+          161,
+          315,
+          498
+        ],
+        "goldPixelCount": 2621,
+        "goldBoundsLTRB": [
+          9,
+          172,
+          306,
+          496
+        ],
+        "neutralHighlightPixelCount": 6815,
+        "neutralHighlightBoundsLTRB": [
+          9,
+          162,
+          311,
+          497
+        ],
+        "maskSemantics": "COLOR_BAND_SUPPORT_NOT_SEMANTIC_OBJECT_SEGMENTATION"
+      },
+      "recordingTimer": {
+        "visibleString": "00:05",
+        "recordingElapsedMs": 5000,
+        "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+        "runtimeAnimationTimeMs": null
+      },
+      "frameObjects": {
+        "semanticLabels": [
+          "glyph_鲫鱼",
+          "cyan_crystal",
+          "white_highlight",
+          "gold_edge",
+          "energy_tracks",
+          "droplets"
+        ],
+        "individualObjectSegmentation": "NOT_SEPARABLE_FROM_SINGLE_COMPOSITE_STORYBOARD"
+      }
+    },
+    "KF06": {
+      "sourceImageSha256": "57a9d8ea38d5b3a02de3530a2b51897df95977cc24ce2cf75ee47b5481c38193",
+      "sourceFrameCropBoxLTRBMasterPx": [
+        689,
+        790,
+        1012,
+        1416
+      ],
+      "frameCanvasPx": [
+        323,
+        626
+      ],
+      "semantic": "同一鲫鱼字形稳定，保留稀疏水滴与焦散",
+      "effectRoi": {
+        "boxLTRBFramePx": [
+          7,
+          162,
+          316,
+          497
+        ],
+        "normalizedBounds01": [
+          0.021671826625386997,
+          0.25878594249201275,
+          0.978328173374613,
+          0.7939297124600639
+        ],
+        "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+        "purpose": "bounds analysis and coordinate registration; not an object mask"
+      },
+      "glyphRoi": {
+        "boxLTRBFramePx": [
+          32,
+          236,
+          294,
+          419
+        ],
+        "normalizedBounds01": [
+          0.09907120743034056,
+          0.3769968051118211,
+          0.9102167182662538,
+          0.6693290734824281
+        ],
+        "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+        "source": "storyboard visual review"
+      },
+      "masterToRuntimeCanvas": {
+        "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+        "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+        "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+        "matrix3x3": [
+          [
+            3.743283582089552,
+            0.0,
+            -2556.662686567164
+          ],
+          [
+            0.0,
+            3.743283582089552,
+            -3563.6059701492536
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "sourceEffectRoiInCropPx": [
+          7,
+          162,
+          316,
+          497
+        ],
+        "sourceCropOriginInMasterPx": [
+          689,
+          790
+        ],
+        "scale": 3.743283582089552,
+        "letterboxPx": [
+          48.6626865671642,
+          0.0
+        ],
+        "renderCanvas": [
+          1254,
+          1254
+        ]
+      },
+      "measuredColorSupport": {
+        "thresholdDefinition": {
+          "cyan": "luma>=55; max(G,B)>=105; G>=1.11*R; B>=1.09*R",
+          "gold": "luma>=55; R>=82; G>=55; R>=1.18*B; G>=1.08*B",
+          "neutralHighlight": "min(R,G,B)>=145; abs(R-G)<=70"
+        },
+        "cyanPixelCount": 18026,
+        "cyanBoundsLTRB": [
+          11,
+          162,
+          314,
+          494
+        ],
+        "goldPixelCount": 2345,
+        "goldBoundsLTRB": [
+          11,
+          178,
+          314,
+          476
+        ],
+        "neutralHighlightPixelCount": 7488,
+        "neutralHighlightBoundsLTRB": [
+          15,
+          162,
+          311,
+          492
+        ],
+        "maskSemantics": "COLOR_BAND_SUPPORT_NOT_SEMANTIC_OBJECT_SEGMENTATION"
+      },
+      "recordingTimer": {
+        "visibleString": "00:07",
+        "recordingElapsedMs": 7000,
+        "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+        "runtimeAnimationTimeMs": null
+      },
+      "frameObjects": {
+        "semanticLabels": [
+          "glyph_鲫鱼",
+          "cyan_crystal",
+          "white_highlight",
+          "gold_edge",
+          "energy_tracks",
+          "droplets"
+        ],
+        "individualObjectSegmentation": "NOT_SEPARABLE_FROM_SINGLE_COMPOSITE_STORYBOARD"
+      }
+    }
+  }
+}

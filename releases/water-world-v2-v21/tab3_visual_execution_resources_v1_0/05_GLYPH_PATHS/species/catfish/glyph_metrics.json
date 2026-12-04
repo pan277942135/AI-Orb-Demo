@@ -1,0 +1,174 @@
+{
+  "schema": "water-world-glyph-metrics/1.0",
+  "speciesKey": "catfish",
+  "displayNameZh": "鲶鱼",
+  "uniqueCharacters": [
+    "鲶",
+    "鱼"
+  ],
+  "characterMetrics": [
+    {
+      "character": "鲶",
+      "codepoint": "U+9CB6",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni9CB6",
+      "unitsPerEm": 1000,
+      "advanceWidthUnits": 1000,
+      "leftSideBearingUnits": 44,
+      "outlineBoundsFontUnits": [
+        45.38461538461539,
+        -80.36363636363636,
+        953.8823529411765,
+        786.4074074074074
+      ],
+      "fontAscenderUnits": 880,
+      "fontDescenderUnits": -120,
+      "scaleToOutputPxPerFontUnit": 0.26
+    },
+    {
+      "character": "鱼",
+      "codepoint": "U+9C7C",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni9C7C",
+      "unitsPerEm": 1000,
+      "advanceWidthUnits": 1000,
+      "leftSideBearingUnits": 117,
+      "outlineBoundsFontUnits": [
+        117.8,
+        -98.0,
+        881.5,
+        804.0434782608696
+      ],
+      "fontAscenderUnits": 880,
+      "fontDescenderUnits": -120,
+      "scaleToOutputPxPerFontUnit": 0.26
+    }
+  ],
+  "textBoundsPx": [
+    264,
+    146,
+    741,
+    380
+  ],
+  "textAspectRatioWidthOverHeight": 2.0384615384615383,
+  "canvasSizePx": [
+    1024,
+    512
+  ],
+  "fontSizePxBeforeFit": 260.0,
+  "fontSizeFitScale": 1.0,
+  "charSpacingPx": 0.0,
+  "tiltDegrees": 0.0,
+  "tiltEvidence": "NO_TILT_APPLIED; REFERENCE MATCH NOT MEASURED",
+  "strokeWidthPxSamples": [
+    2.0,
+    2.0,
+    13.416407864998739,
+    22.0,
+    2.0,
+    14.142135623730951,
+    2.0,
+    21.633307652783937,
+    11.661903789690601,
+    8.48528137423857,
+    4.47213595499958,
+    10.0,
+    6.324555320336759,
+    6.324555320336759,
+    25.45584412271571,
+    22.80350850198276,
+    8.246211251235321,
+    20.591260281974,
+    8.48528137423857,
+    10.0,
+    2.8284271247461903,
+    2.0,
+    2.0,
+    7.211102550927978,
+    22.0,
+    2.0,
+    7.211102550927978,
+    4.0,
+    17.08800749063506,
+    10.198039027185569,
+    8.94427190999916,
+    8.246211251235321,
+    2.0,
+    4.0,
+    4.47213595499958,
+    18.0,
+    4.0,
+    2.0,
+    4.0,
+    7.211102550927978,
+    21.540659228538015,
+    4.47213595499958,
+    8.246211251235321,
+    19.697715603592208,
+    6.0,
+    12.165525060596439,
+    2.0,
+    4.0,
+    8.94427190999916,
+    8.94427190999916,
+    4.47213595499958,
+    2.0,
+    17.88854381999832,
+    4.0,
+    4.0,
+    22.0,
+    5.656854249492381,
+    10.0,
+    14.142135623730951,
+    16.0,
+    12.0,
+    6.0,
+    12.0,
+    12.165525060596439,
+    4.47213595499958
+  ],
+  "strokeWidthStatus": "DERIVED_FROM_FONT_FILL_MASK_MEDIAL_AXIS",
+  "characterPositions": [
+    {
+      "character": "鲶",
+      "codepoint": "U+9CB6",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni9CB6",
+      "penOriginOutputPx": [
+        252.0,
+        354.8
+      ],
+      "advanceOutputPx": 260.0,
+      "fontOutlineBoundsOutputPx": [
+        263.8,
+        150.3340740740741,
+        500.0094117647059,
+        375.69454545454545
+      ],
+      "fontMetricsStatus": "MEASURED_FROM_SELECTED_TTF"
+    },
+    {
+      "character": "鱼",
+      "codepoint": "U+9C7C",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni9C7C",
+      "penOriginOutputPx": [
+        512.0,
+        354.8
+      ],
+      "advanceOutputPx": 260.0,
+      "fontOutlineBoundsOutputPx": [
+        542.628,
+        145.7486956521739,
+        741.19,
+        380.28000000000003
+      ],
+      "fontMetricsStatus": "MEASURED_FROM_SELECTED_TTF"
+    }
+  ],
+  "referenceComparison": "NO_SPECIES_REFERENCE_FRAME_IN_FROZEN_STORYBOARD"
+}

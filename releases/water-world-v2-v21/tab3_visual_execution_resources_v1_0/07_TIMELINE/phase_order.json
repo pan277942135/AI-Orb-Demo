@@ -1,0 +1,42 @@
+{
+  "schema": "water-world-phase-order/1.0",
+  "frames": [
+    {
+      "sequenceIndex": 1,
+      "keyframeId": "KF01",
+      "phaseLabel": "完整玻璃 Orb 与水下生态",
+      "orderingEvidence": "FROZEN_MASTER_3X2_GRID_LEFT_TO_RIGHT_TOP_TO_BOTTOM"
+    },
+    {
+      "sequenceIndex": 2,
+      "keyframeId": "KF02",
+      "phaseLabel": "Orb 开始解体，鱼与能量仍可追踪",
+      "orderingEvidence": "FROZEN_MASTER_3X2_GRID_LEFT_TO_RIGHT_TOP_TO_BOTTOM"
+    },
+    {
+      "sequenceIndex": 3,
+      "keyframeId": "KF03",
+      "phaseLabel": "生态释放为水光轨迹、能量流与粒子",
+      "orderingEvidence": "FROZEN_MASTER_3X2_GRID_LEFT_TO_RIGHT_TOP_TO_BOTTOM"
+    },
+    {
+      "sequenceIndex": 4,
+      "keyframeId": "KF04",
+      "phaseLabel": "能量沿连续中文笔画结构聚合",
+      "orderingEvidence": "FROZEN_MASTER_3X2_GRID_LEFT_TO_RIGHT_TOP_TO_BOTTOM"
+    },
+    {
+      "sequenceIndex": 5,
+      "keyframeId": "KF05",
+      "phaseLabel": "鲫鱼字形出现青晶、白色折射与金边",
+      "orderingEvidence": "FROZEN_MASTER_3X2_GRID_LEFT_TO_RIGHT_TOP_TO_BOTTOM"
+    },
+    {
+      "sequenceIndex": 6,
+      "keyframeId": "KF06",
+      "phaseLabel": "同一鲫鱼字形稳定，保留稀疏水滴与焦散",
+      "orderingEvidence": "FROZEN_MASTER_3X2_GRID_LEFT_TO_RIGHT_TOP_TO_BOTTOM"
+    }
+  ],
+  "runtimeTimeOrdering": "HISTORICAL_CONTRACT_ONLY"
+}

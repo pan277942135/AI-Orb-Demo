@@ -1,0 +1,213 @@
+{
+  "schema": "water-world-glyph-metrics/1.0",
+  "speciesKey": "culter",
+  "displayNameZh": "翘嘴鱼",
+  "uniqueCharacters": [
+    "翘",
+    "嘴",
+    "鱼"
+  ],
+  "characterMetrics": [
+    {
+      "character": "翘",
+      "codepoint": "U+7FD8",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni7FD8",
+      "unitsPerEm": 1000,
+      "advanceWidthUnits": 1000,
+      "leftSideBearingUnits": 59,
+      "outlineBoundsFontUnits": [
+        59,
+        -89.66666666666667,
+        940.4615384615385,
+        795.9090909090909
+      ],
+      "fontAscenderUnits": 880,
+      "fontDescenderUnits": -120,
+      "scaleToOutputPxPerFontUnit": 0.26
+    },
+    {
+      "character": "嘴",
+      "codepoint": "U+5634",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni5634",
+      "unitsPerEm": 1000,
+      "advanceWidthUnits": 1000,
+      "leftSideBearingUnits": 47,
+      "outlineBoundsFontUnits": [
+        48.46666666666667,
+        -130.41860465116278,
+        951.0,
+        836.4615384615385
+      ],
+      "fontAscenderUnits": 880,
+      "fontDescenderUnits": -120,
+      "scaleToOutputPxPerFontUnit": 0.26
+    },
+    {
+      "character": "鱼",
+      "codepoint": "U+9C7C",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni9C7C",
+      "unitsPerEm": 1000,
+      "advanceWidthUnits": 1000,
+      "leftSideBearingUnits": 117,
+      "outlineBoundsFontUnits": [
+        117.8,
+        -98.0,
+        881.5,
+        804.0434782608696
+      ],
+      "fontAscenderUnits": 880,
+      "fontDescenderUnits": -120,
+      "scaleToOutputPxPerFontUnit": 0.26
+    }
+  ],
+  "textBoundsPx": [
+    137,
+    137,
+    871,
+    388
+  ],
+  "textAspectRatioWidthOverHeight": 2.9243027888446216,
+  "canvasSizePx": [
+    1024,
+    512
+  ],
+  "fontSizePxBeforeFit": 260.0,
+  "fontSizeFitScale": 1.0,
+  "charSpacingPx": 0.0,
+  "tiltDegrees": 0.0,
+  "tiltEvidence": "NO_TILT_APPLIED; REFERENCE MATCH NOT MEASURED",
+  "strokeWidthPxSamples": [
+    2.0,
+    8.0,
+    8.0,
+    18.973665961010276,
+    10.0,
+    2.0,
+    10.198039027185569,
+    11.661903789690601,
+    4.47213595499958,
+    8.0,
+    10.770329614269007,
+    15.620499351813308,
+    8.0,
+    10.0,
+    18.973665961010276,
+    21.540659228538015,
+    2.0,
+    14.422205101855956,
+    14.0,
+    12.649110640673518,
+    8.0,
+    2.0,
+    10.0,
+    17.88854381999832,
+    2.0,
+    10.0,
+    5.656854249492381,
+    12.649110640673518,
+    20.0,
+    24.0,
+    2.0,
+    12.0,
+    10.770329614269007,
+    7.211102550927978,
+    4.47213595499958,
+    5.656854249492381,
+    4.47213595499958,
+    2.0,
+    2.0,
+    12.0,
+    16.0,
+    4.0,
+    2.0,
+    4.0,
+    12.806248474865697,
+    14.560219778561036,
+    8.0,
+    17.88854381999832,
+    13.416407864998739,
+    12.649110640673518,
+    6.324555320336759,
+    2.8284271247461903,
+    17.08800749063506,
+    6.0,
+    12.649110640673518,
+    21.2602916254693,
+    10.0,
+    8.94427190999916,
+    12.165525060596439,
+    16.1245154965971,
+    12.0,
+    22.0,
+    16.0,
+    6.0,
+    2.0
+  ],
+  "strokeWidthStatus": "DERIVED_FROM_FONT_FILL_MASK_MEDIAL_AXIS",
+  "characterPositions": [
+    {
+      "character": "翘",
+      "codepoint": "U+7FD8",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni7FD8",
+      "penOriginOutputPx": [
+        122.0,
+        354.8
+      ],
+      "advanceOutputPx": 260.0,
+      "fontOutlineBoundsOutputPx": [
+        137.34,
+        147.86363636363637,
+        366.52,
+        378.11333333333334
+      ],
+      "fontMetricsStatus": "MEASURED_FROM_SELECTED_TTF"
+    },
+    {
+      "character": "嘴",
+      "codepoint": "U+5634",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni5634",
+      "penOriginOutputPx": [
+        382.0,
+        354.8
+      ],
+      "advanceOutputPx": 260.0,
+      "fontOutlineBoundsOutputPx": [
+        394.60133333333334,
+        137.32,
+        629.26,
+        388.7088372093023
+      ],
+      "fontMetricsStatus": "MEASURED_FROM_SELECTED_TTF"
+    },
+    {
+      "character": "鱼",
+      "codepoint": "U+9C7C",
+      "fontAsset": "MaShanZheng-Regular.ttf",
+      "fontSha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+      "glyphName": "uni9C7C",
+      "penOriginOutputPx": [
+        642.0,
+        354.8
+      ],
+      "advanceOutputPx": 260.0,
+      "fontOutlineBoundsOutputPx": [
+        672.628,
+        145.7486956521739,
+        871.19,
+        380.28000000000003
+      ],
+      "fontMetricsStatus": "MEASURED_FROM_SELECTED_TTF"
+    }
+  ],
+  "referenceComparison": "NO_SPECIES_REFERENCE_FRAME_IN_FROZEN_STORYBOARD"
+}

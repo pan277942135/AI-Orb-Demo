@@ -1,0 +1,32 @@
+{
+  "schema": "water-world-glyph-material-binding/1.0",
+  "speciesKey": "culter",
+  "glyphFillMaskPath": "05_GLYPH_PATHS/species/culter/glyph_fill_mask.png",
+  "glyphSdfPath": "05_GLYPH_PATHS/species/culter/glyph_sdf.png",
+  "materialProfileIds": [
+    "DYNAMIC_GLYPH_BASE"
+  ],
+  "layerBindings": [
+    {
+      "layerId": "INK_BASE",
+      "maskPath": "05_GLYPH_PATHS/species/culter/glyph_fill_mask.png",
+      "maskSemantics": "GLYPH_INTERIOR_BASE_DOMAIN"
+    },
+    {
+      "layerId": "CYAN_CRYSTAL",
+      "maskPath": "05_GLYPH_PATHS/species/culter/glyph_fill_mask.png",
+      "maskSemantics": "GLYPH_INTERIOR_CLIP_DOMAIN"
+    },
+    {
+      "layerId": "WHITE_REFRACTION",
+      "maskPath": "05_GLYPH_PATHS/species/culter/glyph_fill_mask.png",
+      "maskSemantics": "GLYPH_INTERIOR_CLIP_DOMAIN"
+    },
+    {
+      "layerId": "GOLD_EDGE",
+      "maskPath": "05_GLYPH_PATHS/species/culter/glyph_fill_mask.png",
+      "maskSemantics": "GLYPH_EDGE_DOMAIN_REQUIRES_RUNTIME_DERIVATION"
+    }
+  ],
+  "physicalMaterialParameters": "UNRESOLVED_FROM_STATIC_FONT_OUTLINE"
+}

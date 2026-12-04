@@ -1,0 +1,339 @@
+{
+  "streamId": "KF05_TRACE_0006",
+  "pathType": "SECONDARY_CYAN_WISP_CANDIDATE",
+  "phaseVisibility": [
+    "KF05"
+  ],
+  "sourceGroupIds": [],
+  "sourceObjectIds": [],
+  "targetGlyphId": "crucian_carp",
+  "bezierSegments": [
+    {
+      "p0": [
+        570.1666666666667,
+        1224.666666666667
+      ],
+      "c1": [
+        579.9444444444445,
+        1224.666666666667
+      ],
+      "c2": [
+        619.0555555555555,
+        1224.666666666667
+      ],
+      "p1": [
+        628.8333333333333,
+        1224.666666666667
+      ]
+    }
+  ],
+  "centerline": [
+    [
+      [
+        570.1666666666667,
+        1224.666666666667
+      ],
+      [
+        628.8333333333333,
+        1224.666666666667
+      ]
+    ]
+  ],
+  "widthProfilePx": [
+    10.370899457402697,
+    16.397831834998456,
+    20.741798914805393,
+    22.0,
+    22.0,
+    22.0,
+    22.0,
+    22.0,
+    22.0,
+    22.0,
+    22.0,
+    20.741798914805393,
+    16.397831834998456,
+    14.666666666666666,
+    14.666666666666666,
+    14.666666666666666,
+    7.333333333333333
+  ],
+  "opacityProfile": [
+    0.8721521496772766,
+    0.875482439994812,
+    0.8754980564117432,
+    0.8514337539672852,
+    0.8097842931747437,
+    0.7542039752006531,
+    0.728920042514801,
+    0.673076868057251,
+    0.6256274580955505,
+    0.5565427541732788,
+    0.5171521902084351,
+    0.4639693796634674,
+    0.4233129620552063,
+    0.3770110011100769,
+    0.3483866751194,
+    0.3208792209625244,
+    0.3023521602153778
+  ],
+  "colorProfileSrgb01": [
+    [
+      217,
+      230,
+      163
+    ],
+    [
+      223,
+      229,
+      167
+    ],
+    [
+      222,
+      229,
+      170
+    ],
+    [
+      214,
+      223,
+      168
+    ],
+    [
+      195,
+      214,
+      166
+    ],
+    [
+      165,
+      203,
+      167
+    ],
+    [
+      136,
+      202,
+      173
+    ],
+    [
+      103,
+      192,
+      172
+    ],
+    [
+      73,
+      184,
+      172
+    ],
+    [
+      46,
+      168,
+      166
+    ],
+    [
+      24,
+      161,
+      161
+    ],
+    [
+      7,
+      148,
+      152
+    ],
+    [
+      2,
+      136,
+      142
+    ],
+    [
+      1,
+      121,
+      130
+    ],
+    [
+      0,
+      112,
+      121
+    ],
+    [
+      0,
+      103,
+      113
+    ],
+    [
+      0,
+      97,
+      107
+    ]
+  ],
+  "meanColorSrgb01": [
+    0.25899782135076255,
+    0.5981989832970225,
+    0.5466666666666666
+  ],
+  "flowDirection": {
+    "status": "PHASE_ORDER_INFERRED_SOURCE_TO_GLYPH",
+    "fromCenterCanvasPx": [
+      592.6827160493826,
+      1225.7802469135804
+    ],
+    "targetReference": "later storyboard glyph target; direction is not recorded in the still"
+  },
+  "branchNodes": [
+    {
+      "positionCanvasPx": [
+        562.8333333333333,
+        1217.333333333333
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        566.5,
+        1217.333333333333
+      ],
+      "skeletonDegree": 4
+    },
+    {
+      "positionCanvasPx": [
+        559.1666666666667,
+        1221.0
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        562.8333333333333,
+        1221.0
+      ],
+      "skeletonDegree": 5
+    },
+    {
+      "positionCanvasPx": [
+        570.1666666666667,
+        1221.0
+      ],
+      "skeletonDegree": 5
+    },
+    {
+      "positionCanvasPx": [
+        628.8333333333333,
+        1221.0
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        632.5,
+        1221.0
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        559.1666666666667,
+        1224.666666666667
+      ],
+      "skeletonDegree": 5
+    },
+    {
+      "positionCanvasPx": [
+        566.5,
+        1224.666666666667
+      ],
+      "skeletonDegree": 5
+    },
+    {
+      "positionCanvasPx": [
+        570.1666666666667,
+        1224.666666666667
+      ],
+      "skeletonDegree": 4
+    },
+    {
+      "positionCanvasPx": [
+        573.8333333333333,
+        1224.666666666667
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        625.1666666666667,
+        1224.666666666667
+      ],
+      "skeletonDegree": 4
+    },
+    {
+      "positionCanvasPx": [
+        628.8333333333333,
+        1224.666666666667
+      ],
+      "skeletonDegree": 5
+    },
+    {
+      "positionCanvasPx": [
+        555.5,
+        1228.333333333333
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        559.1666666666667,
+        1228.333333333333
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        562.8333333333333,
+        1228.333333333333
+      ],
+      "skeletonDegree": 4
+    },
+    {
+      "positionCanvasPx": [
+        566.5,
+        1228.333333333333
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        628.8333333333333,
+        1228.333333333333
+      ],
+      "skeletonDegree": 3
+    },
+    {
+      "positionCanvasPx": [
+        632.5,
+        1228.333333333333
+      ],
+      "skeletonDegree": 3
+    }
+  ],
+  "measuredWidthClassBasis": {
+    "componentMedianWidthPx": 7.333333333333333,
+    "frameCandidateWidth75thPercentilePx": 10.370899457402697,
+    "classificationStatus": "WIDTH_RANK_HEURISTIC_REQUIRES_VISUAL_REVIEW"
+  },
+  "provenance": {
+    "keyframeId": "KF05",
+    "sourceFrameSha256": "a41c8f869d62a0fc26e7fc117896eefa3dfaf9aeb68f148db451098914302715",
+    "coordinateSpace": "RUNTIME_CANVAS_PX_TOP_LEFT",
+    "segmentationAlgorithm": "MEASURED_RGB_COLOR_BAND_CONNECTED_COMPONENTS",
+    "segmentationThresholds": {
+      "cyan": "luma>=55,max(G,B)>=105,G>=1.11*R,B>=1.09*R",
+      "gold": "luma>=55,R>=82,G>=55,R>=1.18*B,G>=1.08*B",
+      "neutral": "min(R,G,B)>=145,abs(R-G)<=70",
+      "removeConnectedComponentsBelowPixels": 30,
+      "skeleton": "Zhang-Suen thinning of measured color-band support pixels",
+      "bezierFit": "Catmull-Rom cubic segments fit through RDP-simplified skeleton chain"
+    },
+    "renderClass": "PIXEL_TRACE_FROM_FROZEN_STORYBOARD_NOT_RUNTIME_RENDER"
+  },
+  "associationStatus": "VISUAL_TRACE_WITH_SOURCE_OBJECT_ASSOCIATION_UNRESOLVED",
+  "connectedComponentAreaPixels": 135,
+  "skeletonPixelCount": 49,
+  "skeletonChains": 1
+}

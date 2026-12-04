@@ -1,0 +1,119 @@
+{
+  "sourceImageSha256": "454621dbe679b1113baeeff2b397a7931a044574961e64cbc144eb697dd78d12",
+  "sourceFrameCropBoxLTRBMasterPx": [
+    14,
+    122,
+    337,
+    748
+  ],
+  "frameCanvasPx": [
+    323,
+    626
+  ],
+  "semantic": "完整玻璃 Orb 与水下生态",
+  "effectRoi": {
+    "boxLTRBFramePx": [
+      7,
+      145,
+      316,
+      508
+    ],
+    "normalizedBounds01": [
+      0.021671826625386997,
+      0.23162939297124602,
+      0.978328173374613,
+      0.8115015974440895
+    ],
+    "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+    "purpose": "bounds analysis and coordinate registration; not an object mask"
+  },
+  "glyphRoi": null,
+  "masterToRuntimeCanvas": {
+    "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+    "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+    "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+    "matrix3x3": [
+      [
+        3.4545454545454546,
+        0.0,
+        20.727272727272705
+      ],
+      [
+        0.0,
+        3.4545454545454546,
+        -922.3636363636364
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "sourceEffectRoiInCropPx": [
+      7,
+      145,
+      316,
+      508
+    ],
+    "sourceCropOriginInMasterPx": [
+      14,
+      122
+    ],
+    "scale": 3.4545454545454546,
+    "letterboxPx": [
+      93.27272727272725,
+      0.0
+    ],
+    "renderCanvas": [
+      1254,
+      1254
+    ]
+  },
+  "measuredColorSupport": {
+    "thresholdDefinition": {
+      "cyan": "luma>=55; max(G,B)>=105; G>=1.11*R; B>=1.09*R",
+      "gold": "luma>=55; R>=82; G>=55; R>=1.18*B; G>=1.08*B",
+      "neutralHighlight": "min(R,G,B)>=145; abs(R-G)<=70"
+    },
+    "cyanPixelCount": 24014,
+    "cyanBoundsLTRB": [
+      12,
+      159,
+      315,
+      478
+    ],
+    "goldPixelCount": 11283,
+    "goldBoundsLTRB": [
+      7,
+      149,
+      316,
+      476
+    ],
+    "neutralHighlightPixelCount": 9892,
+    "neutralHighlightBoundsLTRB": [
+      12,
+      152,
+      316,
+      476
+    ],
+    "maskSemantics": "COLOR_BAND_SUPPORT_NOT_SEMANTIC_OBJECT_SEGMENTATION"
+  },
+  "recordingTimer": {
+    "visibleString": "00:00",
+    "recordingElapsedMs": 0,
+    "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+    "runtimeAnimationTimeMs": null
+  },
+  "frameObjects": {
+    "semanticLabels": [
+      "glass_orb",
+      "water_interior",
+      "fish",
+      "plants_and_rocks",
+      "resident_filaments",
+      "energy_tracks",
+      "droplets"
+    ],
+    "individualObjectSegmentation": "NOT_SEPARABLE_FROM_SINGLE_COMPOSITE_STORYBOARD"
+  }
+}

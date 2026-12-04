@@ -1,0 +1,116 @@
+{
+  "sourceImageSha256": "4727a45ad62f8a7c12a8de44b8766067811edd0b79862f923b27931eb0854ec2",
+  "sourceFrameCropBoxLTRBMasterPx": [
+    352,
+    122,
+    675,
+    748
+  ],
+  "frameCanvasPx": [
+    323,
+    626
+  ],
+  "semantic": "Orb 开始解体，鱼与能量仍可追踪",
+  "effectRoi": {
+    "boxLTRBFramePx": [
+      6,
+      140,
+      317,
+      505
+    ],
+    "normalizedBounds01": [
+      0.018575851393188854,
+      0.22364217252396165,
+      0.9814241486068112,
+      0.8067092651757188
+    ],
+    "annotationType": "MANUAL_VISUAL_REGION_ANNOTATION",
+    "purpose": "bounds analysis and coordinate registration; not an object mask"
+  },
+  "glyphRoi": null,
+  "masterToRuntimeCanvas": {
+    "from": "MASTER_REFERENCE_PX_TOP_LEFT",
+    "to": "RUNTIME_CANVAS_PX_TOP_LEFT",
+    "fit": "UNIFORM_SCALE_CENTER_LETTERBOX",
+    "matrix3x3": [
+      [
+        3.4356164383561643,
+        0.0,
+        -1137.1890410958904
+      ],
+      [
+        0.0,
+        3.4356164383561643,
+        -900.1315068493151
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "sourceEffectRoiInCropPx": [
+      6,
+      140,
+      317,
+      505
+    ],
+    "sourceCropOriginInMasterPx": [
+      352,
+      122
+    ],
+    "scale": 3.4356164383561643,
+    "letterboxPx": [
+      92.7616438356165,
+      0.0
+    ],
+    "renderCanvas": [
+      1254,
+      1254
+    ]
+  },
+  "measuredColorSupport": {
+    "thresholdDefinition": {
+      "cyan": "luma>=55; max(G,B)>=105; G>=1.11*R; B>=1.09*R",
+      "gold": "luma>=55; R>=82; G>=55; R>=1.18*B; G>=1.08*B",
+      "neutralHighlight": "min(R,G,B)>=145; abs(R-G)<=70"
+    },
+    "cyanPixelCount": 23836,
+    "cyanBoundsLTRB": [
+      7,
+      145,
+      311,
+      488
+    ],
+    "goldPixelCount": 7585,
+    "goldBoundsLTRB": [
+      6,
+      150,
+      315,
+      485
+    ],
+    "neutralHighlightPixelCount": 6944,
+    "neutralHighlightBoundsLTRB": [
+      6,
+      146,
+      313,
+      483
+    ],
+    "maskSemantics": "COLOR_BAND_SUPPORT_NOT_SEMANTIC_OBJECT_SEGMENTATION"
+  },
+  "recordingTimer": {
+    "visibleString": "00:01",
+    "recordingElapsedMs": 1000,
+    "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+    "runtimeAnimationTimeMs": null
+  },
+  "frameObjects": {
+    "semanticLabels": [
+      "orb_dissolve",
+      "released_ecology",
+      "energy_tracks",
+      "droplets"
+    ],
+    "individualObjectSegmentation": "NOT_SEPARABLE_FROM_SINGLE_COMPOSITE_STORYBOARD"
+  }
+}

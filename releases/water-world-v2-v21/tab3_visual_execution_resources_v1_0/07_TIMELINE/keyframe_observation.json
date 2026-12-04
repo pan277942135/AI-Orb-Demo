@@ -1,0 +1,120 @@
+{
+  "schema": "water-world-keyframe-observation/1.0",
+  "sourceKeyframeMapTimeMsWasNullAndRemainsNull": true,
+  "frames": [
+    {
+      "keyframeId": "KF01",
+      "sequenceIndex": 1,
+      "sourceCropPath": "01_REFERENCE_ANALYSIS/KF01/frame_crop.png",
+      "sourceCropSha256": "454621dbe679b1113baeeff2b397a7931a044574961e64cbc144eb697dd78d12",
+      "sourceCropBoxLTRBMasterPx": [
+        14,
+        122,
+        337,
+        748
+      ],
+      "phaseLabel": "完整玻璃 Orb 与水下生态",
+      "sourceKeyframeMapTimeMs": null,
+      "recordingTimerString": "00:00",
+      "recording_elapsed_ms": 0,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "runtimeAnimationTimeMs": null,
+      "timeCorrelationStatus": "UNRESOLVED"
+    },
+    {
+      "keyframeId": "KF02",
+      "sequenceIndex": 2,
+      "sourceCropPath": "01_REFERENCE_ANALYSIS/KF02/frame_crop.png",
+      "sourceCropSha256": "4727a45ad62f8a7c12a8de44b8766067811edd0b79862f923b27931eb0854ec2",
+      "sourceCropBoxLTRBMasterPx": [
+        352,
+        122,
+        675,
+        748
+      ],
+      "phaseLabel": "Orb 开始解体，鱼与能量仍可追踪",
+      "sourceKeyframeMapTimeMs": null,
+      "recordingTimerString": "00:01",
+      "recording_elapsed_ms": 1000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "runtimeAnimationTimeMs": null,
+      "timeCorrelationStatus": "UNRESOLVED"
+    },
+    {
+      "keyframeId": "KF03",
+      "sequenceIndex": 3,
+      "sourceCropPath": "01_REFERENCE_ANALYSIS/KF03/frame_crop.png",
+      "sourceCropSha256": "d46dc9950ed61235701c215cf1fa579e67d72d3e916eaba700b1d65ab44b0043",
+      "sourceCropBoxLTRBMasterPx": [
+        689,
+        122,
+        1012,
+        748
+      ],
+      "phaseLabel": "生态释放为水光轨迹、能量流与粒子",
+      "sourceKeyframeMapTimeMs": null,
+      "recordingTimerString": "00:02",
+      "recording_elapsed_ms": 2000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "runtimeAnimationTimeMs": null,
+      "timeCorrelationStatus": "UNRESOLVED"
+    },
+    {
+      "keyframeId": "KF04",
+      "sequenceIndex": 4,
+      "sourceCropPath": "01_REFERENCE_ANALYSIS/KF04/frame_crop.png",
+      "sourceCropSha256": "4196cbeab7f30d4b73a01a0cfa082b4f2e69b01e505b2dfc77fb90aa1ed8dc3c",
+      "sourceCropBoxLTRBMasterPx": [
+        14,
+        790,
+        337,
+        1416
+      ],
+      "phaseLabel": "能量沿连续中文笔画结构聚合",
+      "sourceKeyframeMapTimeMs": null,
+      "recordingTimerString": "00:03",
+      "recording_elapsed_ms": 3000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "runtimeAnimationTimeMs": null,
+      "timeCorrelationStatus": "UNRESOLVED"
+    },
+    {
+      "keyframeId": "KF05",
+      "sequenceIndex": 5,
+      "sourceCropPath": "01_REFERENCE_ANALYSIS/KF05/frame_crop.png",
+      "sourceCropSha256": "a41c8f869d62a0fc26e7fc117896eefa3dfaf9aeb68f148db451098914302715",
+      "sourceCropBoxLTRBMasterPx": [
+        352,
+        790,
+        675,
+        1416
+      ],
+      "phaseLabel": "鲫鱼字形出现青晶、白色折射与金边",
+      "sourceKeyframeMapTimeMs": null,
+      "recordingTimerString": "00:05",
+      "recording_elapsed_ms": 5000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "runtimeAnimationTimeMs": null,
+      "timeCorrelationStatus": "UNRESOLVED"
+    },
+    {
+      "keyframeId": "KF06",
+      "sequenceIndex": 6,
+      "sourceCropPath": "01_REFERENCE_ANALYSIS/KF06/frame_crop.png",
+      "sourceCropSha256": "57a9d8ea38d5b3a02de3530a2b51897df95977cc24ce2cf75ee47b5481c38193",
+      "sourceCropBoxLTRBMasterPx": [
+        689,
+        790,
+        1012,
+        1416
+      ],
+      "phaseLabel": "同一鲫鱼字形稳定，保留稀疏水滴与焦散",
+      "sourceKeyframeMapTimeMs": null,
+      "recordingTimerString": "00:07",
+      "recording_elapsed_ms": 7000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "runtimeAnimationTimeMs": null,
+      "timeCorrelationStatus": "UNRESOLVED"
+    }
+  ]
+}

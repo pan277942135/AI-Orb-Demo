@@ -1,0 +1,77 @@
+{
+  "schema": "water-world-transition-progress-evidence/1.0",
+  "historicalRuntimeContractMs": [
+    0,
+    320,
+    960,
+    1760,
+    2560,
+    3200
+  ],
+  "recordingElapsedMsContract": [
+    0,
+    1000,
+    2000,
+    3000,
+    5000,
+    7000
+  ],
+  "absoluteRuntimeTimeMapping": "UNRESOLVED",
+  "frames": [
+    {
+      "keyframeId": "KF01",
+      "recording_elapsed_ms": 0,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "historicalRuntimeTimeMs": 0,
+      "historicalRuntimeProgress01": 0.0,
+      "runtimeAnimationTimeMs": null,
+      "recordingToRuntimeCorrelation": "UNRESOLVED_NO_SHARED_CLOCK_OR_CAPTURE_SYNC_EVIDENCE"
+    },
+    {
+      "keyframeId": "KF02",
+      "recording_elapsed_ms": 1000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "historicalRuntimeTimeMs": 320,
+      "historicalRuntimeProgress01": 0.1,
+      "runtimeAnimationTimeMs": null,
+      "recordingToRuntimeCorrelation": "UNRESOLVED_NO_SHARED_CLOCK_OR_CAPTURE_SYNC_EVIDENCE"
+    },
+    {
+      "keyframeId": "KF03",
+      "recording_elapsed_ms": 2000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "historicalRuntimeTimeMs": 960,
+      "historicalRuntimeProgress01": 0.3,
+      "runtimeAnimationTimeMs": null,
+      "recordingToRuntimeCorrelation": "UNRESOLVED_NO_SHARED_CLOCK_OR_CAPTURE_SYNC_EVIDENCE"
+    },
+    {
+      "keyframeId": "KF04",
+      "recording_elapsed_ms": 3000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "historicalRuntimeTimeMs": 1760,
+      "historicalRuntimeProgress01": 0.55,
+      "runtimeAnimationTimeMs": null,
+      "recordingToRuntimeCorrelation": "UNRESOLVED_NO_SHARED_CLOCK_OR_CAPTURE_SYNC_EVIDENCE"
+    },
+    {
+      "keyframeId": "KF05",
+      "recording_elapsed_ms": 5000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "historicalRuntimeTimeMs": 2560,
+      "historicalRuntimeProgress01": 0.8,
+      "runtimeAnimationTimeMs": null,
+      "recordingToRuntimeCorrelation": "UNRESOLVED_NO_SHARED_CLOCK_OR_CAPTURE_SYNC_EVIDENCE"
+    },
+    {
+      "keyframeId": "KF06",
+      "recording_elapsed_ms": 7000,
+      "evidenceType": "VISIBLE_SCREEN_RECORDING_TIMER",
+      "historicalRuntimeTimeMs": 3200,
+      "historicalRuntimeProgress01": 1.0,
+      "runtimeAnimationTimeMs": null,
+      "recordingToRuntimeCorrelation": "UNRESOLVED_NO_SHARED_CLOCK_OR_CAPTURE_SYNC_EVIDENCE"
+    }
+  ],
+  "constraint": "Recording timer evidence does not rewrite or correlate the historical 3200ms runtime contract."
+}

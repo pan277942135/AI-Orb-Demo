@@ -1,0 +1,193 @@
+{
+  "schema": "water-world-v2.1-glyph-binding/1.0",
+  "speciesCount": 15,
+  "primaryReferenceGlyphId": "crucian_carp",
+  "catalog": [
+    {
+      "speciesKey": "bighead_carp",
+      "displayNameZh": "鳙鱼",
+      "classIndex": 0,
+      "outlineSvg": "05_GLYPH_PATHS/species/bighead_carp/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/bighead_carp/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/bighead_carp/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/bighead_carp/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/bighead_carp/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/bighead_carp/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/bighead_carp/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "black_carp",
+      "displayNameZh": "青鱼",
+      "classIndex": 1,
+      "outlineSvg": "05_GLYPH_PATHS/species/black_carp/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/black_carp/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/black_carp/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/black_carp/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/black_carp/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/black_carp/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/black_carp/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "catfish",
+      "displayNameZh": "鲶鱼",
+      "classIndex": 2,
+      "outlineSvg": "05_GLYPH_PATHS/species/catfish/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/catfish/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/catfish/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/catfish/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/catfish/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/catfish/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/catfish/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "channel_catfish",
+      "displayNameZh": "叉尾鮰",
+      "classIndex": 3,
+      "outlineSvg": "05_GLYPH_PATHS/species/channel_catfish/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/channel_catfish/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/channel_catfish/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/channel_catfish/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/channel_catfish/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/channel_catfish/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/channel_catfish/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "chinese_perch",
+      "displayNameZh": "鳜鱼",
+      "classIndex": 4,
+      "outlineSvg": "05_GLYPH_PATHS/species/chinese_perch/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/chinese_perch/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/chinese_perch/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/chinese_perch/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/chinese_perch/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/chinese_perch/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/chinese_perch/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "crucian_carp",
+      "displayNameZh": "鲫鱼",
+      "classIndex": 5,
+      "outlineSvg": "05_GLYPH_PATHS/species/crucian_carp/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/crucian_carp/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/crucian_carp/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/crucian_carp/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/crucian_carp/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/crucian_carp/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/crucian_carp/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "culter",
+      "displayNameZh": "翘嘴鱼",
+      "classIndex": 6,
+      "outlineSvg": "05_GLYPH_PATHS/species/culter/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/culter/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/culter/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/culter/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/culter/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/culter/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/culter/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "grass_carp",
+      "displayNameZh": "草鱼",
+      "classIndex": 7,
+      "outlineSvg": "05_GLYPH_PATHS/species/grass_carp/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/grass_carp/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/grass_carp/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/grass_carp/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/grass_carp/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/grass_carp/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/grass_carp/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "redfin_culter",
+      "displayNameZh": "红梢",
+      "classIndex": 8,
+      "outlineSvg": "05_GLYPH_PATHS/species/redfin_culter/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/redfin_culter/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/redfin_culter/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/redfin_culter/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/redfin_culter/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/redfin_culter/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/redfin_culter/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "silver_carp",
+      "displayNameZh": "白鲢",
+      "classIndex": 9,
+      "outlineSvg": "05_GLYPH_PATHS/species/silver_carp/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/silver_carp/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/silver_carp/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/silver_carp/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/silver_carp/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/silver_carp/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/silver_carp/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "snakehead",
+      "displayNameZh": "黑鱼",
+      "classIndex": 10,
+      "outlineSvg": "05_GLYPH_PATHS/species/snakehead/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/snakehead/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/snakehead/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/snakehead/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/snakehead/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/snakehead/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/snakehead/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "striped_bass",
+      "displayNameZh": "鲈鱼",
+      "classIndex": 11,
+      "outlineSvg": "05_GLYPH_PATHS/species/striped_bass/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/striped_bass/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/striped_bass/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/striped_bass/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/striped_bass/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/striped_bass/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/striped_bass/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "tilapia",
+      "displayNameZh": "罗非鱼",
+      "classIndex": 12,
+      "outlineSvg": "05_GLYPH_PATHS/species/tilapia/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/tilapia/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/tilapia/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/tilapia/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/tilapia/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/tilapia/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/tilapia/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "white_amur_bream",
+      "displayNameZh": "鳊鱼",
+      "classIndex": 13,
+      "outlineSvg": "05_GLYPH_PATHS/species/white_amur_bream/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/white_amur_bream/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/white_amur_bream/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/white_amur_bream/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/white_amur_bream/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/white_amur_bream/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/white_amur_bream/glyph_material_binding.json"
+    },
+    {
+      "speciesKey": "yellow_catfish",
+      "displayNameZh": "黄骨鱼",
+      "classIndex": 14,
+      "outlineSvg": "05_GLYPH_PATHS/species/yellow_catfish/glyph_outline.svg",
+      "fillMask": "05_GLYPH_PATHS/species/yellow_catfish/glyph_fill_mask.png",
+      "sdf": "05_GLYPH_PATHS/species/yellow_catfish/glyph_sdf.png",
+      "skeleton": "05_GLYPH_PATHS/species/yellow_catfish/glyph_skeleton.json",
+      "strokePaths": "05_GLYPH_PATHS/species/yellow_catfish/glyph_stroke_paths.json",
+      "metrics": "05_GLYPH_PATHS/species/yellow_catfish/glyph_metrics.json",
+      "materialBinding": "05_GLYPH_PATHS/species/yellow_catfish/glyph_material_binding.json"
+    }
+  ],
+  "referenceFrames": [
+    "KF04",
+    "KF05",
+    "KF06"
+  ],
+  "strokeOrderIsStandardCalligraphicOrder": false
+}
