@@ -20,6 +20,7 @@ import com.example.waterworld.transition.TransitionMaskCapturePipeline
 import com.example.waterworld.transition.TransitionAssetFingerprintRegistry
 import com.example.waterworld.transition.TransitionAssetStageCache
 import com.example.waterworld.transition.TransitionWorkerPool
+import com.example.waterworld.transition.OrbGlyphVisualExecutionResources
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 import com.example.orb.v3.OrbV3AssetPathResolver
 import com.example.orb.v3.OrbWebpAssetLoader
@@ -48,6 +49,7 @@ internal class WaterWorldStaticRenderer(
     private val backdropMode: BackdropMode = BackdropMode.WATER_WORLD_NATIVE,
     private val stagedTransitionAssets: WaterWorldAssetLoader.StagedTransitionAssets? = null,
     private val stagedMotionProfile: WaterWorldMotionProfile? = null,
+    private val stagedVisualExecutionResources: OrbGlyphVisualExecutionResources? = null,
 ) {
 
     enum class BackdropMode {
@@ -509,6 +511,7 @@ internal class WaterWorldStaticRenderer(
                 startup.evidenceDirectory,
                 startup.sceneSnapshot,
                 startup.receipts,
+                checkNotNull(stagedVisualExecutionResources) { "VISUAL_EXECUTION_RESOURCES_NOT_STAGED" },
             )
             transitionPrewarmStartup = null
             return true

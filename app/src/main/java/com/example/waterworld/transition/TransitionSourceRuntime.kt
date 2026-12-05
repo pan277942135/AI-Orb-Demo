@@ -515,13 +515,14 @@ internal object TransitionSourceCaptureCoordinator {
                         "source-${binding.objectId}-coverage", "${binding.objectId}__render_coverage.png",
                     )
                     check(coverageResult.nonzeroPixelCount > 0) { "EMPTY_FISH_RENDER_COVERAGE:${binding.objectId}" }
+                    val coverageSamplingSeed = spec.deterministicSeed xor -7046029254386353131L
                     val coverageAnalysis = TransitionSourceRegistry.analyzeMask(
-                        coveragePixels, WIDTH, WIDTH, spec.deterministicSeed xor -7046029254386353131L,
+                        coveragePixels, WIDTH, WIDTH, coverageSamplingSeed,
                     )
                     addObjectMask(
                         binding, binding.objectId, spec.category, spec.particleGroupId, null,
                         "source-${binding.objectId}-coverage", coverageType.name, coveragePixels, coverageAnalysis,
-                        spec.deterministicSeed xor -7046029254386353131L,
+                        coverageSamplingSeed,
                     )
                     sourceGroups += TransitionSourceGroup(
                         spec, coverageAnalysis.samplePoints, coverageAnalysis.coveragePixelCount,
@@ -543,7 +544,7 @@ internal object TransitionSourceCaptureCoordinator {
                             bounds = coverageAnalysis.bounds,
                             sourceTransform = binding.modelMatrix,
                             sourceTextureSha256 = binding.textureSha256,
-                            deterministicSeed = spec.deterministicSeed,
+                            deterministicSeed = coverageSamplingSeed,
                             renderOrder = renderOrder(binding, binding.objectId),
                             depthTest = binding.depthTest,
                             depthWrite = binding.depthWrite,

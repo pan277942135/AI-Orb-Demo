@@ -380,6 +380,7 @@ class WaterWorldPreviewActivity : Activity() {
         val scene: WaterWorldSceneBindings.LoadedScene,
         val profile: WaterWorldMotionProfile,
         val transitionAssets: WaterWorldAssetLoader.StagedTransitionAssets,
+        val visualExecutionResources: OrbGlyphVisualExecutionResources,
         val generation: Long,
     )
 
@@ -830,6 +831,8 @@ class WaterWorldPreviewActivity : Activity() {
                 ) {
                     WaterWorldAssetLoader.stageTransitionAssets(root, assets, scene)
                 }
+                val visualExecutionResources = cachedVisualExecutionResources
+                    ?: OrbGlyphVisualExecutionResources.load(assets).also { cachedVisualExecutionResources = it }
                 if (isActivityDestroyed || isFinishing || gen != preparationGeneration) {
                     WaterWorldR1_4Diagnostics.end(backgroundTrace, outcome = "CANCELLED")
                     return@execute
@@ -837,7 +840,7 @@ class WaterWorldPreviewActivity : Activity() {
 
                 resourceStagingMs = (System.nanoTime() - stageStartNs) / 1_000_000.0
                 motionRuntime = WaterWorldMotionRuntime(profile = profile)
-                preparedScene = PreparedScene(root, scene, profile, transitionAssets, gen)
+                preparedScene = PreparedScene(root, scene, profile, transitionAssets, visualExecutionResources, gen)
                 WaterWorldR1_4Diagnostics.setSceneGeneration(gen)
                 runOnUiThread {
                     if (!isActivityDestroyed && !isFinishing) {
@@ -1226,7 +1229,8 @@ class WaterWorldPreviewActivity : Activity() {
                     timestampNs = glyphBuildStartedNs,
                 )
                 val visualResources = cachedVisualExecutionResources
-                    ?: OrbGlyphVisualExecutionResources.load(assets).also { cachedVisualExecutionResources = it }
+                    ?: checkNotNull(preparedScene?.visualExecutionResources) { "VISUAL_EXECUTION_RESOURCES_NOT_STAGED" }
+                        .also { cachedVisualExecutionResources = it }
                 val crucianStrokes = if (species.speciesKey == "crucian_carp") {
                     visualResources.requireForCrucian()
                 } else null
@@ -3015,6 +3019,7 @@ class WaterWorldPreviewActivity : Activity() {
                         assetManager = assets,
                         stagedTransitionAssets = staged.transitionAssets,
                         stagedMotionProfile = staged.profile,
+                        stagedVisualExecutionResources = staged.visualExecutionResources,
                     )
                     WaterWorldR1_4Diagnostics.trace(
                         "A10_RENDERER_INITIALIZE",

@@ -268,6 +268,99 @@ internal object TransitionParticleLineageValidator {
         )
     }
 
+    /** Reuses the production source/atlas contract for prewarm admission without scanning pixels. */
+    internal fun validatePrewarmCaptureSources(
+        sources: TransitionSourceCaptureBundle,
+        visualResources: OrbGlyphVisualExecutionResources,
+        attemptId: String,
+    ) {
+        val defaultResourceId = "object_dissolve_behavior"
+        val defaultResourceSha = visualResources.productionHashesById[defaultResourceId]
+            ?: sha256(visualResources.resourceVersion)
+
+        fun contractFailure(
+            code: String,
+            field: String,
+            expected: Any?,
+            actual: Any?,
+            objectId: String? = null,
+            resourceId: String = defaultResourceId,
+        ): Nothing {
+            val resourceSha = visualResources.productionHashesById[resourceId] ?: defaultResourceSha
+            val details = mapOf(
+                "validatorName" to "TransitionParticleLineageValidator",
+                "failedField" to field,
+                "objectId" to objectId,
+                "expectedValue" to expected,
+                "actualValue" to actual,
+                "contractVersion" to visualResources.resourceVersion,
+                "sourceResourceId" to resourceId,
+                "sourceResourceSha256" to resourceSha,
+                "attemptId" to attemptId,
+                "failureCode" to code,
+            )
+            val objectPart = objectId?.let { ":$it" }.orEmpty()
+            throw TransitionParticleLineageValidationException(
+                diagnostics = details,
+                message = "SOURCE_LINEAGE_VALIDATION_FAILED:$code$objectPart:$field:expected=$expected:actual=$actual",
+            )
+        }
+
+        if (visualResources.resourceVersion != OrbGlyphVisualExecutionResources.EXPECTED_VERSION) {
+            contractFailure(
+                "PRODUCTION_RESOURCE_VERSION_MISMATCH", "resourceVersion",
+                OrbGlyphVisualExecutionResources.EXPECTED_VERSION, visualResources.resourceVersion,
+            )
+        }
+        if (sources.drawBindingCount != 56 || sources.sourceMaskCount != 82) {
+            contractFailure(
+                "SOURCE_CAPTURE_COUNT_MISMATCH", "drawBindingOrMaskCount", "56 bindings/82 masks",
+                "${sources.drawBindingCount} bindings/${sources.sourceMaskCount} masks",
+            )
+        }
+        if (sources.groups.size != TransitionSourceRegistry.PARTICLE_GROUP_COUNT) {
+            contractFailure(
+                "SOURCE_GROUP_CONTRACT_MISMATCH", "groupCount",
+                TransitionSourceRegistry.PARTICLE_GROUP_COUNT, sources.groups.size, null, "source_path_bindings",
+            )
+        }
+
+        val groups = sources.groups.associateBy { it.spec.particleGroupId }
+        if (groups.size != sources.groups.size) {
+            contractFailure(
+                "SOURCE_GROUP_CONTRACT_MISMATCH", "duplicateGroupId", "unique particle group IDs",
+                sources.groups.map { it.spec.particleGroupId }, null, "source_path_bindings",
+            )
+        }
+        val sourceObjects = sources.groups.flatMap { it.objectSources }
+        val sourceMasks = sourceObjects.flatMap { source -> source.sourceMaskIds.map { it to source } }.toMap()
+        if (sourceMasks.size != sourceObjects.sumOf { it.sourceMaskIds.size }) {
+            contractFailure(
+                "SOURCE_MASK_CONTRACT_MISMATCH", "duplicateSourceMaskId", "unique source mask IDs",
+                sourceObjects.flatMap { it.sourceMaskIds }, null, "source_path_bindings",
+            )
+        }
+        val sourceObjectsById = sourceObjects.filter { it.sourceCategory != TransitionSourceCategory.CORE_VOLUME }
+            .associateBy { it.sourceObjectId }
+        if (sourceObjectsById.size != sourceObjects.count { it.sourceCategory != TransitionSourceCategory.CORE_VOLUME }) {
+            contractFailure(
+                "DISSOLVE_TRACK_OBJECT_SET_MISMATCH", "duplicateSourceObjectId", "unique dissolve object IDs",
+                sourceObjects.filter { it.sourceCategory != TransitionSourceCategory.CORE_VOLUME }.map { it.sourceObjectId },
+                null, "object_dissolve_behavior",
+            )
+        }
+
+        validateProductionCaptureContract(
+            sources = sources,
+            groups = groups,
+            sourceObjects = sourceObjects,
+            sourceObjectsById = sourceObjectsById,
+            sourceMasks = sourceMasks,
+            resources = visualResources,
+            contractFailure = ::contractFailure,
+        )
+    }
+
     private fun validateProductionCaptureContract(
         sources: TransitionSourceCaptureBundle,
         groups: Map<String, TransitionSourceGroup>,

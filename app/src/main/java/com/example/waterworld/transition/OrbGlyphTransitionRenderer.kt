@@ -197,6 +197,7 @@ internal class OrbGlyphTransitionRenderer {
         val sceneSnapshot: TransitionSceneSnapshot,
         val deadlineNs: Long,
         val shaderReadinessReceipts: List<ShaderProgramReadinessReceipt>,
+        val visualExecutionResources: OrbGlyphVisualExecutionResources,
     )
     @Volatile private var onPrewarmStateChanged: ((PrewarmStatusSnapshot) -> Unit)? = null
     @Volatile private var prewarmRequest: PrewarmRequest? = null
@@ -293,6 +294,7 @@ internal class OrbGlyphTransitionRenderer {
         evidenceDirectory: File,
         sceneSnapshot: TransitionSceneSnapshot,
         shaderReadinessReceipts: List<ShaderProgramReadinessReceipt>,
+        visualExecutionResources: OrbGlyphVisualExecutionResources,
     ) {
         require(prewarmId.isNotBlank() && sceneSnapshot.transitionId == prewarmId)
         require(sceneSnapshot.presentedFrameId == null) { "PREWARM_MUST_NOT_USE_PRESENTED_FRAME_ID" }
@@ -316,6 +318,7 @@ internal class OrbGlyphTransitionRenderer {
             sceneSnapshot = sceneSnapshot,
             deadlineNs = System.nanoTime() + PREWARM_TIMEOUT_MS * 1_000_000L,
             shaderReadinessReceipts = shaderReadinessReceipts.toList(),
+            visualExecutionResources = visualExecutionResources,
         )
         prewarmBridge?.cancel("PREWARM_REPLACED")
         prewarmBridge = null
@@ -541,6 +544,11 @@ internal class OrbGlyphTransitionRenderer {
             completed.second.fold(
                 onSuccess = { sources ->
                     runCatching {
+                        TransitionParticleLineageValidator.validatePrewarmCaptureSources(
+                            sources = sources,
+                            visualResources = request.visualExecutionResources,
+                            attemptId = request.prewarmId,
+                        )
                         check(sources.sourceMaskCount == 82 && sources.drawBindingCount == 56)
                         check(sources.dissolveObjectIds.size == 46 && sources.objectMaskAtlas.layers.size == 46)
                         check(sources.residentUnions.sumOf { it.segmentIds.size } == 13)
