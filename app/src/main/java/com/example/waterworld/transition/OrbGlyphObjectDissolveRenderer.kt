@@ -28,13 +28,19 @@ internal class OrbGlyphObjectDissolveRenderer {
             fragmentSource = OrbGlyphShaders.OBJECT_DISSOLVE_STENCIL_FRAGMENT,
             programLabel = "OrbGlyph.ObjectDissolveStencil",
             glContextGeneration = glContextGeneration,
-            requiredUniforms = listOf("uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress", "uSeed"),
+            requiredUniforms = listOf(
+                "uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress",
+                "uSeed", "uFrontDirection", "uResidualVisibility",
+            ),
             samplerUnitBindings = mapOf("uMaskAtlas" to 0),
             validateReadiness = false,
         ).also { stencilProgram = it }
         return program.beginReadinessAdmission(
             glContextGeneration,
-            requiredUniforms = listOf("uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress", "uSeed"),
+            requiredUniforms = listOf(
+                "uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress",
+                "uSeed", "uFrontDirection", "uResidualVisibility",
+            ),
             samplerUnitBindings = mapOf("uMaskAtlas" to 0),
         )
     }
@@ -160,6 +166,15 @@ internal class OrbGlyphObjectDissolveRenderer {
                 layer.atlasRect.width.toFloat(), layer.atlasRect.height.toFloat(),
             )
             GLES30.glUniform1f(shader.uniform("uProgress"), progress)
+            val localDirectionX = track.frontDirectionX * bounds.width.toFloat()
+            val localDirectionY = track.frontDirectionY * bounds.height.toFloat()
+            val directionLength = kotlin.math.hypot(localDirectionX, localDirectionY).coerceAtLeast(1f)
+            GLES30.glUniform2f(
+                shader.uniform("uFrontDirection"),
+                localDirectionX / directionLength,
+                localDirectionY / directionLength,
+            )
+            GLES30.glUniform1f(shader.uniform("uResidualVisibility"), track.residualVisibility.coerceIn(0f, 1f))
             GLES30.glUniform1ui(shader.uniform("uSeed"), layer.deterministicSeed.toInt())
             GLES30.glBindVertexArray(fullscreenVao)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)

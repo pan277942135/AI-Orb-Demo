@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TaskEnergyControllerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:00.876Z" hostname="a48c02fba99a" time="0.006">
+  <properties/>
+  <testcase name="allSixCanonicalKeyframesMatchFrozenVisualTimelineAndGeometricBounds" classname="com.example.TaskEnergyControllerTest" time="0.001"/>
+  <testcase name="continuousPlaybackEmitsAll11EventsInOrderNeverRegressesAndLoopsCleanlyOver30Seconds" classname="com.example.TaskEnergyControllerTest" time="0.003"/>
+  <testcase name="allFiveTaskWaterLightShadersSatisfyGlslEs300ContractsAndHaveZeroInvertedSmoothsteps" classname="com.example.TaskEnergyControllerTest" time="0.001"/>
+  <testcase name="pauseResumeHasZeroJumpAnd20FpsMatches60FpsWithinTolerance" classname="com.example.TaskEnergyControllerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

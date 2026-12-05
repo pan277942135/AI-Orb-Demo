@@ -112,6 +112,9 @@ internal data class TransitionObjectDissolve(
     val blendMode: String,
     val releaseStartMs: Float,
     val dissolveDurationMs: Float,
+    val residualVisibility: Float = 0f,
+    val frontDirectionX: Float = 1f,
+    val frontDirectionY: Float = 0f,
 )
 
 internal data class TransitionParticleLineage(
@@ -128,6 +131,9 @@ internal data class TransitionParticleLineage(
     val targetGlyphY: Float,
     val deterministicSeed: Long,
     val sourceSliceIndex: Int? = null,
+    val releaseTimeMs: Float = 0f,
+    val authoredPathId: String? = null,
+    val targetStrokeId: String? = null,
 )
 
 internal data class TransitionEnergyStream(
@@ -149,6 +155,16 @@ internal data class TransitionEnergyStream(
     val flowWidth: Float,
     val flowOpacity: Float,
     val sourceColor: FloatArray,
+    val authoredPathId: String? = null,
+    /** Dynamic scene-pixel polyline warped to this attempt's captured source and glyph target. */
+    val authoredCenterlinePx: FloatArray = FloatArray(0),
+    val authoredWidthProfilePx: FloatArray = FloatArray(0),
+    val authoredOpacityProfile: FloatArray = FloatArray(0),
+    val authoredColorProfile: FloatArray = FloatArray(0),
+    val authoredPhaseVisibility: FloatArray = FloatArray(0),
+    val authoredDepthOrder: Int = 0,
+    val frontStartMs: Float = releaseStartMs,
+    val frontEndMs: Float = releaseStartMs + travelDurationMs,
 )
 
 internal data class TransitionParticleBufferData(
@@ -295,6 +311,10 @@ internal object TransitionSourceRegistry {
         canvasSize: Float = CANVAS_SIZE.toFloat(),
         budget: Int = INITIAL_PARTICLE_BUDGET,
         targetRect: OrbGlyphParticleData.TargetRect,
+        visualResources: OrbGlyphVisualExecutionResources? = null,
+        glyphStrokeProgressMap: ByteArray? = null,
+        glyphMaskWidth: Int = 0,
+        glyphMaskHeight: Int = 0,
     ): TransitionParticleBufferData {
         require(strokeSamples.isNotEmpty() && strokeSamples.size % 2 == 0)
         require(fillSamples.isNotEmpty() && fillSamples.size % 2 == 0)
@@ -319,23 +339,60 @@ internal object TransitionSourceRegistry {
             val targetRange = targetRange(fillSamples, fillIndices)
             val targetCenterX = (targetRange[0] + targetRange[2]) * 0.5f * canvasSize
             val targetCenterY = (targetRange[1] + targetRange[3]) * 0.5f * canvasSize
-            val sourceCenterX = group.centerX
-            val sourceCenterY = group.centerY
+            val visualBinding = visualResources?.bindingsByGroupId?.get(group.spec.particleGroupId)
+            require(visualResources == null || visualBinding != null) {
+                "VISUAL_SOURCE_GROUP_BINDING_MISSING:${group.spec.particleGroupId}"
+            }
+            val authoredPath = visualBinding?.let { visualResources?.pathsById?.get(it.pathId) }
+            require(visualBinding == null || authoredPath != null) { "VISUAL_AUTHORED_PATH_MISSING:${visualBinding?.pathId}" }
+            val boundSources = if (visualBinding == null) group.objectSources else {
+                val byId = group.objectSources.associateBy { it.sourceObjectId }
+                visualBinding.sourceObjectIds.map { sourceId ->
+                    byId[sourceId] ?: error("VISUAL_BOUND_SOURCE_OBJECT_MISSING:${group.spec.particleGroupId}:$sourceId")
+                }
+            }
+            val liveAnchor = if (authoredPath != null && visualBinding != null) {
+                findLiveMaskAnchor(boundSources, authoredPath.entryAnchor, canvasSize)
+            } else null
+            val sourceCenterX = liveAnchor?.x ?: group.centerX
+            val sourceCenterY = liveAnchor?.y ?: group.centerY
             val dx = targetCenterX - sourceCenterX
             val dy = targetCenterY - sourceCenterY
             val distance = hypot(dx, dy).coerceAtLeast(1f)
             val normalX = -dy / distance
             val normalY = dx / distance
-            val side = if (rng.nextBoolean()) 1f else -1f
-            val arc = side * (36f + rng.nextFloat() * 168f + groupIndex * 1.7f)
-            val cax = sourceCenterX + dx * 0.29f + normalX * arc
-            val cay = sourceCenterY + dy * 0.29f + normalY * arc
-            val cbx = targetCenterX - dx * 0.22f + normalX * arc * 0.46f
-            val cby = targetCenterY - dy * 0.22f + normalY * arc * 0.46f
-            val releaseMs = OrbGlyphTransitionController.KeyframeId.KF02.timeMs + rng.nextInt(0, 401)
-            val travelMs = 500f + rng.nextFloat() * 600f
-            val width = 1.2f + rng.nextFloat() * 2.6f
-            val opacity = 0.52f + rng.nextFloat() * 0.42f
+            val canvasScale = canvasSize / (visualResources?.let { OrbGlyphVisualExecutionResources.CANVAS_SIZE } ?: CANVAS_SIZE.toFloat())
+            val dynamicPath = if (authoredPath != null && visualBinding != null && liveAnchor != null) {
+                val startX = authoredPath.entryAnchor[0] * canvasScale
+                val startY = authoredPath.entryAnchor[1] * canvasScale
+                val endX = authoredPath.targetAnchor[0] * canvasScale
+                val endY = authoredPath.targetAnchor[1] * canvasScale
+                val sourceShiftX = liveAnchor.x - startX
+                val sourceShiftY = liveAnchor.y - startY
+                val targetShiftX = targetCenterX - endX
+                val targetShiftY = targetCenterY - endY
+                FloatArray(authoredPath.centerlinePx.size) { index ->
+                    val pointIndex = index / 2
+                    val t = pointIndex.toFloat() / (authoredPath.sampleCount - 1).coerceAtLeast(1)
+                    val axisShift = if (index % 2 == 0) {
+                        sourceShiftX * (1f - t) + targetShiftX * t
+                    } else sourceShiftY * (1f - t) + targetShiftY * t
+                    authoredPath.centerlinePx[index] * canvasScale + axisShift
+                }
+            } else null
+            val routePointA = dynamicPath?.let { samplePolyline(it, 0.34f) }
+            val routePointB = dynamicPath?.let { samplePolyline(it, 0.68f) }
+            val cax = routePointA?.get(0) ?: (sourceCenterX + dx * 0.33f + normalX * 72f)
+            val cay = routePointA?.get(1) ?: (sourceCenterY + dy * 0.33f + normalY * 72f)
+            val cbx = routePointB?.get(0) ?: (sourceCenterX + dx * 0.67f + normalX * 34f)
+            val cby = routePointB?.get(1) ?: (sourceCenterY + dy * 0.67f + normalY * 34f)
+            val releaseMs: Float = visualBinding?.releaseStartMs
+                ?: (OrbGlyphTransitionController.KeyframeId.KF02.timeMs + rng.nextInt(0, 401)).toFloat()
+            val travelMs = visualBinding?.let { (it.travelStartMs + it.travelEndMs) * 0.5f }
+                ?: (500f + rng.nextFloat() * 600f)
+            val width = authoredPath?.sampleWidth(0.5f)?.times(canvasScale)?.coerceAtLeast(1f)
+                ?: (1.2f + rng.nextFloat() * 2.6f)
+            val opacity = authoredPath?.sampleOpacity(0.5f) ?: (0.52f + rng.nextFloat() * 0.42f)
             val stream = TransitionEnergyStream(
                 streamId = "energy:${group.spec.particleGroupId}",
                 sourceGroupId = group.spec.particleGroupId,
@@ -350,11 +407,20 @@ internal object TransitionSourceRegistry {
                 controlPointBX = cbx,
                 controlPointBY = cby,
                 targetGlyphRange = targetRange,
-                releaseStartMs = releaseMs.toFloat(),
+                releaseStartMs = releaseMs,
                 travelDurationMs = travelMs,
                 flowWidth = width,
                 flowOpacity = opacity,
                 sourceColor = group.sourceColor.copyOf(3),
+                authoredPathId = authoredPath?.streamId,
+                authoredCenterlinePx = dynamicPath ?: FloatArray(0),
+                authoredWidthProfilePx = authoredPath?.widthProfilePx?.map { it * canvasScale }?.toFloatArray() ?: FloatArray(0),
+                authoredOpacityProfile = authoredPath?.opacityProfile?.copyOf() ?: FloatArray(0),
+                authoredColorProfile = authoredPath?.colorProfile?.copyOf() ?: FloatArray(0),
+                authoredPhaseVisibility = authoredPath?.phaseVisibility?.copyOf() ?: FloatArray(0),
+                authoredDepthOrder = authoredPath?.depthOrder ?: 0,
+                frontStartMs = authoredPath?.releaseStartMs ?: releaseMs,
+                frontEndMs = authoredPath?.releaseEndMs ?: (releaseMs + travelMs),
             )
             streams += stream
             val objectSources = if (group.objectSources.isNotEmpty()) group.objectSources else listOf(
@@ -380,6 +446,16 @@ internal object TransitionSourceRegistry {
                 require(source.sourceMaskIds.isNotEmpty() && source.sourceMaskIds.all(String::isNotBlank)) {
                     "Missing source mask identity for ${source.sourceObjectId}"
                 }
+                val behavior = if (source.sourceCategory == TransitionSourceCategory.CORE_VOLUME) null
+                else visualResources?.objectBehaviorById?.get(source.sourceObjectId)
+                require(visualResources == null || source.sourceCategory == TransitionSourceCategory.CORE_VOLUME || behavior != null) {
+                    "VISUAL_OBJECT_BEHAVIOR_MISSING:${source.sourceObjectId}"
+                }
+                val behaviorGroup = behavior?.sourceGroupId?.let { visualResources?.bindingsByGroupId?.get(it) }
+                require(behavior == null || behaviorGroup?.sourceObjectIds?.contains(source.sourceObjectId) == true) {
+                    "VISUAL_OBJECT_SOURCE_BINDING_MISMATCH:${source.sourceObjectId}:${behavior?.sourceGroupId}"
+                }
+                val frontDirection = behavior?.let { resolveFrontDirection(it.dissolveFrontDirection, dynamicPath) }
                 if (hasSourceObjectLineage && source.sourceCategory != TransitionSourceCategory.CORE_VOLUME) {
                     val objectIndex = dissolveIndexById.getOrPut(source.sourceObjectId) { dissolveIndexById.size }
                     objectDissolves += TransitionObjectDissolve(
@@ -392,8 +468,11 @@ internal object TransitionSourceRegistry {
                         depthTest = source.depthTest,
                         depthWrite = source.depthWrite,
                         blendMode = source.blendMode,
-                        releaseStartMs = releaseMs.toFloat(),
-                        dissolveDurationMs = 420f,
+                        releaseStartMs = behavior?.releaseStartMs ?: releaseMs.toFloat(),
+                        dissolveDurationMs = behavior?.let { it.releaseEndMs - it.releaseStartMs } ?: 420f,
+                        residualVisibility = behavior?.residualVisibility ?: 0f,
+                        frontDirectionX = frontDirection?.get(0) ?: 1f,
+                        frontDirectionY = frontDirection?.get(1) ?: 0f,
                     )
                 }
                 val objectRng = Random(group.spec.deterministicSeed xor seed xor (sourceIndex.toLong() * -7046029254386353131L))
@@ -404,10 +483,12 @@ internal object TransitionSourceRegistry {
                     val sourceY = source.sourcePoints[srcIndex + 1]
                     val sourceZ = source.sourcePoints[srcIndex + 2]
                     val density = source.sourcePoints[srcIndex + 3]
+                    val particleReleaseMs = behavior?.let {
+                        timeAtDissolveFront(sourceX, sourceY, source.bounds, frontDirection ?: floatArrayOf(1f, 0f), it, releaseMs)
+                    } ?: releaseMs
                     val strokeSample = strokeIndices[objectRng.nextInt(strokeIndices.size)] * 2
                     val fillSample = fillIndices[objectRng.nextInt(fillIndices.size)] * 2
                     val seedValue = objectRng.nextFloat()
-                    val controlJitter = (objectRng.nextFloat() - 0.5f) * width * 15f
                     val particleOffset = (particleBase + groupParticleOffset++) * TransitionParticleBufferData.FLOATS_PER_PARTICLE
                     floats[particleOffset] = sourceX
                     floats[particleOffset + 1] = sourceY
@@ -415,12 +496,12 @@ internal object TransitionSourceRegistry {
                     floats[particleOffset + 3] = strokeSamples[strokeSample + 1]
                     floats[particleOffset + 4] = fillSamples[fillSample]
                     floats[particleOffset + 5] = fillSamples[fillSample + 1]
-                    floats[particleOffset + 6] = cax + normalX * controlJitter
-                    floats[particleOffset + 7] = cay + normalY * controlJitter
-                    floats[particleOffset + 8] = cbx + normalX * controlJitter * 0.5f
-                    floats[particleOffset + 9] = cby + normalY * controlJitter * 0.5f
+                    floats[particleOffset + 6] = cax
+                    floats[particleOffset + 7] = cay
+                    floats[particleOffset + 8] = cbx
+                    floats[particleOffset + 9] = cby
                     floats[particleOffset + 10] = seedValue
-                    floats[particleOffset + 11] = releaseMs.toFloat()
+                    floats[particleOffset + 11] = particleReleaseMs
                     floats[particleOffset + 12] = travelMs
                     floats[particleOffset + 13] = width
                     floats[particleOffset + 14] = opacity
@@ -445,6 +526,11 @@ internal object TransitionSourceRegistry {
                         targetGlyphY = targetRect.top + fillY * targetRect.height,
                         deterministicSeed = source.deterministicSeed,
                         sourceSliceIndex = source.sliceIndex,
+                        releaseTimeMs = particleReleaseMs,
+                        authoredPathId = visualBinding?.pathId,
+                        targetStrokeId = authoredStrokeForSample(
+                            fillX, fillY, glyphStrokeProgressMap, glyphMaskWidth, glyphMaskHeight, visualResources,
+                        ),
                     )
                 }
             }
@@ -467,6 +553,133 @@ internal object TransitionSourceRegistry {
             particleLineage = lineage,
             objectDissolves = if (hasSourceObjectLineage) objectDissolves else emptyList(),
         )
+    }
+
+    internal data class LiveMaskAnchor(val x: Float, val y: Float)
+
+    /** Selects an actual captured, nontransparent point inside the bound object mask. */
+    internal fun findLiveMaskAnchor(
+        sources: List<TransitionSourceObject>,
+        authoredEntry: FloatArray,
+        canvasSize: Float,
+    ): LiveMaskAnchor {
+        require(authoredEntry.size == 2 && sources.isNotEmpty()) { "VISUAL_SOURCE_ANCHOR_CONTRACT_INVALID" }
+        val scale = canvasSize / OrbGlyphVisualExecutionResources.CANVAS_SIZE
+        val expectedX = authoredEntry[0] * scale
+        val expectedY = authoredEntry[1] * scale
+        var bestDistance = Float.POSITIVE_INFINITY
+        var best: LiveMaskAnchor? = null
+        sources.forEach { source ->
+            require(source.sourceMaskIds.isNotEmpty() && source.sourceMaskIds.all(String::isNotBlank)) {
+                "VISUAL_SOURCE_MASK_IDENTITY_MISSING:${source.sourceObjectId}"
+            }
+            require(source.sourcePoints.size % TransitionSourceGroup.POINT_FLOATS == 0 && source.sampleCount > 0) {
+                "VISUAL_SOURCE_MASK_HAS_NO_CAPTURED_SAMPLES:${source.sourceObjectId}"
+            }
+            for (sampleIndex in 0 until source.sampleCount) {
+                val offset = sampleIndex * TransitionSourceGroup.POINT_FLOATS
+                val x = source.sourcePoints[offset]
+                val y = source.sourcePoints[offset + 1]
+                val density = source.sourcePoints[offset + 3]
+                val pixelX = kotlin.math.floor(x).toInt()
+                val pixelY = kotlin.math.floor(y).toInt()
+                if (density < 128f / 255f || pixelX !in source.bounds.left..source.bounds.right || pixelY !in source.bounds.top..source.bounds.bottom) continue
+                val distance = (x - expectedX) * (x - expectedX) + (y - expectedY) * (y - expectedY)
+                if (distance < bestDistance) {
+                    bestDistance = distance
+                    best = LiveMaskAnchor(x, y)
+                }
+            }
+        }
+        return checkNotNull(best) { "VISUAL_SOURCE_MASK_HAS_NO_VALID_INTERIOR_ANCHOR" }
+    }
+
+    private fun timeAtDissolveFront(
+        x: Float,
+        y: Float,
+        bounds: TransitionMaskBounds,
+        direction: FloatArray,
+        behavior: VisualObjectBehavior,
+        bindingStartMs: Float,
+    ): Float {
+        val localDx = direction[0] * bounds.width
+        val localDy = direction[1] * bounds.height
+        val length = hypot(localDx, localDy).coerceAtLeast(1f)
+        val dirX = localDx / length
+        val dirY = localDy / length
+        val u = ((x - bounds.left) / bounds.width).coerceIn(0f, 1f)
+        val v = ((y - bounds.top) / bounds.height).coerceIn(0f, 1f)
+        val range = (0.5f * (kotlin.math.abs(dirX) + kotlin.math.abs(dirY))).coerceAtLeast(0.001f)
+        val projected = ((dirX * (u - 0.5f) + dirY * (v - 0.5f)) / (2f * range) + 0.5f).coerceIn(0f, 1f)
+        val releasableFront = (1f - behavior.residualVisibility).coerceAtLeast(0.001f)
+        val easedProgress = (projected / releasableFront).coerceIn(0f, 1f)
+        val t = inverseSmoothstep(easedProgress)
+        val objectRelease = behavior.releaseStartMs + (behavior.releaseEndMs - behavior.releaseStartMs) * t
+        return max(bindingStartMs, objectRelease)
+    }
+
+    private fun inverseSmoothstep(value: Float): Float {
+        val target = value.coerceIn(0f, 1f)
+        var low = 0f
+        var high = 1f
+        repeat(20) {
+            val mid = (low + high) * 0.5f
+            val smooth = mid * mid * (3f - 2f * mid)
+            if (smooth < target) low = mid else high = mid
+        }
+        return (low + high) * 0.5f
+    }
+
+    private fun authoredStrokeForSample(
+        x: Float,
+        y: Float,
+        progressMap: ByteArray?,
+        width: Int,
+        height: Int,
+        visualResources: OrbGlyphVisualExecutionResources?,
+    ): String? {
+        if (progressMap == null || visualResources == null || width <= 0 || height <= 0 ||
+            progressMap.size != width * height || x !in 0f..1f || y !in 0f..1f
+        ) return null
+        val index = (y * height).toInt().coerceIn(0, height - 1) * width + (x * width).toInt().coerceIn(0, width - 1)
+        val progress = (progressMap[index].toInt() and 0xff) / 254f
+        val order = (progress * OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT).toInt().coerceIn(0, OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT - 1) + 1
+        return visualResources.crucianGlyphStrokes.firstOrNull { it.formationOrder == order }?.id
+    }
+
+    private fun samplePolyline(points: FloatArray, normalizedT: Float): FloatArray {
+        require(points.size >= 4 && points.size % 2 == 0)
+        val pointCount = points.size / 2
+        val indexF = normalizedT.coerceIn(0f, 1f) * (pointCount - 1)
+        val first = indexF.toInt().coerceIn(0, pointCount - 1)
+        val second = (first + 1).coerceAtMost(pointCount - 1)
+        val fraction = indexF - first
+        return floatArrayOf(
+            points[first * 2] + (points[second * 2] - points[first * 2]) * fraction,
+            points[first * 2 + 1] + (points[second * 2 + 1] - points[first * 2 + 1]) * fraction,
+        )
+    }
+
+    private fun resolveFrontDirection(direction: String, path: FloatArray?): FloatArray {
+        val tangent = if (path != null && path.size >= 4) {
+            val dx = path[2] - path[0]
+            val dy = path[3] - path[1]
+            val length = hypot(dx, dy).coerceAtLeast(1f)
+            floatArrayOf(dx / length, dy / length)
+        } else floatArrayOf(1f, 0f)
+        val vector = when (direction) {
+            "TOP_LEFT_TO_LOWER_RIGHT_CURVED_TEARDOWN" -> floatArrayOf(1f, 1f)
+            "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+            "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+            "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+            "SURFACE_TO_STREAM_RADIAL_RELEASE",
+            "WIDE_OUTWARD_AND_DOWNSTREAM",
+            "DOWNSTREAM_DIMMING" -> tangent
+            "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT" -> floatArrayOf(0f, -1f)
+            else -> error("VISUAL_DISSOLVE_DIRECTION_UNKNOWN:$direction")
+        }
+        val length = hypot(vector[0], vector[1]).coerceAtLeast(1f)
+        return floatArrayOf(vector[0] / length, vector[1] / length)
     }
 
     private fun sortSampleIndices(samples: FloatArray): IntArray {

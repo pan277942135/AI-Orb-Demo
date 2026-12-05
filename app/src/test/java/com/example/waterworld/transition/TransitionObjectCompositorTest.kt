@@ -94,15 +94,15 @@ class TransitionObjectCompositorTest {
     }
 
     @Test
-    fun gpuStencilPrepassAndSoftwareReferenceUseTheSameRetainedPixelDirection() {
-        val seed = 0x51a7L
-        assertFalse(TransitionObjectCompositor.isDissolved(0f, 17, 23, seed, 255))
-        assertTrue(TransitionObjectCompositor.isDissolved(1f, 17, 23, seed, 255))
+    fun gpuStencilPrepassUsesContinuousDirectedFrontWithBoundedEdgeNoise() {
         assertTrue(OrbGlyphObjectDissolveRenderer.retainsStencilValue(1))
         assertFalse(OrbGlyphObjectDissolveRenderer.retainsStencilValue(0))
 
         val shader = OrbGlyphShaders.OBJECT_DISSOLVE_STENCIL_FRAGMENT
-        assertTrue(shader.contains("if (randomValue < clamp(uProgress"))
+        assertTrue(shader.contains("dot(localUv - vec2(0.5), direction)"))
+        assertTrue(shader.contains("float projectedFront"))
+        assertTrue(shader.contains("smoothstep(progress - 0.012, progress + 0.012, projectedFront + edgeNoise)"))
+        assertTrue(shader.contains("* 0.035"))
         val rendererPath = "app/src/main/java/com/example/waterworld/transition/OrbGlyphObjectDissolveRenderer.kt"
         val rendererSource = listOf(java.io.File("."), java.io.File(".."), java.io.File("/workspace/AI-Orb-Demo"))
             .map { java.io.File(it, rendererPath) }

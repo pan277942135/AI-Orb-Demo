@@ -1,0 +1,700 @@
+{
+  "schema": "water-world-v21-p0-02-source-path-bindings/1.0",
+  "sourceSchema": "water-world-v2.1-particle-group-authored-stream-binding/1.1",
+  "groupCount": 38,
+  "bindings": [
+    {
+      "sourceGroupId": "four_fish:WW_FISH_01",
+      "sourceObjectIds": [
+        "WW_FISH_01"
+      ],
+      "pathId": "WATER_MAIN_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        320,
+        1480
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.68
+    },
+    {
+      "sourceGroupId": "four_fish:WW_FISH_02",
+      "sourceObjectIds": [
+        "WW_FISH_02"
+      ],
+      "pathId": "WATER_MAIN_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        380,
+        1620
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.72
+    },
+    {
+      "sourceGroupId": "four_fish:WW_FISH_03",
+      "sourceObjectIds": [
+        "WW_FISH_03"
+      ],
+      "pathId": "WATER_MAIN_03",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        440,
+        1760
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.76
+    },
+    {
+      "sourceGroupId": "four_fish:WW_FISH_04",
+      "sourceObjectIds": [
+        "WW_FISH_04"
+      ],
+      "pathId": "WATER_MAIN_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        500,
+        1900
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.8
+    },
+    {
+      "sourceGroupId": "orb_core:IB01",
+      "sourceObjectIds": [
+        "IB01"
+      ],
+      "pathId": "CYAN_WISP_05",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        560,
+        2040
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.71
+    },
+    {
+      "sourceGroupId": "orb_core:IB02",
+      "sourceObjectIds": [
+        "IB02"
+      ],
+      "pathId": "CYAN_WISP_06",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        620,
+        2180
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.75
+    },
+    {
+      "sourceGroupId": "orb_core:IB03",
+      "sourceObjectIds": [
+        "IB03"
+      ],
+      "pathId": "CYAN_WISP_07",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        320,
+        2320
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.79
+    },
+    {
+      "sourceGroupId": "orb_core:IB04",
+      "sourceObjectIds": [
+        "IB04"
+      ],
+      "pathId": "CYAN_WISP_08",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        380,
+        1480
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.7
+    },
+    {
+      "sourceGroupId": "orb_core:IB05",
+      "sourceObjectIds": [
+        "IB05"
+      ],
+      "pathId": "CYAN_WISP_01",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        440,
+        1620
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.74
+    },
+    {
+      "sourceGroupId": "orb_core:IB06",
+      "sourceObjectIds": [
+        "IB06"
+      ],
+      "pathId": "CYAN_WISP_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        500,
+        1760
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.78
+    },
+    {
+      "sourceGroupId": "orb_core:IB07",
+      "sourceObjectIds": [
+        "IB07"
+      ],
+      "pathId": "CYAN_WISP_03",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        560,
+        1900
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.69
+    },
+    {
+      "sourceGroupId": "orb_core:IB08",
+      "sourceObjectIds": [
+        "IB08"
+      ],
+      "pathId": "CYAN_WISP_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        620,
+        2040
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.73
+    },
+    {
+      "sourceGroupId": "orb_core:IB09",
+      "sourceObjectIds": [
+        "IB09"
+      ],
+      "pathId": "CYAN_WISP_05",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        320,
+        2180
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.77
+    },
+    {
+      "sourceGroupId": "orb_core:IB10",
+      "sourceObjectIds": [
+        "IB10"
+      ],
+      "pathId": "CYAN_WISP_06",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        380,
+        2320
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.68
+    },
+    {
+      "sourceGroupId": "orb_core:IB11",
+      "sourceObjectIds": [
+        "IB11"
+      ],
+      "pathId": "CYAN_WISP_07",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        440,
+        1480
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.72
+    },
+    {
+      "sourceGroupId": "orb_core:IB12",
+      "sourceObjectIds": [
+        "IB12"
+      ],
+      "pathId": "CYAN_WISP_08",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        500,
+        1620
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.76
+    },
+    {
+      "sourceGroupId": "orb_core:IB13",
+      "sourceObjectIds": [
+        "IB13"
+      ],
+      "pathId": "CYAN_WISP_01",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        560,
+        1760
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.8
+    },
+    {
+      "sourceGroupId": "orb_core:IB14",
+      "sourceObjectIds": [
+        "IB14"
+      ],
+      "pathId": "CYAN_WISP_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        620,
+        1900
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.71
+    },
+    {
+      "sourceGroupId": "orb_core:far_plant_left_bg",
+      "sourceObjectIds": [
+        "far_plant_left_bg"
+      ],
+      "pathId": "WATER_MAIN_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        320,
+        2040
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.75
+    },
+    {
+      "sourceGroupId": "orb_core:far_plant_mid_bg",
+      "sourceObjectIds": [
+        "far_plant_mid_bg"
+      ],
+      "pathId": "WATER_MAIN_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        380,
+        2180
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.79
+    },
+    {
+      "sourceGroupId": "orb_core:far_plant_right_bg",
+      "sourceObjectIds": [
+        "far_plant_right_bg"
+      ],
+      "pathId": "WATER_MAIN_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        440,
+        2320
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.7
+    },
+    {
+      "sourceGroupId": "orb_core:far_rock_left_bg",
+      "sourceObjectIds": [
+        "far_rock_left_bg"
+      ],
+      "pathId": "WATER_MAIN_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        500,
+        1480
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.74
+    },
+    {
+      "sourceGroupId": "orb_core:far_rock_right_bg",
+      "sourceObjectIds": [
+        "far_rock_right_bg"
+      ],
+      "pathId": "WATER_MAIN_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        560,
+        1620
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.78
+    },
+    {
+      "sourceGroupId": "orb_core:plant_left",
+      "sourceObjectIds": [
+        "plant_left"
+      ],
+      "pathId": "WATER_MAIN_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        620,
+        1760
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.69
+    },
+    {
+      "sourceGroupId": "orb_core:plant_mid_sprout",
+      "sourceObjectIds": [
+        "plant_mid_sprout"
+      ],
+      "pathId": "WATER_MAIN_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        320,
+        1900
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.73
+    },
+    {
+      "sourceGroupId": "orb_core:plant_right",
+      "sourceObjectIds": [
+        "plant_right"
+      ],
+      "pathId": "WATER_MAIN_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        380,
+        2040
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.77
+    },
+    {
+      "sourceGroupId": "orb_core:rock_01",
+      "sourceObjectIds": [
+        "rock_01"
+      ],
+      "pathId": "WATER_MAIN_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        440,
+        2180
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.68
+    },
+    {
+      "sourceGroupId": "orb_core:rock_02",
+      "sourceObjectIds": [
+        "rock_02"
+      ],
+      "pathId": "WATER_MAIN_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        500,
+        2320
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.72
+    },
+    {
+      "sourceGroupId": "orb_core:rock_03",
+      "sourceObjectIds": [
+        "rock_03"
+      ],
+      "pathId": "WATER_MAIN_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        560,
+        1480
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.76
+    },
+    {
+      "sourceGroupId": "orb_core:sphere_back",
+      "sourceObjectIds": [
+        "sphere_back"
+      ],
+      "pathId": "WATER_MAIN_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        620,
+        1620
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.8
+    },
+    {
+      "sourceGroupId": "orb_core:sphere_front",
+      "sourceObjectIds": [
+        "sphere_front"
+      ],
+      "pathId": "WATER_MAIN_01",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        320,
+        1760
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.71
+    },
+    {
+      "sourceGroupId": "orb_core:underwater_caustics_lighting",
+      "sourceObjectIds": [
+        "underwater_caustics_lighting"
+      ],
+      "pathId": "WATER_MAIN_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        380,
+        1900
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.75
+    },
+    {
+      "sourceGroupId": "orb_core:water",
+      "sourceObjectIds": [
+        "water"
+      ],
+      "pathId": "WATER_MAIN_01",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        440,
+        2040
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.79
+    },
+    {
+      "sourceGroupId": "resident:A01",
+      "sourceObjectIds": [
+        "A01_back_upper_left",
+        "A01_front_left_embrace"
+      ],
+      "pathId": "CYAN_WISP_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        500,
+        2180
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.7
+    },
+    {
+      "sourceGroupId": "resident:A02",
+      "sourceObjectIds": [
+        "A02_back_lower_halo",
+        "A02_front_lower_strand"
+      ],
+      "pathId": "CYAN_WISP_03",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        560,
+        2320
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.74
+    },
+    {
+      "sourceGroupId": "resident:C01",
+      "sourceObjectIds": [
+        "C01_back_lower_thread",
+        "C01_front_lower_right"
+      ],
+      "pathId": "CYAN_WISP_04",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        620,
+        1480
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.78
+    },
+    {
+      "sourceGroupId": "resident:G01",
+      "sourceObjectIds": [
+        "G01_back_arch",
+        "G01_back_outer_veil",
+        "G01_front_lower_sweep"
+      ],
+      "pathId": "GOLD_FLOW_01",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        320,
+        1620
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.69
+    },
+    {
+      "sourceGroupId": "resident:G02",
+      "sourceObjectIds": [
+        "G02_back_right_rim",
+        "G02_back_upper_arc",
+        "G02_back_upper_hairline",
+        "G02_front_right_embrace"
+      ],
+      "pathId": "GOLD_FLOW_02",
+      "glyphTargetRegion": "GLYPH_TARGET_CRUCIAN",
+      "releaseTimeWindowMs": [
+        380,
+        1760
+      ],
+      "travelTimeWindowMs": [
+        320,
+        980
+      ],
+      "sourceColorPolicy": "PRESERVE_SOURCE_HUE_THEN_BLEND_TO_STREAM_ROLE_COLOR",
+      "allocationWeight": 0.73
+    }
+  ],
+  "anchorPolicy": "Use a pixel sampled from the current T0 source mask; never trust static insideSourceMask claims."
+}

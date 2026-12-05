@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldShaderUniformContractTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:04.215Z" hostname="a48c02fba99a" time="0.161">
+  <properties/>
+  <testcase name="t05_core3DRealFluidFlowChainAndUniformsRemainIntact" classname="com.example.WaterWorldShaderUniformContractTest" time="0.078"/>
+  <testcase name="t04_allTwelveWaterWorldProgramsHaveExactActiveUniformParityWithRenderer" classname="com.example.WaterWorldShaderUniformContractTest" time="0.048"/>
+  <testcase name="t01_waterFragmentDoesNotDeclareOrReferenceUWaterFlowPhaseOr2DFakeCore" classname="com.example.WaterWorldShaderUniformContractTest" time="0.01"/>
+  <testcase name="t02_renderWaterPassDoesNotQueryUWaterFlowPhaseAndStrictUniformCheckPreserved" classname="com.example.WaterWorldShaderUniformContractTest" time="0.01"/>
+  <testcase name="t03_allRemainingWaterFragmentUniformsAreActivelyReadInShaderBody" classname="com.example.WaterWorldShaderUniformContractTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

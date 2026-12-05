@@ -50,6 +50,7 @@ internal object OrbGlyphParticleData {
         canvasSize: Float,
         seed: Long,
         particleBudget: Int = TransitionSourceRegistry.INITIAL_PARTICLE_BUDGET,
+        visualResources: OrbGlyphVisualExecutionResources? = null,
     ): TransitionParticleBufferData {
         val rect = computeTargetRect(
             sphereCenterX, sphereCenterY, sphereRadiusPx, canvasSize, glyphMask.aspectRatio,
@@ -62,6 +63,10 @@ internal object OrbGlyphParticleData {
             canvasSize = canvasSize,
             budget = particleBudget,
             targetRect = rect,
+            visualResources = visualResources,
+            glyphStrokeProgressMap = glyphMask.glyphStrokeProgress,
+            glyphMaskWidth = glyphMask.width,
+            glyphMaskHeight = glyphMask.height,
         )
     }
 }

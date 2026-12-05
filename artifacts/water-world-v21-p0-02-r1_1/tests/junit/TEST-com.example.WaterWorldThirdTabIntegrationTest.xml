@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldThirdTabIntegrationTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:04.388Z" hostname="a48c02fba99a" time="1.471">
+  <properties/>
+  <testcase name="t02_mainActivityThirdTabLaunchesWaterWorldPreviewWithoutPollutingOrbState" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.101"/>
+  <testcase name="t04_expandingDiagnosticsPreservesFinalSceneAndAllowsSwitchingAndRestoringModes" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.382"/>
+  <testcase name="t08_sixStateFailureClassificationMissingAssetsErrorPanelRetryAndShaManifest" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.13"/>
+  <testcase name="t07_tab1AndTab2PreserveFullRegressionBehavior" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.031"/>
+  <testcase name="t06_backButtonFinishesWaterWorldPreviewAndReturnsToMainActivity" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.108"/>
+  <testcase name="t03_waterWorldOpensIntoShowcaseFinalSceneWithDiagnosticsCollapsedByDefault" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.093"/>
+  <testcase name="t01_debugShowsThreeTabsAndClickingThirdTabTriggersCallback" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.057"/>
+  <testcase name="t05_manifestRegistersWaterWorldPreviewAndKeepsMainActivityAsLauncher" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.035"/>
+  <testcase name="t01b_releaseFlagOmitsThirdTabCleanly" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.039"/>
+  <testcase name="t09_orbGlyphTriggerButtonLifecycleAndRepeatability" classname="com.example.WaterWorldThirdTabIntegrationTest" time="0.489"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

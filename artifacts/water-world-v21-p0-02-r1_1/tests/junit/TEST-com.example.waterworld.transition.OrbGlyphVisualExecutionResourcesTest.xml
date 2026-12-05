@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.waterworld.transition.OrbGlyphVisualExecutionResourcesTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:12.731Z" hostname="a48c02fba99a" time="2.187">
+  <properties/>
+  <testcase name="capturedMaskAnchorUsesOnlyValidInteriorSamplesFromTheRequestedObject" classname="com.example.waterworld.transition.OrbGlyphVisualExecutionResourcesTest" time="0.017"/>
+  <testcase name="productionParticleConsumerPreserves38BindingsAndUsesEveryBoundAuthoredPath" classname="com.example.waterworld.transition.OrbGlyphVisualExecutionResourcesTest" time="0.22"/>
+  <testcase name="crucianMaskMapsEveryInkPixelToContinuousAuthoredStrokeProgress" classname="com.example.waterworld.transition.OrbGlyphVisualExecutionResourcesTest" time="0.272"/>
+  <testcase name="allFifteenCatalogSpeciesProduceCoverageVerifiedGlyphMasks" classname="com.example.waterworld.transition.OrbGlyphVisualExecutionResourcesTest" time="1.599"/>
+  <testcase name="malformedHashesVersionsMaskIdentityAndTimelineAreRejected" classname="com.example.waterworld.transition.OrbGlyphVisualExecutionResourcesTest" time="0.019"/>
+  <testcase name="apkResourceLoaderVerifiesHashesContractsAndAllProductionCounts" classname="com.example.waterworld.transition.OrbGlyphVisualExecutionResourcesTest" time="0.054"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.orb.v3.OrbVolumeTexture3DGenerationTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:06.678Z" hostname="a48c02fba99a" time="0.083">
+  <properties/>
+  <testcase name="lateDecodeFromReleasedSceneGenerationCannotReplaceCurrentReport" classname="com.example.orb.v3.OrbVolumeTexture3DGenerationTest" time="0.081"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

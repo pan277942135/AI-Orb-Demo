@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldCore3DVolumeAssetsTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:02.488Z" hostname="a48c02fba99a" time="0.167">
+  <properties/>
+  <testcase name="t01_all32SpatialZSlicesAndManifestExistInAppAssets" classname="com.example.WaterWorldCore3DVolumeAssetsTest" time="0.021"/>
+  <testcase name="t03_orbVolumeTextureFailureTransitionsToCoreVolumeErrorAndContextLossState" classname="com.example.WaterWorldCore3DVolumeAssetsTest" time="0.017"/>
+  <testcase name="t02_frozenWaterWorldMasterAndZipsRetainExactSha256" classname="com.example.WaterWorldCore3DVolumeAssetsTest" time="0.128"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

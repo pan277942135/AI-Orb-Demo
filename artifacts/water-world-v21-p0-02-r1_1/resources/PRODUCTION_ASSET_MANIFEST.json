@@ -1,0 +1,299 @@
+{
+  "schema": "water-world-v21-production-asset-manifest/1.0",
+  "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+  "sourceMainSha": "4543f54dc5dc38a5b433fa9f32897b6724e4d574",
+  "sourceResourceAdmission": "VISUAL_EXECUTION_RESOURCE_BLOCKED; history preserved; production calibration authorized by Work P0-02 R1.1",
+  "productionAssetRoot": "transition_visual_execution/v1_1",
+  "assetCount": 14,
+  "sourceResourceGroups": {
+    "objectBehaviors": 46,
+    "particleGroups": 38,
+    "authoredEnergyPaths": 15,
+    "glyphStrokes": 43,
+    "materialFields": 8,
+    "durationMs": 3200
+  },
+  "assets": [
+    {
+      "resourceId": "object_dissolve_behavior",
+      "sourcePath": "03_OBJECT_DISSOLVE/OBJECT_DISSOLVE_BEHAVIOR_CONTRACT.json",
+      "sourceSha256": "a2eed256b018235c77712ff9d4ad61cc13a8d6966297a9f061cbe667f7762c3b",
+      "sourceFiles": [
+        {
+          "path": "03_OBJECT_DISSOLVE/OBJECT_DISSOLVE_BEHAVIOR_CONTRACT.json",
+          "sha256": "a2eed256b018235c77712ff9d4ad61cc13a8d6966297a9f061cbe667f7762c3b"
+        }
+      ],
+      "productionPath": "transition_visual_execution/v1_1/OBJECT_BEHAVIOR.json",
+      "productionSha256": "2ece4a8c3a24caa6d8cbf3b97566da52f5562dcbfcd94a91c86306600cdf321d",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "runtime mask local UV; direction resolved from current source and authored flow binding",
+      "runtimeConsumer": "TransitionRuntimeModels.buildParticleBuffer; OrbGlyphObjectDissolveRenderer",
+      "usagePolicy": "A_DIRECT_CONTRACT_WITH_RUNTIME_SNAPSHOT_BINDING",
+      "classification": "A_DIRECT_REUSE_CALIBRATED_TO_LIVE_MASKS",
+      "bytes": 69429
+    },
+    {
+      "resourceId": "authored_energy_paths",
+      "sourcePath": [
+        "04_ENERGY_PATHS/MAIN_ENERGY_PATH_LIBRARY.json",
+        "04_ENERGY_PATHS/SECONDARY_ENERGY_PATH_LIBRARY.json"
+      ],
+      "sourceSha256": null,
+      "sourceFiles": [
+        {
+          "path": "04_ENERGY_PATHS/MAIN_ENERGY_PATH_LIBRARY.json",
+          "sha256": "1d4757200e4a8766b9070114d2a3283a30639ce227c591c8a4639f852e3605a1"
+        },
+        {
+          "path": "04_ENERGY_PATHS/SECONDARY_ENERGY_PATH_LIBRARY.json",
+          "sha256": "b48302e04c8b2ca11cd3cea21a3bcc3978e3b17e4745092542c58204e553c392"
+        }
+      ],
+      "productionPath": "transition_visual_execution/v1_1/ENERGY_PATHS.json",
+      "productionSha256": "cb2b2607767464c2ec4cf101174c9318f58261bad801ebe42bb851ebebea19ac",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT (1254x1254 source scene; scaled to live render canvas)",
+      "runtimeConsumer": "TransitionRuntimeModels.buildParticleBuffer; OrbGlyphEnergyStreamRenderer.upload/draw",
+      "usagePolicy": "B_RUNTIME_ANCHOR_AND_TARGET_CALIBRATION",
+      "classification": "A_DIRECT_PATH_GEOMETRY_WITH_DYNAMIC_ENDPOINTS",
+      "bytes": 403818
+    },
+    {
+      "resourceId": "source_path_bindings",
+      "sourcePath": "04_ENERGY_PATHS/PARTICLE_GROUP_TO_STREAM_BINDING.json",
+      "sourceSha256": "f4fad3a4e83c520dc3cfd42ab18a552303b027576e66003cfb49abdbc8d79d42",
+      "sourceFiles": [
+        {
+          "path": "04_ENERGY_PATHS/PARTICLE_GROUP_TO_STREAM_BINDING.json",
+          "sha256": "f4fad3a4e83c520dc3cfd42ab18a552303b027576e66003cfb49abdbc8d79d42"
+        }
+      ],
+      "productionPath": "transition_visual_execution/v1_1/SOURCE_PATH_BINDINGS.json",
+      "productionSha256": "64f5cd7bfaf232c1f08251fecd3252abe2b4a8a921a24d31e470df3a23940350",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT; object and mask identities resolve against the current T0 snapshot",
+      "runtimeConsumer": "TransitionRuntimeModels.buildParticleBuffer; OrbGlyphEnergyStreamRenderer",
+      "usagePolicy": "D_DYNAMIC_T0_MASK_ANCHOR_VALIDATION",
+      "classification": "B_BINDING_MAP_WITH_LIVE_SOURCE_OWNERSHIP",
+      "bytes": 17315
+    },
+    {
+      "resourceId": "crucian_glyph_strokes",
+      "sourcePath": "05_GLYPH_FORMATION/GLYPH_STROKE_FORMATION_CONTRACT.json",
+      "sourceSha256": "388d681fb67d609a1e81e50c3837ed87a0e7cdf43b132cdc6cd5bcbfd30c6122",
+      "sourceFiles": [
+        {
+          "path": "05_GLYPH_FORMATION/GLYPH_STROKE_FORMATION_CONTRACT.json",
+          "sha256": "388d681fb67d609a1e81e50c3837ed87a0e7cdf43b132cdc6cd5bcbfd30c6122"
+        }
+      ],
+      "productionPath": "transition_visual_execution/v1_1/GLYPH_STROKES.json",
+      "productionSha256": "6ca51b3bb003204cd16a92a1b1f44637f223a7694e25757045c5ad8d6e46e1b4",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT, normalized to the runtime glyph mask bounds",
+      "runtimeConsumer": "OrbGlyphTextMaskFactory; OrbGlyphFinalRenderer",
+      "usagePolicy": "B_MASK_BOUNDS_CALIBRATION_AND_ARCLENGTH_PROGRESS_MAP",
+      "classification": "B_DIRECT_GLYPH_GEOMETRY_FOR_CRUCIAN_ONLY",
+      "bytes": 65413
+    },
+    {
+      "resourceId": "crystal_material_preset",
+      "sourcePath": "06_CRYSTAL_MATERIAL/CRYSTAL_MATERIAL_EXECUTION_PRESET.json",
+      "sourceSha256": "7181192143f9107b1eabb74495f948757da68f938202008520f548ccee0cefc1",
+      "sourceFiles": [
+        {
+          "path": "06_CRYSTAL_MATERIAL/CRYSTAL_MATERIAL_EXECUTION_PRESET.json",
+          "sha256": "7181192143f9107b1eabb74495f948757da68f938202008520f548ccee0cefc1"
+        }
+      ],
+      "productionPath": "transition_visual_execution/v1_1/CRYSTAL_MATERIAL_PRESET.json",
+      "productionSha256": "e01522466541ad11f65d1a76ff8d20f5defae17f6529784d1e3aac706b7e6976",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "sRGB inputs decoded for shading; source fields cropped to V1.1 glyph ROI",
+      "runtimeConsumer": "OrbGlyphFinalRenderer; OrbGlyphShaders.FINAL_GLYPH_FRAGMENT",
+      "usagePolicy": "A_SHADER_UNIFORMS_AND_LINEARIZED_PARAMETERS",
+      "classification": "B_AUTHORED_INITIAL_PARAMETERS_NOT_PHYSICAL_RECOVERY",
+      "bytes": 1887
+    },
+    {
+      "resourceId": "crucian_glyph_fill_mask",
+      "sourcePath": "06_CRYSTAL_MATERIAL/GLYPH_FILL_MASK.png",
+      "sourceSha256": "17108d24ad8c43344cf828a65dc364e9201190afaf7b58c19f3ab047657a5b1b",
+      "productionPath": "transition_visual_execution/v1_1/material/glyph_fill_mask.png",
+      "productionSha256": "1378d95e2f6374a78b25651b310f1f9409f8c243470bcce5a8e56ec8218fed24",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "cropped glyph ROI from 1254x1254 SCENE_CANVAS_PX_TOP_LEFT",
+      "runtimeConsumer": "OrbGlyphFinalRenderer and corresponding GLSL sampler",
+      "usagePolicy": "sample only for the crucian glyph profile; dynamically generated glyph alpha remains authoritative",
+      "classification": "B_CROPPED_AND_BOUND_IN_GPU_FINAL_GLYPH_SHADER",
+      "bytes": 54914,
+      "cropRectPx": [
+        141,
+        366,
+        1113,
+        908
+      ]
+    },
+    {
+      "resourceId": "crucian_glyph_sdf",
+      "sourcePath": "06_CRYSTAL_MATERIAL/GLYPH_SDF.png",
+      "sourceSha256": "cdafc3da996f8f0fe914069f8327dda31dd4681c52a9575a8128d6b98cfa7d5e",
+      "productionPath": "transition_visual_execution/v1_1/material/glyph_sdf.png",
+      "productionSha256": "34e484932a0c35ba9f67c4daf4120f99adbe2d5ce740cdd3be58961e83c91613",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "cropped glyph ROI from 1254x1254 SCENE_CANVAS_PX_TOP_LEFT",
+      "runtimeConsumer": "OrbGlyphFinalRenderer and corresponding GLSL sampler",
+      "usagePolicy": "sample only for the crucian glyph profile; dynamically generated glyph alpha remains authoritative",
+      "classification": "B_CROPPED_AND_BOUND_IN_GPU_FINAL_GLYPH_SHADER",
+      "bytes": 60224,
+      "cropRectPx": [
+        141,
+        366,
+        1113,
+        908
+      ]
+    },
+    {
+      "resourceId": "crucian_glyph_height_field",
+      "sourcePath": "06_CRYSTAL_MATERIAL/GLYPH_HEIGHT_FIELD.png",
+      "sourceSha256": "0a89eea290e2f665e0ec818672abb5df3feba08f475227f50cbdbb903177f773",
+      "productionPath": "transition_visual_execution/v1_1/material/glyph_height_field.png",
+      "productionSha256": "462ca20938e40ad568d58be6a93aa1cbc20dbdb11b2054543ea32adb7c293f50",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "cropped glyph ROI from 1254x1254 SCENE_CANVAS_PX_TOP_LEFT",
+      "runtimeConsumer": "OrbGlyphFinalRenderer and corresponding GLSL sampler",
+      "usagePolicy": "sample only for the crucian glyph profile; dynamically generated glyph alpha remains authoritative",
+      "classification": "B_CROPPED_AND_BOUND_IN_GPU_FINAL_GLYPH_SHADER",
+      "bytes": 35187,
+      "cropRectPx": [
+        141,
+        366,
+        1113,
+        908
+      ]
+    },
+    {
+      "resourceId": "crucian_glyph_normal_map",
+      "sourcePath": "06_CRYSTAL_MATERIAL/GLYPH_NORMAL_MAP.png",
+      "sourceSha256": "cde2da04cea0ede18752fc7ae0afb98d069a8ce7acf67eecb4d5f9c97115c0f9",
+      "productionPath": "transition_visual_execution/v1_1/material/glyph_normal_map.png",
+      "productionSha256": "c62642f85b4ef399a467e7162ebee7267ab03788eec5f6f988dd18cf677cb81a",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "cropped glyph ROI from 1254x1254 SCENE_CANVAS_PX_TOP_LEFT",
+      "runtimeConsumer": "OrbGlyphFinalRenderer and corresponding GLSL sampler",
+      "usagePolicy": "sample only for the crucian glyph profile; dynamically generated glyph alpha remains authoritative",
+      "classification": "B_CROPPED_AND_BOUND_IN_GPU_FINAL_GLYPH_SHADER",
+      "bytes": 56284,
+      "cropRectPx": [
+        141,
+        366,
+        1113,
+        908
+      ]
+    },
+    {
+      "resourceId": "crucian_glyph_bevel_field",
+      "sourcePath": "06_CRYSTAL_MATERIAL/GLYPH_BEVEL_FIELD.png",
+      "sourceSha256": "7b3ea0424813d86031a39131652bc65b798049a35de76f6adae78b502074fd6e",
+      "productionPath": "transition_visual_execution/v1_1/material/glyph_bevel_field.png",
+      "productionSha256": "e77b2371ff7020b0bf2501a8fb1e69d125965ff2a4ad1402cdbe77d6923a6877",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "cropped glyph ROI from 1254x1254 SCENE_CANVAS_PX_TOP_LEFT",
+      "runtimeConsumer": "OrbGlyphFinalRenderer and corresponding GLSL sampler",
+      "usagePolicy": "sample only for the crucian glyph profile; dynamically generated glyph alpha remains authoritative",
+      "classification": "B_CROPPED_AND_BOUND_IN_GPU_FINAL_GLYPH_SHADER",
+      "bytes": 35128,
+      "cropRectPx": [
+        141,
+        366,
+        1113,
+        908
+      ]
+    },
+    {
+      "resourceId": "crucian_directional_highlight_mask",
+      "sourcePath": "06_CRYSTAL_MATERIAL/DIRECTIONAL_HIGHLIGHT_MASK.png",
+      "sourceSha256": "8148abf496fb7ce8e9fdcfe9d5728fb6f35e00a064b16874e34409dc8172f9ee",
+      "productionPath": "transition_visual_execution/v1_1/material/directional_highlight_mask.png",
+      "productionSha256": "ffed793ad148f71631f6bc9314fce30aa0da8521e17a9741779e6eb06ce20ec7",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "cropped glyph ROI from 1254x1254 SCENE_CANVAS_PX_TOP_LEFT",
+      "runtimeConsumer": "OrbGlyphFinalRenderer and corresponding GLSL sampler",
+      "usagePolicy": "sample only for the crucian glyph profile; dynamically generated glyph alpha remains authoritative",
+      "classification": "B_CROPPED_AND_BOUND_IN_GPU_FINAL_GLYPH_SHADER",
+      "bytes": 12447,
+      "cropRectPx": [
+        141,
+        366,
+        1113,
+        908
+      ]
+    },
+    {
+      "resourceId": "crucian_gold_edge_profile",
+      "sourcePath": "06_CRYSTAL_MATERIAL/GOLD_EDGE_PROFILE.png",
+      "sourceSha256": "80a76e55e18db0b1879ca1899fe1c1ca8907f3c06fe5d95cef98bf5fc74730f8",
+      "productionPath": "transition_visual_execution/v1_1/material/gold_edge_profile.png",
+      "productionSha256": "3a4f5482ca8345671cef9ffb8813f134bdd89cbfc9327fe3e4c196d3ab2f3fa2",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "cropped glyph ROI from 1254x1254 SCENE_CANVAS_PX_TOP_LEFT",
+      "runtimeConsumer": "OrbGlyphFinalRenderer and corresponding GLSL sampler",
+      "usagePolicy": "sample only for the crucian glyph profile; dynamically generated glyph alpha remains authoritative",
+      "classification": "B_CROPPED_AND_BOUND_IN_GPU_FINAL_GLYPH_SHADER",
+      "bytes": 26166,
+      "cropRectPx": [
+        141,
+        366,
+        1113,
+        908
+      ]
+    },
+    {
+      "resourceId": "crucian_volume_glow_profile",
+      "sourcePath": "06_CRYSTAL_MATERIAL/VOLUME_GLOW_PROFILE.png",
+      "sourceSha256": "246c9b4ee92231254941e646eacbc1d8de1635c9d8f63497477693803723df94",
+      "productionPath": "transition_visual_execution/v1_1/material/volume_glow_profile.png",
+      "productionSha256": "a5923c0709c9f5ec14bf55ef6550624ed60cff51c7f03c3ef5bee23f9467f144",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "cropped glyph ROI from 1254x1254 SCENE_CANVAS_PX_TOP_LEFT",
+      "runtimeConsumer": "OrbGlyphFinalRenderer and corresponding GLSL sampler",
+      "usagePolicy": "sample only for the crucian glyph profile; dynamically generated glyph alpha remains authoritative",
+      "classification": "B_CROPPED_AND_BOUND_IN_GPU_FINAL_GLYPH_SHADER",
+      "bytes": 69792,
+      "cropRectPx": [
+        141,
+        366,
+        1113,
+        908
+      ]
+    },
+    {
+      "resourceId": "six_frame_timeline",
+      "sourcePath": "07_TIMELINE/SIX_FRAME_VISUAL_EXECUTION_TIMELINE.json",
+      "sourceSha256": "30df6747c465483f0771bf2f7f0d9e6cbb309f7b54442b32b668a6d98a902d97",
+      "sourceFiles": [
+        {
+          "path": "07_TIMELINE/SIX_FRAME_VISUAL_EXECUTION_TIMELINE.json",
+          "sha256": "30df6747c465483f0771bf2f7f0d9e6cbb309f7b54442b32b668a6d98a902d97"
+        }
+      ],
+      "productionPath": "transition_visual_execution/v1_1/TIMELINE.json",
+      "productionSha256": "8dd75ed9b2473f6c622c12317d1e659bd5d217f112c00e66a3a81d3a489b0cca",
+      "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "coordinateSpace": "single elapsed runtime clock in milliseconds",
+      "runtimeConsumer": "OrbGlyphTransitionController; OrbGlyphTransitionRenderer",
+      "usagePolicy": "A_RETAIN_EXISTING_T0_PRESENT_AND_3200MS_CLOCK",
+      "classification": "A_DIRECT_TIMING_CONTRACT",
+      "bytes": 413
+    }
+  ],
+  "exclusions": [
+    "V1.0/V1.1 ZIP archives",
+    "reference storyboard PNG",
+    "offline preview videos and images",
+    "unselected trace candidates",
+    "V1.0 Water Contribution Mask proxy",
+    "V1.1 dissolved field images marked offline-only"
+  ]
+}

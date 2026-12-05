@@ -1,0 +1,108 @@
+{
+  "schema": "water-world-v21-p0-02-r1_1-milestone-ledger/1.0",
+  "taskId": "WATER_WORLD_V21_HIGH_FIDELITY_PRODUCTION_P0_02_R1_1",
+  "startingMainSha": "4543f54dc5dc38a5b433fa9f32897b6724e4d574",
+  "status": "PRODUCTION_IMPLEMENTATION_COMPLETE_DEVICE_QA_PENDING",
+  "gates": [
+    {
+      "id": "G01",
+      "status": "STATIC_VERIFIED",
+      "evidence": "Main-only policy, task authorization, and starting Main SHA recorded."
+    },
+    {
+      "id": "G02",
+      "status": "UNIT_TEST_VERIFIED",
+      "evidence": "APK asset manifest SHA/size checks and production resource consumer tests."
+    },
+    {
+      "id": "G03",
+      "status": "STATIC_VERIFIED",
+      "evidence": "Base Water World renderer/render graph retained; frozen archive gate passed."
+    },
+    {
+      "id": "G04",
+      "status": "STATIC_VERIFIED",
+      "evidence": "Trigger button constrained to 118dp and single-line ellipsized label."
+    },
+    {
+      "id": "G05",
+      "status": "NOT_RUN",
+      "evidence": "No local Android device/emulator; true UI click remains device QA."
+    },
+    {
+      "id": "G06",
+      "status": "STATIC_VERIFIED",
+      "evidence": "Renderer uses normalized directional front with bounded edge noise; no GPU visual review yet."
+    },
+    {
+      "id": "G07",
+      "status": "STATIC_VERIFIED",
+      "evidence": "Per-object mask rendering and behavior-specific residual visibility are wired; fish shape visual review pending."
+    },
+    {
+      "id": "G08",
+      "status": "UNIT_TEST_VERIFIED",
+      "evidence": "38 source bindings map to 14 bound route identities; object and particle lineage contract tests pass."
+    },
+    {
+      "id": "G09",
+      "status": "UNIT_TEST_VERIFIED",
+      "evidence": "Particle release time is derived from per-object dissolve-front projection and included in lineage digest."
+    },
+    {
+      "id": "G10",
+      "status": "UNIT_TEST_VERIFIED",
+      "evidence": "43 authored stroke chains map to continuous alpha-mask progress; all ink pixels receive a progress sample."
+    },
+    {
+      "id": "G11",
+      "status": "STATIC_VERIFIED",
+      "evidence": "Eight production material fields feed named GLSL samplers; real GPU render remains pending."
+    },
+    {
+      "id": "G12",
+      "status": "UNIT_TEST_VERIFIED",
+      "evidence": "Six-frame resource timeline and bound-path phase visibility remain nonzero through KF06."
+    },
+    {
+      "id": "G13",
+      "status": "UNIT_TEST_VERIFIED",
+      "evidence": "Frozen keyframes 0/320/960/1760/2560/3200ms."
+    },
+    {
+      "id": "G14",
+      "status": "UNIT_TEST_VERIFIED",
+      "evidence": "All 15 catalog species generate FULL, nonempty glyph masks with verified font hashes."
+    },
+    {
+      "id": "G15",
+      "status": "NOT_RUN",
+      "evidence": "Multi-species Android runtime unavailable in this workspace."
+    },
+    {
+      "id": "G16",
+      "status": "NOT_RUN",
+      "evidence": "Three independent physical-device runs not performed."
+    },
+    {
+      "id": "G17",
+      "status": "UNIT_TEST_VERIFIED",
+      "evidence": "Frozen 82-capture/ReadyBundle regression suite included; archive preflight passed."
+    },
+    {
+      "id": "G18",
+      "status": "STATIC_VERIFIED",
+      "evidence": "Runtime consumers now emit visual-resource upload and per-keyframe overlay draw diagnostics; no real attempt log exists without device runtime."
+    },
+    {
+      "id": "G19",
+      "status": "FAIL",
+      "evidence": "Compile, lint, APK assemblies pass. Full unit suite has one unchanged historical E05 failure (285/286)."
+    },
+    {
+      "id": "G20",
+      "status": "NOT_RUN",
+      "evidence": "Source commit/push and exact-HEAD CI artifact delivery are the remaining final steps."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.waterworld.WaterWorldAssetStagingIntegrationTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:11.912Z" hostname="a48c02fba99a" time="0.805">
+  <properties/>
+  <testcase name="stagingFailureReportPreservesStructuredCauseAndActiveGeneration" classname="com.example.waterworld.WaterWorldAssetStagingIntegrationTest" time="0.028"/>
+  <testcase name="productionStagingStagesSceneAndAllThirtyFiveV3AssetsFromAssetManager" classname="com.example.waterworld.WaterWorldAssetStagingIntegrationTest" time="0.774"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

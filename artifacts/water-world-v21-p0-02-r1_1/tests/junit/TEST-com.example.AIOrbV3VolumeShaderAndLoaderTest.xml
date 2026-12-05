@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AIOrbV3VolumeShaderAndLoaderTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:00.457Z" hostname="a48c02fba99a" time="0.113">
+  <properties/>
+  <testcase name="androidAssetManagerLoadsV3ManifestAndDecodesAll35LosslessWebpAssets" classname="com.example.AIOrbV3VolumeShaderAndLoaderTest" time="0.085"/>
+  <testcase name="v3ScenePipelineUsesSingleVolumeWithoutDuplicateInnerBowlAndPreservesOuterResidents" classname="com.example.AIOrbV3VolumeShaderAndLoaderTest" time="0.014"/>
+  <testcase name="coreGlassFragmentShaderImplementsV3Sampler3dVolumeRaymarchAndEliminatesFrontRightBlob" classname="com.example.AIOrbV3VolumeShaderAndLoaderTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

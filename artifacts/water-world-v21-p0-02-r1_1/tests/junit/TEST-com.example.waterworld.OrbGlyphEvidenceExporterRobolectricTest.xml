@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.waterworld.OrbGlyphEvidenceExporterRobolectricTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:06.764Z" hostname="a48c02fba99a" time="1.065">
+  <properties/>
+  <testcase name="partialExportRemainsExplicitlyPartialAndDoesNotRequireFullCaptureFiles" classname="com.example.waterworld.OrbGlyphEvidenceExporterRobolectricTest" time="0.93"/>
+  <testcase name="completeRuntimeEvidenceRequiresFinalFrameHashAndValidZip" classname="com.example.waterworld.OrbGlyphEvidenceExporterRobolectricTest" time="0.08"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

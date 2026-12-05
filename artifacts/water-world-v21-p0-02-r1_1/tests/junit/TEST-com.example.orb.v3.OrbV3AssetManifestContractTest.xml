@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.orb.v3.OrbV3AssetManifestContractTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:06.623Z" hostname="a48c02fba99a" time="0.047">
+  <properties/>
+  <testcase name="missingFirstOrLastSliceIsRejectedWithCountFailure" classname="com.example.orb.v3.OrbV3AssetManifestContractTest" time="0.012"/>
+  <testcase name="duplicatePrefixAndWrongRelativePathAreRejected" classname="com.example.orb.v3.OrbV3AssetManifestContractTest" time="0.008"/>
+  <testcase name="missingMapAndUnsupportedSchemaAreRejected" classname="com.example.orb.v3.OrbV3AssetManifestContractTest" time="0.01"/>
+  <testcase name="duplicateOrReorderedSliceIndexIsRejected" classname="com.example.orb.v3.OrbV3AssetManifestContractTest" time="0.008"/>
+  <testcase name="frozenManifestParsesOnlyWhenAllSchemaAndOrderingContractsMatch" classname="com.example.orb.v3.OrbV3AssetManifestContractTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

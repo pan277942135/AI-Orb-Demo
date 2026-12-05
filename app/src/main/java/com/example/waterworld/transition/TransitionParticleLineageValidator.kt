@@ -104,6 +104,8 @@ internal object TransitionParticleLineageValidator {
             ) invalid("dissolveJoin:$index")
             if (!particle.sourceX.isFinite() || !particle.sourceY.isFinite() || !particle.sourceZ.isFinite() ||
                 !particle.targetGlyphX.isFinite() || !particle.targetGlyphY.isFinite() ||
+                !particle.releaseTimeMs.isFinite() || particle.releaseTimeMs < 0f ||
+                particle.authoredPathId?.isBlank() == true || particle.targetStrokeId?.isBlank() == true ||
                 particle.sourceX !in 0f..TransitionSourceRegistry.CANVAS_SIZE.toFloat() ||
                 particle.sourceY !in 0f..TransitionSourceRegistry.CANVAS_SIZE.toFloat() ||
                 particle.sourceZ !in 0f..1f ||
@@ -116,7 +118,9 @@ internal object TransitionParticleLineageValidator {
             }
             canonical.append(index).append('|').append(particle.sourceObjectId).append('|')
                 .append(particle.sourceGroupId).append('|').append(particle.sourceMaskId).append('|')
-                .append(particle.sourceSampleIndex).append('|').append(particle.sourceSliceIndex ?: -1).append('\n')
+                .append(particle.sourceSampleIndex).append('|').append(particle.sourceSliceIndex ?: -1).append('|')
+                .append(particle.releaseTimeMs).append('|').append(particle.authoredPathId ?: "").append('|')
+                .append(particle.targetStrokeId ?: "").append('\n')
         }
         if (particleByGroup != data.particleCountByGroup) invalid("reportedGroupCounts")
         if (particleByGroup.keys != groups.keys) invalid("missingParticleGroups")

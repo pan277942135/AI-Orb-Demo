@@ -1,0 +1,3136 @@
+{
+  "schema": "water-world-v21-p0-02-object-behavior/1.0",
+  "sourceSchema": "water-world-v2.1-object-dissolve-behavior/1.1",
+  "sourceSha256": "a2eed256b018235c77712ff9d4ad61cc13a8d6966297a9f061cbe667f7762c3b",
+  "coordinateSpace": "SCENE_CANVAS_PX_TOP_LEFT",
+  "objects": [
+    {
+      "objectId": "A01_back_upper_left",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:A01",
+      "releaseStartMs": 150,
+      "releaseEndMs": 2870,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "750269f4afda42759121f7215dc3ec6d555c793b7ffcc9ed0e50620099505ec6"
+    },
+    {
+      "objectId": "A01_front_left_embrace",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:A01",
+      "releaseStartMs": 172,
+      "releaseEndMs": 2852,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "abb0664b7b3d9fe9d735dda6694b19783f880b3bbeade230ae940c6116aba93b"
+    },
+    {
+      "objectId": "A02_back_lower_halo",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:A02",
+      "releaseStartMs": 194,
+      "releaseEndMs": 2834,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "adee7714f19750a2c0cf38d76e5e36551d526c54820c280cc40d03a9faa40382"
+    },
+    {
+      "objectId": "A02_front_lower_strand",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:A02",
+      "releaseStartMs": 216,
+      "releaseEndMs": 2870,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "b87de7208879ea9da4705361958b16b176537a56d2548d3a4de0b521c55e6d91"
+    },
+    {
+      "objectId": "C01_back_lower_thread",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:C01",
+      "releaseStartMs": 150,
+      "releaseEndMs": 2852,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "3916bb9dd3191abae9f67f19f89b31988357e790654ac921ec5b42945619eee0"
+    },
+    {
+      "objectId": "C01_front_lower_right",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:C01",
+      "releaseStartMs": 172,
+      "releaseEndMs": 2834,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "60bf1cb4d7fd707bb658afd24b65a83ed02c253bf19d32257a4e10b1c2084116"
+    },
+    {
+      "objectId": "G01_back_arch",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:G01",
+      "releaseStartMs": 194,
+      "releaseEndMs": 2870,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "56465ecd8cffd4d06af81281671bf5f9e94266bf990e06d8cccc5391398ef56a"
+    },
+    {
+      "objectId": "G01_back_outer_veil",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:G01",
+      "releaseStartMs": 216,
+      "releaseEndMs": 2852,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "39f745a0dff5bba174e7b54c0805d46bb9a425144db4c76c56ee706cdbc30d82"
+    },
+    {
+      "objectId": "G01_front_lower_sweep",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:G01",
+      "releaseStartMs": 150,
+      "releaseEndMs": 2834,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "e60ceb85f8e1bfe64d764f0517f22c3738ad1a915a26617e85510e61b27afa18"
+    },
+    {
+      "objectId": "G02_back_right_rim",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:G02",
+      "releaseStartMs": 172,
+      "releaseEndMs": 2870,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "ba1585e731704c0ef645d01ef24ae2042766e16db8bb3b3fc85cf19d54099346"
+    },
+    {
+      "objectId": "G02_back_upper_arc",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:G02",
+      "releaseStartMs": 194,
+      "releaseEndMs": 2852,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "ad15321c5d05cf6647ff974adc7ca40baf041f270c73970d4c5bbccc0e060d31"
+    },
+    {
+      "objectId": "G02_back_upper_hairline",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:G02",
+      "releaseStartMs": 216,
+      "releaseEndMs": 2834,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "62aaf4b32cb1c8fd9cc51f9805971ce348d21d98c81fd3f19573eb22920187c4"
+    },
+    {
+      "objectId": "G02_front_right_embrace",
+      "behaviorType": "RESIDENT_RIBBON",
+      "sourceGroupId": "resident:G02",
+      "releaseStartMs": 150,
+      "releaseEndMs": 2870,
+      "residualVisibility": 0.22,
+      "dissolveFrontDirection": "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.22
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "RESIDENT_SEGMENT_MASK",
+      "sourceMaskSha256": "d22277b999582dbfb001cc6ad6144dfc96532d2111cbc1be42ba19d8e2600e32"
+    },
+    {
+      "objectId": "IB01",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB01",
+      "releaseStartMs": 622,
+      "releaseEndMs": 3182,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "40b387391ebbbc715e623a738f4a29521e6d86640fbd0485993b70b50e629a86"
+    },
+    {
+      "objectId": "IB02",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB02",
+      "releaseStartMs": 644,
+      "releaseEndMs": 3164,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "26cf4854d8621ddaab782e1ac896ae6c92d29ab172daec85543f779560ad2433"
+    },
+    {
+      "objectId": "IB03",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB03",
+      "releaseStartMs": 666,
+      "releaseEndMs": 3200,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "b4ebad1a08a6acec68576340465cce233234bd98bbd9c5f292ef13d61bb2d713"
+    },
+    {
+      "objectId": "IB04",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB04",
+      "releaseStartMs": 600,
+      "releaseEndMs": 3182,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "a9b7569df8c2b5f6cd5ee34d12c6c9e52974aca2a373a9b343384958cfff87f3"
+    },
+    {
+      "objectId": "IB05",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB05",
+      "releaseStartMs": 622,
+      "releaseEndMs": 3164,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "7286056f1debc285a28097637842e19445696799e9ef1e3bba860433cabcbb1c"
+    },
+    {
+      "objectId": "IB06",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB06",
+      "releaseStartMs": 644,
+      "releaseEndMs": 3200,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "76cea00bdab6d04c0dd652079122a5a3f72d466fcb46708af7b6d57b1e8cc309"
+    },
+    {
+      "objectId": "IB07",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB07",
+      "releaseStartMs": 666,
+      "releaseEndMs": 3182,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "8e8eb5ebdfd6e33dac0b3955501bbef0888b7da60cab2e0ec688b659b22f9017"
+    },
+    {
+      "objectId": "IB08",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB08",
+      "releaseStartMs": 600,
+      "releaseEndMs": 3164,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "90c5596ab50b1bf6d9088b843b2100cf7ea486d67b8ece29dd1383480d90de3e"
+    },
+    {
+      "objectId": "IB09",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB09",
+      "releaseStartMs": 622,
+      "releaseEndMs": 3200,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "475d7eb007e7d61e88b59e0359c65fbdb7e801e9d2ef3f140cf850302d938780"
+    },
+    {
+      "objectId": "IB10",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB10",
+      "releaseStartMs": 644,
+      "releaseEndMs": 3182,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "9879f73e5966c3e49f41abcca730133162fdf59b50bd6f8cf4872ef9b9175762"
+    },
+    {
+      "objectId": "IB11",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB11",
+      "releaseStartMs": 666,
+      "releaseEndMs": 3164,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "0daa67d7013484a006b668aadfbec6b136195b53e34f94eda9a5cd239fb512a8"
+    },
+    {
+      "objectId": "IB12",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB12",
+      "releaseStartMs": 600,
+      "releaseEndMs": 3200,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "b86b59d7d9cb6d46d73321013d9d487f774f4d62f55651a4f42e75fa47ea884e"
+    },
+    {
+      "objectId": "IB13",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB13",
+      "releaseStartMs": 622,
+      "releaseEndMs": 3182,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "1a7333ce5cf35a706c13b2cf627245fb21d02562a53f3be76fbb927931033b49"
+    },
+    {
+      "objectId": "IB14",
+      "behaviorType": "BUBBLE_DROPLET",
+      "sourceGroupId": "orb_core:IB14",
+      "releaseStartMs": 644,
+      "releaseEndMs": 3164,
+      "residualVisibility": 0.32,
+      "dissolveFrontDirection": "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "6f488bc4d41b9d890690067a196b7bd3e0b99eb2b17bbd03db7dd53646c599eb"
+    },
+    {
+      "objectId": "WW_FISH_01",
+      "behaviorType": "FISH_LIQUID_FORM",
+      "sourceGroupId": "four_fish:WW_FISH_01",
+      "releaseStartMs": 526,
+      "releaseEndMs": 2480,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "3f47220708ba34cb5787106d88ea37f0cf44b81477aa17a55f068ff04d4c896b"
+    },
+    {
+      "objectId": "WW_FISH_02",
+      "behaviorType": "FISH_LIQUID_FORM",
+      "sourceGroupId": "four_fish:WW_FISH_02",
+      "releaseStartMs": 460,
+      "releaseEndMs": 2462,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "404039019f177f8f31e5b42cc916e350e101a74246bc901baffdc7bd23cc5b6e"
+    },
+    {
+      "objectId": "WW_FISH_03",
+      "behaviorType": "FISH_LIQUID_FORM",
+      "sourceGroupId": "four_fish:WW_FISH_03",
+      "releaseStartMs": 482,
+      "releaseEndMs": 2444,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "b68953fe4adcefbb62659f961b42b019742d3f94404ee68d5eb52cf22f39fb55"
+    },
+    {
+      "objectId": "WW_FISH_04",
+      "behaviorType": "FISH_LIQUID_FORM",
+      "sourceGroupId": "four_fish:WW_FISH_04",
+      "releaseStartMs": 504,
+      "releaseEndMs": 2480,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "04d54c39af46e61b7bb1701ed1a4aa3dfe04876eeb3a88ddab7a02f6ab3ef85c"
+    },
+    {
+      "objectId": "far_plant_left_bg",
+      "behaviorType": "PLANT_FLOW",
+      "sourceGroupId": "orb_core:far_plant_left_bg",
+      "releaseStartMs": 366,
+      "releaseEndMs": 1982,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "78f0a5a3bb74edf307bc763d9bb1b05a8b89b90960e6db6e36ab8f03246342ee"
+    },
+    {
+      "objectId": "far_plant_mid_bg",
+      "behaviorType": "PLANT_FLOW",
+      "sourceGroupId": "orb_core:far_plant_mid_bg",
+      "releaseStartMs": 300,
+      "releaseEndMs": 1964,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "ab1ec786d89ed16d6f8fffd95ea6987de00fec5483dcf3af319b5f5a834a1cf8"
+    },
+    {
+      "objectId": "far_plant_right_bg",
+      "behaviorType": "PLANT_FLOW",
+      "sourceGroupId": "orb_core:far_plant_right_bg",
+      "releaseStartMs": 322,
+      "releaseEndMs": 2000,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "e4f1ac96dbbe8e22d9f2ed884a553a47831dd8122f9c0aa0db7189957e9df4bf"
+    },
+    {
+      "objectId": "far_rock_left_bg",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceGroupId": "orb_core:far_rock_left_bg",
+      "releaseStartMs": 694,
+      "releaseEndMs": 2102,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "560b585638bf2f2c041dc21068d714aebd2da810de24b85d46e76d9dcb4f9564"
+    },
+    {
+      "objectId": "far_rock_right_bg",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceGroupId": "orb_core:far_rock_right_bg",
+      "releaseStartMs": 716,
+      "releaseEndMs": 2084,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "c75264f24682e265366085302a557a8b86ce88e78d68590f24c06b7210b1f2fc"
+    },
+    {
+      "objectId": "plant_left",
+      "behaviorType": "PLANT_FLOW",
+      "sourceGroupId": "orb_core:plant_left",
+      "releaseStartMs": 300,
+      "releaseEndMs": 2000,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "a67e17a95481cd1919ce4ce4e1b546dcee5748036b8cacfee854e03b40b26169"
+    },
+    {
+      "objectId": "plant_mid_sprout",
+      "behaviorType": "PLANT_FLOW",
+      "sourceGroupId": "orb_core:plant_mid_sprout",
+      "releaseStartMs": 322,
+      "releaseEndMs": 1982,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "061af9c9991659d4f7723475f21e03fad4d08c88c9a49cddcd9c7e31d7e6b2ba"
+    },
+    {
+      "objectId": "plant_right",
+      "behaviorType": "PLANT_FLOW",
+      "sourceGroupId": "orb_core:plant_right",
+      "releaseStartMs": 344,
+      "releaseEndMs": 1964,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "23742174611d1d4c33ae7594a9ff8db9a73167c5b7de952eeccc79d65e9a2a4c"
+    },
+    {
+      "objectId": "rock_01",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceGroupId": "orb_core:rock_01",
+      "releaseStartMs": 716,
+      "releaseEndMs": 2120,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "d851010ee3a3d0e923e73095e1c233ffae34e5f30679933850327a51ad63971b"
+    },
+    {
+      "objectId": "rock_02",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceGroupId": "orb_core:rock_02",
+      "releaseStartMs": 650,
+      "releaseEndMs": 2102,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "ff5a8af10f6ba3e72831e344cf6145ad7b6a530e159cae1cf4269222ab90ed87"
+    },
+    {
+      "objectId": "rock_03",
+      "behaviorType": "ROCK_RELEASE",
+      "sourceGroupId": "orb_core:rock_03",
+      "releaseStartMs": 672,
+      "releaseEndMs": 2084,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "SURFACE_TO_STREAM_RADIAL_RELEASE",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "PROJECTED_COVERAGE_MASK",
+      "sourceMaskSha256": "8eed9ce9124ff8c62fcf4602696eda0e3b267f318a7e2619ee11909f1dd0b90d"
+    },
+    {
+      "objectId": "sphere_back",
+      "behaviorType": "GLASS_SHELL",
+      "sourceGroupId": "orb_core:sphere_back",
+      "releaseStartMs": 224,
+      "releaseEndMs": 920,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "TOP_LEFT_TO_LOWER_RIGHT_CURVED_TEARDOWN",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "OUTER_WATER_ORBIT",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "CONTRIBUTION_MASK",
+      "sourceMaskSha256": "fe611ca48b9ecdcbab6ab3c9b4145effd00ed64df3cc959783c59e2b559570e4"
+    },
+    {
+      "objectId": "sphere_front",
+      "behaviorType": "GLASS_SHELL",
+      "sourceGroupId": "orb_core:sphere_front",
+      "releaseStartMs": 246,
+      "releaseEndMs": 902,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "TOP_LEFT_TO_LOWER_RIGHT_CURVED_TEARDOWN",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "OUTER_WATER_ORBIT",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "CONTRIBUTION_MASK",
+      "sourceMaskSha256": "18275807de4f92f7e899cff2a0c3a74ea4fcc6883fca7f2aa58e6a69f04971a7"
+    },
+    {
+      "objectId": "underwater_caustics_lighting",
+      "behaviorType": "CAUSTIC_LIGHT",
+      "sourceGroupId": "orb_core:underwater_caustics_lighting",
+      "releaseStartMs": 300,
+      "releaseEndMs": 1884,
+      "residualVisibility": 0.16,
+      "dissolveFrontDirection": "DOWNSTREAM_DIMMING",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.16
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "GLYPH_TARGET_CRUCIAN",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "CONTRIBUTION_MASK",
+      "sourceMaskSha256": "18f9eee11215c63955a1243de519881f05b21351bfe07a5ad6c4e34a505dfc51"
+    },
+    {
+      "objectId": "water",
+      "behaviorType": "WATER_VOLUME",
+      "sourceGroupId": "orb_core:water",
+      "releaseStartMs": 322,
+      "releaseEndMs": 1880,
+      "residualVisibility": 0.0,
+      "dissolveFrontDirection": "WIDE_OUTWARD_AND_DOWNSTREAM",
+      "shapeRetentionCurve": {
+        "keys": [
+          [
+            0,
+            1
+          ],
+          [
+            0.1,
+            0.96
+          ],
+          [
+            0.3,
+            0.82
+          ],
+          [
+            0.5,
+            0.58
+          ],
+          [
+            0.75,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
+        ],
+        "interpolation": "SMOOTHSTEP"
+      },
+      "particleReleaseCurve": {
+        "keys": [
+          [
+            0,
+            0
+          ],
+          [
+            0.22,
+            0.12
+          ],
+          [
+            0.55,
+            0.66
+          ],
+          [
+            0.8,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "interpolation": "CUBIC_EASE",
+        "releaseStyle": "SHAPE_PRESERVING_LIQUID_FRAGMENT_TO_CONTINUOUS_STREAM"
+      },
+      "flowTargetId": "OUTER_WATER_ORBIT",
+      "depthPolicy": "KEEP_SOURCE_DEPTH_UNTIL_RELEASE_START_THEN_INTERLEAVE_STREAMS_BY_DEPTH_ORDER",
+      "maskType": "CONTRIBUTION_MASK",
+      "sourceMaskSha256": "64c202f2f027d54a9eada4bf818d00ce14badd8ff09299c5ca88df65476d56d3"
+    }
+  ]
+}

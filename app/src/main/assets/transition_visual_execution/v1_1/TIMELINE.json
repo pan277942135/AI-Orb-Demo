@@ -1,0 +1,15 @@
+{
+  "schema": "water-world-v21-p0-02-timeline/1.0",
+  "sourceSchema": "water-world-v2.1-six-frame-visual-execution-timeline/1.1",
+  "sourceSha256": "30df6747c465483f0771bf2f7f0d9e6cbb309f7b54442b32b668a6d98a902d97",
+  "durationMs": 3200,
+  "keyframeMs": [
+    0,
+    320,
+    960,
+    1760,
+    2560,
+    3200
+  ],
+  "recordingTimeMapStatus": "UNRESOLVED; do not map screenshot seconds to runtime milliseconds"
+}

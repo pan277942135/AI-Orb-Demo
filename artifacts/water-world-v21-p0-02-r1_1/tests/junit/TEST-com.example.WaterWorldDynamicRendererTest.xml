@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldDynamicRendererTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:03.840Z" hostname="a48c02fba99a" time="0.045">
+  <properties/>
+  <testcase name="t03_residentPlantRockDrawIdResolutionCoversAllSceneBindings" classname="com.example.WaterWorldDynamicRendererTest" time="0.015"/>
+  <testcase name="t04_shadersDeclareAllWork3DynamicUniformsAndKeepT0CompatibleMath" classname="com.example.WaterWorldDynamicRendererTest" time="0.008"/>
+  <testcase name="t02_fishAndBubbleModelMatricesAreExactIdentityAtT0AndSmoothAtTGreaterThan0" classname="com.example.WaterWorldDynamicRendererTest" time="0.009"/>
+  <testcase name="t01_subdividedPlantQuadPreservesExactCornersAndProduces6x12Grid" classname="com.example.WaterWorldDynamicRendererTest" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

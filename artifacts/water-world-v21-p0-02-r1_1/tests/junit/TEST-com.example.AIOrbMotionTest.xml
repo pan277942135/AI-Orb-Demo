@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AIOrbMotionTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:11:57.816Z" hostname="a48c02fba99a" time="0.008">
+  <properties/>
+  <testcase name="energyHighlightCenterGuardAttenuatesCoreInteriorUsingScaledRadius" classname="com.example.AIOrbMotionTest" time="0.001"/>
+  <testcase name="pauseFreezesAllPhasesAndResumeContinuesWithoutJump" classname="com.example.AIOrbMotionTest" time="0.0"/>
+  <testcase name="coreRotationAxisIsNormalizedAndMatrixIsProperOrthogonal" classname="com.example.AIOrbMotionTest" time="0.002"/>
+  <testcase name="deltaClampingPreventsFrameHitchTeleport" classname="com.example.AIOrbMotionTest" time="0.0"/>
+  <testcase name="isolateCoreDebugLocksOuterShellCompletelyWhileCoreRotates" classname="com.example.AIOrbMotionTest" time="0.0"/>
+  <testcase name="outerGlassModelAndAnalyticalInverseMultiplyToIdentity" classname="com.example.AIOrbMotionTest" time="0.001"/>
+  <testcase name="innerCoreRotatesUnmistakablyWhileOuterShellStaysOpticallyCalm" classname="com.example.AIOrbMotionTest" time="0.001"/>
+  <testcase name="coreShellScaleIndependentlyScalesCoreAndExactInverseMatrix" classname="com.example.AIOrbMotionTest" time="0.001"/>
+  <testcase name="residentCyclePhasesAreIndependentSeamlessAndFpsInvariant" classname="com.example.AIOrbMotionTest" time="0.0"/>
+  <testcase name="trajectoryIsConsistentAcross60FpsAnd20Fps" classname="com.example.AIOrbMotionTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

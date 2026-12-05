@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AIOrbV32ReferenceFittingTest" tests="10" skipped="0" failures="1" errors="0" timestamp="2026-12-05T01:12:00.027Z" hostname="a48c02fba99a" time="0.203">
+  <properties/>
+  <testcase name="v32_01_frozenMasterPngSha256AndDimensionsMatchLock" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.015"/>
+  <testcase name="v32_06_fittedResidentsMaintainFrozenPeriodsSmoothCurvatureAndBoundedRadii" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.012"/>
+  <testcase name="v32_03_masterFidelityV32LoadsFromAssetsWithExactParityToEmbeddedDefaults" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.013"/>
+  <testcase name="v32_05_candidateBCrystalLensActiveFoldNormalsAndPrecisionHighpIntInShaders" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.011"/>
+  <testcase name="v32_08_gpuReferenceCaptureVerticalFlipAndEvidenceSchemaContract" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.014"/>
+  <testcase name="v32_07_webpManifestAnd32SlicesMatchSha256Integrity" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.012"/>
+  <testcase name="v32_09_sceneInitializesWithMasterFidelityAndPreservesCavityOnlyPassIsolation" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.034"/>
+  <testcase name="v32_02_coordinateLockAndFittingReportsExistAndAlignWithMaster" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.039"/>
+  <testcase name="v32_04_stageACameraAndStageEOpticsHardGatesPassInVisualLoss" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.031">
+    <failure message="java.lang.AssertionError" type="java.lang.AssertionError">java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertTrue(Assert.java:53)
+	at com.example.AIOrbV32ReferenceFittingTest.v32_04_stageACameraAndStageEOpticsHardGatesPassInVisualLoss(AIOrbV32ReferenceFittingTest.kt:140)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.robolectric.RobolectricTestRunner$HelperTestRunner$1.evaluate(RobolectricTestRunner.java:547)
+	at org.robolectric.internal.SandboxTestRunner.lambda$executeInSandbox$4(SandboxTestRunner.java:427)
+	at org.robolectric.internal.SandboxTestRunner.runInSandbox(SandboxTestRunner.java:453)
+	at org.robolectric.internal.SandboxTestRunner.executeInSandbox(SandboxTestRunner.java:418)
+	at org.robolectric.internal.SandboxTestRunner$5.evaluate(SandboxTestRunner.java:403)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.robolectric.internal.SandboxTestRunner.access$000(SandboxTestRunner.java:64)
+	at org.robolectric.internal.SandboxTestRunner$4.evaluate(SandboxTestRunner.java:292)
+	at org.robolectric.internal.SandboxTestRunner$2.evaluate(SandboxTestRunner.java:259)
+	at org.robolectric.internal.SandboxTestRunner$3.lambda$evaluate$0(SandboxTestRunner.java:278)
+	at org.robolectric.internal.bytecode.Sandbox.lambda$runOnMainThreadWithClassLoader$1(Sandbox.java:110)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+</failure>
+  </testcase>
+  <testcase name="v32_10_dynamic360ContinuityAndReferenceLockedDeterminism" classname="com.example.AIOrbV32ReferenceFittingTest" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

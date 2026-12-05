@@ -30,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.R
 import com.example.BuildConfig
 import com.example.waterworld.transition.DemoSpeciesCatalog
+import com.example.waterworld.transition.OrbGlyphVisualExecutionResources
 import com.example.waterworld.transition.OrbGlyphTextMaskFactory
 import com.example.waterworld.transition.OrbGlyphTransitionController
 import com.example.waterworld.transition.OrbGlyphTransitionException
@@ -288,6 +289,7 @@ class WaterWorldPreviewActivity : Activity() {
     @Volatile private var transitionPrewarmRetryRequired: Boolean = false
     @Volatile private var transitionPrewarmRetryInProgress: Boolean = false
     @Volatile private var lastOrbGlyphPrewarmEventCount: Int = -1
+    @Volatile private var cachedVisualExecutionResources: OrbGlyphVisualExecutionResources? = null
     @Volatile private var lastOrbGlyphButtonEnabled: Boolean? = null
     @Volatile private var lastOrbGlyphButtonLabel: String? = null
     @Volatile private var lastLoggedTransitionUiState: OrbGlyphTransitionController.TransitionState? = null
@@ -474,6 +476,9 @@ class WaterWorldPreviewActivity : Activity() {
             alpha = 0.5f
             minHeight = dp(48)
             minimumHeight = dp(48)
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
@@ -505,7 +510,7 @@ class WaterWorldPreviewActivity : Activity() {
         topBar.addView(
             orbGlyphTriggerButton,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
+                dp(118),
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { marginStart = dp(8) },
         )
@@ -1220,7 +1225,12 @@ class WaterWorldPreviewActivity : Activity() {
                     transitionId = transitionId,
                     timestampNs = glyphBuildStartedNs,
                 )
-                val mask = OrbGlyphTextMaskFactory.createMask(species.displayNameZh, assets)
+                val visualResources = cachedVisualExecutionResources
+                    ?: OrbGlyphVisualExecutionResources.load(assets).also { cachedVisualExecutionResources = it }
+                val crucianStrokes = if (species.speciesKey == "crucian_carp") {
+                    visualResources.requireForCrucian()
+                } else null
+                val mask = OrbGlyphTextMaskFactory.createMask(species.displayNameZh, assets, crucianStrokes)
                 val glyphBuildCompletedAtNs = System.nanoTime()
                 val glyphBuildDurationNs = (glyphBuildCompletedAtNs - glyphBuildStartedNs).coerceAtLeast(0L)
                 recordOrbGlyphGateEvent(
@@ -1246,6 +1256,7 @@ class WaterWorldPreviewActivity : Activity() {
                     prewarmSnapshotFingerprint = acceptedPrewarm.snapshotFingerprint,
                     prewarmSceneGeneration = acceptedPrewarm.sceneGeneration,
                     prewarmGlContextGeneration = acceptedPrewarm.glContextGeneration,
+                    visualExecutionResources = visualResources,
                 )
                 pendingOrbGlyphTransitionRequest = request
                 activeAttemptStage = "T0_OFFSCREEN_PREPARATION"

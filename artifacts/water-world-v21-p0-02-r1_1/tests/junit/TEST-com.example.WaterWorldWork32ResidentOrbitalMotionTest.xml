@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.WaterWorldWork32ResidentOrbitalMotionTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:06.306Z" hostname="a48c02fba99a" time="0.315">
+  <properties/>
+  <testcase name="c07_all13FrozenMeshesPreserveDepthSafetyAcrossFull360Orbit" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.057"/>
+  <testcase name="c04_fiveResidentsAreBitDeterministicIndependentOfFrameCountOrFps" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.067"/>
+  <testcase name="c01_orbitalMathParametersAnglesPeriodsAndProvenance" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.011"/>
+  <testcase name="c08_residentRibbonVertexShaderStructureTransformOrderAndT0Bypass" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.008"/>
+  <testcase name="c12_continuous60SecondMotionAndP50P90DisplacementGatesAtT2AndT5" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.042"/>
+  <testcase name="c02_rodriguesMatrixOrthonormalityDetAxisInvarianceAndInverse" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.01"/>
+  <testcase name="c06_a01BackFrontSeamRemainsZeroPixelsAcrossAllTimestampsAndFull360Rotation" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.034"/>
+  <testcase name="c03_coreLocalTransformPreserves3DRadiusAndUsesRuntimeOpticalConfig" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.009"/>
+  <testcase name="c09_rendererUploadsAllWork32OrbitalUniformsWithoutPerSegmentMatrixAllocation" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.008"/>
+  <testcase name="c13_otherEcologyCore32Slices11Passes5OpticsAndFrozenArchivesUnchanged" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.024"/>
+  <testcase name="c11_staticT0RegressionDisablesOrbitAndPreservesExactStaticIdentity" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.008"/>
+  <testcase name="c05_thirteenSegmentsShareExactFiveParentResidentStates" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.009"/>
+  <testcase name="c10_timelinePlayPauseResumeResetSpeedScalingAndActivityLifecycle" classname="com.example.WaterWorldWork32ResidentOrbitalMotionTest" time="0.024"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

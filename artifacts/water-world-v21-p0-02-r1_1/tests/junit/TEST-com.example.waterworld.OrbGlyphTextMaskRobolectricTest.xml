@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.waterworld.OrbGlyphTextMaskRobolectricTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:07.835Z" hostname="a48c02fba99a" time="3.87">
+  <properties/>
+  <testcase name="allFifteenFrozenSpeciesProduceVerifiedGlyphMasksAndSamples" classname="com.example.waterworld.OrbGlyphTextMaskRobolectricTest" time="3.799"/>
+  <testcase name="zhangSuenSkeletonPreservesConnectedStrokeEndpointsAndBranch" classname="com.example.waterworld.OrbGlyphTextMaskRobolectricTest" time="0.028"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

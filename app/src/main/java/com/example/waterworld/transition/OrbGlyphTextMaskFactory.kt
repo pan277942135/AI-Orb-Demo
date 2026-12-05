@@ -30,6 +30,8 @@ internal object OrbGlyphTextMaskFactory {
         val height: Int,
         val glyphAlphaMask: ByteArray,
         val glyphSdf: ByteArray,
+        /** 8-bit nearest authored stroke-front value per glyph pixel; null for non-Crucian species. */
+        val glyphStrokeProgress: ByteArray?,
         val glyphSkeletonSamples: FloatArray,
         val glyphFillSamples: FloatArray,
         val glyphBounds: Rect,
@@ -49,7 +51,11 @@ internal object OrbGlyphTextMaskFactory {
         }
     }
 
-    fun createMask(text: String, assets: AssetManager): GlyphMask {
+    fun createMask(
+        text: String,
+        assets: AssetManager,
+        authoredStrokes: List<VisualGlyphStroke>? = null,
+    ): GlyphMask {
         val cleanText = text.trim()
         if (cleanText.isEmpty()) {
             throw glyphError("blank species name")
@@ -151,6 +157,9 @@ internal object OrbGlyphTextMaskFactory {
             val sdfData = buildSignedDistanceField(alpha, outWidth, outHeight)
             val fillSamples = sampleAlpha(alpha, outWidth, outHeight, ALPHA_SAMPLE_THRESHOLD)
             val skeletonSamples = sampleSkeleton(alpha, outWidth, outHeight)
+            val strokeProgress = authoredStrokes?.let {
+                buildAuthoredStrokeProgress(alpha, outWidth, outHeight, it)
+            }
             if (fillSamples.isEmpty() || skeletonSamples.isEmpty()) {
                 throw glyphError("SDF or contour sampling was empty for '$cleanText'")
             }
@@ -181,6 +190,7 @@ internal object OrbGlyphTextMaskFactory {
                 height = outHeight,
                 glyphAlphaMask = alpha,
                 glyphSdf = sdfData.encoded,
+                glyphStrokeProgress = strokeProgress,
                 glyphSkeletonSamples = skeletonSamples,
                 glyphFillSamples = fillSamples,
                 glyphBounds = Rect(cropLeft, cropTop, cropRight + 1, cropBottom + 1),
@@ -206,6 +216,110 @@ internal object OrbGlyphTextMaskFactory {
         } finally {
             canvasBitmap.recycle()
         }
+    }
+
+    /** Maps the 43 authored chains onto the actual frozen-font glyph and assigns every ink pixel to its nearest chain. */
+    internal fun buildAuthoredStrokeProgress(
+        alpha: ByteArray,
+        width: Int,
+        height: Int,
+        strokes: List<VisualGlyphStroke>,
+    ): ByteArray {
+        require(width > 0 && height > 0 && alpha.size == width * height) { "GLYPH_STROKE_MASK_DIMENSIONS_INVALID" }
+        require(strokes.size == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT) {
+            "GLYPH_STROKE_RESOURCE_COUNT:${strokes.size}"
+        }
+        require(strokes.map { it.formationOrder }.toSet() == (1..strokes.size).toSet()) {
+            "GLYPH_STROKE_FORMATION_ORDER_INVALID"
+        }
+        data class Segment(
+            val x1: Float, val y1: Float, val dx: Float, val dy: Float,
+            val invLength2: Float, val normalizedWidth: Float,
+            val progressStart: Float, val progressSpan: Float,
+        )
+
+        var sceneMinX = Float.POSITIVE_INFINITY
+        var sceneMinY = Float.POSITIVE_INFINITY
+        var sceneMaxX = Float.NEGATIVE_INFINITY
+        var sceneMaxY = Float.NEGATIVE_INFINITY
+        var inkMinX = width
+        var inkMinY = height
+        var inkMaxX = -1
+        var inkMaxY = -1
+        for (i in alpha.indices) {
+            if ((alpha[i].toInt() and 0xff) < 16) continue
+            val x = i % width
+            val y = i / width
+            inkMinX = minOf(inkMinX, x); inkMaxX = maxOf(inkMaxX, x)
+            inkMinY = minOf(inkMinY, y); inkMaxY = maxOf(inkMaxY, y)
+        }
+        require(inkMaxX >= inkMinX && inkMaxY >= inkMinY) { "GLYPH_STROKE_MASK_HAS_NO_INK" }
+        strokes.forEach { stroke ->
+            require(stroke.centerlineScenePx.size >= 4 && stroke.centerlineScenePx.size % 2 == 0) {
+                "GLYPH_STROKE_CENTERLINE_INVALID:${stroke.id}"
+            }
+            require(stroke.widthProfilePx.size == stroke.centerlineScenePx.size / 2) {
+                "GLYPH_STROKE_WIDTH_PROFILE_INVALID:${stroke.id}"
+            }
+            for (index in stroke.centerlineScenePx.indices step 2) {
+                val x = stroke.centerlineScenePx[index]
+                val y = stroke.centerlineScenePx[index + 1]
+                require(x.isFinite() && y.isFinite()) { "GLYPH_STROKE_POINT_NONFINITE:${stroke.id}" }
+                sceneMinX = minOf(sceneMinX, x); sceneMaxX = maxOf(sceneMaxX, x)
+                sceneMinY = minOf(sceneMinY, y); sceneMaxY = maxOf(sceneMaxY, y)
+            }
+        }
+        require(sceneMaxX > sceneMinX && sceneMaxY > sceneMinY) { "GLYPH_STROKE_DESIGN_BOUNDS_INVALID" }
+        val scaleX = (inkMaxX - inkMinX).toFloat() / (sceneMaxX - sceneMinX)
+        val scaleY = (inkMaxY - inkMinY).toFloat() / (sceneMaxY - sceneMinY)
+        val segments = ArrayList<Segment>()
+        strokes.forEach { stroke ->
+            val pointCount = stroke.centerlineScenePx.size / 2
+            val points = Array(pointCount) { point ->
+                val x = stroke.centerlineScenePx[point * 2]
+                val y = stroke.centerlineScenePx[point * 2 + 1]
+                floatArrayOf(inkMinX + (x - sceneMinX) * scaleX, inkMinY + (y - sceneMinY) * scaleY)
+            }
+            for (index in 0 until pointCount - 1) {
+                val dx = points[index + 1][0] - points[index][0]
+                val dy = points[index + 1][1] - points[index][1]
+                val length2 = dx * dx + dy * dy
+                if (length2 <= 1e-5f) continue
+                val widthScene = (stroke.widthProfilePx[index] + stroke.widthProfilePx[index + 1]) * 0.5f
+                val widthPx = (widthScene * (scaleX + scaleY) * 0.5f).coerceAtLeast(1f)
+                val localProgress = index.toFloat() / (pointCount - 1)
+                val nextProgress = (index + 1f) / (pointCount - 1)
+                segments += Segment(
+                    x1 = points[index][0], y1 = points[index][1], dx = dx, dy = dy,
+                    invLength2 = 1f / length2, normalizedWidth = widthPx.coerceAtLeast(1f),
+                    progressStart = (stroke.formationOrder - 1 + localProgress) / strokes.size,
+                    progressSpan = (nextProgress - localProgress) / strokes.size,
+                )
+            }
+        }
+        require(segments.isNotEmpty()) { "GLYPH_STROKE_SEGMENTS_EMPTY" }
+        val result = ByteArray(alpha.size) { 0xff.toByte() }
+        for (y in inkMinY..inkMaxY) for (x in inkMinX..inkMaxX) {
+            val pixelIndex = y * width + x
+            if ((alpha[pixelIndex].toInt() and 0xff) < 16) continue
+            var bestScore = Float.POSITIVE_INFINITY
+            var bestProgress = 1f
+            for (segment in segments) {
+                val vx = x + 0.5f - segment.x1
+                val vy = y + 0.5f - segment.y1
+                val t = ((vx * segment.dx + vy * segment.dy) * segment.invLength2).coerceIn(0f, 1f)
+                val ox = vx - segment.dx * t
+                val oy = vy - segment.dy * t
+                val distance2 = ox * ox + oy * oy
+                val score = distance2 / (segment.normalizedWidth * segment.normalizedWidth)
+                if (score < bestScore) {
+                    bestScore = score
+                    bestProgress = segment.progressStart + segment.progressSpan * t
+                }
+            }
+            result[pixelIndex] = (bestProgress.coerceIn(0f, 1f) * 254f).roundToInt().toByte()
+        }
+        return result
     }
 
     fun loadGlyphFontMapping(assets: AssetManager): Map<String, String> {

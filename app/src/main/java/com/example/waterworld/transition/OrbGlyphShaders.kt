@@ -4,7 +4,7 @@ import android.opengl.GLES30
 import com.example.waterworld.WaterWorldProgram
 import com.example.waterworld.WaterWorldShaders
 
-/** GLES 3 transition programs for mask-driven dissolve, 38 Bézier flows, and layered Chinese glyphs. */
+/** GLES 3 transition programs for directional mask dissolve, authored ribbons, and layered Chinese glyphs. */
 internal object OrbGlyphShaders {
     val OBJECT_DISSOLVE_STENCIL_FRAGMENT = """#version 300 es
         precision highp float;
@@ -16,6 +16,8 @@ internal object OrbGlyphShaders {
         uniform vec4 uAtlasRect;
         uniform float uProgress;
         uniform uint uSeed;
+        uniform vec2 uFrontDirection;
+        uniform float uResidualVisibility;
         out vec4 fragColor;
         uint stableHash(uvec2 pixel, uint seed) {
             uint value = pixel.x * 0x9e3779b9u + pixel.y * 0x85ebca6bu + seed;
@@ -34,10 +36,16 @@ internal object OrbGlyphShaders {
             vec2 atlasUv = (uAtlasRect.xy + localPixel + vec2(0.5)) / uAtlasSize;
             float coverage = texture(uMaskAtlas, atlasUv).r;
             if (coverage <= 0.0) discard;
+            vec2 localUv = (localPixel + vec2(0.5)) / max(uSourceBounds.zw - uSourceBounds.xy, vec2(1.0));
+            vec2 direction = normalize(uFrontDirection);
+            float projectionRange = max(0.5 * (abs(direction.x) + abs(direction.y)), 0.001);
+            float projectedFront = dot(localUv - vec2(0.5), direction) / (2.0 * projectionRange) + 0.5;
+            float progress = clamp(uProgress, 0.0, 1.0) * (1.0 - clamp(uResidualVisibility, 0.0, 1.0));
+            // Stable hash roughens only a narrow liquid edge; the directional front controls the dissolve.
             uvec2 pixel = uvec2(canvasPixel);
-            float randomValue = float(stableHash(pixel, uSeed) >> 8) * (1.0 / 16777216.0);
-            // The stencil prepass writes RETAINED_STENCIL_VALUE only for pixels that survive dissolve.
-            if (randomValue < clamp(uProgress, 0.0, 1.0)) discard;
+            float edgeNoise = (float(stableHash(pixel, uSeed) >> 8) * (1.0 / 16777216.0) - 0.5) * 0.035;
+            float retention = smoothstep(progress - 0.012, progress + 0.012, projectedFront + edgeNoise);
+            if (retention <= 0.001) discard;
             fragColor = vec4(0.0);
         }
     """.trimIndent()
@@ -79,7 +87,7 @@ internal object OrbGlyphShaders {
             posPx += normal * (arc + zWobble);
             gl_Position = vec4(posPx.x / uCanvas.x * 2.0 - 1.0, 1.0 - posPx.y / uCanvas.y * 2.0, 0.0, 1.0);
             gl_PointSize = clamp(2.1 + aTimingWidth.w + aVolume.y * 1.8, 2.0, 7.0);
-            float released = smoothstep(aTimingWidth.y, aTimingWidth.y + 420.0, uElapsedMs);
+            float released = smoothstep(aTimingWidth.y, aTimingWidth.y + 160.0, uElapsedMs);
             float terminalFade = 1.0 - smoothstep(2910.0, 3200.0, uElapsedMs);
             vAlpha = released * terminalFade * aMaterial.x * uPointAlpha;
             vColor = aMaterial.yzw;
@@ -113,44 +121,27 @@ internal object OrbGlyphShaders {
 
     val ENERGY_STREAM_VERTEX = """#version 300 es
         precision highp float;
-        layout(location = 0) in vec2 aPath;
+        layout(location = 0) in vec2 aPosition;
+        layout(location = 1) in float aSide;
+        layout(location = 2) in float aPathT;
+        layout(location = 3) in float aProfileOpacity;
+        layout(location = 4) in vec3 aColor;
         uniform vec2 uCanvas;
-        uniform vec2 uSource;
-        uniform vec2 uControlA;
-        uniform vec2 uControlB;
-        uniform vec4 uTargetRect;
-        uniform vec4 uTargetGlyphRange;
-        uniform float uFlowWidth;
         uniform float uElapsedMs;
-        uniform float uReleaseStartMs;
-        uniform float uTravelDurationMs;
+        uniform float uFrontStartMs;
+        uniform float uFrontEndMs;
         out float vPathT;
         out float vFlowFront;
         out float vSide;
-        out float vFlowFade;
-        vec2 bezier(vec2 p0, vec2 p1, vec2 p2, vec2 p3, float t) {
-            float u = 1.0 - t;
-            return u*u*u*p0 + 3.0*u*u*t*p1 + 3.0*u*t*t*p2 + t*t*t*p3;
-        }
+        out float vProfileOpacity;
+        out vec3 vColor;
         void main() {
-            float t = aPath.x;
-            vec2 targetUv = (uTargetGlyphRange.xy + uTargetGlyphRange.zw) * 0.5;
-            vec2 target = mix(uTargetRect.xy, uTargetRect.zw, targetUv);
-            vec2 pos = bezier(uSource, uControlA, uControlB, target, t);
-            float before = max(0.0, t - 0.001);
-            float after = min(1.0, t + 0.001);
-            vec2 direction = bezier(uSource, uControlA, uControlB, target, after) -
-                bezier(uSource, uControlA, uControlB, target, before);
-            vec2 tangent = direction / max(length(direction), 0.001);
-            vec2 normal = vec2(-tangent.y, tangent.x);
-            float wave = sin(t * 18.8495559 + uReleaseStartMs * 0.003) * 0.42 + 1.0;
-            pos += normal * aPath.y * uFlowWidth * wave;
-            gl_Position = vec4(pos.x / uCanvas.x * 2.0 - 1.0, 1.0 - pos.y / uCanvas.y * 2.0, 0.0, 1.0);
-            vPathT = t;
-            vFlowFront = clamp((uElapsedMs - uReleaseStartMs) / max(uTravelDurationMs, 1.0), 0.0, 1.2);
-            vSide = aPath.y;
-            vFlowFade = smoothstep(uReleaseStartMs, uReleaseStartMs + 120.0, uElapsedMs) *
-                (1.0 - smoothstep(1860.0, 2260.0, uElapsedMs));
+            gl_Position = vec4(aPosition.x / uCanvas.x * 2.0 - 1.0, 1.0 - aPosition.y / uCanvas.y * 2.0, 0.0, 1.0);
+            vPathT = aPathT;
+            vFlowFront = clamp((uElapsedMs - uFrontStartMs) / max(uFrontEndMs - uFrontStartMs, 1.0), 0.0, 1.0);
+            vSide = aSide;
+            vProfileOpacity = aProfileOpacity;
+            vColor = aColor;
         }
     """.trimIndent()
 
@@ -159,18 +150,19 @@ internal object OrbGlyphShaders {
         in float vPathT;
         in float vFlowFront;
         in float vSide;
-        in float vFlowFade;
-        uniform vec3 uSourceColor;
+        in float vProfileOpacity;
+        in vec3 vColor;
+        uniform float uPhaseOpacity;
         uniform float uFlowOpacity;
         out vec4 fragColor;
         void main() {
-            float behindFront = smoothstep(vPathT - 0.045, vPathT + 0.015, vFlowFront);
-            float front = exp(-abs(vPathT - vFlowFront) * 36.0);
-            float edge = 1.0 - smoothstep(0.62, 1.0, abs(vSide));
-            float alpha = behindFront * (0.15 + front * 0.72) * edge * uFlowOpacity * vFlowFade;
+            float behindFront = smoothstep(vPathT - 0.008, vPathT + 0.018, vFlowFront);
+            float front = exp(-abs(vPathT - vFlowFront) * 44.0);
+            float edge = 1.0 - smoothstep(0.72, 1.0, abs(vSide));
+            float alpha = behindFront * (0.48 + front * 0.38) * edge * vProfileOpacity * uFlowOpacity * uPhaseOpacity;
             if (alpha <= 0.002) discard;
-            vec3 color = mix(uSourceColor, vec3(0.82, 0.98, 0.87), front * 0.32);
-            fragColor = vec4(color * (0.85 + front * 0.9), alpha);
+            vec3 color = mix(vColor, vec3(0.82, 0.98, 0.95), front * 0.26);
+            fragColor = vec4(color * (0.92 + front * 0.28), alpha);
         }
     """.trimIndent()
 
@@ -179,9 +171,30 @@ internal object OrbGlyphShaders {
         in vec2 vUv;
         uniform sampler2D uGlyphTex;
         uniform sampler2D uSdfTex;
+        uniform sampler2D uStrokeProgressTex;
+        uniform sampler2D uMaterialFillTex;
+        uniform sampler2D uMaterialSdfTex;
+        uniform sampler2D uMaterialHeightTex;
+        uniform sampler2D uMaterialNormalTex;
+        uniform sampler2D uMaterialBevelTex;
+        uniform sampler2D uDirectionalHighlightTex;
+        uniform sampler2D uGoldEdgeTex;
+        uniform sampler2D uVolumeGlowTex;
+        uniform sampler2D uEnvironmentTex;
         uniform vec2 uCanvas;
         uniform vec4 uTargetRect;
         uniform float uGlyphOpacity;
+        uniform float uCrystalProgress;
+        uniform float uStrokeRevealProgress;
+        uniform float uStrokePhaseOpacity;
+        uniform int uStrokeEnabled;
+        uniform int uMaterialEnabled;
+        uniform vec3 uMaterialBaseColor;
+        uniform vec3 uCrystalColor;
+        uniform vec4 uMaterialTuning;
+        uniform vec4 uAccentTuning;
+        uniform vec3 uHighlightDirection;
+        uniform float uGlowRadius;
         out vec4 fragColor;
         void main() {
             if (uGlyphOpacity <= 0.001) discard;
@@ -193,19 +206,55 @@ internal object OrbGlyphShaders {
             float signedDistance = (texture(uSdfTex, uv).r - 0.5) * 32.0;
             float edgeAA = max(fwidth(signedDistance), 0.7);
             float fill = smoothstep(-edgeAA, edgeAA, signedDistance) * alphaMask;
-            if (fill <= 0.002) discard;
-            float innerCrystal = smoothstep(0.4, 3.0, signedDistance);
-            float whiteRefraction = (1.0 - smoothstep(0.2, 2.2, abs(signedDistance - 1.2))) * 0.78;
-            float goldEdge = (1.0 - smoothstep(1.0, 2.4, abs(signedDistance - 2.3))) * 0.66;
-            float verticalLight = 0.5 + 0.5 * cos((uv.y * 2.0 - 1.0) * 2.4 + uv.x * 3.1);
-            vec3 ink = vec3(0.018, 0.105, 0.135);
-            vec3 crystalDeep = vec3(0.035, 0.39, 0.46);
-            vec3 crystalLight = vec3(0.19, 0.76, 0.78);
-            vec3 crystal = mix(crystalDeep, crystalLight, verticalLight * 0.72 + uv.x * 0.12);
-            vec3 color = mix(ink, crystal, innerCrystal);
-            color = mix(color, vec3(0.83, 0.96, 0.93), clamp(whiteRefraction, 0.0, 1.0));
-            color = mix(color, vec3(0.88, 0.58, 0.20), clamp(goldEdge, 0.0, 0.72));
-            float alpha = clamp(fill * uGlyphOpacity, 0.0, 1.0);
+            float glowField = texture(uVolumeGlowTex, uv).r;
+            if (uStrokeEnabled != 0) {
+                float strokeProgress = texture(uStrokeProgressTex, uv).r;
+                float strokeAA = max(fwidth(strokeProgress), 0.003);
+                fill *= smoothstep(strokeProgress - strokeAA, strokeProgress + strokeAA, uStrokeRevealProgress);
+            }
+            float haloSupport = (uMaterialEnabled != 0) ? glowField * uAccentTuning.y * clamp(uGlowRadius / 18.0, 0.5, 1.5) * 0.24 : 0.0;
+            if (fill <= 0.002 && haloSupport <= 0.002) discard;
+            float crystalFill = smoothstep(0.15, 0.9, uCrystalProgress);
+            vec3 color;
+            if (uMaterialEnabled != 0) {
+                float materialFill = texture(uMaterialFillTex, uv).r;
+                float authoredSdf = (texture(uMaterialSdfTex, uv).r - 0.5) * 32.0;
+                float heightField = texture(uMaterialHeightTex, uv).r;
+                vec3 mappedNormal = texture(uMaterialNormalTex, uv).rgb * 2.0 - 1.0;
+                mappedNormal.xy *= 0.72;
+                vec3 normal = normalize(mappedNormal);
+                float bevelField = texture(uMaterialBevelTex, uv).r;
+                float directionalField = texture(uDirectionalHighlightTex, uv).r;
+                float goldField = texture(uGoldEdgeTex, uv).r;
+                float authoredEdge = 1.0 - smoothstep(0.45, 3.2, abs(authoredSdf));
+                float bevel = bevelField * (1.0 - smoothstep(uMaterialTuning.y, uMaterialTuning.y + 3.0, abs(signedDistance)));
+                vec3 lightDirection = normalize(uHighlightDirection);
+                float nDotL = max(dot(normal, lightDirection), 0.0);
+                float specular = pow(max(dot(normal, normalize(lightDirection + vec3(0.0, 0.0, 1.0))), 0.0), 18.0);
+                vec2 refractionOffset = normal.xy * (uMaterialTuning.w / max(uCanvas, vec2(1.0)));
+                vec3 environment = texture(uEnvironmentTex, clamp(vUv + refractionOffset, vec2(0.0), vec2(1.0))).rgb;
+                vec3 interior = mix(uMaterialBaseColor, uCrystalColor, clamp(heightField * 0.72 + nDotL * 0.24, 0.0, 1.0));
+                interior = mix(interior, environment, clamp(uAccentTuning.x * 0.30 * uMaterialTuning.x, 0.0, 0.38));
+                interior *= mix(0.76, 1.0, materialFill);
+                interior += vec3(0.35, 0.86, 0.96) * (specular * uMaterialTuning.z + directionalField * authoredEdge * 0.22);
+                interior += vec3(0.68, 0.88, 0.92) * bevel * uMaterialTuning.z * 0.22;
+                interior = mix(interior, vec3(0.88, 0.59, 0.24), clamp(goldField * uAccentTuning.z, 0.0, 0.55));
+                interior += vec3(0.04, 0.35, 0.43) * glowField * uAccentTuning.y * 0.28;
+                float luminance = dot(interior, vec3(0.2126, 0.7152, 0.0722));
+                color = interior * min(1.0, uAccentTuning.w / max(luminance, 0.001));
+            } else {
+                float innerCrystal = smoothstep(0.4, 3.0, signedDistance) * crystalFill;
+                float whiteRefraction = (1.0 - smoothstep(0.2, 2.2, abs(signedDistance - 1.2))) * 0.78;
+                float goldEdge = (1.0 - smoothstep(1.0, 2.4, abs(signedDistance - 2.3))) * 0.66;
+                float verticalLight = 0.5 + 0.5 * cos((uv.y * 2.0 - 1.0) * 2.4 + uv.x * 3.1);
+                vec3 crystal = mix(vec3(0.035, 0.39, 0.46), vec3(0.19, 0.76, 0.78), verticalLight * 0.72 + uv.x * 0.12);
+                color = mix(vec3(0.018, 0.105, 0.135), crystal, innerCrystal);
+                color = mix(color, vec3(0.83, 0.96, 0.93), clamp(whiteRefraction, 0.0, 1.0));
+                color = mix(color, vec3(0.88, 0.58, 0.20), clamp(goldEdge, 0.0, 0.72));
+            }
+            if (fill <= 0.002) color = vec3(0.025, 0.18, 0.25) + uCrystalColor * glowField * 0.22;
+            float strokePhaseTint = mix(1.0, 0.94 + 0.06 * clamp(uStrokePhaseOpacity, 0.0, 1.0), float(uStrokeEnabled));
+            float alpha = clamp(max(fill * uGlyphOpacity * strokePhaseTint, haloSupport * uGlyphOpacity), 0.0, 1.0);
             fragColor = vec4(color, alpha);
         }
     """.trimIndent()

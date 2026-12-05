@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.TaskWaterLightVisualParityV4Test" tests="20" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:12:00.887Z" hostname="a48c02fba99a" time="0.244">
+  <properties/>
+  <testcase name="t15_g1CompositeShaderProvidesPreTonemapBypassWhilePreservingAcesSrgbPath" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.011"/>
+  <testcase name="t10_p09Normal6KfTimelineEventOrderAndKf06SofteningRemainIntact" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.012"/>
+  <testcase name="t13_g1VisualDebugModesAndLayerIsolationPresetsMapAccurately" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.01"/>
+  <testcase name="t04_p03TaskEnergyThreeLayerLiquidMaterialAndCalibratedStreamAlphas" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.009"/>
+  <testcase name="t09_p08Kf04JumpBisectionHitsExactSixtyPercentVerticalSideAcrossAllAspectRatios" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.009"/>
+  <testcase name="t01_allModifiedShadersSatisfyGlslEs300ContractsPrecisionAndZeroInvertedSmoothsteps" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.024"/>
+  <testcase name="t06_p05CornerFlareAndEmeraldFlankWidthTransitionsAreContinuousWithZeroDiscreteJumps" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.013"/>
+  <testcase name="t17_v4GpuEvidenceCaptureManifestCoversAll16RequiredFramesAndTelemetryJson" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.011"/>
+  <testcase name="t07_p05AndP06EnforceFrozenL1L3WidthBoundsAndMaterialAlphaScaleCaps" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.011"/>
+  <testcase name="t03_p02MainStreamEndpointsAnchorExactlyToOrbTopAndPhotoBottomCenterWithZeroOvershoot" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.01"/>
+  <testcase name="t12_p1FocusedBottomWaterCausticsStayBelowPhotoAndBelowBloomThreshold" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.01"/>
+  <testcase name="t08_p07CompactKf02ContactGlowAndQuadFallbackPreventPointSizeTruncation" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.01"/>
+  <testcase name="t20_g0Tab1ZeroRegressionAndSingleSharedSceneIntegrity" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.009"/>
+  <testcase name="t14_g1SwitchingDebugModesNeverMutatesTaskEnergyControllerState" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.01"/>
+  <testcase name="t02_p01Kf06CoverageCompleteGuaranteesFullRevealWithoutTopCenterClipping" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.01"/>
+  <testcase name="t05_p04ScreenSpaceLiquidRefractionContractAndFiniteUnitTaskNormals" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.013"/>
+  <testcase name="t18_v4PerimeterRibbonVerticesNeverCrossPhotoInteriorAcrossAllViewports" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.027"/>
+  <testcase name="t19_viewModelTaskDebugOptionsAndCaptureProgressPreserveTab1Config" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.01"/>
+  <testcase name="t16_g1GpuDrawTelemetryAndEvidenceSummaryReportCompleteMetrics" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.011"/>
+  <testcase name="t11_p1BrightBackgroundOrbOpticsModulateTab2OnlyAndLeaveTab1Unchanged" classname="com.example.TaskWaterLightVisualParityV4Test" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

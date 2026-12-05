@@ -1,0 +1,27 @@
+{
+  "schema": "water-world-v21-p0-02-r1_1-repair-ledger/1.0",
+  "iterations": [
+    {
+      "iteration": 1,
+      "symptom": "Resource color profiles used fewer values than the production path sampler; mask loader also attempted to decode the stroke JSON as a PNG.",
+      "rootCause": "Offline path palette has 32 samples for a 421-point centerline; a broad resource-name prefix selected JSON and image assets together.",
+      "change": "Deterministically resampled the color profile to centerline length and restricted material decode to the eight exact field IDs.",
+      "verification": "Production resource loader tests and APK resource load passed."
+    },
+    {
+      "iteration": 2,
+      "symptom": "Kotlin compilation rejected duplicate uploadedPathCount declarations in the ribbon renderer.",
+      "rootCause": "A count property and backing var had the same name.",
+      "change": "Made the uploaded count derive from the path upload list.",
+      "verification": "compileDebugKotlin and focused tests passed."
+    },
+    {
+      "iteration": 3,
+      "symptom": "Legacy object dissolve contract test expected random-pixel cutoff; shader contract found unused stroke phase uniform.",
+      "rootCause": "The production contract moved to a directional liquid front and authored stroke phase but the old static test/GLSL did not reflect the new semantics.",
+      "change": "Updated the test to assert directed projected-front behavior with narrow bounded noise; used stroke phase in final glyph alpha.",
+      "verification": "Focused compositor, shader-uniform, and production resource tests passed."
+    }
+  ],
+  "policy": "No E05 threshold was relaxed. Only failures with evidence were changed; the remaining E05 failure matches the previously known baseline."
+}

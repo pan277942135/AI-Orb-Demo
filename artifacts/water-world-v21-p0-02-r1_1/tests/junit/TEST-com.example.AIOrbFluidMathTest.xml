@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.AIOrbFluidMathTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T01:11:52.049Z" hostname="a48c02fba99a" time="0.045">
+  <properties/>
+  <testcase name="meniscusBisectionSolverIsAccurateForBothDownwardAndUpwardCrossings" classname="com.example.AIOrbFluidMathTest" time="0.011"/>
+  <testcase name="domainWarpCausticsProduceIrregularContinuousMotionWithoutNan" classname="com.example.AIOrbFluidMathTest" time="0.009"/>
+  <testcase name="meniscusSolverHandlesGrazingAndNoHitRaysWithoutNan" classname="com.example.AIOrbFluidMathTest" time="0.001"/>
+  <testcase name="invSmoothstepIsStrictlyMonotonicAndEnforcesOrderedBounds" classname="com.example.AIOrbFluidMathTest" time="0.003"/>
+  <testcase name="beerLambertTransmittancePreservesAquaticSpectralHierarchy" classname="com.example.AIOrbFluidMathTest" time="0.001"/>
+  <testcase name="rotatedCoreFrameMeniscusTiltsAndBisectsAccurately" classname="com.example.AIOrbFluidMathTest" time="0.003"/>
+  <testcase name="advectFluidPosProducesContinuousDirectional3DRotation" classname="com.example.AIOrbFluidMathTest" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

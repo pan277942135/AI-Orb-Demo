@@ -1,0 +1,49 @@
+{
+  "schema": "water-world-v21-resource-calibration-ledger/1.0",
+  "taskId": "WATER_WORLD_V21_HIGH_FIDELITY_PRODUCTION_P0_02_R1_1",
+  "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+  "sourceAdmissionHistory": "V1.1 VISUAL_EXECUTION_RESOURCE_BLOCKED retained unchanged",
+  "calibrations": [
+    {
+      "resourceId": "authored_energy_paths",
+      "reason": "V1.1 offline comparison still reads as an orbital ring and uses static source anchors",
+      "adjustment": "Runtime translates each authored path to a verified current T0 mask sample and current glyph target; its centerline/profile remains authored",
+      "productionSha256": "cb2b2607767464c2ec4cf101174c9318f58261bad801ebe42bb851ebebea19ac"
+    },
+    {
+      "resourceId": "source_path_bindings",
+      "reason": "Offline binding records set insideSourceMask=true without live proof",
+      "adjustment": "Discard static anchor claims; resolve source object and choose an actual current-mask sample at runtime",
+      "productionSha256": "64f5cd7bfaf232c1f08251fecd3252abe2b4a8a921a24d31e470df3a23940350"
+    },
+    {
+      "resourceId": "crucian_glyph_strokes",
+      "reason": "V1.1 reveal output exposed region-based progression",
+      "adjustment": "Normalize the 43 chains to the generated glyph mask and build an arc-length progress map over its valid alpha coverage",
+      "productionSha256": "6ca51b3bb003204cd16a92a1b1f44637f223a7694e25757045c5ad8d6e46e1b4"
+    },
+    {
+      "resourceId": "crystal_material_fields",
+      "reason": "V1.1 material remains a flat offline composite",
+      "adjustment": "Crop its eight fields to the V1.1 glyph support and bind each field to a named production fragment sampler; use the live T0 environment texture for refraction",
+      "productionSha256": [
+        "1378d95e2f6374a78b25651b310f1f9409f8c243470bcce5a8e56ec8218fed24",
+        "34e484932a0c35ba9f67c4daf4120f99adbe2d5ce740cdd3be58961e83c91613",
+        "462ca20938e40ad568d58be6a93aa1cbc20dbdb11b2054543ea32adb7c293f50",
+        "c62642f85b4ef399a467e7162ebee7267ab03788eec5f6f988dd18cf677cb81a",
+        "e77b2371ff7020b0bf2501a8fb1e69d125965ff2a4ad1402cdbe77d6923a6877",
+        "ffed793ad148f71631f6bc9314fce30aa0da8521e17a9741779e6eb06ce20ec7",
+        "3a4f5482ca8345671cef9ffb8813f134bdd89cbfc9327fe3e4c196d3ab2f3fa2",
+        "a5923c0709c9f5ec14bf55ef6550624ed60cff51c7f03c3ef5bee23f9467f144"
+      ]
+    }
+  ],
+  "runtimeCalibration": "Source mask anchoring, live object IDs and target coordinates are validated against each current attempt and immutable T0 snapshot.",
+  "boundEnergyPathCalibration": {
+    "candidatePathCount": 15,
+    "sourceGroupBindingCount": 38,
+    "distinctBoundPathCount": 14,
+    "unboundCandidatePathIds": ["GOLD_FLOW_03"],
+    "decision": "Only paths with frozen source-group bindings are uploaded; the unbound candidate is retained and is not presented as a visible runtime route."
+  }
+}

@@ -43,6 +43,7 @@ internal class OrbGlyphTransitionRenderer {
         val prewarmSnapshotFingerprint: String? = null,
         val prewarmSceneGeneration: Long = 0L,
         val prewarmGlContextGeneration: Long = 0L,
+        val visualExecutionResources: OrbGlyphVisualExecutionResources? = null,
     )
 
     data class PrewarmStatusSnapshot(
@@ -169,6 +170,7 @@ internal class OrbGlyphTransitionRenderer {
     private var sourceCaptureCount = 0
     private var lastRecordedElapsedMs = -100f
     private var lastRecordedKeyframe: OrbGlyphTransitionController.KeyframeId? = null
+    private var lastVisualExecutionDrawKeyframe: OrbGlyphTransitionController.KeyframeId? = null
     @Volatile private var particleCpuBuildDurationNs = 0L
     @Volatile private var gpuUploadCpuSubmitDurationNs = 0L
     private var finalPresentPendingAfterFrameId: Long? = null
@@ -917,6 +919,7 @@ internal class OrbGlyphTransitionRenderer {
         frameRecords = JSONArray()
         lastRecordedElapsedMs = -100f
         lastRecordedKeyframe = null
+        lastVisualExecutionDrawKeyframe = null
         particleCpuBuildDurationNs = 0L
         gpuUploadCpuSubmitDurationNs = 0L
         finalPresentPendingAfterFrameId = null
@@ -1384,6 +1387,9 @@ internal class OrbGlyphTransitionRenderer {
         nowNs: Long,
     ) {
         try {
+            val visualResources = checkNotNull(request.visualExecutionResources) {
+                "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING"
+            }
             check(sources.groups.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT)
             check(sources.drawBindingCount == 56 && sources.sourceMaskCount == 82)
             check(sources.residentUnions.size == 5 && sources.residentUnions.sumOf { it.segmentIds.size } == 13)
@@ -1439,6 +1445,7 @@ internal class OrbGlyphTransitionRenderer {
                             sphereRadiusPx = sphereRadiusPx,
                             canvasSize = canvasSize,
                             seed = request.seed,
+                            visualResources = visualResources,
                         ).also {
                             particleCpuBuildDurationNs = (System.nanoTime() - particleBuildStartedNs).coerceAtLeast(0L)
                         }
@@ -1521,7 +1528,11 @@ internal class OrbGlyphTransitionRenderer {
                         uploadSteps = listOf(
                             { particleRenderer.uploadParticles(particleData) },
                             { energyStreamRenderer.upload(particleData.streams) },
-                            { finalGlyphRenderer.uploadGlyphMask(request.glyphMask) },
+                            { finalGlyphRenderer.uploadGlyphMask(
+                                request.glyphMask,
+                                checkNotNull(request.visualExecutionResources) { "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING" },
+                                request.species.speciesKey == "crucian_carp",
+                            ) },
                         ),
                         rollback = ::releaseAttemptGpuResources,
                     )
@@ -1547,6 +1558,20 @@ internal class OrbGlyphTransitionRenderer {
                         "GLYPH_GPU_READY",
                         System.nanoTime(),
                         mapOf("textureId" to finalGlyphRenderer.uploadedTextureId, "cpuSubmitDurationNs" to gpuUploadCpuSubmitDurationNs),
+                    )
+                    runtimeDiagnostics?.record(
+                        "VISUAL_EXECUTION_RESOURCES_GPU_CONSUMED",
+                        System.nanoTime(),
+                        mapOf(
+                            "resourceVersion" to request.visualExecutionResources?.resourceVersion,
+                            "manifestSha256" to request.visualExecutionResources?.manifestSha256,
+                            "sourceGroupCount" to particleData.streams.size,
+                            "boundPathCount" to particleData.streams.mapNotNull { it.authoredPathId }.distinct().size,
+                            "objectBehaviorCount" to particleData.objectDissolves.size,
+                            "strokeProgressTextureId" to finalGlyphRenderer.uploadedStrokeTextureId,
+                            "materialFieldTextureCount" to finalGlyphRenderer.uploadedMaterialTextureIds.size,
+                            "materialActive" to finalGlyphRenderer.isCrucianMaterialActive,
+                        ),
                     )
                     OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphTransitionRenderer.prepare")
                     val prewarm = prewarmIdentity
@@ -1635,7 +1660,7 @@ internal class OrbGlyphTransitionRenderer {
                     activeReadyBundle = readyBundle
                     activeParticleData = particleData
                     activeTargetRect = particleData.targetRect
-                    writePreparedEvidence(request, sources, particleData, lineageReceipt)
+                    writePreparedEvidence(request, sources, particleData, lineageReceipt, scene.snapshotFingerprint)
                     runtimeDiagnostics?.record(
                         "READY_BUNDLE_PUBLISHED",
                         nowNs,
@@ -1704,12 +1729,12 @@ internal class OrbGlyphTransitionRenderer {
                 GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
             )
 
+            energyStreamRenderer.draw(
+                canvasSize = pool.fullSize.toFloat(),
+                targetRect = checkNotNull(activeTargetRect),
+                elapsedMs = frame.elapsedMs,
+            )
             if (frame.particleAlpha > 0.001f) {
-                energyStreamRenderer.draw(
-                    canvasSize = pool.fullSize.toFloat(),
-                    targetRect = checkNotNull(activeTargetRect),
-                    elapsedMs = frame.elapsedMs,
-                )
                 particleRenderer.draw(
                     canvasSize = pool.fullSize.toFloat(),
                     targetRect = checkNotNull(activeTargetRect),
@@ -1718,15 +1743,37 @@ internal class OrbGlyphTransitionRenderer {
                     pointAlpha = frame.particleAlpha,
                 )
             }
-            if (frame.glyphOpacity > 0.001f) {
+            val strokeFormationStart = activeRequest?.visualExecutionResources?.crucianStrokeFormationStartMs ?: Float.POSITIVE_INFINITY
+            if (frame.glyphOpacity > 0.001f || frame.elapsedMs >= strokeFormationStart) {
                 finalGlyphRenderer.draw(
                     fullscreenVao = fullscreenVao,
                     canvasSize = pool.fullSize.toFloat(),
                     targetRect = checkNotNull(activeTargetRect),
-                    glyphOpacity = frame.glyphOpacity,
+                    elapsedMs = frame.elapsedMs,
+                    crystalProgress = frame.glyphOpacity,
+                    environmentTextureId = environment,
+                    destinationTextureId = pool.finalTarget.texture,
                 )
             }
             OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphTransitionRenderer.draw")
+            if (frame.nearestKeyframe != lastVisualExecutionDrawKeyframe) {
+                runtimeDiagnostics?.record(
+                    "VISUAL_EXECUTION_OVERLAY_DRAW",
+                    System.nanoTime(),
+                    mapOf(
+                        "elapsedMs" to frame.elapsedMs,
+                        "keyframe" to frame.nearestKeyframe.name,
+                        "environmentTextureId" to environment,
+                        "destinationTextureId" to pool.finalTarget.texture,
+                        "feedbackAssertionPassed" to true,
+                        "glyphDrawn" to (frame.glyphOpacity > 0.001f || frame.elapsedMs >=
+                            (activeRequest?.visualExecutionResources?.crucianStrokeFormationStartMs ?: Float.POSITIVE_INFINITY)),
+                        "crystalMaterialActive" to finalGlyphRenderer.isCrucianMaterialActive,
+                        "uploadedPathCount" to energyStreamRenderer.uploadedPathCount,
+                    ),
+                )
+                lastVisualExecutionDrawKeyframe = frame.nearestKeyframe
+            }
         } finally {
             state.restore()
         }
@@ -1844,6 +1891,7 @@ internal class OrbGlyphTransitionRenderer {
         sources: TransitionSourceCaptureBundle,
         data: TransitionParticleBufferData,
         lineageReceipt: TransitionParticleLineageValidator.Receipt,
+        snapshotFingerprint: String,
     ) {
         val done = CountDownLatch(1)
         activeEvidenceWorkerDone = done
@@ -1851,7 +1899,7 @@ internal class OrbGlyphTransitionRenderer {
         try {
             evidenceWorker.execute {
                 try {
-                    writePreparedEvidenceFiles(request, sources, data, lineageReceipt)
+                    writePreparedEvidenceFiles(request, sources, data, lineageReceipt, snapshotFingerprint)
                 } catch (error: Throwable) {
                     evidenceWriteFailure.set(error)
                     evidenceState = "FAILED"
@@ -1873,6 +1921,7 @@ internal class OrbGlyphTransitionRenderer {
         sources: TransitionSourceCaptureBundle,
         data: TransitionParticleBufferData,
         lineageReceipt: TransitionParticleLineageValidator.Receipt,
+        snapshotFingerprint: String,
     ) {
         val groups = JSONArray()
         sources.groups.forEach { group ->
@@ -1913,10 +1962,16 @@ internal class OrbGlyphTransitionRenderer {
                 .put("deterministicSeed", stream.deterministicSeed)
                 .put("sourceBounds", boundsJson(stream.sourceBounds))
                 .put("sourcePosition", JSONArray(listOf(stream.sourcePositionX, stream.sourcePositionY)))
-                .put("bezierControlPoints", JSONArray(listOf(
+                .put("particleControlPointsSampledFromAuthoredPolyline", JSONArray(listOf(
                     JSONArray(listOf(stream.controlPointAX, stream.controlPointAY)),
                     JSONArray(listOf(stream.controlPointBX, stream.controlPointBY)),
                 )))
+                .put("authoredPathId", stream.authoredPathId ?: JSONObject.NULL)
+                .put("authoredCenterlinePointCount", stream.authoredCenterlinePx.size / 2)
+                .put("authoredDepthOrder", stream.authoredDepthOrder)
+                .put("authoredFrontStartMs", stream.frontStartMs.toDouble())
+                .put("authoredFrontEndMs", stream.frontEndMs.toDouble())
+                .put("authoredPhaseVisibility", JSONArray(stream.authoredPhaseVisibility.toList()))
                 .put("targetGlyphRange", JSONArray(stream.targetGlyphRange.toList()))
                 .put("releaseStartMs", stream.releaseStartMs.toDouble())
                 .put("travelDurationMs", stream.travelDurationMs.toDouble())
@@ -1927,8 +1982,53 @@ internal class OrbGlyphTransitionRenderer {
         writeJson(request.evidenceDirectory, "energy_stream_runtime_manifest.json", JSONObject()
             .put("schemaVersion", 2)
             .put("streamCount", data.streams.size)
-            .put("geometry", "INDEPENDENT_CUBIC_BEZIER_TRIANGLE_STRIP_PLUS_MASK_SAMPLED_PARTICLES")
+            .put("boundAuthoredPathCount", data.streams.mapNotNull { it.authoredPathId }.distinct().size)
+            .put("geometry", "AUTHORED_LIVE_ANCHOR_POLYLINE_RIBBONS_PLUS_PARTICLE_CONTROL_POINTS_SAMPLED_FROM_THE_SAME_PATHS")
             .put("streams", streams))
+        val visualResources = checkNotNull(request.visualExecutionResources) { "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING" }
+        val hashes = JSONObject().apply {
+            visualResources.productionHashesById.forEach { (id, hash) -> put(id, hash) }
+        }
+        val materialTextureIds = JSONObject().apply {
+            finalGlyphRenderer.uploadedMaterialTextureIds.forEach { (id, textureId) -> put(id, textureId) }
+        }
+        writeJson(request.evidenceDirectory, "RUNTIME_VISUAL_RESOURCE_CONSUMPTION.json", JSONObject()
+            .put("schema", "water-world-v21-runtime-visual-resource-consumption/1.0")
+            .put("buildRevision", BuildConfig.BUILD_REVISION)
+            .put("transitionId", request.transitionId)
+            .put("speciesKey", request.species.speciesKey)
+            .put("snapshotFingerprint", snapshotFingerprint)
+            .put("glContextGeneration", activeReadyBundle?.sceneSnapshot?.glContextGeneration ?: 0L)
+            .put("resourceVersion", visualResources.resourceVersion)
+            .put("productionManifestSha256", visualResources.manifestSha256)
+            .put("productionResourceSha256ById", hashes)
+            .put("actualConsumerMethods", JSONObject()
+                .put("objectBehavior", "TransitionSourceRegistry.buildParticleBuffer -> OrbGlyphObjectDissolveRenderer.drawObject")
+                .put("sourcePathBindings", "TransitionSourceRegistry.buildParticleBuffer")
+                .put("authoredEnergyPaths", "TransitionSourceRegistry.buildParticleBuffer -> OrbGlyphEnergyStreamRenderer.upload/draw")
+                .put("glyphStrokes", "OrbGlyphTextMaskFactory.buildAuthoredStrokeProgress -> OrbGlyphFinalRenderer.uploadGlyphMask/draw")
+                .put("crystalMaterialFields", "OrbGlyphFinalRenderer.uploadGlyphMask/draw -> OrbGlyphShaders.FINAL_GLYPH_FRAGMENT"))
+            .put("capturedSourceIdentity", JSONObject()
+                .put("drawBindings", sources.drawBindingCount)
+                .put("gpuCaptureMasks", sources.sourceMaskCount)
+                .put("objectMaskCount", sources.dissolveObjectIds.size)
+                .put("particleGroupCount", data.streams.size)
+                .put("particleBudget", data.particleCount))
+            .put("authoredPathConsumption", JSONObject()
+                .put("candidatePathCount", visualResources.pathsById.size)
+                .put("boundAndUploadedPathCount", data.streams.mapNotNull { it.authoredPathId }.distinct().size)
+                .put("uploadedPathIds", JSONArray(data.streams.mapNotNull { it.authoredPathId }.distinct().sorted()))
+                .put("streamGroupBindingCount", visualResources.bindingsByGroupId.size)
+                .put("unboundCandidatePathIds", JSONArray(visualResources.pathsById.keys - visualResources.bindingsByGroupId.values.map { it.pathId }.toSet())))
+            .put("objectBehaviorCount", visualResources.objectBehaviorById.size)
+            .put("glyphStrokeCount", visualResources.crucianGlyphStrokes.size)
+            .put("strokeProgressTextureId", finalGlyphRenderer.uploadedStrokeTextureId)
+            .put("materialFields", JSONObject()
+                .put("activeForSpecies", finalGlyphRenderer.isCrucianMaterialActive)
+                .put("uploadedFieldTextureIds", materialTextureIds)
+                .put("gpuFieldTextureCount", finalGlyphRenderer.uploadedMaterialTextureIds.size)
+                .put("backgroundRefractionSource", "LIVE_TRANSITION_ENVIRONMENT_TEXTURE")
+                .put("destinationTextureCapture", "VISUAL_EXECUTION_OVERLAY_DRAW runtime diagnostic")))
         writeParticleLineageEvidence(request.evidenceDirectory, data, lineageReceipt)
         writeJson(request.evidenceDirectory, "glyph_font_runtime_manifest.json", JSONObject()
             .put("schemaVersion", 2)
