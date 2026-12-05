@@ -80,7 +80,22 @@ jobs:
           test -s "$app_apk"
           test -s "$test_apk"
           test -n "$build_config"
-          grep -Fq "BUILD_REVISION = \"$GITHUB_SHA\"" "$build_config"
+          python3 - "$build_config" "$app_apk" "$GITHUB_SHA" <<'PY'
+          import re, sys, zipfile
+          from pathlib import Path
+          build_config, apk_path, revision = sys.argv[1:]
+          config = Path(build_config).read_text()
+          assert f'BUILD_REVISION = "{revision}"' in config, 'BuildConfig revision mismatch'
+          with zipfile.ZipFile(apk_path) as apk:
+              dex_names = [name for name in apk.namelist() if re.fullmatch(r'classes(?:\d+)?\.dex', name)]
+              assert dex_names, 'APK contains no dex files'
+              dex = b''.join(apk.read(name) for name in dex_names)
+          assert revision.encode() in dex, 'APK dex does not contain the dispatched Main revision'
+          assert b'DISSOLVE_TRACK_CONTRACT_MISMATCH' in dex, 'APK dex does not contain the production validator fix'
+          print(f'BuildConfig revision verified: {revision}')
+          print(f'APK revision verified across {len(dex_names)} dex files')
+          print('Production lineage validator marker verified in APK dex')
+          PY
           build_tools="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/36.0.0"
           app_signature="$($build_tools/apksigner verify --verbose "$app_apk")"
           test_signature="$($build_tools/apksigner verify --verbose "$test_apk")"
@@ -88,8 +103,6 @@ jobs:
           printf '%s\n' "$test_signature"
           grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$app_signature"
           grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$test_signature"
-          app_classes="$(unzip -p "$app_apk" classes.dex | strings)"
-          grep -Fq 'DISSOLVE_TRACK_CONTRACT_MISMATCH' <<< "$app_classes"
           mkdir -p delivery
           cp "$app_apk" delivery/AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-debug.apk
           cp "$test_apk" delivery/AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-androidTest.apk
