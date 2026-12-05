@@ -1697,6 +1697,16 @@ internal class OrbGlyphTransitionRenderer {
             onFailure = { error ->
                 request.glyphMask.recycle()
                 val message = error.message ?: error.javaClass.simpleName
+                (error as? TransitionSourceAnchorException)?.let { failure ->
+                    runtimeDiagnostics?.record(
+                        "SOURCE_MASK_ANCHOR_REJECTED",
+                        System.nanoTime(),
+                        failure.diagnostics + mapOf(
+                            "errorCode" to "VISUAL_SOURCE_MASK_HAS_NO_VALID_INTERIOR_ANCHOR",
+                            "errorDetail" to message,
+                        ),
+                    )
+                }
                 controller.fail(OrbGlyphTransitionController.TransitionErrorCode.SOURCE_PROCESSING_FAILED, message)
                 finishFailure(controller.snapshot(nowNs), message)
             },

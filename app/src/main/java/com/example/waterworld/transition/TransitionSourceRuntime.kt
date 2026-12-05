@@ -526,7 +526,7 @@ internal object TransitionSourceCaptureCoordinator {
                     sourceGroups += TransitionSourceGroup(
                         spec, coverageAnalysis.samplePoints, coverageAnalysis.coveragePixelCount,
                         coverageAnalysis.bounds, binding.modelMatrix, binding.textureSha256,
-                        colorFor(binding), alphaType.name,
+                        colorFor(binding), coverageType.name,
                         objectSources = listOf(TransitionSourceObject(
                             sourceObjectId = binding.objectId,
                             sourceCategory = spec.category,
@@ -536,7 +536,8 @@ internal object TransitionSourceCaptureCoordinator {
                                 "source-${binding.objectId}-coverage",
                                 "source-${binding.objectId}-alpha",
                             ),
-                            maskType = "SOURCE_ALPHA_MASK+PROJECTED_COVERAGE_MASK",
+                            // sourcePoints are decoded from coveragePixels; alpha remains separately captured in sourceMaskIds.
+                            maskType = coverageType.name,
                             sourcePoints = coverageAnalysis.samplePoints,
                             coveragePixelCount = coverageAnalysis.coveragePixelCount,
                             bounds = coverageAnalysis.bounds,
@@ -707,11 +708,14 @@ internal object TransitionSourceCaptureCoordinator {
                 maskType = TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE.name,
                 sourcePoints = mapped,
                 coveragePixelCount = analysis.coveragePixelCount,
-                bounds = analysis.bounds,
+                // The slice PNG is 256x256 local data, but its decoded samples were mapped to scene pixels above.
+                // Keep source bounds in the same projected scene coordinate space as sourcePoints.
+                bounds = pointsBounds(mapped),
                 sourceTransform = checkNotNull(byId[waterSpec.sourceObjectId]).modelMatrix,
                 sourceTextureSha256 = null,
                 deterministicSeed = waterSpec.deterministicSeed xor sliceIndex.toLong(),
                 sliceIndex = sliceIndex,
+                coordinateSpace = TransitionSourceRegistry.MAPPED_VOLUME_COORDINATE_SPACE,
             )
             coreSlices += result.toJson()
                 .put("sourceObjectId", CORE_VOLUME_OBJECT_ID)
@@ -791,6 +795,7 @@ internal object TransitionSourceCaptureCoordinator {
                 .put("sourceSegmentId", source.sourceSegmentId ?: JSONObject.NULL)
                 .put("sourceMaskIds", JSONArray(source.sourceMaskIds))
                 .put("maskType", source.maskType)
+                .put("coordinateSpace", source.coordinateSpace)
                 .put("coveragePixelCount", source.coveragePixelCount)
                 .put("sourceSampleCount", source.sampleCount)
                 .put("sourceBounds", boundsJson(source.bounds))

@@ -1,5 +1,6 @@
 package com.example.waterworld.transition
 
+import com.example.waterworld.TransitionMaskCaptureRequest
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -96,9 +97,16 @@ internal data class TransitionSourceObject(
     val depthTest: Boolean = true,
     val depthWrite: Boolean = false,
     val blendMode: String = "ALPHA",
+    val coordinateSpace: String = TransitionSourceRegistry.SCENE_CANVAS_COORDINATE_SPACE,
 ) {
     val sampleCount: Int get() = sourcePoints.size / TransitionSourceGroup.POINT_FLOATS
 }
+
+/** Coordinates in sourcePoints are already projected into the scene canvas; transforms are provenance only. */
+internal class TransitionSourceAnchorException(
+    val diagnostics: Map<String, Any?>,
+    rejectionReason: String,
+) : IllegalStateException("VISUAL_SOURCE_MASK_HAS_NO_VALID_INTERIOR_ANCHOR:$rejectionReason")
 
 internal data class TransitionObjectDissolve(
     val sourceObjectId: String,
@@ -200,6 +208,8 @@ internal object TransitionSourceRegistry {
     const val MIN_PARTICLES_PER_GROUP = 32
     const val PARTICLE_GROUP_COUNT = 38
     const val MAX_SAMPLES_PER_MASK = 4096
+    const val SCENE_CANVAS_COORDINATE_SPACE = "SCENE_CANVAS_TOP_LEFT_PIXELS"
+    const val MAPPED_VOLUME_COORDINATE_SPACE = "SCENE_CANVAS_TOP_LEFT_PIXELS_AFTER_VOLUME_MAPPING"
 
     data class MaskAnalysis(
         val nonzeroPixelCount: Long,
@@ -351,6 +361,9 @@ internal object TransitionSourceRegistry {
                     byId[sourceId] ?: error("VISUAL_BOUND_SOURCE_OBJECT_MISSING:${group.spec.particleGroupId}:$sourceId")
                 }
             }
+            require(boundSources.all { it.sourceGroupId == group.spec.particleGroupId }) {
+                "SOURCE_OBJECT_GROUP_ID_MISMATCH:${group.spec.particleGroupId}:${boundSources.map { it.sourceGroupId }.distinct()}"
+            }
             val liveAnchor = if (authoredPath != null && visualBinding != null) {
                 findLiveMaskAnchor(boundSources, authoredPath.entryAnchor, canvasSize)
             } else null
@@ -439,6 +452,24 @@ internal object TransitionSourceRegistry {
                     deterministicSeed = group.spec.deterministicSeed,
                 )
             )
+            if (visualResources != null) {
+                val capturedObjectIds = objectSources.asSequence()
+                    .filter { it.sourceCategory != TransitionSourceCategory.CORE_VOLUME }
+                    .map { it.sourceObjectId }.toSet()
+                require(capturedObjectIds == group.spec.sourceObjectIds.toSet()) {
+                    "SOURCE_OBJECT_SET_MISMATCH:${group.spec.particleGroupId}:expected=${group.spec.sourceObjectIds.sorted()}:actual=${capturedObjectIds.sorted()}"
+                }
+                objectSources.forEach { source ->
+                    require(source.sourceGroupId == group.spec.particleGroupId) {
+                        "SOURCE_OBJECT_GROUP_ID_MISMATCH:${group.spec.particleGroupId}:${source.sourceObjectId}:${source.sourceGroupId}"
+                    }
+                    val entry = floatArrayOf(
+                        source.bounds.centerX.coerceIn(0f, canvasSize - 0.001f),
+                        source.bounds.centerY.coerceIn(0f, canvasSize - 0.001f),
+                    )
+                    findLiveMaskAnchor(listOf(source), entry, canvasSize)
+                }
+            }
             val subCounts = allocateObjectParticleCounts(objectSources, count)
             var groupParticleOffset = 0
             objectSources.forEachIndexed { sourceIndex, source ->
@@ -557,41 +588,157 @@ internal object TransitionSourceRegistry {
 
     internal data class LiveMaskAnchor(val x: Float, val y: Float)
 
-    /** Selects an actual captured, nontransparent point inside the bound object mask. */
+    /** Selects an actual captured, nontransparent scene-canvas point inside the bound object mask. */
     internal fun findLiveMaskAnchor(
         sources: List<TransitionSourceObject>,
         authoredEntry: FloatArray,
         canvasSize: Float,
     ): LiveMaskAnchor {
-        require(authoredEntry.size == 2 && sources.isNotEmpty()) { "VISUAL_SOURCE_ANCHOR_CONTRACT_INVALID" }
+        fun fail(reason: String): Nothing = throw TransitionSourceAnchorException(
+            anchorDiagnostics(sources, reason), reason,
+        )
+
+        if (sources.isEmpty()) fail("SOURCE_OBJECT_SET_EMPTY")
+        if (authoredEntry.size != 2 || !canvasSize.isFinite() || canvasSize <= 0f ||
+            authoredEntry.any { !it.isFinite() || it < 0f || it > OrbGlyphVisualExecutionResources.CANVAS_SIZE }
+        ) fail("AUTHORED_ENTRY_OR_CANVAS_INVALID")
+
+        val groupIds = sources.map { it.sourceGroupId }.distinct()
+        if (groupIds.size != 1 || groupIds.single().isBlank()) fail("SOURCE_GROUP_ID_MISMATCH")
+        if (sources.any { it.sourceObjectId.isBlank() } || sources.map { it.sourceObjectId }.distinct().size != sources.size) {
+            fail("SOURCE_OBJECT_IDENTITY_MISMATCH")
+        }
+
         val scale = canvasSize / OrbGlyphVisualExecutionResources.CANVAS_SIZE
         val expectedX = authoredEntry[0] * scale
         val expectedY = authoredEntry[1] * scale
-        var bestDistance = Float.POSITIVE_INFINITY
-        var best: LiveMaskAnchor? = null
+        val highIntensityCandidates = ArrayList<AnchorCandidate>()
+        val contributionCandidates = ArrayList<AnchorCandidate>()
         sources.forEach { source ->
-            require(source.sourceMaskIds.isNotEmpty() && source.sourceMaskIds.all(String::isNotBlank)) {
-                "VISUAL_SOURCE_MASK_IDENTITY_MISSING:${source.sourceObjectId}"
-            }
-            require(source.sourcePoints.size % TransitionSourceGroup.POINT_FLOATS == 0 && source.sampleCount > 0) {
-                "VISUAL_SOURCE_MASK_HAS_NO_CAPTURED_SAMPLES:${source.sourceObjectId}"
-            }
+            val rejection = sourceMaskRejection(source, canvasSize)
+            if (rejection != null) fail(rejection)
             for (sampleIndex in 0 until source.sampleCount) {
                 val offset = sampleIndex * TransitionSourceGroup.POINT_FLOATS
                 val x = source.sourcePoints[offset]
                 val y = source.sourcePoints[offset + 1]
+                val z = source.sourcePoints[offset + 2]
                 val density = source.sourcePoints[offset + 3]
-                val pixelX = kotlin.math.floor(x).toInt()
-                val pixelY = kotlin.math.floor(y).toInt()
-                if (density < 128f / 255f || pixelX !in source.bounds.left..source.bounds.right || pixelY !in source.bounds.top..source.bounds.bottom) continue
-                val distance = (x - expectedX) * (x - expectedX) + (y - expectedY) * (y - expectedY)
-                if (distance < bestDistance) {
-                    bestDistance = distance
-                    best = LiveMaskAnchor(x, y)
+                if (!x.isFinite() || !y.isFinite() || !z.isFinite() || !density.isFinite()) {
+                    fail("NON_FINITE_CAPTURE_SAMPLE:${source.sourceObjectId}:$sampleIndex")
                 }
+                if (density !in 0f..1f) fail("SAMPLE_INTENSITY_OUT_OF_RANGE:${source.sourceObjectId}:$sampleIndex")
+                if (x < 0f || y < 0f || x >= canvasSize || y >= canvasSize || z !in 0f..1f) {
+                    fail("SAMPLE_COORDINATE_OUT_OF_SCENE_BOUNDS:${source.sourceObjectId}:$sampleIndex")
+                }
+                val pixelX = floor(x).toInt()
+                val pixelY = floor(y).toInt()
+                if (pixelX !in source.bounds.left..source.bounds.right || pixelY !in source.bounds.top..source.bounds.bottom) {
+                    fail("SAMPLE_COORDINATE_OUTSIDE_SOURCE_BOUNDS:${source.sourceObjectId}:$sampleIndex")
+                }
+                if (source.sourceCategory == TransitionSourceCategory.CORE_VOLUME) {
+                    val expectedZ = ((source.sliceIndex ?: -1) + 0.5f) / CORE_VOLUME_SLICE_COUNT
+                    if (source.sliceIndex !in 0 until CORE_VOLUME_SLICE_COUNT || abs(z - expectedZ) > VOLUME_Z_TOLERANCE) {
+                        fail("CORE_VOLUME_SLICE_COORDINATE_MISMATCH:${source.sourceObjectId}:${source.sliceIndex}:$z")
+                    }
+                }
+                if (density <= 0f) continue
+                val distance = (x - expectedX) * (x - expectedX) + (y - expectedY) * (y - expectedY)
+                val candidate = AnchorCandidate(source.sourceObjectId, sampleIndex, x, y, distance)
+                contributionCandidates += candidate
+                if (density >= HIGH_INTENSITY_ANCHOR_THRESHOLD) highIntensityCandidates += candidate
             }
         }
-        return checkNotNull(best) { "VISUAL_SOURCE_MASK_HAS_NO_VALID_INTERIOR_ANCHOR" }
+        val selected = (highIntensityCandidates.ifEmpty { contributionCandidates })
+            .minWithOrNull(compareBy<AnchorCandidate> { it.distanceSquared }.thenBy { it.sourceObjectId }.thenBy { it.sampleIndex })
+        return selected?.let { LiveMaskAnchor(it.x, it.y) } ?: fail("NO_NONZERO_CAPTURED_SAMPLE")
+    }
+
+    /** Checks mask identity/type against the owner and the exact coordinate space of its samples. */
+    internal fun sourceMaskRejection(source: TransitionSourceObject, canvasSize: Float): String? {
+        val captureType = runCatching { TransitionMaskCaptureRequest.MaskType.valueOf(source.maskType) }.getOrNull()
+            ?: return "MASK_TYPE_UNKNOWN:${source.maskType}"
+        if (source.sourceGroupId.isBlank() || source.sourceObjectId.isBlank()) return "SOURCE_IDENTITY_MISSING"
+        if (source.sourceMaskIds.isEmpty() || source.sourceMaskIds.any(String::isBlank) || source.sourceMaskIds.distinct().size != source.sourceMaskIds.size) {
+            return "VISUAL_SOURCE_MASK_IDENTITY_MISSING"
+        }
+        if (source.sourcePoints.size % TransitionSourceGroup.POINT_FLOATS != 0 || source.sampleCount == 0) {
+            return "SOURCE_CAPTURE_SAMPLES_MISSING"
+        }
+        val identityValid = when (captureType) {
+            TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK ->
+                source.sourceCategory == TransitionSourceCategory.ORB_CORE &&
+                    source.sourceMaskIds.contains("source-${source.sourceObjectId}-${captureType.name}")
+            TransitionMaskCaptureRequest.MaskType.PROJECTED_COVERAGE_MASK -> when (source.sourceCategory) {
+                TransitionSourceCategory.ORB_CORE -> source.sourceMaskIds.contains("source-${source.sourceObjectId}-${captureType.name}")
+                TransitionSourceCategory.FISH -> source.sourceMaskIds.contains("source-${source.sourceObjectId}-coverage")
+                else -> false
+            }
+            TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK ->
+                source.sourceCategory == TransitionSourceCategory.FISH &&
+                    source.sourceMaskIds.contains("source-${source.sourceObjectId}-alpha")
+            TransitionMaskCaptureRequest.MaskType.RESIDENT_SEGMENT_MASK ->
+                source.sourceCategory == TransitionSourceCategory.RESIDENT &&
+                    source.sourceSegmentId == source.sourceObjectId &&
+                    source.sourceMaskIds.contains("segment-${source.sourceObjectId}")
+            TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE -> {
+                val slice = source.sliceIndex
+                source.sourceCategory == TransitionSourceCategory.CORE_VOLUME &&
+                    source.sourceObjectId == "CoreVolume3D" && slice != null && slice in 0 until CORE_VOLUME_SLICE_COUNT &&
+                    source.sourceMaskIds.contains("core-volume-z${slice.toString().padStart(2, '0')}")
+            }
+            TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK -> false
+        }
+        if (!identityValid) return "SOURCE_OBJECT_MASK_TYPE_IDENTITY_MISMATCH"
+        val expectedCoordinateSpace = if (captureType == TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE) {
+            MAPPED_VOLUME_COORDINATE_SPACE
+        } else SCENE_CANVAS_COORDINATE_SPACE
+        if (source.coordinateSpace != expectedCoordinateSpace) {
+            return "SOURCE_COORDINATE_SPACE_MISMATCH:${source.coordinateSpace}:$expectedCoordinateSpace"
+        }
+        val maxPixel = kotlin.math.ceil(canvasSize).toInt() - 1
+        if (source.bounds.left < 0 || source.bounds.top < 0 || source.bounds.right > maxPixel || source.bounds.bottom > maxPixel ||
+            source.bounds.right < source.bounds.left || source.bounds.bottom < source.bounds.top
+        ) return "SOURCE_BOUNDS_OUTSIDE_SCENE_COORDINATE_SPACE"
+        return null
+    }
+
+    private data class AnchorCandidate(
+        val sourceObjectId: String,
+        val sampleIndex: Int,
+        val x: Float,
+        val y: Float,
+        val distanceSquared: Float,
+    )
+
+    private fun anchorDiagnostics(sources: List<TransitionSourceObject>, rejectionReason: String): Map<String, Any?> {
+        val densities = sources.flatMap { source ->
+            (0 until source.sampleCount).mapNotNull { index ->
+                val density = source.sourcePoints.getOrNull(index * TransitionSourceGroup.POINT_FLOATS + 3)
+                density?.takeIf { it.isFinite() }
+            }
+        }
+        val coordinateSpaces = sources.map { it.coordinateSpace }.distinct()
+        return mapOf(
+            "sourceGroupId" to sources.map { it.sourceGroupId }.distinct().joinToString(","),
+            "sourceObjectId" to sources.map { it.sourceObjectId }.joinToString(","),
+            "sourceMaskIds" to sources.flatMap { it.sourceMaskIds },
+            "maskType" to sources.map { it.maskType }.distinct().joinToString(","),
+            "sourceSampleCount" to sources.sumOf { it.sampleCount },
+            "nonzeroSampleCount" to densities.count { it > 0f },
+            "highIntensitySampleCount" to densities.count { it >= HIGH_INTENSITY_ANCHOR_THRESHOLD },
+            "minSampleIntensity" to (densities.minOrNull()?.times(255f) ?: 0f),
+            "maxSampleIntensity" to (densities.maxOrNull()?.times(255f) ?: 0f),
+            "coordinateSpace" to coordinateSpaces.joinToString(","),
+            "sourceBounds" to sources.map { source ->
+                mapOf(
+                    "sourceObjectId" to source.sourceObjectId,
+                    "left" to source.bounds.left, "top" to source.bounds.top,
+                    "right" to source.bounds.right, "bottom" to source.bounds.bottom,
+                    "sliceIndex" to (source.sliceIndex ?: -1),
+                )
+            },
+            "rejectionReason" to rejectionReason,
+        )
     }
 
     private fun timeAtDissolveFront(
@@ -629,6 +776,10 @@ internal object TransitionSourceRegistry {
         }
         return (low + high) * 0.5f
     }
+
+    private const val HIGH_INTENSITY_ANCHOR_THRESHOLD = 128f / 255f
+    private const val CORE_VOLUME_SLICE_COUNT = 32
+    private const val VOLUME_Z_TOLERANCE = 0.0001f
 
     private fun authoredStrokeForSample(
         x: Float,
