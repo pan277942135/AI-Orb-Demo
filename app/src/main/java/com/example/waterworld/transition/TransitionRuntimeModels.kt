@@ -741,7 +741,7 @@ internal object TransitionSourceRegistry {
         )
     }
 
-    private fun timeAtDissolveFront(
+    internal fun timeAtDissolveFront(
         x: Float,
         y: Float,
         bounds: TransitionMaskBounds,
@@ -811,7 +811,7 @@ internal object TransitionSourceRegistry {
         )
     }
 
-    private fun resolveFrontDirection(direction: String, path: FloatArray?): FloatArray {
+    internal fun resolveFrontDirection(direction: String, path: FloatArray?): FloatArray {
         val tangent = if (path != null && path.size >= 4) {
             val dx = path[2] - path[0]
             val dy = path[3] - path[1]

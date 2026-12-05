@@ -460,8 +460,3 @@ class OrbGlyphVisualExecutionResourcesTest {
         }
     }
 }
-
-private fun VisualCrystalMaterialPreset.parametersAreBounded(): Boolean =
-    baseColor.size == 3 && crystalColor.size == 3 && highlightDirection.size == 3 &&
-        interiorOpacity in 0f..1f && highlightStrength in 0f..1f && reflectionStrength in 0f..1f &&
-        glowStrength in 0f..1f && edgeGoldWeight in 0f..1f && luminanceLimit in 0.1f..1f

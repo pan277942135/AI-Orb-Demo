@@ -38,6 +38,16 @@ internal data class OrbGlyphVisualExecutionResources(
         const val EXPECTED_PATH_COUNT = 15
         const val EXPECTED_GLYPH_STROKE_COUNT = 43
         const val CANVAS_SIZE = 1254f
+        private val SUPPORTED_DISSOLVE_DIRECTIONS = setOf(
+            "TOP_LEFT_TO_LOWER_RIGHT_CURVED_TEARDOWN",
+            "TAIL_TO_HEAD_WAVE_KEEP_SILHOUETTE_THROUGH_KF03",
+            "ALONG_TANGENT_AND_REFORM_AS_STREAM",
+            "FOLLOW_LEAF_TANGENT_TOWARD_NEAREST_STREAM",
+            "SURFACE_TO_STREAM_RADIAL_RELEASE",
+            "WIDE_OUTWARD_AND_DOWNSTREAM",
+            "DOWNSTREAM_DIMMING",
+            "UPWARD_DRIFT_THEN_GLYPH_SIDE_ORBIT",
+        )
 
         fun load(assets: AssetManager): OrbGlyphVisualExecutionResources {
             val manifestPath = "$ASSET_ROOT/PRODUCTION_ASSET_MANIFEST.json"
@@ -84,6 +94,8 @@ internal data class OrbGlyphVisualExecutionResources(
             val keyframeJson = timeline.getJSONArray("keyframeMs")
             val keyframes = LongArray(keyframeJson.length()) { keyframeJson.getLong(it) }
             requireTimeline(keyframes)
+            val timelineStartMs = keyframes.first().toFloat()
+            val timelineEndMs = keyframes.last().toFloat()
 
             val pathDocument = json("authored_energy_paths")
             require(pathDocument.getString("coordinateSpace") == "SCENE_CANVAS_PX_TOP_LEFT") {
@@ -137,7 +149,14 @@ internal data class OrbGlyphVisualExecutionResources(
                     releaseStartMs = release.getDouble("startMs").toFloat(),
                     releaseEndMs = release.getDouble("endMs").toFloat(),
                 )
-                require(path.entryAnchor.size == 2 && path.targetAnchor.size == 2 && path.releaseEndMs > path.releaseStartMs) {
+                require(path.entryAnchor.size == 2 && path.targetAnchor.size == 2 && path.exitAnchor.size == 2 &&
+                    path.entryAnchor.all { it.isFinite() && it in 0f..CANVAS_SIZE } &&
+                    path.targetAnchor.all { it.isFinite() && it in 0f..CANVAS_SIZE } &&
+                    path.exitAnchor.all { it.isFinite() && it in 0f..CANVAS_SIZE } &&
+                    path.releaseStartMs.isFinite() && path.releaseEndMs.isFinite() &&
+                    path.releaseStartMs >= timelineStartMs && path.releaseEndMs > path.releaseStartMs &&
+                    path.releaseEndMs <= timelineEndMs
+                ) {
                     "VISUAL_PATH_ANCHOR_OR_RELEASE_INVALID:$id"
                 }
                 require(paths.put(id, path) == null) { "DUPLICATE_VISUAL_PATH_ID:$id" }
@@ -155,8 +174,13 @@ internal data class OrbGlyphVisualExecutionResources(
                 require(paths.containsKey(pathId)) { "VISUAL_BINDING_PATH_UNKNOWN:$groupId:$pathId" }
                 val releaseWindow = longValues(row.getJSONArray("releaseTimeWindowMs"))
                 val travelWindow = longValues(row.getJSONArray("travelTimeWindowMs"))
-                require(releaseWindow.size == 2 && releaseWindow[1] >= releaseWindow[0]) { "VISUAL_BINDING_RELEASE_WINDOW_INVALID:$groupId" }
-                require(travelWindow.size == 2 && travelWindow[0] > 0 && travelWindow[1] >= travelWindow[0]) { "VISUAL_BINDING_TRAVEL_WINDOW_INVALID:$groupId" }
+                require(objectIds.isNotEmpty() && objectIds.distinct().size == objectIds.size) { "VISUAL_BINDING_OBJECT_IDENTITY_INVALID:$groupId" }
+                require(releaseWindow.size == 2 && releaseWindow[0] >= timelineStartMs.toLong() &&
+                    releaseWindow[1] >= releaseWindow[0] && releaseWindow[1] <= timelineEndMs.toLong()
+                ) { "VISUAL_BINDING_RELEASE_WINDOW_INVALID:$groupId" }
+                require(travelWindow.size == 2 && travelWindow[0] > 0 &&
+                    travelWindow[1] >= travelWindow[0] && travelWindow[1] <= timelineEndMs.toLong()
+                ) { "VISUAL_BINDING_TRAVEL_WINDOW_INVALID:$groupId" }
                 val binding = VisualSourcePathBinding(
                     sourceGroupId = groupId,
                     sourceObjectIds = objectIds,
@@ -186,13 +210,25 @@ internal data class OrbGlyphVisualExecutionResources(
                     sourceGroupId = row.getString("sourceGroupId"),
                     releaseStartMs = row.getDouble("releaseStartMs").toFloat(),
                     releaseEndMs = row.getDouble("releaseEndMs").toFloat(),
-                    residualVisibility = row.getDouble("residualVisibility").toFloat().coerceIn(0f, 1f),
+                    residualVisibility = row.getDouble("residualVisibility").toFloat(),
                     dissolveFrontDirection = row.getString("dissolveFrontDirection"),
                     particleReleaseCurve = row.getJSONObject("particleReleaseCurve"),
                     maskType = row.getString("maskType"),
                     sourceMaskSha256 = row.getString("sourceMaskSha256"),
                 )
-                require(behavior.releaseEndMs > behavior.releaseStartMs) { "OBJECT_RELEASE_WINDOW_INVALID:$id" }
+                require(behavior.releaseStartMs.isFinite() && behavior.releaseEndMs.isFinite() &&
+                    behavior.releaseStartMs >= timelineStartMs && behavior.releaseEndMs > behavior.releaseStartMs &&
+                    behavior.releaseEndMs <= timelineEndMs
+                ) { "OBJECT_RELEASE_WINDOW_INVALID:$id" }
+                require(behavior.residualVisibility.isFinite() && behavior.residualVisibility in 0f..1f) {
+                    "OBJECT_RESIDUAL_VISIBILITY_INVALID:$id"
+                }
+                require(behavior.dissolveFrontDirection in SUPPORTED_DISSOLVE_DIRECTIONS) {
+                    "OBJECT_DISSOLVE_DIRECTION_INVALID:$id:${behavior.dissolveFrontDirection}"
+                }
+                require(behavior.maskType in setOf("CONTRIBUTION_MASK", "PROJECTED_COVERAGE_MASK", "RESIDENT_SEGMENT_MASK")) {
+                    "OBJECT_MASK_TYPE_INVALID:$id:${behavior.maskType}"
+                }
                 require(behavior.sourceMaskSha256.matches(Regex("[0-9a-f]{64}"))) { "OBJECT_MASK_SHA_INVALID:$id" }
                 require(behaviors.put(id, behavior) == null) { "DUPLICATE_OBJECT_BEHAVIOR:$id" }
             }
@@ -523,4 +559,19 @@ internal data class VisualCrystalMaterialPreset(
     val glowStrength: Float,
     val edgeGoldWeight: Float,
     val luminanceLimit: Float,
-)
+) {
+    fun parametersAreBounded(): Boolean =
+        profileId.isNotBlank() && baseColor.size == 3 && crystalColor.size == 3 && highlightDirection.size == 3 &&
+            (baseColor + crystalColor + highlightDirection).all(Float::isFinite) &&
+            baseColor.all { it in 0f..1f } && crystalColor.all { it in 0f..1f } &&
+            highlightDirection.all { it in -1f..1f } && highlightDirection.any { it != 0f } &&
+            interiorOpacity.isFinite() && interiorOpacity in 0f..1f &&
+            bevelWidth.isFinite() && bevelWidth in 0f..64f &&
+            highlightStrength.isFinite() && highlightStrength in 0f..1f &&
+            refractionOffset.isFinite() && refractionOffset in 0f..32f &&
+            reflectionStrength.isFinite() && reflectionStrength in 0f..1f &&
+            glowRadius.isFinite() && glowRadius in 0f..256f &&
+            glowStrength.isFinite() && glowStrength in 0f..1f &&
+            edgeGoldWeight.isFinite() && edgeGoldWeight in 0f..1f &&
+            luminanceLimit.isFinite() && luminanceLimit in 0.1f..1f
+}

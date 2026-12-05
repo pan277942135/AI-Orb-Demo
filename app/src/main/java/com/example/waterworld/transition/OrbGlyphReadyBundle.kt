@@ -57,6 +57,56 @@ internal data class TransitionGlyphReadyReceipt(
         fontSha256ByName.isNotEmpty() && fontSha256ByName.values.all { it.matches(Regex("[0-9a-f]{64}")) }
 }
 
+/** CPU-only ReadyBundle payload contract. GPU receipts remain outside this check and need a real GL context. */
+internal object TransitionReadyBundleCpuContract {
+    fun isValid(
+        sources: TransitionSourceCaptureBundle,
+        glyph: TransitionGlyphReadyReceipt,
+        particleData: TransitionParticleBufferData,
+        lineageReceipt: TransitionParticleLineageValidator.Receipt,
+        visualResources: OrbGlyphVisualExecutionResources?,
+    ): Boolean {
+        val resources = visualResources ?: return false
+        val objectIds = resources.objectBehaviorById.keys
+        val expectedMaterialFields = setOf(
+            "crucian_glyph_fill_mask", "crucian_glyph_sdf", "crucian_glyph_height_field",
+            "crucian_glyph_normal_map", "crucian_glyph_bevel_field", "crucian_directional_highlight_mask",
+            "crucian_gold_edge_profile", "crucian_volume_glow_profile",
+        )
+        return resources.resourceVersion == OrbGlyphVisualExecutionResources.EXPECTED_VERSION &&
+            resources.bindingsByGroupId.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT &&
+            resources.pathsById.size == OrbGlyphVisualExecutionResources.EXPECTED_PATH_COUNT &&
+            resources.requireForCrucian().size == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT &&
+            resources.materialFields.keys == expectedMaterialFields && resources.materialPreset.parametersAreBounded() &&
+            resources.manifestSha256.matches(Regex("[0-9a-f]{64}")) &&
+            objectIds.size == 46 &&
+            sources.drawBindingCount == 56 && sources.sourceMaskCount == 82 &&
+            sources.groups.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT &&
+            sources.groups.map { it.spec.particleGroupId }.toSet() == resources.bindingsByGroupId.keys &&
+            sources.dissolveObjectIds.size == 46 && sources.dissolveObjectIds.distinct().size == 46 &&
+            sources.dissolveObjectIds.toSet() == objectIds &&
+            sources.objectMaskAtlas.layersByObjectId.keys == objectIds &&
+            sources.objectMaskAtlas.roundTripDifferencePixelCount == 0L &&
+            sources.residentUnions.size == 5 && sources.residentUnions.sumOf { it.segmentIds.size } == 13 &&
+            sources.coreVolumeSliceCount == 32 && glyph.isValid &&
+            particleData.particleCount == TransitionSourceRegistry.INITIAL_PARTICLE_BUDGET &&
+            particleData.particleLineage.size == particleData.particleCount &&
+            particleData.particleCountByGroup.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT &&
+            particleData.objectDissolves.size == 46 && particleData.streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT &&
+            lineageReceipt.contractVersion == resources.resourceVersion &&
+            !lineageReceipt.attemptId.isNullOrBlank() &&
+            lineageReceipt.sourceResourceId == "object_dissolve_behavior" &&
+            lineageReceipt.sourceResourceSha256 == resources.productionHashesById["object_dissolve_behavior"] &&
+            lineageReceipt.resourceManifestSha256 == resources.manifestSha256 &&
+            lineageReceipt.particleCount == particleData.particleCount &&
+            lineageReceipt.sourceObjectCount == 46 && lineageReceipt.sourceGroupCount == TransitionSourceRegistry.PARTICLE_GROUP_COUNT &&
+            lineageReceipt.sourceMaskCount == particleData.particleLineage.map { it.sourceMaskId }.distinct().size &&
+            lineageReceipt.residentSegmentCount == 13 && lineageReceipt.volumeSliceCount == 32 &&
+            lineageReceipt.energyStreamCount == TransitionSourceRegistry.PARTICLE_GROUP_COUNT &&
+            lineageReceipt.validationSha256.matches(Regex("[0-9a-f]{64}"))
+    }
+}
+
 /** Immutable, attempt-scoped receipt for every resource required before T0 may be frozen. */
 internal data class TransitionReadyBundle(
     val attemptId: String,
@@ -97,17 +147,8 @@ internal data class TransitionReadyBundle(
         sceneSnapshot.snapshotFingerprint == request.preparationSceneSnapshot?.snapshotFingerprint &&
         sources.assetFingerprintSha256 == request.assetFingerprintSha256 &&
         passedGateNames == OrbGlyphReadyBundleGate.gateNames &&
-        sources.drawBindingCount == 56 && sources.sourceMaskCount == 82 &&
-        sources.dissolveObjectIds.size == 46 && sources.objectMaskAtlas.layers.size == 46 &&
-        sources.objectMaskAtlas.roundTripDifferencePixelCount == 0L &&
-        sources.residentUnions.sumOf { it.segmentIds.size } == 13 && sources.coreVolumeSliceCount == 32 &&
-        glyph.isValid && particleData.particleCount == TransitionSourceRegistry.INITIAL_PARTICLE_BUDGET &&
-        particleData.particleLineage.size == particleData.particleCount &&
-        particleData.objectDissolves.size == 46 && particleData.streams.size == 38 &&
-        lineageReceipt.particleCount == particleData.particleCount &&
-        lineageReceipt.sourceObjectCount == 46 && lineageReceipt.sourceGroupCount == 38 &&
-        lineageReceipt.residentSegmentCount == 13 && lineageReceipt.volumeSliceCount == 32 &&
-        lineageReceipt.energyStreamCount == 38 && lineageReceipt.validationSha256.matches(Regex("[0-9a-f]{64}")) &&
+        lineageReceipt.attemptId == attemptId &&
+        TransitionReadyBundleCpuContract.isValid(sources, glyph, particleData, lineageReceipt, request.visualExecutionResources) &&
         shaderReadinessReceipts.size == 21 &&
         shaderReadinessReceipts.all { it.isReady && it.glContextGeneration == currentGlContextGeneration } &&
         gpuResources.isValid

@@ -1515,7 +1515,14 @@ internal class OrbGlyphTransitionRenderer {
                 )
                 var uploadTransaction: TransitionResourceUploadTransaction? = null
                 try {
-                    val lineageReceipt = TransitionParticleLineageValidator.validate(sources, particleData)
+                    val lineageReceipt = TransitionParticleLineageValidator.validate(
+                        sources = sources,
+                        data = particleData,
+                        visualResources = checkNotNull(request.visualExecutionResources) {
+                            "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING"
+                        },
+                        attemptId = request.transitionId,
+                    )
                     runtimeDiagnostics?.record(
                         "PARTICLE_LINEAGE_VALIDATED",
                         System.nanoTime(),
@@ -1686,6 +1693,13 @@ internal class OrbGlyphTransitionRenderer {
                     releaseAttemptGpuResources()
                     activeParticleData = null
                     activeTargetRect = null
+                    (error as? TransitionParticleLineageValidationException)?.let { failure ->
+                        runtimeDiagnostics?.record(
+                            "PARTICLE_LINEAGE_REJECTED",
+                            System.nanoTime(),
+                            failure.diagnostics + mapOf("errorDetail" to (error.message ?: "LINEAGE_VALIDATION_FAILED")),
+                        )
+                    }
                     controller.fail(
                         if (error.message.orEmpty().contains("LINEAGE", true)) OrbGlyphTransitionController.TransitionErrorCode.SOURCE_PROCESSING_FAILED
                         else OrbGlyphTransitionController.TransitionErrorCode.GL_ERROR,

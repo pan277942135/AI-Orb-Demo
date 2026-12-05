@@ -1,0 +1,146 @@
+name: Water World P0-02 R1.3 exact-head Debug APK delivery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-upload-apk:
+    name: Build and upload the exact Main Debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout the dispatched Main revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+
+      - name: Require Main and record exact source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: |
+            platform-tools
+            build-tools;36.0.0
+            platforms;android-36
+          log-accepted-android-sdk-licenses: false
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile, lint, and build APKs
+        run: >-
+          ./gradlew --no-daemon
+          :app:testDebugUnitTest
+          --tests com.example.waterworld.transition.ProductionVisualContractR13Test
+          :app:compileDebugKotlin
+          :app:compileDebugAndroidTestKotlin
+          :app:lintDebug
+          :app:assembleDebug
+          :app:assembleDebugAndroidTest
+
+      - name: Verify revision and prepare standalone APK artifact
+        id: identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_apk="app/build/outputs/apk/debug/app-debug.apk"
+          test_apk="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          build_config="$(find app/build/generated/source/buildConfig/debug -name BuildConfig.java -print -quit)"
+          test -s "$app_apk"
+          test -s "$test_apk"
+          test -n "$build_config"
+          grep -Fq "BUILD_REVISION = \"$GITHUB_SHA\"" "$build_config"
+          build_tools="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/36.0.0"
+          app_signature="$($build_tools/apksigner verify --verbose "$app_apk")"
+          test_signature="$($build_tools/apksigner verify --verbose "$test_apk")"
+          printf '%s\n' "$app_signature"
+          printf '%s\n' "$test_signature"
+          grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$app_signature"
+          grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$test_signature"
+          app_classes="$(unzip -p "$app_apk" classes.dex | strings)"
+          grep -Fq 'DISSOLVE_TRACK_CONTRACT_MISMATCH' <<< "$app_classes"
+          mkdir -p delivery
+          cp "$app_apk" delivery/AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-debug.apk
+          cp "$test_apk" delivery/AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-androidTest.apk
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          root = pathlib.Path('delivery')
+          app = root / 'AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-debug.apk'
+          test = root / 'AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-androidTest.apk'
+          sdk_root = os.environ.get('ANDROID_SDK_ROOT') or os.environ['ANDROID_HOME']
+          signer = subprocess.check_output([
+              os.path.join(sdk_root, 'build-tools/36.0.0/apksigner'),
+              'verify', '--print-certs', str(app),
+          ], text=True)
+          cert = next((line.split(':', 1)[1].strip() for line in signer.splitlines()
+                       if 'certificate SHA-256 digest:' in line), '')
+          assert len(cert) == 64, 'APK signer certificate SHA256 missing'
+          revision = os.environ['GITHUB_SHA']
+          identity = {
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'branch': 'main',
+              'revision': revision,
+              'buildConfigRevision': revision,
+              'debugApk': {
+                  'fileName': app.name,
+                  'sizeBytes': app.stat().st_size,
+                  'sha256': hashlib.sha256(app.read_bytes()).hexdigest(),
+                  'signerCertificateSha256': cert,
+                  'signatureScheme': 'APK Signature Scheme v2 verified by apksigner',
+              },
+              'androidTestApk': {
+                  'fileName': test.name,
+                  'sizeBytes': test.stat().st_size,
+                  'sha256': hashlib.sha256(test.read_bytes()).hexdigest(),
+              },
+          }
+          (root / 'BUILD_IDENTITY.json').write_text(json.dumps(identity, indent=2) + '\n')
+          print(json.dumps(identity, indent=2))
+          PY
+
+      - name: Upload standalone APK artifact
+        id: upload_apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-debug-${{ github.sha }}
+          path: delivery/AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-debug.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload AndroidTest APK separately
+        id: upload_android_test
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-androidTest-${{ github.sha }}
+          path: |
+            delivery/AI-Orb-Demo-WaterWorld-V21-P0-02-R1.3-androidTest.apk
+            delivery/BUILD_IDENTITY.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish exact-head artifact links
+        if: always()
+        run: |
+          {
+            echo '## Water World P0-02 R1.3 APK delivery'
+            echo ''
+            echo '- Main revision: `${{ github.sha }}`'
+            echo '- Debug APK artifact: ${{ steps.upload_apk.outputs.artifact-url }}'
+            echo '- AndroidTest APK artifact: ${{ steps.upload_android_test.outputs.artifact-url }}'
+          } >> "$GITHUB_STEP_SUMMARY"

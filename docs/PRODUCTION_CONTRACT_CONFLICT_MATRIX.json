@@ -1,0 +1,260 @@
+{
+  "taskId": "WATER_WORLD_V21_PRODUCTION_CONTRACT_CLOSURE_R1_3",
+  "baselineMainSha": "ba3ffa1501fe0e779b8b2b9174376d175779ac73",
+  "contractVersion": "WATER_WORLD_V21_P0_02_R1_1",
+  "resourceHashes": {
+    "object_dissolve_behavior": "2ece4a8c3a24caa6d8cbf3b97566da52f5562dcbfcd94a91c86306600cdf321d",
+    "source_path_bindings": "64f5cd7bfaf232c1f08251fecd3252abe2b4a8a921a24d31e470df3a23940350",
+    "authored_energy_paths": "cb2b2607767464c2ec4cf101174c9318f58261bad801ebe42bb851ebebea19ac",
+    "crucian_glyph_strokes": "6ca51b3bb003204cd16a92a1b1f44637f223a7694e25757045c5ad8d6e46e1b4",
+    "crystal_material_preset": "e01522466541ad11f65d1a76ff8d20f5defae17f6529784d1e3aac706b7e6976"
+  },
+  "deviceEvidenceReplay": "REAL_DEVICE_EVIDENCE_REPLAY_PENDING",
+  "entries": [
+    {
+      "producer": "OBJECT_BEHAVIOR.json + TransitionSourceRegistry.buildParticleBuffer",
+      "consumer": "TransitionParticleLineageValidator.validate legacy fixed-timing branch",
+      "actualValue": {
+        "objectCount": 46,
+        "releaseStartMsRange": [
+          150,
+          716
+        ],
+        "releaseEndMsRange": [
+          902,
+          3200
+        ],
+        "durationMsRange": [
+          656,
+          2720
+        ],
+        "legacyStartWindowMismatchCount": 18,
+        "legacyStartWindowMismatchObjectIds": [
+          "A01_back_upper_left",
+          "A01_front_left_embrace",
+          "A02_back_lower_halo",
+          "A02_front_lower_strand",
+          "C01_back_lower_thread",
+          "C01_front_lower_right",
+          "G01_back_arch",
+          "G01_back_outer_veil",
+          "G01_front_lower_sweep",
+          "G02_back_right_rim",
+          "G02_back_upper_arc",
+          "G02_back_upper_hairline",
+          "G02_front_right_embrace",
+          "far_plant_mid_bg",
+          "plant_left",
+          "sphere_back",
+          "sphere_front",
+          "underwater_caustics_lighting"
+        ],
+        "legacy420DurationMismatchCount": 46,
+        "legacy420DurationMismatchObjectIds": [
+          "A01_back_upper_left",
+          "A01_front_left_embrace",
+          "A02_back_lower_halo",
+          "A02_front_lower_strand",
+          "C01_back_lower_thread",
+          "C01_front_lower_right",
+          "G01_back_arch",
+          "G01_back_outer_veil",
+          "G01_front_lower_sweep",
+          "G02_back_right_rim",
+          "G02_back_upper_arc",
+          "G02_back_upper_hairline",
+          "G02_front_right_embrace",
+          "IB01",
+          "IB02",
+          "IB03",
+          "IB04",
+          "IB05",
+          "IB06",
+          "IB07",
+          "IB08",
+          "IB09",
+          "IB10",
+          "IB11",
+          "IB12",
+          "IB13",
+          "IB14",
+          "WW_FISH_01",
+          "WW_FISH_02",
+          "WW_FISH_03",
+          "WW_FISH_04",
+          "far_plant_left_bg",
+          "far_plant_mid_bg",
+          "far_plant_right_bg",
+          "far_rock_left_bg",
+          "far_rock_right_bg",
+          "plant_left",
+          "plant_mid_sprout",
+          "plant_right",
+          "rock_01",
+          "rock_02",
+          "rock_03",
+          "sphere_back",
+          "sphere_front",
+          "underwater_caustics_lighting",
+          "water"
+        ],
+        "sphere_back": {
+          "releaseStartMs": 224,
+          "releaseEndMs": 920,
+          "durationMs": 696
+        }
+      },
+      "expectedValue": {
+        "legacyReleaseStartMsRange": [
+          320,
+          720
+        ],
+        "legacyDissolveDurationMs": 420
+      },
+      "contractVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "conflict": true,
+      "resolution": "V1.1 object behavior is authoritative in production mode. Validate finite start/end, duration=end-start, 0<=start<end<=3200ms, object/group/mask/segment/renderOrder and direction. Production renderer passes the loaded resources and attempt ID. Keep the old timing checks only for the explicit legacy mode.",
+      "testResult": "PASS: baseline actual validator reproduces SOURCE_LINEAGE_VALIDATION_FAILED:dissolveTrack:sphere_back; resource-aware validator accepts all 46 tracks and rejects altered time/identity values.",
+      "findingType": "RUNTIME_CONTRACT_CONFLICT",
+      "resolutionStatus": "CLOSED"
+    },
+    {
+      "producer": "SOURCE_PATH_BINDINGS.json + TransitionRuntimeModels.buildParticleBuffer",
+      "consumer": "TransitionParticleLineageValidator.validate stream timing checks",
+      "actualValue": {
+        "streamCount": 38,
+        "releaseWindowMsRange": [
+          320,
+          2320
+        ],
+        "generatedReleaseStartMsRange": [
+          320,
+          620
+        ],
+        "travelWindowMsRange": [
+          320,
+          980
+        ],
+        "generatedTravelDurationMsRange": [
+          650.0,
+          650.0
+        ],
+        "currentGeneratedValuesFitLegacyFixedRanges": true,
+        "runtimeValidationConflictObserved": false
+      },
+      "expectedValue": {
+        "legacyReleaseStartMsRange": [
+          320,
+          720
+        ],
+        "legacyTravelDurationMsRange": [
+          500,
+          1100
+        ]
+      },
+      "contractVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "conflict": true,
+      "resolution": "Validate generated values against the binding/path they came from and the 3200ms timeline. This was a compatibility gap in the declared producer window, not the observed sphere_back failure; the selected current stream values remain within legacy fixed ranges.",
+      "testResult": "PASS: all 38 streams match their exact binding, authored path, dynamic centerline, profiles, and timeline.",
+      "findingType": "DECLARED_PRODUCER_WINDOW_EXCEEDS_LEGACY_VALIDATOR_RANGE",
+      "resolutionStatus": "CLOSED"
+    },
+    {
+      "producer": "ENERGY_PATHS.json + SOURCE_PATH_BINDINGS.json",
+      "consumer": "TransitionRuntimeModels.buildParticleBuffer + OrbGlyphEnergyStreamRenderer",
+      "actualValue": {
+        "authoredPathCount": 15,
+        "boundPathIdCount": 14,
+        "particleGroupBindings": 38,
+        "generatedEnergyStreamCount": 38
+      },
+      "expectedValue": {
+        "generatedEnergyStreamCount": 38,
+        "eachStreamPathId": "matches its group binding"
+      },
+      "contractVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "conflict": false,
+      "resolution": "Preserve the distinction between 15 authored path resources, 14 used path IDs, and 38 per-group streams.",
+      "testResult": "PASS: all groups produce one resource-bound stream.",
+      "findingType": "NO_RUNTIME_CONFLICT",
+      "resolutionStatus": "UNCHANGED"
+    },
+    {
+      "producer": "Source Capture Bundle + TransitionObjectMaskAtlas + buildParticleBuffer",
+      "consumer": "TransitionParticleLineageValidator.validate",
+      "actualValue": {
+        "captureMaskCount": 82,
+        "dissolveObjectCount": 46,
+        "residentSegmentCount": 13,
+        "coreVolumeSlices": 32,
+        "particleBudget": 32768,
+        "priorIdentityContractEnforcement": false,
+        "identityMismatchObservedInCurrentFixture": false
+      },
+      "expectedValue": {
+        "maskIdentityMatchesCaptureAndAtlas": true,
+        "objectIdentityMatchesResourceBehavior": true,
+        "volumeCoordinateSpace": "MAPPED_CORE_VOLUME_SCENE_PIXELS"
+      },
+      "contractVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "conflict": true,
+      "resolution": "The CPU fixture has identity parity and no mismatch was observed; prior production validation did not enforce every capture/atlas identity join. Enforce capture IDs/types/status, behavior identity, atlas draw state, and the mapped-volume coordinate contract before accepting the lineage.",
+      "testResult": "PASS in JVM production-consumer fixture across 15 species. Device ZIP unavailable; real device replay is pending.",
+      "findingType": "UNENFORCED_CAPTURE_IDENTITY_CONTRACT_GAP",
+      "resolutionStatus": "CLOSED"
+    },
+    {
+      "producer": "OrbGlyphVisualExecutionResources.load + GlyphMaskFactory + TransitionParticleLineageValidator",
+      "consumer": "TransitionReadyBundleCpuContract + TransitionReadyBundle.isValidFor",
+      "actualValue": {
+        "materialFieldCount": 8,
+        "crucianAuthoredStrokeCount": 43,
+        "resourceVersion": "WATER_WORLD_V21_P0_02_R1_1",
+        "manifestSha256": "952f47b3e50887fa5095e69e8d2387ccbe87ccc737b8ed3d606f53f68b272377",
+        "priorResourceReceiptBindingEnforced": false
+      },
+      "expectedValue": {
+        "lineageReceiptVersion": "equals loaded visual resources",
+        "lineageReceiptResourceHash": "equals object_dissolve_behavior hash",
+        "manifestHash": "equals loaded manifest SHA256"
+      },
+      "contractVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "conflict": true,
+      "resolution": "Make the ReadyBundle CPU payload check require the production resource version, manifest identity, material resource inventory, glyph receipt, source counts, and validator receipt. Keep real GPU receipts outside the CPU-only check.",
+      "testResult": "PASS: 15 species reach the CPU ReadyBundle data contract; real GPU upload and live GL gates were not run.",
+      "findingType": "UNENFORCED_READY_BUNDLE_CPU_RECEIPT_CONTRACT_GAP",
+      "resolutionStatus": "CLOSED"
+    },
+    {
+      "producer": "TIMELINE.json + OrbGlyphTransitionController",
+      "consumer": "TransitionParticleLineageValidator + controller",
+      "actualValue": {
+        "keyframeMs": [
+          0,
+          320,
+          960,
+          1760,
+          2560,
+          3200
+        ],
+        "durationMs": 3200
+      },
+      "expectedValue": {
+        "durationMs": 3200
+      },
+      "contractVersion": "WATER_WORLD_V21_P0_02_R1_1",
+      "conflict": false,
+      "resolution": "Keep the frozen 3200ms animation contract.",
+      "testResult": "PASS: all resource times are bounded by 3200ms; duration resource and controller contract remain unchanged.",
+      "findingType": "NO_CONFLICT",
+      "resolutionStatus": "UNCHANGED"
+    }
+  ],
+  "matrixFilename": "PRODUCTION_CONTRACT_CONFLICT_MATRIX.json",
+  "executionLimits": {
+    "cpuProductionConsumerFixture": "PASS",
+    "deviceRuntime": "NOT_RUN",
+    "realDeviceEvidenceReplay": "REAL_DEVICE_EVIDENCE_REPLAY_PENDING",
+    "gpuUploadAndT0Present": "NOT_RUN"
+  }
+}
