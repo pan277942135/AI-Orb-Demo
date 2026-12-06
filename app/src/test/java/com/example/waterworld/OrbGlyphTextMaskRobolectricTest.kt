@@ -1,6 +1,7 @@
 package com.example.waterworld
 
 import com.example.waterworld.transition.OrbGlyphTextMaskFactory
+import com.example.waterworld.transition.OrbGlyphShaders
 import com.example.waterworld.transition.OrbGlyphTransitionController
 import com.example.waterworld.transition.OrbGlyphTransitionException
 import com.example.waterworld.transition.DemoSpeciesCatalog
@@ -97,6 +98,47 @@ class OrbGlyphTextMaskRobolectricTest {
             first.recycle()
             second.recycle()
         }
+    }
+
+    @Test
+    fun targetSpeciesActualGlyphPixelsKeepMonotonicVisibleSupportThroughHandoff() {
+        val assets = RuntimeEnvironment.getApplication().assets
+        val expectedTargets = mapOf(
+            "black_carp" to "青鱼",
+            "culter" to "翘嘴鱼",
+            "redfin_culter" to "红梢",
+        )
+        val elapsedSteps = listOf(0f, 1760f, 1776f, 1840f, 2000f, 2160f, 2320f, 2480f, 2560f, 3200f)
+        for ((speciesKey, expectedName) in expectedTargets) {
+            val species = DemoSpeciesCatalog.SPECIES.single { it.speciesKey == speciesKey }
+            assertEquals("$speciesKey catalog name", expectedName, species.displayNameZh)
+            val mask = OrbGlyphTextMaskFactory.createMask(species.displayNameZh, assets)
+            try {
+                val previousVisibleSupport = FloatArray(mask.glyphAlphaMask.size)
+                for (elapsed in elapsedSteps) {
+                    val frame = OrbGlyphTransitionController.evaluateAtElapsedMs(elapsed)
+                    assertEquals(frame.glyphCompletionProgress, frame.glyphFillProgress, 0f)
+                    assertEquals(frame.glyphCompletionProgress, frame.glyphOpacity, 0f)
+                    for (pixel in mask.glyphAlphaMask.indices) {
+                        val actualGlyphPixelAlpha = (mask.glyphAlphaMask[pixel].toInt() and 0xff) / 255f
+                        val visibleSupport = actualGlyphPixelAlpha * frame.glyphCompletionProgress
+                        assertTrue(
+                            "$speciesKey support retreated at $elapsed ms, pixel=$pixel",
+                            visibleSupport + 1e-6f >= previousVisibleSupport[pixel],
+                        )
+                        previousVisibleSupport[pixel] = visibleSupport
+                    }
+                }
+                val completeFrame = OrbGlyphTransitionController.evaluateAtElapsedMs(2560f)
+                assertTrue(completeFrame.glyphCompletionProgress == 1f)
+                assertTrue(previousVisibleSupport.any { it > 0f })
+            } finally {
+                mask.recycle()
+            }
+        }
+
+        assertTrue(OrbGlyphShaders.FINAL_GLYPH_FRAGMENT.contains("fill * uGlyphOpacity"))
+        assertTrue(OrbGlyphShaders.FINAL_GLYPH_FRAGMENT.contains("uStrokeRevealProgress"))
     }
 
     @Test

@@ -71,12 +71,16 @@ internal class OrbGlyphTransitionController(
         val particleIn: Float,
         val particleOut: Float,
         val particleAlpha: Float,
-        val glyphOpacity: Float,
+        /** One KF04–KF05 completion value drives particle handoff and final glyph support. */
+        val glyphCompletionProgress: Float,
         val particleMorph: Float,
         val glyphSkeletonProgress: Float,
-        val glyphFillProgress: Float,
         val nearestKeyframe: KeyframeId,
-    )
+    ) {
+        /** Read-only aliases keep existing diagnostics and particle upload code on this same value. */
+        val glyphOpacity: Float get() = glyphCompletionProgress
+        val glyphFillProgress: Float get() = glyphCompletionProgress
+    }
 
     @Volatile var state: TransitionState = TransitionState.IDLE
         private set
@@ -331,10 +335,9 @@ internal class OrbGlyphTransitionController(
             val orbErase = smoothstep(KeyframeId.KF02.timeMs.toFloat(), KeyframeId.KF03.timeMs.toFloat(), clamped)
             val particleIn = smoothstep(KeyframeId.KF02.timeMs.toFloat(), 500f, clamped)
             val particleOut = 1f - smoothstep(2860f, KeyframeId.KF06.timeMs.toFloat(), clamped)
-            val particleAlpha = (particleIn * particleOut).coerceIn(0f, 1f)
             val skeleton = smoothstep(KeyframeId.KF03.timeMs.toFloat(), KeyframeId.KF04.timeMs.toFloat(), clamped)
-            val fill = smoothstep(KeyframeId.KF04.timeMs.toFloat(), KeyframeId.KF05.timeMs.toFloat(), clamped)
-            val glyphOpacity = smoothstep(KeyframeId.KF05.timeMs.toFloat(), 3000f, clamped)
+            val glyphCompletion = smoothstep(KeyframeId.KF04.timeMs.toFloat(), KeyframeId.KF05.timeMs.toFloat(), clamped)
+            val particleAlpha = (particleIn * particleOut * (1f - glyphCompletion)).coerceIn(0f, 1f)
             val nearest = KeyframeId.entries.minBy { kotlin.math.abs(it.timeMs - clamped) }
             return FrameParams(
                 state = state,
@@ -344,10 +347,9 @@ internal class OrbGlyphTransitionController(
                 particleIn = particleIn,
                 particleOut = particleOut,
                 particleAlpha = particleAlpha,
-                glyphOpacity = glyphOpacity,
+                glyphCompletionProgress = glyphCompletion,
                 particleMorph = skeleton,
                 glyphSkeletonProgress = skeleton,
-                glyphFillProgress = fill,
                 nearestKeyframe = nearest,
             )
         }
@@ -360,10 +362,9 @@ internal class OrbGlyphTransitionController(
             particleIn = 0f,
             particleOut = 1f,
             particleAlpha = 0f,
-            glyphOpacity = 0f,
+            glyphCompletionProgress = 0f,
             particleMorph = 0f,
             glyphSkeletonProgress = 0f,
-            glyphFillProgress = 0f,
             nearestKeyframe = KeyframeId.KF01,
         )
     }

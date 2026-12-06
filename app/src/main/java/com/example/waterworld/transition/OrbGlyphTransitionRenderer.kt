@@ -1775,14 +1775,12 @@ internal class OrbGlyphTransitionRenderer {
                     pointAlpha = frame.particleAlpha,
                 )
             }
-            val strokeFormationStart = activeRequest?.visualExecutionResources?.crucianStrokeFormationStartMs ?: Float.POSITIVE_INFINITY
-            if (frame.glyphOpacity > 0.001f || frame.elapsedMs >= strokeFormationStart) {
+            if (frame.glyphCompletionProgress > 0.001f) {
                 finalGlyphRenderer.draw(
                     fullscreenVao = fullscreenVao,
                     canvasSize = pool.fullSize.toFloat(),
                     targetRect = checkNotNull(activeTargetRect),
-                    elapsedMs = frame.elapsedMs,
-                    crystalProgress = frame.glyphOpacity,
+                    glyphCompletionProgress = frame.glyphCompletionProgress,
                     environmentTextureId = environment,
                     destinationTextureId = pool.finalTarget.texture,
                 )
@@ -1798,8 +1796,7 @@ internal class OrbGlyphTransitionRenderer {
                         "environmentTextureId" to environment,
                         "destinationTextureId" to pool.finalTarget.texture,
                         "feedbackAssertionPassed" to true,
-                        "glyphDrawn" to (frame.glyphOpacity > 0.001f || frame.elapsedMs >=
-                            (activeRequest?.visualExecutionResources?.crucianStrokeFormationStartMs ?: Float.POSITIVE_INFINITY)),
+                        "glyphDrawn" to (frame.glyphCompletionProgress > 0.001f),
                         "crystalMaterialActive" to finalGlyphRenderer.isCrucianMaterialActive,
                         "uploadedPathCount" to energyStreamRenderer.uploadedPathCount,
                     ),

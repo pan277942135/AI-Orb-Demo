@@ -17,8 +17,6 @@ internal class OrbGlyphFinalRenderer {
     private var materialTextureIds = LinkedHashMap<String, Int>()
     private var texWidth = 0
     private var texHeight = 0
-    private var strokeStartMs = 0f
-    private var strokeEndMs = 0f
     private var materialPreset: VisualCrystalMaterialPreset? = null
     private var materialEnabled = false
 
@@ -95,13 +93,9 @@ internal class OrbGlyphFinalRenderer {
                 }
                 check(materialTextureIds.keys == REQUIRED_MATERIAL_FIELDS) { "VISUAL_MATERIAL_GPU_FIELD_SET_MISMATCH" }
                 materialPreset = resources.materialPreset
-                strokeStartMs = resources.crucianStrokeFormationStartMs
-                strokeEndMs = resources.crucianStrokeFormationEndMs
                 materialEnabled = true
             } else {
                 materialPreset = null
-                strokeStartMs = 0f
-                strokeEndMs = 0f
                 materialEnabled = false
             }
             OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphFinalRenderer.uploadGlyphMask")
@@ -164,8 +158,7 @@ internal class OrbGlyphFinalRenderer {
         fullscreenVao: Int,
         canvasSize: Float,
         targetRect: OrbGlyphParticleData.TargetRect,
-        elapsedMs: Float,
-        crystalProgress: Float,
+        glyphCompletionProgress: Float,
         environmentTextureId: Int,
         destinationTextureId: Int,
     ) {
@@ -173,21 +166,17 @@ internal class OrbGlyphFinalRenderer {
         if (materialEnabled && environmentTextureId > 0) {
             check(environmentTextureId != destinationTextureId) { "FINAL_GLYPH_ENVIRONMENT_FBO_FEEDBACK" }
         }
-        val strokePhase = if (strokeEndMs > strokeStartMs) {
-            smoothstep(strokeStartMs, strokeStartMs + 120f, elapsedMs)
-        } else 0f
-        val strokeReveal = if (strokeEndMs > strokeStartMs) smoothstep(strokeStartMs, strokeEndMs, elapsedMs) else 1f
-        val visibleOpacity = maxOf(crystalProgress.coerceIn(0f, 1f), strokePhase * 0.68f)
-        if (visibleOpacity <= 0.001f) return
+        val completion = glyphCompletionProgress.coerceIn(0f, 1f)
+        if (completion <= 0.001f) return
 
         val prog = checkNotNull(program) { "Final glyph program not initialized" }
         prog.use()
         GLES30.glUniform2f(prog.uniform("uCanvas"), canvasSize, canvasSize)
         GLES30.glUniform4f(prog.uniform("uTargetRect"), targetRect.left, targetRect.top, targetRect.right, targetRect.bottom)
-        GLES30.glUniform1f(prog.uniform("uGlyphOpacity"), visibleOpacity)
-        GLES30.glUniform1f(prog.uniform("uCrystalProgress"), crystalProgress.coerceIn(0f, 1f))
-        GLES30.glUniform1f(prog.uniform("uStrokeRevealProgress"), strokeReveal)
-        GLES30.glUniform1f(prog.uniform("uStrokePhaseOpacity"), strokePhase)
+        GLES30.glUniform1f(prog.uniform("uGlyphOpacity"), completion)
+        GLES30.glUniform1f(prog.uniform("uCrystalProgress"), completion)
+        GLES30.glUniform1f(prog.uniform("uStrokeRevealProgress"), completion)
+        GLES30.glUniform1f(prog.uniform("uStrokePhaseOpacity"), completion)
         GLES30.glUniform1i(prog.uniform("uStrokeEnabled"), if (strokeProgressTextureId > 0) 1 else 0)
         GLES30.glUniform1i(prog.uniform("uMaterialEnabled"), if (isCrucianMaterialActive && environmentTextureId > 0) 1 else 0)
 
@@ -236,11 +225,6 @@ internal class OrbGlyphFinalRenderer {
         GLES30.glUniform1i(program.uniform(name), unit)
     }
 
-    private fun smoothstep(edge0: Float, edge1: Float, value: Float): Float {
-        val t = ((value - edge0) / (edge1 - edge0).coerceAtLeast(0.001f)).coerceIn(0f, 1f)
-        return t * t * (3f - 2f * t)
-    }
-
     private fun deleteTextures() {
         val ids = buildList {
             if (glyphTextureId > 0) add(glyphTextureId)
@@ -256,13 +240,12 @@ internal class OrbGlyphFinalRenderer {
     fun release() {
         program?.release(); program = null
         deleteTextures()
-        texWidth = 0; texHeight = 0; materialPreset = null; strokeStartMs = 0f; strokeEndMs = 0f
+        texWidth = 0; texHeight = 0; materialPreset = null
     }
 
     fun abandonContext() {
         program = null; glyphTextureId = 0; sdfTextureId = 0; strokeProgressTextureId = 0
         materialTextureIds.clear(); texWidth = 0; texHeight = 0; materialPreset = null; materialEnabled = false
-        strokeStartMs = 0f; strokeEndMs = 0f
     }
 
     companion object {

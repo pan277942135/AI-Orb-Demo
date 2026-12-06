@@ -526,6 +526,51 @@ class OrbGlyphTransitionContractTest {
     }
 
     @Test
+    fun r2_glyphCompletionParticleMorphAndFinalTakeoverShareMonotonicProgress() {
+        val normalSteps = (1760..2560 step 16).map(Int::toFloat) + listOf(2860f, 3200f)
+        val skippedFrames = listOf(0f, 1760f, 2160f, 2560f, 3200f)
+        for (timeline in listOf(normalSteps, skippedFrames)) {
+            var previous = 0f
+            for (elapsed in timeline) {
+                val frame = OrbGlyphTransitionController.evaluateAtElapsedMs(elapsed)
+                assertEquals("glyph opacity at $elapsed ms", frame.glyphCompletionProgress, frame.glyphOpacity, 0f)
+                assertEquals("particle target morph at $elapsed ms", frame.glyphCompletionProgress, frame.glyphFillProgress, 0f)
+                assertTrue("glyph completion retreated at $elapsed ms", frame.glyphCompletionProgress >= previous)
+                assertEquals(
+                    "particle handoff at $elapsed ms",
+                    frame.particleIn * frame.particleOut * (1f - frame.glyphCompletionProgress),
+                    frame.particleAlpha,
+                    1e-6f,
+                )
+                previous = frame.glyphCompletionProgress
+            }
+        }
+        assertEquals(
+            OrbGlyphTransitionController.evaluateAtElapsedMs(2160f),
+            OrbGlyphTransitionController.evaluateAtElapsedMs(2160f),
+        )
+        assertEquals(0f, OrbGlyphTransitionController.evaluateAtElapsedMs(1760f).glyphCompletionProgress, 0f)
+        assertEquals(0.5f, OrbGlyphTransitionController.evaluateAtElapsedMs(2160f).glyphCompletionProgress, 1e-6f)
+        assertEquals(1f, OrbGlyphTransitionController.evaluateAtElapsedMs(2560f).glyphCompletionProgress, 0f)
+        assertEquals(0f, OrbGlyphTransitionController.evaluateAtElapsedMs(2560f).particleAlpha, 0f)
+
+        val controller = OrbGlyphTransitionController()
+        controller.beginPreparing(DemoSpeciesCatalog.byIndex(1), nowNs = 1_000_000_000L)
+        controller.beginCapturingSources(nowNs = 1_100_000_000L)
+        controller.markReadyToCommit(nowNs = 1_200_000_000L)
+        controller.beginT0Presentation(nowNs = 1_300_000_000L)
+        controller.startRunning(nowNs = 1_400_000_000L)
+        val partial = controller.update(nowNs = 3_560_000_000L)
+        assertEquals(0.5f, partial.glyphCompletionProgress, 1e-5f)
+        assertEquals(partial, controller.update(nowNs = 3_560_000_000L))
+        controller.update(nowNs = 4_700_000_000L)
+        val finished = controller.confirmFinalPresentation(nowNs = 4_710_000_000L)
+        assertEquals(1f, finished.glyphCompletionProgress, 0f)
+        controller.beginPreparing(DemoSpeciesCatalog.byIndex(6), nowNs = 5_000_000_000L)
+        assertEquals(0f, controller.update(nowNs = 5_100_000_000L).glyphCompletionProgress, 0f)
+    }
+
+    @Test
     fun t09_timeoutAndRecoveryStatesAreExplicitAndRetriggerable() {
         val controller = OrbGlyphTransitionController()
         controller.beginPreparing(DemoSpeciesCatalog.byIndex(0), nowNs = 1_000_000_000L)
