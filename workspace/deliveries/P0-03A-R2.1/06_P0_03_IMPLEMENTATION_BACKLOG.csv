@@ -1,0 +1,8 @@
+TaskId,Priority,TargetFile,TargetSymbol,Dependency,ExitCriteria
+P0-1,P0,OrbGlyphObjectDissolveRenderer.kt,drawObject,None,Curves consumed and tear-down is curved
+P0-2,P0,OrbGlyphEnergyStreamRenderer.kt,upload,P0-1,3D extruded mesh with normals and tangents rendered
+P0-3,P0,OrbGlyphFinalRenderer.kt,draw,P0-2,43 calligraphic stroke meshes rendered dynamically
+P0-4,P0,OrbGlyphShaders.kt,FINAL_GLYPH_FRAGMENT,P0-3,8 crystal material textures active with specular/gold/refraction
+P0-5,P1,TransitionMaskEvidenceWriter.kt,write,P0-4,Automated visual diff report generated
+P0-6,P1,WaterWorldPreviewActivity.kt,startTransitionPrewarm,P0-5,Background prewarm completes in <=5000ms
+P0-7,P0,build.gradle.kts,assembleDebug,P0-6,Debug APK, Test APK, and Evidence ZIP delivered

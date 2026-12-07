@@ -1,0 +1,7 @@
+KeyframeId,TimeMs,ElementId,VisualRole,BBoxNorm,CentroidNorm,DominantColor,DepthLayer,MotionState,ResourceModel,Renderer,Shader,EvidenceType
+KF01,0,ORB_CORE_SPHERE,Condensed glowing energy orb,"[0.038, 0.102, 0.975, 0.832]",(0.516, 0.466),Cyan/White/Gold,Layer 1,Static/Pulsing,OBJECT_BEHAVIOR.json,OrbGlyphObjectDissolveRenderer,OBJECT_DISSOLVE_STENCIL,MEASURED
+KF02,320,FISH_RESIDENT_01,Organic swimming fish silhouettes,"[0.035, 0.102, 0.949, 0.863]",(0.499, 0.491),Emerald/Teal,Layer 2-3,Swimming/Tearing,OBJECT_BEHAVIOR.json,OrbGlyphObjectDissolveRenderer,OBJECT_DISSOLVE_STENCIL,MEASURED
+KF03,960,ENERGY_STREAM_BAND,Glowing water light ribbons,"[0.041, 0.118, 0.972, 0.905]",(0.516, 0.559),Cyan/Gold,Layer 1,Streaming,ENERGY_PATHS.json,OrbGlyphEnergyStreamRenderer,ENERGY_STREAM_FRAGMENT,MEASURED
+KF04,1760,STROKE_SKELETON_01,Calligraphic stroke Voronoi reveal,"[0.066, 0.156, 0.963, 0.906]",(0.521, 0.534),Ice-White Core,Layer 1,Forming,GLYPH_STROKES.json,OrbGlyphFinalRenderer,FINAL_GLYPH_FRAGMENT,MEASURED
+KF05,2560,CRYSTAL_GLYPH_JI,Left character「鲫」crystal volume,"[0.059, 0.026, 0.583, 0.884]",(0.363, 0.558),Crystal Cyan/Gold,Layer 1,Crystallizing,CRYSTAL_MATERIAL_PRESET.json,OrbGlyphFinalRenderer,FINAL_GLYPH_FRAGMENT,MEASURED
+KF06,3200,CRYSTAL_GLYPH_YU,Right character「鱼」crystal volume,"[0.595, 0.153, 0.963, 0.844]",(0.756, 0.512),Crystal Cyan/Gold,Layer 1,Stabilized Final,CRYSTAL_MATERIAL_PRESET.json,OrbGlyphFinalRenderer,FINAL_GLYPH_FRAGMENT,MEASURED

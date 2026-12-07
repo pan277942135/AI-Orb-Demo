@@ -1,0 +1,3 @@
+StrokeId,CharacterGroup,FormationOrder,CenterlinePointCount,WidthProfileMatch,ConnectionNodesParsed,Renderer,ActualStatus
+CRUCIAN_STROKE_01..27,LEFT_CHARACTER_鲫,1..27,Variable (10 short <=2 pts),False (resampled),False,OrbGlyphFinalRenderer,VORONOI_MASK_ONLY_NO_DYNAMIC_MESH
+CRUCIAN_STROKE_28..43,RIGHT_CHARACTER_鱼,28..43,Variable (10 short <=2 pts),False (resampled),False,OrbGlyphFinalRenderer,VORONOI_MASK_ONLY_NO_DYNAMIC_MESH

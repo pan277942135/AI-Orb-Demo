@@ -1,0 +1,15 @@
+{
+  "schema": "water-world-production-consumption-graph/2.0",
+  "causalChain": [
+    "Source Object (46 objects in OBJECT_BEHAVIOR.json)",
+    "Source Mask (82 capture requests in TransitionSourceCaptureCoordinator)",
+    "Coverage (Projected coverage & alpha masks)",
+    "Atlas Layer (TransitionObjectMaskAtlas losslessness)",
+    "Source Seed (Deterministic per-group & per-object PRNG)",
+    "Particle Identity (32768 GPU point lineage records)",
+    "Energy Path (15 authored designs / 38 bound streams)",
+    "Glyph Stroke (43 calligraphy strokes for\u300c\u9cab\u9c7c\u300d)",
+    "Target Position (Exact glyph fill samples bounding box)",
+    "Final Character (Crystallized dual-character dual-volume final state)"
+  ]
+}

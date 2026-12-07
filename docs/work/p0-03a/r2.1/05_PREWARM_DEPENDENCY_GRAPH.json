@@ -1,0 +1,14 @@
+{
+  "schema": "water-world-prewarm-dependency-graph/2.0",
+  "targetMaxDurationMs": 5000,
+  "stages": [
+    "ShaderAdmission",
+    "SourceResourceLoad",
+    "MaskCapture",
+    "PboReadback",
+    "AtlasConstruction",
+    "GpuUpload",
+    "LineageValidation",
+    "ReadyCommit"
+  ]
+}

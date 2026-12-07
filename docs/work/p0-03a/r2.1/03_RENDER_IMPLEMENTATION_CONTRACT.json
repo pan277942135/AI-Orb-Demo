@@ -1,0 +1,14 @@
+{
+  "schema": "water-world-render-implementation-contract/2.0",
+  "vertexLayout": "16 floats per vertex (pos, tangent, normal, uv, width, alpha, color, depth, pathId, phase)",
+  "materialTextureUnits": {
+    "start": 3,
+    "count": 8
+  },
+  "passes": [
+    "OBJECT_DISSOLVE",
+    "ENERGY_STREAM_3D",
+    "PARTICLE_FLOW",
+    "FINAL_CRYSTAL_GLYPH"
+  ]
+}
