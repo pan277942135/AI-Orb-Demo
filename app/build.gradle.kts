@@ -1,5 +1,6 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import com.aistudio.gradle.PrepareTab2PerimeterAssetsTask
+import com.aistudio.gradle.PrepareWaterWorldAssetsTask
 
 plugins {
   alias(libs.plugins.android.application)
@@ -85,31 +86,41 @@ val prepareOrbGlyphAssets = tasks.register<Sync>("prepareOrbGlyphAssets") {
   into(layout.buildDirectory.dir("generated/orbRuntimeAssets"))
 }
 
-// Assemble debug assets from the byte-frozen V2 archive and the checked-in
-// non-destructive Work 1.5 geometry. The master PNG is deliberately excluded.
-val waterWorldArchive = rootProject.file("releases/water-world-v2/WATER_WORLD_V2_ASSETS.zip")
-val waterWorldScene = rootProject.file("releases/water-world-v2-v21/work1_5_scene_assembly/WATER_WORLD_V2_1")
-val waterWorldWork3Motion = rootProject.file("releases/water-world-v2-v21/work3_full_dynamic_runtime/02_MOTION")
-val prepareWaterWorldAssets = tasks.register<Copy>("prepareWaterWorldAssets") {
-  into(layout.buildDirectory.dir("generated/waterWorldAssets/water_world_v2_1"))
-  from(zipTree(waterWorldArchive)) {
-    include("WATER_WORLD_V2/**")
-    eachFile { path = path.removePrefix("WATER_WORLD_V2/").let { "01_REUSED_ASSETS/$it" } }
-    includeEmptyDirs = false
-  }
-  from(waterWorldScene) {
-    include("02_SUPPLEMENTED_ASSETS/**", "03_SCENE_GRAPH/**")
-  }
-  from(waterWorldWork3Motion) {
-    include("work3_motion_profile.json")
-    into("04_MOTION")
-  }
+// Assemble verified Water World V2.1 runtime assets from the checked-in release source closure.
+// Master PNG artwork is strictly excluded; every texture SHA-256 and mesh reference is validated.
+val prepareWaterWorldAssets = tasks.register<PrepareWaterWorldAssetsTask>("prepareWaterWorldAssets") {
+  reusedAssetsDir.set(
+    rootProject.layout.projectDirectory.dir(
+      "releases/water-world-v2-v21/tab3_transition_p0_01_v1_3/03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/01_REUSED_ASSETS"
+    )
+  )
+  sceneManifestDir.set(
+    rootProject.layout.projectDirectory.dir(
+      "releases/water-world-v2-v21/tab3_transition_p0_01_v1_3/02_SCENE_MANIFEST"
+    )
+  )
+  existingGeometryDir.set(
+    rootProject.layout.projectDirectory.dir(
+      "releases/water-world-v2-v21/tab3_transition_p0_01_v1_3/03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry"
+    )
+  )
+  fishGeometryFile.set(
+    rootProject.layout.projectDirectory.file(
+      "releases/water-world-v2-v21/delivery/master_fish_geometry.json"
+    )
+  )
+  ecologyGeometryFile.set(
+    rootProject.layout.projectDirectory.file(
+      "releases/water-world-v2-v21/delivery/master_ecology_geometry.json"
+    )
+  )
+  residentLockFile.set(
+    rootProject.layout.projectDirectory.file(
+      "releases/water-world-v2-v21/five_resident_filaments_v1/01_PRE_IMPLEMENTATION/five_resident_geometry_lock.json"
+    )
+  )
+  outputDirectory.set(layout.buildDirectory.dir("generated/waterWorldAssets/water_world_v2_1"))
 }
-val verifyFrozenWaterWorldArchive = tasks.register<Exec>("verifyFrozenWaterWorldArchive") {
-  workingDir(rootProject.projectDir)
-  commandLine("python3", "tools/water-world-scene-assembly/verify_android_asset_plan.py")
-}
-prepareWaterWorldAssets.configure { dependsOn(verifyFrozenWaterWorldArchive) }
 
 // Package only the production V2 perimeter textures and their small runtime descriptors.
 // The ZIP remains the immutable source of truth; the master, CPU previews and duplicate
