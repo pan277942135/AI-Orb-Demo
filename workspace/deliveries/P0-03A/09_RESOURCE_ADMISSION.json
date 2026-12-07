@@ -1,0 +1,14 @@
+{
+  "schema": "water-world-resource-admission/2.0",
+  "status": "RESOURCE_ADMISSION_PASS",
+  "verifiedResources": {
+    "productionAssetManifestFiles": 14,
+    "gpuSources": 82,
+    "coreVolumeZSlices": 32,
+    "dissolveObjects": 46,
+    "particleGroups": 38,
+    "authoredEnergyPaths": 15,
+    "glyphStrokes": 43,
+    "crystalMaterialFields": 8
+  }
+}

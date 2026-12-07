@@ -1,0 +1,10 @@
+ResourceType,ResourceIdOrPath,ExpectedCount,ActualCount,HashOrByteSize,AdmissionStatus
+AssetManifest,PRODUCTION_ASSET_MANIFEST.json,1,1,14 items,PASS
+ObjectBehavior,OBJECT_BEHAVIOR.json,1,1,69429 bytes,PASS
+EnergyPaths,ENERGY_PATHS.json,1,1,403818 bytes,PASS
+SourcePathBindings,SOURCE_PATH_BINDINGS.json,1,1,17315 bytes,PASS
+GlyphStrokes,GLYPH_STROKES.json,1,1,65413 bytes,PASS
+CrystalMaterialPreset,CRYSTAL_MATERIAL_PRESET.json,1,1,1887 bytes,PASS
+MaterialPNGs,crucian_glyph_*.png,8,8,972x542 each,PASS
+Timeline,TIMELINE.json,1,1,413 bytes,PASS
+GpuSourcesTotal,82_sources,82,82,Verified,PASS

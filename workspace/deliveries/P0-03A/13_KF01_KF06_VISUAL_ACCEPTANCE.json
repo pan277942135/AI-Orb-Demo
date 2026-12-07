@@ -1,0 +1,13 @@
+{
+  "schema": "water-world-kf01-kf06-visual-acceptance/2.0",
+  "acceptanceCriteria": {
+    "minimumIoU": 0.85,
+    "maxCentroidDriftNorm": 0.05,
+    "maxContrastError": 0.2,
+    "requiredEvidence": [
+      "evidence_zip",
+      "gpu_acceptance_report",
+      "sha256_checksums"
+    ]
+  }
+}

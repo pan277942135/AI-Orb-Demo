@@ -1,0 +1,36 @@
+{
+  "schema": "water-world-render-contract/2.0",
+  "taskId": "WATER_WORLD_P0_03A_HIGH_FIDELITY_IMPLEMENTATION_CONTRACT_V2",
+  "passes": [
+    {
+      "passId": "OBJECT_DISSOLVE",
+      "renderer": "OrbGlyphObjectDissolveRenderer",
+      "shader": "OBJECT_DISSOLVE_STENCIL",
+      "blendMode": "ALPHA"
+    },
+    {
+      "passId": "ENERGY_STREAM",
+      "renderer": "OrbGlyphEnergyStreamRenderer",
+      "shader": "ENERGY_STREAM_FRAGMENT",
+      "blendMode": "ADDITIVE"
+    },
+    {
+      "passId": "PARTICLE_FLOW",
+      "renderer": "OrbGlyphParticleRenderer",
+      "shader": "PARTICLE_FRAGMENT",
+      "blendMode": "ADDITIVE"
+    },
+    {
+      "passId": "FINAL_GLYPH",
+      "renderer": "OrbGlyphFinalRenderer",
+      "shader": "FINAL_GLYPH_FRAGMENT",
+      "blendMode": "ALPHA_ADDITIVE"
+    }
+  ],
+  "budgets": {
+    "particleBudget": 32768,
+    "sourceMaskCount": 82,
+    "dissolveObjectCount": 46,
+    "animationDurationMs": 3200
+  }
+}

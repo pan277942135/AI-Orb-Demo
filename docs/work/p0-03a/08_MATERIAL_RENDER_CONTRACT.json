@@ -1,0 +1,20 @@
+{
+  "schema": "water-world-material-render-contract/2.0",
+  "materialPresetId": "CRYSTAL_CYAN_GOLD_R1",
+  "materialFields": [
+    "crucian_glyph_fill_mask",
+    "crucian_glyph_sdf",
+    "crucian_glyph_height_field",
+    "crucian_glyph_normal_map",
+    "crucian_glyph_bevel_field",
+    "crucian_directional_highlight_mask",
+    "crucian_gold_edge_profile",
+    "crucian_volume_glow_profile"
+  ],
+  "upgradeRequirements": [
+    "Dynamic UV aspect ratio correction matching uTargetRect instead of fixed 972x542 assumptions.",
+    "Crisp ice-white core specular highlights matching KF05/KF06 reference frames.",
+    "Chromatic dispersion and multi-sample refraction offsetting.",
+    "Directional metallic gold edge sheen driven by accent tuning uniforms."
+  ]
+}

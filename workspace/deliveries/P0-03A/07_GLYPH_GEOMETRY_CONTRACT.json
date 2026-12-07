@@ -1,0 +1,16 @@
+{
+  "schema": "water-world-glyph-geometry-contract/2.0",
+  "targetGlyph": "\u9cab\u9c7c",
+  "totalStrokes": 43,
+  "leftCharacter_\u9cab": 27,
+  "rightCharacter_\u9c7c": 16,
+  "formationWindowMs": {
+    "startMs": 1210,
+    "endMs": 2390
+  },
+  "requirements": {
+    "splineInterpolationForShortStrokes": "10 strokes with <=2 centerline points must be expanded using cubic B-spline control points.",
+    "widthProfileResampling": "All 43 strokes must resample widthProfilePx to match centerline point count exactly.",
+    "junctionHandling": "Connection nodes must be parsed from GLYPH_STROKES.json to ensure smooth continuity at stroke intersections."
+  }
+}
