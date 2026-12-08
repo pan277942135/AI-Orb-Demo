@@ -1,0 +1,28 @@
+{
+  "schema": "apk-identity/1.0",
+  "sourceCommit": "cf0c1b343ba7823bf81ab6202599b2f2a122bedf",
+  "buildRevisionInDex": "cf0c1b343ba7823bf81ab6202599b2f2a122bedf",
+  "dexRevisionVerified": true,
+  "buildEnvironment": "Gradle 9.3.1 wrapper, JDK 21.0.13, Android SDK 36/36.1, AGP via version catalog, local build (no CI)",
+  "packageName": "com.aistudio.aiorbdemo.vxkrmq",
+  "versionCode": 1,
+  "versionName": "1.0",
+  "debugApk": {
+    "path": "apk/AI-Orb-Demo-P0-03-V1.3-debug.apk",
+    "bytes": 45818636,
+    "sha256": "4c17e1175ca84e5945b14a0ffdbe7b9e734ff27565069dac7da57c899ffef164"
+  },
+  "androidTestApk": {
+    "path": "apk/AI-Orb-Demo-P0-03-V1.3-androidTest.apk",
+    "bytes": 1190705,
+    "sha256": "30722b229cfea42df66a9767b9e253b595485976387eda8ee59f42b0b10ff586"
+  },
+  "signedWith": "debug keystore (debug.keystore in repo), debug build type",
+  "unitTests": {
+    "total": 333,
+    "failed": 1,
+    "skipped": 1,
+    "preExistingFailure": "AIOrbV32ReferenceFittingTest.v32_04 (unchanged, not introduced by this round)"
+  },
+  "namespace": "com.example"
+}

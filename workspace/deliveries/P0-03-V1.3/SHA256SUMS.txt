@@ -1,0 +1,10 @@
+30722b229cfea42df66a9767b9e253b595485976387eda8ee59f42b0b10ff586  ./apk/AI-Orb-Demo-P0-03-V1.3-androidTest.apk
+83b4833cdc00e7380a9831c1ca581c7b36e7f53b2e0d5193220db6f00e56327c  ./apk/AI-Orb-Demo-P0-03-V1.3-androidTest.apk.sha256
+4c17e1175ca84e5945b14a0ffdbe7b9e734ff27565069dac7da57c899ffef164  ./apk/AI-Orb-Demo-P0-03-V1.3-debug.apk
+6de6432221f1b2a64388fe21af9bf3a49aaa30681a7dfa90c62034cffa46c0f8  ./apk/AI-Orb-Demo-P0-03-V1.3-debug.apk.sha256
+3fb6a335204ffade11278da3238fc60ed9815391f8932fc3cc3342c5c86828ca  ./evidence/glyph_mask_cost_probe.json
+fb3fbee9f29c55e51b3bd15111d9d846c395010bab77f08ef8fdd68fa8b08e0d  ./evidence/unit_test_summary.json
+bd1cc2f4d8a3b5b3ed7aa1f394b9535a04f5fc487f99a5beed32606e27082c4a  ./reports/APK_IDENTITY.json
+15458031ed8838d30cd2d8cd21fbbfc06cf53210e753485c44d252f3554cdd3e  ./reports/FINAL_REPORT.md
+afe622b1d4044e6737ef9d27f67719632a98526b22d6925ea6e7bd9d43eb9456  ./reports/GLYPH_MASK_PREWARM_REPORT.md
+9af16962abdfc8bc843cf1dcf3dcda1fd5f95fd8b674e8f5061ad58505cb5bec  ./reports/TEST_REPORT.md

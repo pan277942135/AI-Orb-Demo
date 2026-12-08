@@ -1,0 +1,146 @@
+{
+  "schema": "glyph-prewarm-cost-probe\/1.0",
+  "environment": "ROBOLECTRIC_NATIVE_GRAPHICS_CPU_ONLY",
+  "deviceGlFree": true,
+  "runs": 5,
+  "speciesCount": 15,
+  "totalMedianMs": 1810.948942,
+  "totalEstimatedBytes": 9155759,
+  "species": [
+    {
+      "classIndex": 0,
+      "speciesKey": "bighead_carp",
+      "text": "鳙鱼",
+      "medianMs": 99.879036,
+      "minMs": 99.30042,
+      "maxMs": 104.280482,
+      "estimatedBytes": 566526
+    },
+    {
+      "classIndex": 1,
+      "speciesKey": "black_carp",
+      "text": "青鱼",
+      "medianMs": 98.708463,
+      "minMs": 97.395755,
+      "maxMs": 120.577061,
+      "estimatedBytes": 516536
+    },
+    {
+      "classIndex": 2,
+      "speciesKey": "catfish",
+      "text": "鲶鱼",
+      "medianMs": 100.297956,
+      "minMs": 99.454896,
+      "maxMs": 107.671263,
+      "estimatedBytes": 547574
+    },
+    {
+      "classIndex": 3,
+      "speciesKey": "channel_catfish",
+      "text": "叉尾鮰",
+      "medianMs": 336.072844,
+      "minMs": 327.144873,
+      "maxMs": 350.056225,
+      "estimatedBytes": 795106
+    },
+    {
+      "classIndex": 4,
+      "speciesKey": "chinese_perch",
+      "text": "鳜鱼",
+      "medianMs": 99.755768,
+      "minMs": 99.568383,
+      "maxMs": 101.42572,
+      "estimatedBytes": 532356
+    },
+    {
+      "classIndex": 5,
+      "speciesKey": "crucian_carp",
+      "text": "鲫鱼",
+      "medianMs": 184.456732,
+      "minMs": 183.344468,
+      "maxMs": 210.93262,
+      "estimatedBytes": 600217
+    },
+    {
+      "classIndex": 6,
+      "speciesKey": "culter",
+      "text": "翘嘴鱼",
+      "medianMs": 101.542707,
+      "minMs": 101.339452,
+      "maxMs": 104.438059,
+      "estimatedBytes": 868226
+    },
+    {
+      "classIndex": 7,
+      "speciesKey": "grass_carp",
+      "text": "草鱼",
+      "medianMs": 98.194436,
+      "minMs": 97.677579,
+      "maxMs": 100.625518,
+      "estimatedBytes": 512846
+    },
+    {
+      "classIndex": 8,
+      "speciesKey": "redfin_culter",
+      "text": "红梢",
+      "medianMs": 98.85248,
+      "minMs": 96.980844,
+      "maxMs": 115.546898,
+      "estimatedBytes": 548270
+    },
+    {
+      "classIndex": 9,
+      "speciesKey": "silver_carp",
+      "text": "白鲢",
+      "medianMs": 96.287921,
+      "minMs": 95.286205,
+      "maxMs": 98.952828,
+      "estimatedBytes": 496780
+    },
+    {
+      "classIndex": 10,
+      "speciesKey": "snakehead",
+      "text": "黑鱼",
+      "medianMs": 97.401904,
+      "minMs": 97.16216,
+      "maxMs": 131.157522,
+      "estimatedBytes": 521302
+    },
+    {
+      "classIndex": 11,
+      "speciesKey": "striped_bass",
+      "text": "鲈鱼",
+      "medianMs": 96.793749,
+      "minMs": 96.594483,
+      "maxMs": 101.445639,
+      "estimatedBytes": 530478
+    },
+    {
+      "classIndex": 12,
+      "speciesKey": "tilapia",
+      "text": "罗非鱼",
+      "medianMs": 102.68975,
+      "minMs": 101.760992,
+      "maxMs": 105.778418,
+      "estimatedBytes": 753306
+    },
+    {
+      "classIndex": 13,
+      "speciesKey": "white_amur_bream",
+      "text": "鳊鱼",
+      "medianMs": 97.253078,
+      "minMs": 96.373039,
+      "maxMs": 114.949733,
+      "estimatedBytes": 557554
+    },
+    {
+      "classIndex": 14,
+      "speciesKey": "yellow_catfish",
+      "text": "黄骨鱼",
+      "medianMs": 102.762118,
+      "minMs": 99.965444,
+      "maxMs": 104.126427,
+      "estimatedBytes": 808682
+    }
+  ]
+}

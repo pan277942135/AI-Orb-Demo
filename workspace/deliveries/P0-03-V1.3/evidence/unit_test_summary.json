@@ -1,0 +1,19 @@
+{
+  "tests": 333,
+  "failures": 1,
+  "skipped": 1,
+  "failingSuites": [
+    {
+      "suite": "com.example.AIOrbV32ReferenceFittingTest",
+      "tests": 10,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "suite": "com.example.waterworld.transition.R14RealCaptureEvidenceReplayTest",
+      "tests": 1,
+      "failed": 0,
+      "skipped": 1
+    }
+  ]
+}
