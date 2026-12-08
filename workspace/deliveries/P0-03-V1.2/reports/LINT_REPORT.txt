@@ -1,0 +1,773 @@
+/workspace/AI-Orb-Demo/app/src/main/AndroidManifest.xml:21: Warning: Redundant label can be removed [RedundantLabel]
+            android:label="@string/app_name"
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "RedundantLabel":
+   When an activity does not have a label attribute, it will use the one from
+   the application tag. Since the application has already specified the same
+   label, the label on this activity can be omitted.
+
+/workspace/AI-Orb-Demo/gradle/wrapper/gradle-wrapper.properties:3: Warning: A newer version of Gradle than 9.3.1 is available: 9.9.3 [AndroidGradlePluginVersion]
+distributionUrl=https\://services.gradle.org/distributions/gradle-9.3.1-bin.zip
+                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:2: Warning: A newer version of com.android.application than 9.1.1 is available: 9.5.3 [AndroidGradlePluginVersion]
+agp = "9.1.1"
+      ~~~~~~~
+
+   Explanation for issues of type "AndroidGradlePluginVersion":
+   This detector looks for usage of the Android Gradle Plugin where the
+   version you are using is not the current stable release. Using older
+   versions is fine, and there are cases where you deliberately want to stick
+   with an older version. However, you may simply not be aware that a more
+   recent version is available, and that is what this lint check helps find.
+
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:3: Warning: A newer version of androidx.core:core-ktx than 1.18.0 is available: 1.19.1 [GradleDependency]
+coreKtx = "1.18.0"
+          ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:7: Warning: A newer version of androidx.test.uiautomator:uiautomator than 2.4.0 is available: 2.4.1 [GradleDependency]
+uiautomator = "2.4.0"
+              ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:8: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.7 is available: 2.11.1 [GradleDependency]
+lifecycleRuntimeKtx = "2.8.7"
+                      ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:9: Warning: A newer version of androidx.lifecycle:lifecycle-viewmodel-compose than 2.8.7 is available: 2.11.1 [GradleDependency]
+lifecycleViewmodelCompose = "2.8.7"
+                            ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:10: Warning: A newer version of androidx.lifecycle:lifecycle-runtime-compose than 2.8.7 is available: 2.11.1 [GradleDependency]
+lifecycleRuntimeCompose = "2.8.7"
+                          ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:11: Warning: A newer version of androidx.activity:activity-compose than 1.10.1 is available: 1.13.0 [GradleDependency]
+activityCompose = "1.10.1"
+                  ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:13: Warning: A newer version of androidx.compose:compose-bom than 2024.09.00 is available: 2026.12.00 [GradleDependency]
+composeBom = "2024.09.00"
+             ~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:15: Warning: A newer version of androidx.navigation:navigation-compose than 2.8.9 is available: 2.10.2 [GradleDependency]
+navigationCompose = "2.8.9"
+                    ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:16: Warning: A newer version of androidx.room:room-runtime than 2.7.0 is available: 2.8.5 [GradleDependency]
+roomRuntime = "2.7.0"
+              ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:17: Warning: A newer version of androidx.room:room-ktx than 2.7.0 is available: 2.8.5 [GradleDependency]
+roomKtx = "2.7.0"
+          ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:18: Warning: A newer version of androidx.room:room-compiler than 2.7.0 is available: 2.8.5 [GradleDependency]
+roomCompiler = "2.7.0"
+               ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:20: Warning: A newer version of androidx.test:core than 1.6.1 is available: 1.7.0 [GradleDependency]
+core = "1.6.1"
+       ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:21: Warning: A newer version of androidx.test:runner than 1.6.2 is available: 1.7.0 [GradleDependency]
+runner = "1.6.2"
+         ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:28: Warning: A newer version of com.google.android.gms:play-services-location than 21.3.0 is available: 21.4.0 [GradleDependency]
+playServicesLocation = "21.3.0"
+                       ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:29: Warning: A newer version of androidx.camera:camera-camera2 than 1.5.0 is available: 1.7.0 [GradleDependency]
+cameraCamera2 = "1.5.0"
+                ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:30: Warning: A newer version of androidx.camera:camera-lifecycle than 1.5.0 is available: 1.7.0 [GradleDependency]
+cameraLifecycle = "1.5.0"
+                  ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:31: Warning: A newer version of androidx.camera:camera-view than 1.5.0 is available: 1.7.0 [GradleDependency]
+cameraView = "1.5.0"
+             ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:32: Warning: A newer version of androidx.camera:camera-core than 1.5.0 is available: 1.7.0 [GradleDependency]
+cameraCore = "1.5.0"
+             ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:37: Warning: A newer version of androidx.datastore:datastore-preferences than 1.1.7 is available: 1.3.0 [GradleDependency]
+datastorePreferences = "1.1.7"
+                       ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:39: Warning: A newer version of com.google.firebase:firebase-bom than 35.1.0 is available: 35.2.0 [GradleDependency]
+firebaseBom = "35.1.0"
+              ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:41: Warning: A newer version of com.google.gms.google-services than 4.5.0 is available: 4.6.0 [GradleDependency]
+googleServices = "4.5.0"
+                 ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:42: Warning: A newer version of androidx.credentials:credentials than 1.5.0 is available: 1.6.0 [GradleDependency]
+credentials = "1.5.0"
+              ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:42: Warning: A newer version of androidx.credentials:credentials-play-services-auth than 1.5.0 is available: 1.6.0 [GradleDependency]
+credentials = "1.5.0"
+              ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:43: Warning: A newer version of com.google.android.libraries.identity.googleid:googleid than 1.1.1 is available: 1.2.1 [GradleDependency]
+googleid = "1.1.1"
+           ~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:44: Warning: A newer version of androidx.exifinterface:exifinterface than 1.3.7 is available: 1.4.2 [GradleDependency]
+exifinterface = "1.3.7"
+                ~~~~~~~
+
+   Explanation for issues of type "GradleDependency":
+   This detector looks for usages of libraries where the version you are using
+   is not the current stable release. Using older versions is fine, and there
+   are cases where you deliberately want to stick with an older version.
+   However, you may simply not be aware that a more recent version is
+   available, and that is what this lint check helps find.
+
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:12: Warning: A newer version of org.jetbrains.kotlin.plugin.compose than 2.4.21 is available: 2.5.0 [NewerVersionAvailable]
+kotlin = "2.4.21"
+         ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:19: Warning: A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-test than 1.10.2 is available: 1.11.0 [NewerVersionAvailable]
+kotlinxCoroutinesTest = "1.10.2"
+                        ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:23: Warning: A newer version of com.squareup.retrofit2:retrofit than 2.12.0 is available: 3.0.0 [NewerVersionAvailable]
+retrofit = "2.12.0"
+           ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:24: Warning: A newer version of com.squareup.retrofit2:converter-moshi than 2.12.0 is available: 3.0.0 [NewerVersionAvailable]
+converterMoshi = "2.12.0"
+                 ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:25: Warning: A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-android than 1.10.2 is available: 1.11.0 [NewerVersionAvailable]
+kotlinxCoroutinesAndroid = "1.10.2"
+                           ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:26: Warning: A newer version of org.jetbrains.kotlinx:kotlinx-coroutines-core than 1.10.2 is available: 1.11.0 [NewerVersionAvailable]
+kotlinxCoroutinesCore = "1.10.2"
+                        ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:33: Warning: A newer version of com.squareup.okhttp3:logging-interceptor than 4.10.0 is available: 5.5.1 [NewerVersionAvailable]
+loggingInterceptor = "4.10.0"
+                     ~~~~~~~~
+/workspace/AI-Orb-Demo/gradle/libs.versions.toml:34: Warning: A newer version of com.squareup.okhttp3:okhttp than 4.10.0 is available: 5.5.1 [NewerVersionAvailable]
+okhttp = "4.10.0"
+         ~~~~~~~~
+
+   Explanation for issues of type "NewerVersionAvailable":
+   This detector checks with a central repository to see if there are newer
+   versions available for the dependencies used by this project. This is
+   similar to the GradleDependency check, which checks for newer versions
+   available in the Android SDK tools and libraries, but this works with any
+   MavenCentral dependency, and connects to the library every time, which
+   makes it more flexible but also much slower.
+
+/workspace/AI-Orb-Demo/app/src/main/res/values/colors.xml:3: Warning: The resource R.color.purple_200 appears to be unused [UnusedResources]
+    <color name="purple_200">#FFBB86FC</color>
+           ~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/colors.xml:4: Warning: The resource R.color.purple_500 appears to be unused [UnusedResources]
+    <color name="purple_500">#FF6200EE</color>
+           ~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/colors.xml:5: Warning: The resource R.color.purple_700 appears to be unused [UnusedResources]
+    <color name="purple_700">#FF3700B3</color>
+           ~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/colors.xml:6: Warning: The resource R.color.teal_200 appears to be unused [UnusedResources]
+    <color name="teal_200">#FF03DAC5</color>
+           ~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/colors.xml:7: Warning: The resource R.color.teal_700 appears to be unused [UnusedResources]
+    <color name="teal_700">#FF018786</color>
+           ~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/colors.xml:8: Warning: The resource R.color.black appears to be unused [UnusedResources]
+    <color name="black">#FF000000</color>
+           ~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/colors.xml:9: Warning: The resource R.color.white appears to be unused [UnusedResources]
+    <color name="white">#FFFFFFFF</color>
+           ~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/strings.xml:14: Warning: The resource R.string.action_reset appears to be unused [UnusedResources]
+    <string name="action_reset">Reset</string>
+            ~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/strings.xml:15: Warning: The resource R.string.action_export appears to be unused [UnusedResources]
+    <string name="action_export">Export JSON</string>
+            ~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/strings.xml:56: Warning: The resource R.string.water_world_status_ready appears to be unused [UnusedResources]
+    <string name="water_world_status_ready">READY · 完整水下场景已呈现</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/strings.xml:74: Warning: The resource R.string.task_keyframe_jump_label appears to be unused [UnusedResources]
+    <string name="task_keyframe_jump_label">关键帧跳转 (GPU 实时渲染)</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/strings.xml:80: Warning: The resource R.string.qa_export_task6kf_evidence appears to be unused [UnusedResources]
+    <string name="qa_export_task6kf_evidence">导出 6KF V4 GPU 证据包</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/strings.xml:81: Warning: The resource R.string.qa_export_task6kf_capturing appears to be unused [UnusedResources]
+    <string name="qa_export_task6kf_capturing">采集中 %1$d/%2$d…</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/strings.xml:82: Warning: The resource R.string.cd_export_task6kf_v4_evidence appears to be unused [UnusedResources]
+    <string name="cd_export_task6kf_v4_evidence">在 GL 线程导出 16 张零 UI 6KF 诊断与实机图及运行 JSON</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/res/values/strings.xml:84: Warning: The resource R.string.cd_task_pick_photo appears to be unused [UnusedResources]
+    <string name="cd_task_pick_photo">更换渔获照片</string>
+            ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UnusedResources":
+   Unused resources make applications larger and slow down builds.
+
+
+   The unused resource check can ignore tests. If you want to include
+   resources that are only referenced from tests, consider packaging them in a
+   test source set instead.
+
+   You can include test sources in the unused resource check by setting the
+   system property lint.unused-resources.include-tests =true, and to exclude
+   them (usually for performance reasons), use
+   lint.unused-resources.exclude-tests =true.
+   ,
+
+   Available options:
+
+   **skip-libraries** (default is true):
+   Whether the unused resource check should skip reporting unused resources in libraries.
+
+   Many libraries will declare resources that are part of the library surface; other modules depending on the library will also reference the resources. To avoid reporting all these resources as unused (in the context of a library), the unused resource check normally skips reporting unused resources in libraries. Instead, run the unused resource check on the consuming app module (along with `checkDependencies=true`).
+
+   However, there are cases where you want to check that all the resources declared in a library are used; in that case, you can disable the skip option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UnusedResources">
+           <option name="skip-libraries" value="true" />
+       </issue>
+   </lint>
+   ```
+
+/workspace/AI-Orb-Demo/app/src/main/res/mipmap-hdpi/ic_launcher.png: Warning: Launcher icons should not fill every pixel of their square region; see the design guide for details [IconLauncherShape]
+/workspace/AI-Orb-Demo/app/src/main/res/mipmap-mdpi/ic_launcher.png: Warning: Launcher icons should not fill every pixel of their square region; see the design guide for details [IconLauncherShape]
+/workspace/AI-Orb-Demo/app/src/main/res/mipmap-xhdpi/ic_launcher.png: Warning: Launcher icons should not fill every pixel of their square region; see the design guide for details [IconLauncherShape]
+/workspace/AI-Orb-Demo/app/src/main/res/mipmap-xxhdpi/ic_launcher.png: Warning: Launcher icons should not fill every pixel of their square region; see the design guide for details [IconLauncherShape]
+/workspace/AI-Orb-Demo/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png: Warning: Launcher icons should not fill every pixel of their square region; see the design guide for details [IconLauncherShape]
+
+   Explanation for issues of type "IconLauncherShape":
+   According to the Android Design Guide
+   (https://d.android.com/r/studio-ui/designer/material/iconography) your
+   launcher icons should "use a distinct silhouette", a "three-dimensional,
+   front view, with a slight perspective as if viewed from above, so that
+   users perceive some depth."
+
+   The unique silhouette implies that your launcher icon should not be a
+   filled square.
+
+/workspace/AI-Orb-Demo/app/src/main/res/drawable/ic_orb_launcher_1795072826488.jpg: Warning: Found bitmap drawable res/drawable/ic_orb_launcher_1795072826488.jpg in densityless folder [IconLocation]
+
+   Explanation for issues of type "IconLocation":
+   The res/drawable folder is intended for density-independent graphics such
+   as shapes defined in XML. For bitmaps, move it to drawable-mdpi and
+   consider providing higher and lower resolution versions in drawable-ldpi,
+   drawable-hdpi and drawable-xhdpi. If the icon really is density independent
+   (for example a solid color) you can place it in drawable-nodpi.
+
+   https://developer.android.com/guide/practices/screens_support.html
+
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/transition/OrbGlyphTextMaskFactory.kt:83: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val canvasBitmap = Bitmap.createBitmap(CANVAS_WIDTH, CANVAS_HEIGHT, Bitmap.Config.ARGB_8888)
+                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/orb/v3/OrbGpuReferenceCapture.kt:263: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/orb/task/TaskGpuEvidenceCapture.kt:131: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/transition/TransitionSourceRuntime.kt:955: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:125: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#E6D9F7FF"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:127: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#B8051C26"), Color.parseColor("#6638C5D8"), dp(22))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:127: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#B8051C26"), Color.parseColor("#6638C5D8"), dp(22))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:127: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#B8051C26"), Color.parseColor("#6638C5D8"), dp(22))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:127: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#B8051C26"), Color.parseColor("#6638C5D8"), dp(22))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:136: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#EB04151E"), Color.parseColor("#8036B8C9"), dp(20))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:136: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#EB04151E"), Color.parseColor("#8036B8C9"), dp(20))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:136: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#EB04151E"), Color.parseColor("#8036B8C9"), dp(20))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:136: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#EB04151E"), Color.parseColor("#8036B8C9"), dp(20))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:158: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E70"), Color.parseColor("#995CE6C8"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:158: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E70"), Color.parseColor("#995CE6C8"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:158: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E70"), Color.parseColor("#995CE6C8"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:158: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E70"), Color.parseColor("#995CE6C8"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:175: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#E6DFF7FF"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:194: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E90"), Color.parseColor("#8063DCEB"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:194: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E90"), Color.parseColor("#8063DCEB"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:194: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E90"), Color.parseColor("#8063DCEB"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:194: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E90"), Color.parseColor("#8063DCEB"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:207: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:207: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:207: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:207: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:220: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:220: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:220: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:220: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:237: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF104D5A"), Color.parseColor("#665CE6C8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:237: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF104D5A"), Color.parseColor("#665CE6C8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:237: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF104D5A"), Color.parseColor("#665CE6C8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:237: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#BF104D5A"), Color.parseColor("#665CE6C8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:260: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC021018"), Color.parseColor("#6648D2E8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:260: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC021018"), Color.parseColor("#6648D2E8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:260: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC021018"), Color.parseColor("#6648D2E8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:260: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC021018"), Color.parseColor("#6648D2E8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:265: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#FFD9F8FF"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:280: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#990A3E4E"), Color.parseColor("#6638C5D8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:280: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#990A3E4E"), Color.parseColor("#6638C5D8"), dp(12))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:280: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#990A3E4E"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:280: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#990A3E4E"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:323: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:323: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:323: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:323: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:343: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#E6DFF7FF"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:368: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:368: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:368: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:368: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:387: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#E6DFF7FF"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:406: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0D7A6E"), Color.parseColor("#995CE6C8"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:406: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0D7A6E"), Color.parseColor("#995CE6C8"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:406: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0D7A6E"), Color.parseColor("#995CE6C8"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:406: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0D7A6E"), Color.parseColor("#995CE6C8"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:422: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E5C82"), Color.parseColor("#8063DCEB"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:422: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E5C82"), Color.parseColor("#8063DCEB"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:422: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E5C82"), Color.parseColor("#8063DCEB"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:422: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E5C82"), Color.parseColor("#8063DCEB"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:428: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#CCE3F8FF"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:443: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC147D8E"), Color.parseColor("#9963DCEB"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:443: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC147D8E"), Color.parseColor("#9963DCEB"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:443: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC147D8E"), Color.parseColor("#9963DCEB"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:443: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC147D8E"), Color.parseColor("#9963DCEB"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:515: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                pillBackground(Color.parseColor("#E6167E96"), Color.parseColor("#FF7AEBFF"), dp(12))
+                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:515: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                pillBackground(Color.parseColor("#E6167E96"), Color.parseColor("#FF7AEBFF"), dp(12))
+                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:515: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                pillBackground(Color.parseColor("#E6167E96"), Color.parseColor("#FF7AEBFF"), dp(12))
+                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:515: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                pillBackground(Color.parseColor("#E6167E96"), Color.parseColor("#FF7AEBFF"), dp(12))
+                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:517: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:517: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:517: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:517: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:594: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#8006222E"), Color.parseColor("#3348C9DC"), dp(10))
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:594: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#8006222E"), Color.parseColor("#3348C9DC"), dp(10))
+                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:594: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#8006222E"), Color.parseColor("#3348C9DC"), dp(10))
+                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:594: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                background = pillBackground(Color.parseColor("#8006222E"), Color.parseColor("#3348C9DC"), dp(10))
+                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:601: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                setTextColor(if (executed) Color.parseColor("#E6E6FBFF") else Color.parseColor("#99B8D7E2"))
+                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:601: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                setTextColor(if (executed) Color.parseColor("#E6E6FBFF") else Color.parseColor("#99B8D7E2"))
+                                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:621: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                    background = pillBackground(Color.parseColor("#BF0E5B6E"), Color.parseColor("#805CE6C8"), dp(10))
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:621: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                    background = pillBackground(Color.parseColor("#BF0E5B6E"), Color.parseColor("#805CE6C8"), dp(10))
+                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:621: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                    background = pillBackground(Color.parseColor("#BF0E5B6E"), Color.parseColor("#805CE6C8"), dp(10))
+                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:621: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+                    background = pillBackground(Color.parseColor("#BF0E5B6E"), Color.parseColor("#805CE6C8"), dp(10))
+                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:774: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#B3061F2A"), Color.parseColor("#4D43CBE0"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:774: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#B3061F2A"), Color.parseColor("#4D43CBE0"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:774: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#B3061F2A"), Color.parseColor("#4D43CBE0"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:774: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#B3061F2A"), Color.parseColor("#4D43CBE0"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:779: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#FF7AEBFF"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:411: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setBackgroundColor(Color.parseColor("#021016"))
+                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:431: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#A8041820"), Color.parseColor("#5936B8C9"), dp(22))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:431: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#A8041820"), Color.parseColor("#5936B8C9"), dp(22))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:431: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#A8041820"), Color.parseColor("#5936B8C9"), dp(22))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:431: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#A8041820"), Color.parseColor("#5936B8C9"), dp(22))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:445: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E859A"), Color.parseColor("#8063DCEB"), dp(18))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:445: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E859A"), Color.parseColor("#8063DCEB"), dp(18))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:445: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E859A"), Color.parseColor("#8063DCEB"), dp(18))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:445: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E859A"), Color.parseColor("#8063DCEB"), dp(18))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:465: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#BBE6F9FF"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:486: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0F768C"), Color.parseColor("#9963DCEB"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:486: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0F768C"), Color.parseColor("#9963DCEB"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:486: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0F768C"), Color.parseColor("#9963DCEB"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:486: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0F768C"), Color.parseColor("#9963DCEB"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:502: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7A5A"), Color.parseColor("#9963DCEB"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:502: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7A5A"), Color.parseColor("#9963DCEB"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:502: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7A5A"), Color.parseColor("#9963DCEB"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:502: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7A5A"), Color.parseColor("#9963DCEB"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:525: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#D9083040"), Color.parseColor("#995CE6C8"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:525: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#D9083040"), Color.parseColor("#995CE6C8"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:525: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#D9083040"), Color.parseColor("#995CE6C8"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:525: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#D9083040"), Color.parseColor("#995CE6C8"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:529: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#FFE4FAFF"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:541: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E70"), Color.parseColor("#995CE6C8"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:541: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E70"), Color.parseColor("#995CE6C8"), dp(14))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:541: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E70"), Color.parseColor("#995CE6C8"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:541: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E7E70"), Color.parseColor("#995CE6C8"), dp(14))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:581: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC041820"), Color.parseColor("#6636B8C9"), dp(20))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:581: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC041820"), Color.parseColor("#6636B8C9"), dp(20))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:581: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC041820"), Color.parseColor("#6636B8C9"), dp(20))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:581: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC041820"), Color.parseColor("#6636B8C9"), dp(20))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:608: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#F02A0B12"), Color.parseColor("#CCFF6B6B"), dp(20))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:608: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#F02A0B12"), Color.parseColor("#CCFF6B6B"), dp(20))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:608: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#F02A0B12"), Color.parseColor("#CCFF6B6B"), dp(20))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:608: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#F02A0B12"), Color.parseColor("#CCFF6B6B"), dp(20))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:614: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            setTextColor(Color.parseColor("#FFFFB4B4"))
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:636: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC128A7A"), Color.parseColor("#995CE6C8"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:636: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC128A7A"), Color.parseColor("#995CE6C8"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:636: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC128A7A"), Color.parseColor("#995CE6C8"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:636: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC128A7A"), Color.parseColor("#995CE6C8"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:646: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E859A"), Color.parseColor("#8063DCEB"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:646: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E859A"), Color.parseColor("#8063DCEB"), dp(16))
+                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:646: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E859A"), Color.parseColor("#8063DCEB"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:646: Warning: Use the KTX extension function String.toColorInt instead? [UseKtx]
+            background = pillBackground(Color.parseColor("#CC0E859A"), Color.parseColor("#8063DCEB"), dp(16))
+                                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:2225: Warning: Use the KTX function createBitmap instead? [UseKtx]
+        val screenBmp = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:2434: Warning: Use the KTX extension function Bitmap.scale instead? [UseKtx]
+            val scaled = Bitmap.createScaledBitmap(cropped, fbo.width, fbo.height, true)
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "UseKtx":
+   The Android KTX libraries decorates the Android platform SDK as well as
+   various libraries with more convenient extension functions available from
+   Kotlin, allowing you to use default parameters, named parameters, and
+   more.
+
+   Available options:
+
+   **remove-defaults** (default is true):
+   Whether to skip arguments that match the defaults provided by the extension.
+
+   Extensions often provide default values for some of the parameters. For example:
+   ```kotlin
+   fun Path.readLines(charset: Charset = Charsets.UTF_8): List<String> { return Files.readAllLines(this, charset) }
+   ```
+   This lint check will by default automatically omit parameters that match the default, so if your code was calling
+
+   ```kotlin
+   Files.readAllLines(file, Charset.UTF_8)
+   ```
+   lint would replace this with
+   ```kotlin
+   file.readLines()
+   ```
+   rather than
+
+   ```kotlin
+   file.readLines(Charset.UTF_8
+   ```
+   You can turn this behavior off using this option.
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="remove-defaults" value="true" />
+       </issue>
+   </lint>
+   ```
+
+   **require-present** (default is true):
+   Whether to only offer extensions already available.
+
+   This option lets you only have lint suggest extension replacements if those extensions are already available on the class path (in other words, you're already depending on the library containing the extension method.)
+
+   To configure this option, use a `lint.xml` file with an <option> like this:
+
+   ```xml
+   <lint>
+       <issue id="UseKtx">
+           <option name="require-present" value="true" />
+       </issue>
+   </lint>
+   ```
+
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:174: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "PLAYING · T=0.00s · 1.00x"
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:213: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "速度 1.0x"
+                    ~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:275: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "关闭中间 PNG 预览"
+                    ~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:342: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "3D Volume: CORE_VOLUME_LOADING · 256x256x32 GL_TEXTURE_3D"
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:412: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "保存 Evidence ZIP 到系统文件 (SAF)"
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:431: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "包含：11 Pass + 5 Optics + final_fbo.png + android_screen_capture.png、ANDROID_GPU_TELEMETRY.json、SCREEN_VS_FBO_DIFF.json、EVIDENCE_SHA256_MANIFEST.json 与零权限 SAF ZIP 导出。导出后自动恢复 FINAL_SCENE。"
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:435: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+            text = "导出 Work 3 动态证据 (T=0,1,2,4,8,12s)"
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:600: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                text = "$wireId · $statusTag · Draw:$drawCount · $fboTag · $msStr"
+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:600: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+                text = "$wireId · $statusTag · Draw:$drawCount · $fboTag · $msStr"
+                                            ~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:656: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        passPreviewLabel.text = "中间 Pass PNG 预览: $wireId (${decoded.width}x${decoded.height})"
+                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:656: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        passPreviewLabel.text = "中间 Pass PNG 预览: $wireId (${decoded.width}x${decoded.height})"
+                                 ~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:745: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+        coreStatusView.text = "3D Volume: $coreState · $coreDims · active=$coreEnabled · texId=$coreTexId"
+                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:745: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        coreStatusView.text = "3D Volume: $coreState · $coreDims · active=$coreEnabled · texId=$coreTexId"
+                               ~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:745: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        coreStatusView.text = "3D Volume: $coreState · $coreDims · active=$coreEnabled · texId=$coreTexId"
+                                                                ~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt:745: Warning: String literal in setText can not be translated. Use Android resources instead. [SetTextI18n]
+        coreStatusView.text = "3D Volume: $coreState · $coreDims · active=$coreEnabled · texId=$coreTexId"
+                                                                                      ~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:2049: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+            activeModeText.text = "诊断预览: ${mode.label}"
+                                  ~~~~~~~~~~~~~~~~~~~~~
+/workspace/AI-Orb-Demo/app/src/main/java/com/example/waterworld/WaterWorldPreviewActivity.kt:2088: Warning: Do not concatenate text displayed with setText. Use resource string with placeholders. [SetTextI18n]
+                    errorStateView.text = "${getString(R.string.water_world_status_error)} · ${state.name}"
+                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SetTextI18n":
+   When calling TextView#setText
+   * Never call Number#toString() to format numbers; it will not handle
+   fraction separators and locale-specific digits properly. Consider using
+   String#format with proper format specifications (%d or %f) instead.
+   * Do not pass a string literal (e.g. "Hello") to display text. Hardcoded
+   text can not be properly translated to other languages. Consider using
+   Android resource strings instead.
+   * Do not build messages by concatenating text chunks. Such messages can not
+   be properly translated.
+
+   https://developer.android.com/guide/topics/resources/localization.html
+
+0 errors, 209 warnings

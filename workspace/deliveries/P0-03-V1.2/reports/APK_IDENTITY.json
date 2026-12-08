@@ -1,0 +1,36 @@
+{
+  "schema": "ai-orb-demo-apk-identity/1.0",
+  "taskId": "WORKBUDDY_WATER_WORLD_P0_03_V1_2",
+  "buildRevision": "3f4ecd750ff96202198b0611920dd044cc1c262b",
+  "gitHeadSha": "3f4ecd750ff96202198b0611920dd044cc1c262b",
+  "buildRevisionMatchesHead": true,
+  "buildRevisionSource": "GITHUB_SHA environment variable injected into BuildConfig.BUILD_REVISION at build time",
+  "apk": {
+    "path": "workspace/deliveries/P0-03-V1.2/apk/AI-Orb-Demo-P0-03-V1.2-debug.apk",
+    "bytes": 45809443,
+    "sha256": "11a339f9cd5adfb08268c8cd162757263fccfaea7575062d4ff481a2aa97f83f",
+    "applicationId": "com.aistudio.aiorbdemo.vxkrmq",
+    "namespace": "com.example",
+    "minSdk": 24,
+    "targetSdk": 36,
+    "compileSdk": "36.1",
+    "buildType": "debug",
+    "signing": "debugConfig (repo debug.keystore, generated locally: not committed)"
+  },
+  "androidTestApk": {
+    "path": "workspace/deliveries/P0-03-V1.2/apk/AI-Orb-Demo-P0-03-V1.2-androidTest.apk",
+    "bytes": 1189975,
+    "sha256": "0c3084dbc137e82f78a3363eb30ffbdb64764f2a8ab1fc24de94678c3a8e956f"
+  },
+  "buildEnvironment": {
+    "jdk": "Temurin 21.0.13.1+2",
+    "gradle": "9.3.1 (wrapper)",
+    "agp": "9.1.1",
+    "kotlin": "2.4.21",
+    "androidSdk": "/opt/android-sdk (platforms android-36.1, build-tools 36.0.0/36.1.0)"
+  },
+  "sourceCommit": "3f4ecd750ff96202198b0611920dd044cc1c262b",
+  "buildRevisionMatchesSourceCommit": true,
+  "deliveryCommit": "1326f1abdb726e1ca0797baf434d04baca594b14",
+  "artifactOnlyCommitNote": "The APK is built from the source commit above. The delivery commit only adds workspace/deliveries artifacts and tools; `git diff --stat <sourceCommit> <deliveryCommit> -- app/` is empty, so BUILD_REVISION equals the exact source tree that produced the APK."
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "water-world-kf01-kf06-visual-acceptance-report/1.0",
+  "taskId": "WORKBUDDY_WATER_WORLD_P0_03_V1_2",
+  "status": "GPU_VISUAL_NOT_RUN",
+  "summary": "No device GPU capture was available in this environment. Missing frames: KF01, KF02, KF03, KF04, KF05, KF06. The comparison code and thresholds are frozen; run this tool with real device captures to obtain a PASS/FAIL verdict.",
+  "criteria": {
+    "minimumIoU": 0.85,
+    "maxCentroidDriftNorm": 0.05,
+    "maxContrastError": 0.2,
+    "requiredEvidence": [
+      "evidence_zip",
+      "gpu_acceptance_report",
+      "sha256_checksums"
+    ]
+  },
+  "referenceImage": {
+    "path": "app/src/main/assets/Water World\uff1a\u9cab\u9c7c\u51dd\u5b57\u516d\u5e27\u5206\u955c.png",
+    "sha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+    "dimensions": {
+      "width": 1024,
+      "height": 1536,
+      "bitDepth": 8,
+      "colorType": "RGB"
+    }
+  },
+  "scope": "ANIMATION_VIEWPORT_ONLY (excludes phone bezel, Android status bar, top tab bar, bottom '\u7814\u53d1\u8bca\u65ad' button, and KF badge)",
+  "compareSize": [
+    318,
+    621
+  ],
+  "foregroundLuminanceThreshold": 42.0,
+  "frames": [],
+  "missingFrames": [
+    "KF01",
+    "KF02",
+    "KF03",
+    "KF04",
+    "KF05",
+    "KF06"
+  ]
+}
