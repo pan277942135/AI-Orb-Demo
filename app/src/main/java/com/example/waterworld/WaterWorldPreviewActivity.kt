@@ -31,6 +31,8 @@ import com.example.R
 import com.example.BuildConfig
 import com.example.waterworld.transition.DemoSpeciesCatalog
 import com.example.waterworld.transition.OrbGlyphVisualExecutionResources
+import com.example.waterworld.transition.OrbGlyphGlyphMaskPrewarmCache
+import com.example.waterworld.transition.VisualGlyphStroke
 import com.example.waterworld.transition.OrbGlyphTextMaskFactory
 import com.example.waterworld.transition.OrbGlyphTransitionController
 import com.example.waterworld.transition.OrbGlyphTransitionException
@@ -100,6 +102,9 @@ class WaterWorldPreviewActivity : Activity() {
         const val TAG_ORB_GLYPH_EVIDENCE_EXPORT = "water_world_orb_glyph_evidence_export"
         const val REQ_SAVE_EVIDENCE_ZIP = 4202
         const val REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP = 4203
+
+        /** 3 low-priority threads: 15 masks x ~130 ms measured CPU work, kept off the GL path. */
+        const val GLYPH_MASK_PREWARM_THREADS = 3
 
         /**
          * Builds a zero-permission Android Storage Access Framework (SAF) intent to save the
@@ -250,6 +255,20 @@ class WaterWorldPreviewActivity : Activity() {
     private val surfaceLifecycleExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "WaterWorldSurfaceLifecycle").apply { isDaemon = true }
     }
+
+    /**
+     * Pre-click glyph mask cache: removes the ~130 ms/species (353 ms for the authored-stroke
+     * Crucian path) `createMask` cost from the click path. Builds run on low-priority threads so
+     * they never compete with the GL prewarm capture.
+     */
+    private val glyphMaskPrewarmCache = OrbGlyphGlyphMaskPrewarmCache()
+    private val glyphMaskPrewarmExecutor: ExecutorService =
+        Executors.newFixedThreadPool(GLYPH_MASK_PREWARM_THREADS) { runnable ->
+            Thread(runnable, "OrbGlyphMaskPrewarm").apply {
+                isDaemon = true
+                priority = Thread.NORM_PRIORITY - 1
+            }
+        }
     private data class PendingAttemptJournalWrite(val file: File, val entry: TransitionAttemptJournalEntry)
     private val pendingAttemptJournalWrite = AtomicReference<PendingAttemptJournalWrite?>(null)
     private val attemptJournalDrainScheduled = AtomicBoolean(false)
@@ -841,6 +860,9 @@ class WaterWorldPreviewActivity : Activity() {
                 resourceStagingMs = (System.nanoTime() - stageStartNs) / 1_000_000.0
                 motionRuntime = WaterWorldMotionRuntime(profile = profile)
                 preparedScene = PreparedScene(root, scene, profile, transitionAssets, visualExecutionResources, gen)
+                // Start the click-path glyph masks now: the mask is a pure function of
+                // (text, assets, authoredStrokes), so it can be produced before any tap.
+                startGlyphMaskPrewarm(visualExecutionResources)
                 WaterWorldR1_4Diagnostics.setSceneGeneration(gen)
                 runOnUiThread {
                     if (!isActivityDestroyed && !isFinishing) {
@@ -1234,7 +1256,7 @@ class WaterWorldPreviewActivity : Activity() {
                 val crucianStrokes = if (species.speciesKey == "crucian_carp") {
                     visualResources.requireForCrucian()
                 } else null
-                val mask = OrbGlyphTextMaskFactory.createMask(species.displayNameZh, assets, crucianStrokes)
+                val mask = resolveClickGlyphMask(species, transitionId, crucianStrokes)
                 val glyphBuildCompletedAtNs = System.nanoTime()
                 val glyphBuildDurationNs = (glyphBuildCompletedAtNs - glyphBuildStartedNs).coerceAtLeast(0L)
                 recordOrbGlyphGateEvent(
@@ -1804,6 +1826,9 @@ class WaterWorldPreviewActivity : Activity() {
                     }
                     orbGlyphTransitionAnimating = false
                     finishAttemptWatchdog()
+                    // The attempt consumed its mask; rebuild it in the background so a repeat click
+                    // never pays the rasterisation cost again.
+                    scheduleGlyphMaskRefill(activeAttemptSpeciesKey)
                     syncOrbGlyphButtonState()
                     syncSurfaceRenderMode()
                     if (status.state != OrbGlyphTransitionController.TransitionState.CANCELLED &&
@@ -2566,6 +2591,89 @@ class WaterWorldPreviewActivity : Activity() {
         }
     }
 
+    /**
+     * Kicks off the pre-click glyph mask build for the whole catalog.
+     *
+     * The mask is a pure function of `(text, assets, authoredStrokes)`, so producing it before the
+     * tap removes the rasterisation cost from the click path without changing a single pixel.
+     */
+    private fun startGlyphMaskPrewarm(visualResources: OrbGlyphVisualExecutionResources) {
+        val started = runCatching {
+            glyphMaskPrewarmCache.prewarmAll(
+                assets,
+                visualResources.requireForCrucian(),
+                glyphMaskPrewarmExecutor,
+            )
+        }.getOrElse { error ->
+            recordOrbGlyphGateEvent(
+                event = "GLYPH_MASK_PREWARM_FAILED",
+                errorCode = error.javaClass.simpleName,
+                errorDetail = error.message,
+            )
+            false
+        }
+        if (started) {
+            recordOrbGlyphGateEvent(
+                event = "GLYPH_MASK_PREWARM_STARTED",
+                gateDiagnostics = glyphMaskPrewarmCache.toJson(),
+            )
+        }
+    }
+
+    /** Rebuilds one consumed species so repeated clicks stay off the rasterisation path. */
+    private fun scheduleGlyphMaskRefill(speciesKey: String) {
+        if (speciesKey.isBlank()) return
+        val resources = cachedVisualExecutionResources ?: return
+        runCatching {
+            glyphMaskPrewarmCache.requestRefill(
+                speciesKey,
+                assets,
+                resources.requireForCrucian(),
+                glyphMaskPrewarmExecutor,
+            )
+        }.onFailure { error ->
+            recordOrbGlyphGateEvent(
+                event = "GLYPH_MASK_REFILL_FAILED",
+                errorCode = error.javaClass.simpleName,
+                errorDetail = error.message,
+            )
+        }
+    }
+
+    /**
+     * Resolves the glyph mask for one click.
+     *
+     * A prewarmed mask is taken with ownership transfer, so the click path does no rasterisation
+     * work at all. On a miss the original inline build runs unchanged and the miss is reported with
+     * its exact reason — the click is never silently slower than before.
+     */
+    internal fun resolveClickGlyphMask(
+        species: DemoSpeciesCatalog.DemoSpecies,
+        transitionId: String?,
+        authoredStrokes: List<VisualGlyphStroke>?,
+    ): OrbGlyphTextMaskFactory.GlyphMask {
+        val cached = glyphMaskPrewarmCache.take(species.speciesKey)
+        if (cached != null) {
+            recordOrbGlyphGateEvent(
+                event = "GLYPH_MASK_CACHE_HIT",
+                transitionId = transitionId,
+                gateDiagnostics = glyphMaskPrewarmCache.toJson().put("speciesKey", species.speciesKey),
+            )
+            return cached
+        }
+        recordOrbGlyphGateEvent(
+            event = "GLYPH_MASK_CACHE_MISS",
+            transitionId = transitionId,
+            errorCode = glyphMaskPrewarmCache.missReason(species.speciesKey),
+            errorDetail = "inline glyph rasterisation paid inside the click path",
+            gateDiagnostics = glyphMaskPrewarmCache.toJson().put("speciesKey", species.speciesKey),
+        )
+        return OrbGlyphTextMaskFactory.createMask(species.displayNameZh, assets, authoredStrokes)
+    }
+
+    /** Test/diagnostic hook: the live glyph mask cache of this activity. */
+    internal fun glyphMaskPrewarmCacheForTest(): OrbGlyphGlyphMaskPrewarmCache = glyphMaskPrewarmCache
+
     override fun onDestroy() {
         WaterWorldR1_4Diagnostics.setActivityState("ON_DESTROY_BEGIN")
         val destroyTrace = WaterWorldR1_4Diagnostics.begin("A28_ACTIVITY_ON_DESTROY")
@@ -2574,6 +2682,8 @@ class WaterWorldPreviewActivity : Activity() {
             assetStagingExecutor.shutdownNow()
             transitionPreparationExecutor.shutdownNow()
             evidencePackagingExecutor.shutdownNow()
+            glyphMaskPrewarmExecutor.shutdownNow()
+            glyphMaskPrewarmCache.recycleAll()
             attemptJournalExecutor.shutdown()
             attemptWatchdog?.cancel(false)
             attemptWatchdogExecutor.shutdownNow()
