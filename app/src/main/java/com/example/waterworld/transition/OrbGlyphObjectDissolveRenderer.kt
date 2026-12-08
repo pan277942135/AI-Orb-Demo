@@ -14,9 +14,13 @@ internal class OrbGlyphObjectDissolveRenderer {
     private var stencilProgram: WaterWorldProgram? = null
     private var atlasTextures = IntArray(0)
     private var atlas: TransitionObjectMaskAtlas? = null
+    private var curveLutTextureId = 0
+    private var curveLut: ObjectCurveLut? = null
 
     val hasUploadedAtlas: Boolean get() = atlas != null && atlasTextures.isNotEmpty()
+    val hasUploadedCurveLut: Boolean get() = curveLut != null && curveLutTextureId != 0
     val uploadedAtlasTextureIds: List<Int> get() = atlasTextures.toList()
+    val uploadedCurveLutTextureId: Int get() = curveLutTextureId
     val stencilProgramId: Int get() = stencilProgram?.id ?: 0
 
     fun prepareProgram(glContextGeneration: Long): ShaderProgramReadinessReceipt {
@@ -29,19 +33,19 @@ internal class OrbGlyphObjectDissolveRenderer {
             programLabel = "OrbGlyph.ObjectDissolveStencil",
             glContextGeneration = glContextGeneration,
             requiredUniforms = listOf(
-                "uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress",
-                "uSeed", "uFrontDirection", "uResidualVisibility",
+                "uMaskAtlas", "uCurveLut", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect",
+                "uProgress", "uCurveRow", "uSeed", "uFrontDirection", "uResidualVisibility",
             ),
-            samplerUnitBindings = mapOf("uMaskAtlas" to 0),
+            samplerUnitBindings = mapOf("uMaskAtlas" to 0, "uCurveLut" to 1),
             validateReadiness = false,
         ).also { stencilProgram = it }
         return program.beginReadinessAdmission(
             glContextGeneration,
             requiredUniforms = listOf(
-                "uMaskAtlas", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect", "uProgress",
-                "uSeed", "uFrontDirection", "uResidualVisibility",
+                "uMaskAtlas", "uCurveLut", "uCanvasSize", "uAtlasSize", "uSourceBounds", "uAtlasRect",
+                "uProgress", "uCurveRow", "uSeed", "uFrontDirection", "uResidualVisibility",
             ),
-            samplerUnitBindings = mapOf("uMaskAtlas" to 0),
+            samplerUnitBindings = mapOf("uMaskAtlas" to 0, "uCurveLut" to 1),
         )
     }
 
@@ -87,6 +91,46 @@ internal class OrbGlyphObjectDissolveRenderer {
         }
     }
 
+    /**
+     * Uploads the authored 46-object curve atlas (RG8: R = shape retention, G = particle release).
+     * The dissolve stencil shader samples this texture per object row, so the authored curves drive
+     * the GPU pass instead of a fixed CPU smoothstep.
+     */
+    fun uploadCurveLut(lut: ObjectCurveLut): Int {
+        checkNotNull(stencilProgram) { "ORB_GLYPH_DISSOLVE_SHADER_NOT_ADMITTED" }
+        val state = TransitionGlStateSnapshot.capture()
+        try {
+            if (curveLutTextureId != 0) {
+                GLES30.glDeleteTextures(1, intArrayOf(curveLutTextureId), 0)
+                curveLutTextureId = 0
+            }
+            val textureId = IntArray(1).also { GLES30.glGenTextures(1, it, 0) }[0]
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureId)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+            GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+            GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
+            val pixels = ByteBuffer.allocateDirect(lut.rg8.size).order(ByteOrder.nativeOrder())
+                .apply { put(lut.rg8).position(0) }
+            GLES30.glTexImage2D(
+                GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RG8, lut.width, lut.height, 0,
+                GLES30.GL_RG, GLES30.GL_UNSIGNED_BYTE, pixels,
+            )
+            OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphObjectDissolveRenderer.uploadCurveLut")
+            curveLutTextureId = textureId
+            curveLut = lut
+            return textureId
+        } catch (error: Throwable) {
+            curveLutTextureId = 0
+            curveLut = null
+            throw error
+        } finally {
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+            state.restore()
+        }
+    }
+
     /** Draws the same object through the existing graph/material/depth path, rejecting only its own dissolved pixels. */
     fun drawObject(
         target: WaterWorldRenderTarget,
@@ -102,6 +146,7 @@ internal class OrbGlyphObjectDissolveRenderer {
             block()
             return
         }
+        check(curveLutTextureId != 0 && curveLut != null) { "OBJECT_CURVE_LUT_NOT_UPLOADED" }
         val track = dissolves.singleOrNull { it.sourceObjectId == sourceObjectId }
         if (track == null) {
             block()
@@ -110,11 +155,8 @@ internal class OrbGlyphObjectDissolveRenderer {
         val layer = checkNotNull(currentAtlas.layersByObjectId[sourceObjectId]) {
             "DISSOLVE_MASK_LAYER_MISSING:$sourceObjectId"
         }
-        val progress = OrbGlyphTransitionController.smoothstep(
-            track.releaseStartMs,
-            track.releaseStartMs + track.dissolveDurationMs,
-            elapsedMs,
-        )
+        // Object-local normalized time; the authored retention/release curves are evaluated on the GPU.
+        val progress = ((elapsedMs - track.releaseStartMs) / track.dissolveDurationMs.coerceAtLeast(1f)).coerceIn(0f, 1f)
         if (progress <= 0.001f) {
             block()
             return
@@ -153,6 +195,14 @@ internal class OrbGlyphObjectDissolveRenderer {
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureIds[layer.atlasPage])
             GLES30.glUniform1i(shader.uniform("uMaskAtlas"), 0)
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE1)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, curveLutTextureId)
+            GLES30.glUniform1i(shader.uniform("uCurveLut"), 1)
+            GLES30.glUniform1f(
+                shader.uniform("uCurveRow"),
+                ((track.curveRow.coerceAtLeast(0) + 0.5f) / checkNotNull(curveLut) { "OBJECT_CURVE_LUT_MISSING" }.height.toFloat()),
+            )
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
             GLES30.glUniform2f(shader.uniform("uCanvasSize"), target.size.toFloat(), target.height.toFloat())
             GLES30.glUniform2f(shader.uniform("uAtlasSize"), page.width.toFloat(), page.height.toFloat())
             GLES30.glUniform4f(
@@ -199,17 +249,26 @@ internal class OrbGlyphObjectDissolveRenderer {
         stencilProgram = null
         releaseTextures()
         atlas = null
+        releaseCurveLut()
     }
 
     fun abandonContext() {
         stencilProgram = null
         atlasTextures = IntArray(0)
         atlas = null
+        curveLutTextureId = 0
+        curveLut = null
     }
 
     private fun releaseTextures() {
         if (atlasTextures.isNotEmpty()) GLES30.glDeleteTextures(atlasTextures.size, atlasTextures, 0)
         atlasTextures = IntArray(0)
+    }
+
+    private fun releaseCurveLut() {
+        if (curveLutTextureId != 0) GLES30.glDeleteTextures(1, intArrayOf(curveLutTextureId), 0)
+        curveLutTextureId = 0
+        curveLut = null
     }
 
     internal companion object {

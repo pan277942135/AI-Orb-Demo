@@ -101,8 +101,17 @@ class TransitionObjectCompositorTest {
         val shader = OrbGlyphShaders.OBJECT_DISSOLVE_STENCIL_FRAGMENT
         assertTrue(shader.contains("dot(localUv - vec2(0.5), direction)"))
         assertTrue(shader.contains("float projectedFront"))
-        assertTrue(shader.contains("smoothstep(progress - 0.012, progress + 0.012, projectedFront + edgeNoise)"))
-        assertTrue(shader.contains("* 0.035"))
+        // P0-1: the front is driven by the authored per-object curves sampled from the RG8 LUT,
+        // not by a fixed inverse-smoothstep of the linear progress value.
+        assertTrue(shader.contains("uniform sampler2D uCurveLut"))
+        assertTrue(shader.contains("texture(uCurveLut, vec2(localT, uCurveRow)).rg"))
+        assertTrue(shader.contains("float shapeRetention"))
+        assertTrue(shader.contains("float releaseFront"))
+        assertTrue(shader.contains("float front = releaseFront * (1.0 - residual)"))
+        assertTrue(shader.contains("smoothstep(front - 0.010 + edgeNoise, front + 0.018 + edgeNoise, projectedFront)"))
+        // The torn edge widens only as authored shape retention falls; it is never unbounded.
+        assertTrue(shader.contains("mix(0.085, 0.004, clamp(shapeRetention, 0.0, 1.0))"))
+        assertFalse(shader.contains("* 0.035"))
         val rendererPath = "app/src/main/java/com/example/waterworld/transition/OrbGlyphObjectDissolveRenderer.kt"
         val rendererSource = listOf(java.io.File("."), java.io.File(".."), java.io.File("/workspace/AI-Orb-Demo"))
             .map { java.io.File(it, rendererPath) }
@@ -110,5 +119,10 @@ class TransitionObjectCompositorTest {
             ?.readText()
             ?: error("Dissolve renderer source not found")
         assertTrue(rendererSource.contains("glStencilFunc(GLES30.GL_EQUAL, RETAINED_STENCIL_VALUE"))
+        // The LUT is uploaded once during prewarm and bound per object row at draw time.
+        assertTrue(rendererSource.contains("fun uploadCurveLut(lut: ObjectCurveLut)"))
+        assertTrue(rendererSource.contains("GLES30.GL_RG8"))
+        assertTrue(rendererSource.contains("shader.uniform(\"uCurveRow\")"))
+        assertTrue(rendererSource.contains("OBJECT_CURVE_LUT_NOT_UPLOADED"))
     }
 }

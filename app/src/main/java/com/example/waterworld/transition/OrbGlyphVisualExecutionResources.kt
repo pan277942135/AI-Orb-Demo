@@ -30,7 +30,43 @@ internal data class OrbGlyphVisualExecutionResources(
         return crucianGlyphStrokes
     }
 
+    /**
+     * Authored paths that no source group binds. `GOLD_FLOW_03` is authored as a standalone accent
+     * (`UNBOUND_ACCENT`) and must be rendered as its own instance instead of being dropped or
+     * faked into a synthetic binding.
+     */
+    val unboundAccentPaths: List<VisualEnergyPath> = run {
+        val boundPathIds = bindingsByGroupId.values.map { it.pathId }.toSet()
+        pathsById.values.filter { it.streamId !in boundPathIds }.sortedBy { it.depthOrder }
+    }
+
+    /** Stable object ordering shared by the CPU curve evaluation and the GPU LUT rows. */
+    val objectCurveOrder: List<String> = objectBehaviorById.keys.sorted()
+
+    fun objectCurveRow(objectId: String): Int {
+        val index = objectCurveOrder.indexOf(objectId)
+        check(index >= 0) { "OBJECT_CURVE_ROW_MISSING:$objectId" }
+        return index
+    }
+
+    /**
+     * Packs all 46 authored curve pairs into one RG8 lookup texture:
+     * row = object index, R = shape retention, G = particle release.
+     */
+    fun buildObjectCurveLut(width: Int = CURVE_LUT_WIDTH): ObjectCurveLut {
+        require(width >= 16) { "OBJECT_CURVE_LUT_WIDTH_TOO_SMALL:$width" }
+        val rows = objectCurveOrder.size
+        val pixels = ByteArray(width * rows * 2)
+        objectCurveOrder.forEachIndexed { rowIndex, objectId ->
+            val behavior = objectBehaviorById.getValue(objectId)
+            val packed = AuthoredCurve.packLutRow(behavior.shapeRetentionCurve, behavior.particleReleaseCurve, width)
+            System.arraycopy(packed, 0, pixels, rowIndex * width * 2, packed.size)
+        }
+        return ObjectCurveLut(width = width, height = rows, rg8 = pixels, rowByObjectId = objectCurveOrder.withIndex().associate { it.value to it.index })
+    }
+
     companion object {
+        const val CURVE_LUT_WIDTH = 256
         const val ASSET_ROOT = "transition_visual_execution/v1_1"
         const val EXPECTED_VERSION = "WATER_WORLD_V21_P0_02_R1_1"
         const val EXPECTED_OBJECT_COUNT = 46
@@ -204,6 +240,12 @@ internal data class OrbGlyphVisualExecutionResources(
             for (index in 0 until objectRows.length()) {
                 val row = objectRows.getJSONObject(index)
                 val id = row.getString("objectId")
+                val shapeRetention = AuthoredCurve.parse(
+                    "$id:shapeRetention", row.getJSONObject("shapeRetentionCurve"),
+                )
+                val particleRelease = AuthoredCurve.parse(
+                    "$id:particleRelease", row.getJSONObject("particleReleaseCurve"),
+                )
                 val behavior = VisualObjectBehavior(
                     objectId = id,
                     behaviorType = row.getString("behaviorType"),
@@ -212,7 +254,8 @@ internal data class OrbGlyphVisualExecutionResources(
                     releaseEndMs = row.getDouble("releaseEndMs").toFloat(),
                     residualVisibility = row.getDouble("residualVisibility").toFloat(),
                     dissolveFrontDirection = row.getString("dissolveFrontDirection"),
-                    particleReleaseCurve = row.getJSONObject("particleReleaseCurve"),
+                    shapeRetentionCurve = shapeRetention,
+                    particleReleaseCurve = particleRelease,
                     maskType = row.getString("maskType"),
                     sourceMaskSha256 = row.getString("sourceMaskSha256"),
                 )
@@ -448,8 +491,33 @@ internal data class OrbGlyphVisualExecutionResources(
     }
 }
 
-internal data class VisualEnergyPath(
-    val streamId: String,
+/** GPU-ready RG8 curve atlas: one row per object, R = shape retention, G = particle release. */
+internal data class ObjectCurveLut(
+    val width: Int,
+    val height: Int,
+    val rg8: ByteArray,
+    val rowByObjectId: Map<String, Int>,
+) {
+    init {
+        require(width > 0 && height > 0 && rg8.size == width * height * 2) { "OBJECT_CURVE_LUT_INVALID" }
+    }
+
+    fun retentionAt(row: Int, normalizedT: Float): Float = sample(row, normalizedT, 0)
+
+    fun releaseAt(row: Int, normalizedT: Float): Float = sample(row, normalizedT, 1)
+
+    private fun sample(row: Int, normalizedT: Float, channel: Int): Float {
+        require(row in 0 until height) { "OBJECT_CURVE_ROW_OUT_OF_RANGE:$row" }
+        val position = normalizedT.coerceIn(0f, 1f) * (width - 1)
+        val first = position.toInt().coerceIn(0, width - 1)
+        val second = (first + 1).coerceAtMost(width - 1)
+        val fraction = position - first
+        fun at(index: Int): Float = (rg8[(row * width + index) * 2 + channel].toInt() and 0xff) / 255f
+        return at(first) + (at(second) - at(first)) * fraction
+    }
+}
+
+internal data class VisualEnergyPath(    val streamId: String,
     val streamRole: String,
     val entryAnchor: FloatArray,
     val exitAnchor: FloatArray,
@@ -522,10 +590,19 @@ internal data class VisualObjectBehavior(
     val releaseEndMs: Float,
     val residualVisibility: Float,
     val dissolveFrontDirection: String,
-    val particleReleaseCurve: JSONObject,
+    /** Authored silhouette retention: 1.0 keeps the original outline, 0.0 has fully released. */
+    val shapeRetentionCurve: AuthoredCurve,
+    /** Authored liquid release front travel across the object's local normalized space. */
+    val particleReleaseCurve: AuthoredCurve,
     val maskType: String,
     val sourceMaskSha256: String,
-)
+) {
+    /** Local normalized time for an absolute timestamp inside this object's authored window. */
+    fun localTimeAt(elapsedMs: Float): Float {
+        val span = (releaseEndMs - releaseStartMs).coerceAtLeast(1f)
+        return ((elapsedMs - releaseStartMs) / span).coerceIn(0f, 1f)
+    }
+}
 
 internal data class VisualGlyphStroke(
     val id: String,

@@ -594,6 +594,34 @@ internal object TransitionParticleLineageValidator {
             contractFailure("DISSOLVE_TRACK_CONTRACT_MISMATCH", "objectIndex", "0..45", dissolve.objectIndex,
                 dissolve.sourceObjectId, "object_dissolve_behavior")
         }
+        // P0-1: both authored curves must be attached to the runtime track, and the track must point at
+        // the correct row of the GPU curve LUT, otherwise the dissolve falls back to a linear wipe.
+        val expectedRow = resources.objectCurveRow(behavior.objectId)
+        val retentionProblems = behavior.shapeRetentionCurve.validate()
+        val releaseProblems = behavior.particleReleaseCurve.validate()
+        if (retentionProblems.isNotEmpty() || releaseProblems.isNotEmpty()) {
+            contractFailure(
+                "DISSOLVE_CURVE_INVALID", "shapeRetentionCurveOrParticleReleaseCurve",
+                emptyList<String>(),
+                mapOf("shapeRetention" to retentionProblems, "particleRelease" to releaseProblems),
+                dissolve.sourceObjectId, "object_dissolve_behavior",
+            )
+        }
+        if (dissolve.shapeRetentionCurve !== behavior.shapeRetentionCurve ||
+            dissolve.particleReleaseCurve !== behavior.particleReleaseCurve ||
+            dissolve.curveRow != expectedRow
+        ) {
+            contractFailure(
+                "DISSOLVE_CURVE_LUT_BINDING_MISMATCH", "curveRow",
+                mapOf("curveRow" to expectedRow, "objectId" to behavior.objectId),
+                mapOf(
+                    "curveRow" to dissolve.curveRow,
+                    "hasShapeRetentionCurve" to (dissolve.shapeRetentionCurve != null),
+                    "hasParticleReleaseCurve" to (dissolve.particleReleaseCurve != null),
+                ),
+                dissolve.sourceObjectId, "object_dissolve_behavior",
+            )
+        }
     }
 
     private fun validateProductionStream(

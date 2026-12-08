@@ -123,7 +123,20 @@ internal data class TransitionObjectDissolve(
     val residualVisibility: Float = 0f,
     val frontDirectionX: Float = 1f,
     val frontDirectionY: Float = 0f,
-)
+    /** Authored silhouette retention curve (consumed on GPU through the object curve LUT). */
+    val shapeRetentionCurve: AuthoredCurve? = null,
+    /** Authored liquid release curve (consumed on CPU for particle release times and on GPU for the front). */
+    val particleReleaseCurve: AuthoredCurve? = null,
+    /** Row of this object inside the RG8 object curve LUT. */
+    val curveRow: Int = -1,
+) {
+    /** True when both authored curves are attached and can drive production dissolve. */
+    val hasAuthoredCurves: Boolean get() = shapeRetentionCurve != null && particleReleaseCurve != null && curveRow >= 0
+
+    fun shapeRetentionAt(localT: Float): Float = shapeRetentionCurve?.sample(localT) ?: 1f
+
+    fun particleReleaseAt(localT: Float): Float = particleReleaseCurve?.sample(localT) ?: localT.coerceIn(0f, 1f)
+}
 
 internal data class TransitionParticleLineage(
     val sourceObjectId: String,
@@ -504,6 +517,9 @@ internal object TransitionSourceRegistry {
                         residualVisibility = behavior?.residualVisibility ?: 0f,
                         frontDirectionX = frontDirection?.get(0) ?: 1f,
                         frontDirectionY = frontDirection?.get(1) ?: 0f,
+                        shapeRetentionCurve = behavior?.shapeRetentionCurve,
+                        particleReleaseCurve = behavior?.particleReleaseCurve,
+                        curveRow = behavior?.let { visualResources?.objectCurveRow(it.objectId) } ?: -1,
                     )
                 }
                 val objectRng = Random(group.spec.deterministicSeed xor seed xor (sourceIndex.toLong() * -7046029254386353131L))
@@ -760,7 +776,10 @@ internal object TransitionSourceRegistry {
         val projected = ((dirX * (u - 0.5f) + dirY * (v - 0.5f)) / (2f * range) + 0.5f).coerceIn(0f, 1f)
         val releasableFront = (1f - behavior.residualVisibility).coerceAtLeast(0.001f)
         val easedProgress = (projected / releasableFront).coerceIn(0f, 1f)
-        val t = inverseSmoothstep(easedProgress)
+        // The authored particle release curve replaces the previous fixed inverse-smoothstep mapping:
+        // a particle at normalized front position `easedProgress` is released when the curve first
+        // reaches that value, so every object keeps its own authored release cadence.
+        val t = behavior.particleReleaseCurve.inverse(easedProgress)
         val objectRelease = behavior.releaseStartMs + (behavior.releaseEndMs - behavior.releaseStartMs) * t
         return max(bindingStartMs, objectRelease)
     }
