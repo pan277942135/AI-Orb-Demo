@@ -570,6 +570,10 @@ internal class OrbGlyphTransitionRenderer {
                         notifyPrewarmListener(force = true)
                         val maxTextureSize = objectDissolveRenderer.uploadAtlas(sources.objectMaskAtlas)
                         check(objectDissolveRenderer.hasUploadedAtlas) { "PREWARM_ATLAS_GPU_UPLOAD_FAILED" }
+                        // P0-1: the authored 46-object retention/release curves must reach the GPU
+                        // before READY; the dissolve stencil samples this RG8 LUT per object row.
+                        objectDissolveRenderer.uploadCurveLut(request.visualExecutionResources.buildObjectCurveLut())
+                        check(objectDissolveRenderer.hasUploadedCurveLut) { "PREWARM_OBJECT_CURVE_LUT_UPLOAD_FAILED" }
                         val glError = GLES30.glGetError()
                         check(glError == GLES30.GL_NO_ERROR) {
                             "PREWARM_ATLAS_GPU_UPLOAD_FAILED:GL_ERROR_0x${glError.toString(16)}"
@@ -1432,6 +1436,7 @@ internal class OrbGlyphTransitionRenderer {
             check(atlasAlreadyUploaded && objectDissolveRenderer.hasUploadedAtlas) {
                 "READY_BUNDLE_ATLAS_PREWARM_UPLOAD_MISSING"
             }
+            check(objectDissolveRenderer.hasUploadedCurveLut) { "READY_BUNDLE_OBJECT_CURVE_LUT_MISSING" }
             val maxTextureSize = -1
             particleBuildTransitionId = request.transitionId
             asyncParticleBuildResult.set(null)
@@ -1542,7 +1547,14 @@ internal class OrbGlyphTransitionRenderer {
                     uploadTransaction = TransitionResourceUploadTransaction(
                         uploadSteps = listOf(
                             { particleRenderer.uploadParticles(particleData) },
-                            { energyStreamRenderer.upload(particleData.streams) },
+                            {
+                                energyStreamRenderer.upload(
+                                    particleData.streams,
+                                    checkNotNull(request.visualExecutionResources) {
+                                        "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING"
+                                    }.unboundAccentPaths,
+                                )
+                            },
                             { finalGlyphRenderer.uploadGlyphMask(
                                 request.glyphMask,
                                 checkNotNull(request.visualExecutionResources) { "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING" },
@@ -1633,7 +1645,10 @@ internal class OrbGlyphTransitionRenderer {
                         "G15_ENERGY_STREAMS_38" to (particleData.streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT),
                         "G16_ATLAS_GPU_READY" to (objectDissolveRenderer.hasUploadedAtlas && gpuReceipt.atlasTextureIds.all { it > 0 } && gpuReceipt.dissolveProgramId > 0),
                         "G17_PARTICLE_GPU_READY" to (particleRenderer.hasUploadedBuffer && gpuReceipt.particleVaoId > 0 && gpuReceipt.particleBufferId > 0 && gpuReceipt.particleProgramId > 0),
-                        "G18_STREAM_GPU_READY" to (energyStreamRenderer.hasUploadedStreams && energyStreamRenderer.uploadedStreamCount == 38 && gpuReceipt.streamVaoId > 0 && gpuReceipt.streamBufferId > 0 && gpuReceipt.streamProgramId > 0),
+                        "G18_STREAM_GPU_READY" to (energyStreamRenderer.hasUploadedStreams && energyStreamRenderer.uploadedStreamCount == 38 &&
+                            energyStreamRenderer.uploadedInstanceCount == 38 && energyStreamRenderer.uploadedPathCount == 15 &&
+                            energyStreamRenderer.uploadedAccentPathIds.contains("GOLD_FLOW_03") &&
+                            gpuReceipt.streamVaoId > 0 && gpuReceipt.streamBufferId > 0 && gpuReceipt.streamProgramId > 0),
                         "G19_GLYPH_GPU_READY" to (finalGlyphRenderer.hasTexture && gpuReceipt.glyphTextureId > 0 && gpuReceipt.glyphProgramId > 0),
                         "G20_ENVIRONMENT_PROGRAMS_DEADLINE_AND_LIVE_ATTEMPT" to (
                             environmentReadyForAttempt && gpuReceipt.environmentFramebufferId > 0 && gpuReceipt.environmentTextureId > 0 &&
@@ -1799,6 +1814,8 @@ internal class OrbGlyphTransitionRenderer {
                         "glyphDrawn" to (frame.glyphCompletionProgress > 0.001f),
                         "crystalMaterialActive" to finalGlyphRenderer.isCrucianMaterialActive,
                         "uploadedPathCount" to energyStreamRenderer.uploadedPathCount,
+                        "uploadedInstanceCount" to energyStreamRenderer.uploadedInstanceCount,
+                        "uploadedAccentPathIds" to energyStreamRenderer.uploadedAccentPathIds,
                     ),
                 )
                 lastVisualExecutionDrawKeyframe = frame.nearestKeyframe

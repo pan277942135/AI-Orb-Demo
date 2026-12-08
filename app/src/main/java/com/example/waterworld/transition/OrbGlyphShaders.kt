@@ -10,11 +10,13 @@ internal object OrbGlyphShaders {
         precision highp float;
         precision highp int;
         uniform sampler2D uMaskAtlas;
+        uniform sampler2D uCurveLut;
         uniform vec2 uCanvasSize;
         uniform vec2 uAtlasSize;
         uniform vec4 uSourceBounds;
         uniform vec4 uAtlasRect;
         uniform float uProgress;
+        uniform float uCurveRow;
         uniform uint uSeed;
         uniform vec2 uFrontDirection;
         uniform float uResidualVisibility;
@@ -40,11 +42,21 @@ internal object OrbGlyphShaders {
             vec2 direction = normalize(uFrontDirection);
             float projectionRange = max(0.5 * (abs(direction.x) + abs(direction.y)), 0.001);
             float projectedFront = dot(localUv - vec2(0.5), direction) / (2.0 * projectionRange) + 0.5;
-            float progress = clamp(uProgress, 0.0, 1.0) * (1.0 - clamp(uResidualVisibility, 0.0, 1.0));
-            // Stable hash roughens only a narrow liquid edge; the directional front controls the dissolve.
+            float localT = clamp(uProgress, 0.0, 1.0);
+            // Authored per-object curves: R = shape retention, G = particle release.
+            vec2 curve = texture(uCurveLut, vec2(localT, uCurveRow)).rg;
+            float shapeRetention = curve.r;
+            float releaseFront = curve.g;
+            float residual = clamp(uResidualVisibility, 0.0, 1.0);
+            float front = releaseFront * (1.0 - residual);
+            // A high shape retention keeps a crisp silhouette; as retention drops the edge tears open
+            // into liquid fragments instead of wiping linearly.
+            float tear = mix(0.085, 0.004, clamp(shapeRetention, 0.0, 1.0));
             uvec2 pixel = uvec2(canvasPixel);
-            float edgeNoise = (float(stableHash(pixel, uSeed) >> 8) * (1.0 / 16777216.0) - 0.5) * 0.035;
-            float retention = smoothstep(progress - 0.012, progress + 0.012, projectedFront + edgeNoise);
+            float edgeNoise = (float(stableHash(pixel, uSeed) >> 8) * (1.0 / 16777216.0) - 0.5) * tear;
+            float retention = smoothstep(front - 0.010 + edgeNoise, front + 0.018 + edgeNoise, projectedFront);
+            // The authored residual silhouette fraction is never fully released.
+            if (retention <= 0.001 && residual > 0.0 && projectedFront >= 1.0 - residual) retention = 1.0;
             if (retention <= 0.001) discard;
             fragColor = vec4(0.0);
         }
@@ -121,27 +133,52 @@ internal object OrbGlyphShaders {
 
     val ENERGY_STREAM_VERTEX = """#version 300 es
         precision highp float;
-        layout(location = 0) in vec2 aPosition;
-        layout(location = 1) in float aSide;
-        layout(location = 2) in float aPathT;
-        layout(location = 3) in float aProfileOpacity;
-        layout(location = 4) in vec3 aColor;
+        layout(location = 0) in vec3 aPosition;
+        layout(location = 1) in vec3 aTangent;
+        layout(location = 2) in vec3 aNormal;
+        layout(location = 3) in vec2 aUv;
+        layout(location = 4) in float aWidth;
+        layout(location = 5) in float aAlpha;
+        layout(location = 6) in vec3 aColor;
+        layout(location = 7) in float aDepthLayer;
+        layout(location = 8) in float aPhase;
         uniform vec2 uCanvas;
         uniform float uElapsedMs;
         uniform float uFrontStartMs;
         uniform float uFrontEndMs;
+        uniform float uDepthRange;
+        uniform float uDepthLayer;
         out float vPathT;
         out float vFlowFront;
         out float vSide;
         out float vProfileOpacity;
         out vec3 vColor;
+        out vec3 vNormal;
+        out float vDepth;
+        out float vWidth;
         void main() {
-            gl_Position = vec4(aPosition.x / uCanvas.x * 2.0 - 1.0, 1.0 - aPosition.y / uCanvas.y * 2.0, 0.0, 1.0);
-            vPathT = aPathT;
+            float time = uElapsedMs / 1000.0;
+            vec3 binormal = normalize(cross(aNormal, aTangent) + vec3(0.00001, 0.00001, 0.00001));
+            // Spatial motion: the spine breathes in depth and twists laterally along the ribbon,
+            // so the stream occupies a real 3D volume instead of a flat z = 0 quad strip.
+            vec3 pos = aPosition;
+            pos.z += sin(aPhase * 6.2831853 + time * 2.7 + aUv.y * 9.0) * 1.6 + uDepthLayer * 2.0;
+            pos += binormal * sin(time * 1.9 + aPhase * 12.566 + aUv.y * 4.0) * 0.9;
+            float depth = clamp((pos.z + uDepthLayer * 4.0) / max(uDepthRange * 8.0, 1.0), 0.0, 1.0);
+            gl_Position = vec4(
+                pos.x / uCanvas.x * 2.0 - 1.0,
+                1.0 - pos.y / uCanvas.y * 2.0,
+                depth * 2.0 - 1.0,
+                1.0
+            );
+            vPathT = aUv.y;
             vFlowFront = clamp((uElapsedMs - uFrontStartMs) / max(uFrontEndMs - uFrontStartMs, 1.0), 0.0, 1.0);
-            vSide = aSide;
-            vProfileOpacity = aProfileOpacity;
+            vSide = aUv.x * 2.0 - 1.0;
+            vProfileOpacity = aAlpha;
             vColor = aColor;
+            vNormal = normalize(aNormal + vec3(0.0, 0.0, 0.35));
+            vDepth = depth;
+            vWidth = aWidth;
         }
     """.trimIndent()
 
@@ -152,6 +189,9 @@ internal object OrbGlyphShaders {
         in float vSide;
         in float vProfileOpacity;
         in vec3 vColor;
+        in vec3 vNormal;
+        in float vDepth;
+        in float vWidth;
         uniform float uPhaseOpacity;
         uniform float uFlowOpacity;
         out vec4 fragColor;
@@ -159,9 +199,17 @@ internal object OrbGlyphShaders {
             float behindFront = smoothstep(vPathT - 0.008, vPathT + 0.018, vFlowFront);
             float front = exp(-abs(vPathT - vFlowFront) * 44.0);
             float edge = 1.0 - smoothstep(0.72, 1.0, abs(vSide));
-            float alpha = behindFront * (0.48 + front * 0.38) * edge * vProfileOpacity * uFlowOpacity * uPhaseOpacity;
+            // Cylindrical shading across the extruded cross-section plus a depth-aware falloff.
+            float across = 1.0 - vSide * vSide;
+            float lambert = clamp(dot(normalize(vNormal), normalize(vec3(-0.35, -0.55, 0.75))), 0.0, 1.0);
+            float specular = pow(lambert, 22.0);
+            float depthFade = mix(0.78, 1.12, vDepth);
+            float alpha = behindFront * (0.46 + front * 0.40) * edge * vProfileOpacity * uFlowOpacity * uPhaseOpacity;
+            alpha *= mix(0.82, 1.0, across) * depthFade;
             if (alpha <= 0.002) discard;
             vec3 color = mix(vColor, vec3(0.82, 0.98, 0.95), front * 0.26);
+            color *= 0.82 + lambert * 0.34;
+            color += vec3(0.42, 0.86, 0.92) * specular * 0.35;
             fragColor = vec4(color * (0.92 + front * 0.28), alpha);
         }
     """.trimIndent()

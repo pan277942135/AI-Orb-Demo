@@ -1,6 +1,77 @@
 {
-  "schema": "water-world-render-implementation-contract/2.0",
-  "vertexLayout": "16 floats per vertex (pos, tangent, normal, uv, width, alpha, color, depth, pathId, phase)",
+  "schema": "water-world-render-implementation-contract/2.1",
+  "vertexLayout": {
+    "note": "The R2.1 draft claimed 16 floats but enumerated attributes that sum to 18 floats. 18 floats / 72 bytes is authoritative and matches production code (OrbGlyphEnergyMeshBuilder.FLOATS_PER_VERTEX) and EnergyPathMeshContractTest.",
+    "strideBytes": 72,
+    "floatsPerVertex": 18,
+    "indexType": "GL_UNSIGNED_SHORT",
+    "primitive": "GL_TRIANGLES",
+    "attributes": [
+      {
+        "location": 0,
+        "name": "aPosition",
+        "type": "vec3",
+        "floats": 3,
+        "offsetBytes": 0
+      },
+      {
+        "location": 1,
+        "name": "aTangent",
+        "type": "vec3",
+        "floats": 3,
+        "offsetBytes": 12
+      },
+      {
+        "location": 2,
+        "name": "aNormal",
+        "type": "vec3",
+        "floats": 3,
+        "offsetBytes": 24
+      },
+      {
+        "location": 3,
+        "name": "aUv",
+        "type": "vec2",
+        "floats": 2,
+        "offsetBytes": 36
+      },
+      {
+        "location": 4,
+        "name": "aWidth",
+        "type": "float",
+        "floats": 1,
+        "offsetBytes": 44
+      },
+      {
+        "location": 5,
+        "name": "aAlpha",
+        "type": "float",
+        "floats": 1,
+        "offsetBytes": 48
+      },
+      {
+        "location": 6,
+        "name": "aColor",
+        "type": "vec3",
+        "floats": 3,
+        "offsetBytes": 52
+      },
+      {
+        "location": 7,
+        "name": "aDepthLayer",
+        "type": "float",
+        "floats": 1,
+        "offsetBytes": 64
+      },
+      {
+        "location": 8,
+        "name": "aPhase",
+        "type": "float",
+        "floats": 1,
+        "offsetBytes": 68
+      }
+    ]
+  },
   "materialTextureUnits": {
     "start": 3,
     "count": 8
@@ -10,5 +81,23 @@
     "ENERGY_STREAM_3D",
     "PARTICLE_FLOW",
     "FINAL_CRYSTAL_GLYPH"
-  ]
+  ],
+  "energyPathInstances": {
+    "authoredPaths": 15,
+    "sourceGroupInstances": 38,
+    "boundPathTemplates": 14,
+    "deduplicationByPathId": "FORBIDDEN",
+    "unboundAccents": [
+      "GOLD_FLOW_03"
+    ]
+  },
+  "objectDissolveCurves": {
+    "objects": 46,
+    "gpuMechanism": "RG8 LUT texture (width 256, height 46); R = shapeRetentionCurve, G = particleReleaseCurve",
+    "samplerUnit": 1,
+    "uniforms": [
+      "uCurveLut",
+      "uCurveRow"
+    ]
+  }
 }

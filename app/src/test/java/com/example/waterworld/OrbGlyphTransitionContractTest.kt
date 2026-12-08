@@ -653,6 +653,10 @@ class OrbGlyphTransitionContractTest {
         assertFalse(allSources.contains("WaterWorldMotionTimeline"))
         assertFalse(allSources.contains("Vogel"))
         assertFalse(File(sourceDir, "OrbGlyphParticleData.kt").readText().contains("4096"))
-        assertTrue(allSources.contains("GL_TRIANGLE_STRIP"))
+        // P0-2: energy streams are indexed 3D triangle meshes (2 triangles per quad, explicit indices),
+        // not triangle-strip ribbons with a hard-coded z = 0.
+        assertTrue(allSources.contains("GL_TRIANGLES"))
+        assertTrue(allSources.contains("GL_UNSIGNED_SHORT"))
+        assertFalse(allSources.contains("GL_TRIANGLE_STRIP"))
     }
 }

@@ -6,31 +6,86 @@ import com.example.orb.gl.ShaderProgramReadinessAdmission
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.max
 
-/** Draws the authored, live-anchor-warped V1.1 polyline ribbons while preserving all 38 source bindings. */
+/**
+ * Draws the authored 3D water-light meshes.
+ *
+ * Production rules enforced here:
+ *  - All 15 authored paths keep their own centreline geometry.
+ *  - All 38 source-group bindings keep independent draw instances, even when several groups
+ *    share one authored path template (the previous implementation de-duplicated by
+ *    `authoredPathId`, which silently dropped 23 production instances).
+ *  - Every vertex carries the full 3D frame (position/tangent/normal), a depth layer and the
+ *    instance phase, so the stream is a real spatial surface rather than a flat `z = 0` ribbon.
+ *
+ * Vertex layout (authoritative, mirrored by `03_RENDER_IMPLEMENTATION_CONTRACT.json`):
+ *
+ * | location | attribute   | floats | offset |
+ * |----------|-------------|--------|--------|
+ * | 0 | aPosition   | 3 | 0  |
+ * | 1 | aTangent    | 3 | 12 |
+ * | 2 | aNormal     | 3 | 24 |
+ * | 3 | aUv         | 2 | 36 |
+ * | 4 | aWidth      | 1 | 44 |
+ * | 5 | aAlpha      | 1 | 48 |
+ * | 6 | aColor      | 3 | 52 |
+ * | 7 | aDepthLayer | 1 | 64 |
+ * | 8 | aPhase      | 1 | 68 |
+ *
+ * Stride = 18 floats = 72 bytes.
+ */
 internal class OrbGlyphEnergyStreamRenderer {
-    private data class UploadedPath(val stream: TransitionEnergyStream, val firstVertex: Int, val vertexCount: Int)
+    private data class MeshInstance(
+        val stream: TransitionEnergyStream,
+        val firstIndex: Int,
+        val indexCount: Int,
+        val vertexCount: Int,
+        val isAccent: Boolean = false,
+    )
 
     private var program: WaterWorldProgram? = null
     private var vaoId = 0
     private var vboId = 0
+    private var iboId = 0
     private var streams: List<TransitionEnergyStream> = emptyList()
-    private var paths: List<UploadedPath> = emptyList()
+    private var instances: List<MeshInstance> = emptyList()
     private var uploadedVertices = 0
+    private var uploadedIndices = 0
+    private var uniquePathCount = 0
+    private var uploadedDepthRange = 1f
+    private var accentStreams: List<TransitionEnergyStream> = emptyList()
 
     val hasUploadedStreams: Boolean
-        get() = streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT && paths.size == uploadedPathCount && uploadedPathCount > 0 && vaoId != 0 && vboId != 0
+        get() = instances.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT &&
+            instances.isNotEmpty() && vaoId != 0 && vboId != 0 && iboId != 0
+
     val uploadedStreamCount: Int get() = streams.size
-    val uploadedPathCount: Int get() = paths.size
+
+    /** Number of independent production draw instances (must be 38). */
+    val uploadedInstanceCount: Int get() = instances.size
+
+    /** Number of distinct authored path templates referenced by those instances (must be 15). */
+    val uploadedPathCount: Int get() = uniquePathCount
+
     val uploadedVaoId: Int get() = vaoId
     val uploadedBufferId: Int get() = vboId
+    val uploadedIndexBufferId: Int get() = iboId
     val uploadedProgramId: Int get() = program?.id ?: 0
+    val uploadedVertexCount: Int get() = uploadedVertices
+    val uploadedIndexCount: Int get() = uploadedIndices
+
+    /** Authored accent paths drawn independently because no source group binds them (GOLD_FLOW_03). */
+    val uploadedAccentPathIds: List<String> get() = accentStreams.map { checkNotNull(it.authoredPathId) }
 
     fun prepareProgram(glContextGeneration: Long): ShaderProgramReadinessReceipt =
         beginProgramAdmission(glContextGeneration).completeSynchronously()
 
     fun beginProgramAdmission(glContextGeneration: Long): ShaderProgramReadinessAdmission {
-        val required = listOf("uCanvas", "uElapsedMs", "uFrontStartMs", "uFrontEndMs", "uPhaseOpacity", "uFlowOpacity")
+        val required = listOf(
+            "uCanvas", "uElapsedMs", "uFrontStartMs", "uFrontEndMs", "uPhaseOpacity", "uFlowOpacity",
+            "uDepthRange", "uDepthLayer",
+        )
         val prepared = program ?: OrbGlyphShaders.compileProgram(
             vertexSource = OrbGlyphShaders.ENERGY_STREAM_VERTEX,
             fragmentSource = OrbGlyphShaders.ENERGY_STREAM_FRAGMENT,
@@ -42,112 +97,126 @@ internal class OrbGlyphEnergyStreamRenderer {
         return prepared.beginReadinessAdmission(glContextGeneration, requiredUniforms = required)
     }
 
-    fun upload(streams: List<TransitionEnergyStream>) {
-        require(streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT)
+    fun upload(streams: List<TransitionEnergyStream>, accentPaths: List<VisualEnergyPath> = emptyList()) {
+        require(streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT) {
+            "ENERGY_STREAM_INSTANCE_COUNT:${streams.size}/${TransitionSourceRegistry.PARTICLE_GROUP_COUNT}"
+        }
         require(streams.all { it.authoredPathId != null && it.authoredCenterlinePx.size >= 16 }) {
             "AUTHORED_ENERGY_PATH_REQUIRED_FOR_PRODUCTION_UPLOAD"
         }
-        val unique = LinkedHashMap<String, TransitionEnergyStream>()
-        streams.sortedWith(compareBy<TransitionEnergyStream> { it.authoredDepthOrder }.thenBy { it.sourceGroupId })
-            .forEach { stream -> unique.putIfAbsent(checkNotNull(stream.authoredPathId), stream) }
-        val boundPathCount = streams.mapNotNull { it.authoredPathId }.distinct().size
-        require(unique.size == boundPathCount && boundPathCount > 0) {
-            "AUTHORED_ENERGY_PATH_COUNT:${unique.size}/$boundPathCount"
+        require(streams.map { it.sourceGroupId }.distinct().size == streams.size) {
+            "ENERGY_STREAM_SOURCE_GROUP_IDENTITY_COLLAPSED"
         }
-        unique.values.forEach { stream ->
-            val pointCount = stream.authoredCenterlinePx.size / 2
-            require(stream.authoredWidthProfilePx.size == pointCount &&
-                stream.authoredOpacityProfile.size == pointCount && stream.authoredColorProfile.size == pointCount * 3 &&
-                stream.authoredPhaseVisibility.size == 6
-            ) { "AUTHORED_ENERGY_PROFILE_LENGTH_MISMATCH:${stream.authoredPathId}" }
+        val ordered = streams.sortedWith(
+            compareBy<TransitionEnergyStream> { it.authoredDepthOrder }
+                .thenBy { it.sourceGroupId }
+                .thenBy { it.streamId },
+        )
+        val accentStreams = accentPaths.map { OrbGlyphEnergyMeshBuilder.accentStream(it) }
+        require(accentStreams.map { it.authoredPathId }.distinct().size == accentStreams.size) {
+            "ENERGY_ACCENT_PATH_DUPLICATED"
         }
-        ensureInitialized()
-        val pathUploads = ArrayList<UploadedPath>(unique.size)
-        var vertexCount = 0
-        val totalVertices = unique.values.sumOf { (it.authoredCenterlinePx.size / 2) * 2 }
+        val meshes = ordered.map { stream -> OrbGlyphEnergyMeshBuilder.build(stream) } +
+            accentStreams.map { stream -> OrbGlyphEnergyMeshBuilder.build(stream) }
+        val totalVertices = meshes.sumOf { it.vertexCount }
+        val totalIndices = meshes.sumOf { it.indexCount }
+        require(totalVertices < 65536 * 1) { "ENERGY_MESH_VERTEX_BUDGET_EXCEEDED:$totalVertices" }
         val vertices = FloatArray(totalVertices * FLOATS_PER_VERTEX)
-        unique.values.forEach { stream ->
-            val points = stream.authoredCenterlinePx
-            val pointCount = points.size / 2
-            val firstVertex = vertexCount
-            for (pointIndex in 0 until pointCount) {
-                val previous = (pointIndex - 1).coerceAtLeast(0)
-                val next = (pointIndex + 1).coerceAtMost(pointCount - 1)
-                var tangentX = points[next * 2] - points[previous * 2]
-                var tangentY = points[next * 2 + 1] - points[previous * 2 + 1]
-                val tangentLength = kotlin.math.hypot(tangentX, tangentY).coerceAtLeast(1f)
-                tangentX /= tangentLength
-                tangentY /= tangentLength
-                val normalX = -tangentY
-                val normalY = tangentX
-                val width = (stream.authoredWidthProfilePx[pointIndex] * 0.5f).coerceAtLeast(0.75f)
-                for (sideIndex in 0..1) {
-                    val side = if (sideIndex == 0) -1f else 1f
-                    val vertexOffset = vertexCount * FLOATS_PER_VERTEX
-                    vertices[vertexOffset] = points[pointIndex * 2] + normalX * width * side
-                    vertices[vertexOffset + 1] = points[pointIndex * 2 + 1] + normalY * width * side
-                    vertices[vertexOffset + 2] = side
-                    vertices[vertexOffset + 3] = pointIndex.toFloat() / (pointCount - 1).coerceAtLeast(1)
-                    vertices[vertexOffset + 4] = stream.authoredOpacityProfile[pointIndex]
-                    vertices[vertexOffset + 5] = stream.authoredColorProfile[pointIndex * 3]
-                    vertices[vertexOffset + 6] = stream.authoredColorProfile[pointIndex * 3 + 1]
-                    vertices[vertexOffset + 7] = stream.authoredColorProfile[pointIndex * 3 + 2]
-                    vertexCount++
-                }
+        val indices = ShortArray(totalIndices)
+        var vertexCursor = 0
+        var indexCursor = 0
+        val instanceUploads = ArrayList<MeshInstance>(meshes.size)
+        val mainMeshCount = ordered.size
+        meshes.forEachIndexed { meshIndex, mesh ->
+            System.arraycopy(mesh.vertices, 0, vertices, vertexCursor * FLOATS_PER_VERTEX, mesh.vertices.size)
+            for (index in mesh.indices.indices) {
+                indices[indexCursor + index] = (mesh.indices[index] + vertexCursor).toShort()
             }
-            pathUploads += UploadedPath(stream, firstVertex, vertexCount - firstVertex)
+            instanceUploads += MeshInstance(
+                mesh.stream, indexCursor, mesh.indices.size, mesh.vertexCount, isAccent = meshIndex >= mainMeshCount,
+            )
+            vertexCursor += mesh.vertexCount
+            indexCursor += mesh.indices.size
         }
-        check(vertexCount == totalVertices)
-        val buffer = ByteBuffer.allocateDirect(vertices.size * Float.SIZE_BYTES)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(vertices).position(0) }
-        GLES30.glBindVertexArray(vaoId)
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vboId)
-        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, vertices.size * Float.SIZE_BYTES, buffer, GLES30.GL_STATIC_DRAW)
-        val stride = FLOATS_PER_VERTEX * Float.SIZE_BYTES
-        GLES30.glEnableVertexAttribArray(0)
-        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, stride, 0)
-        GLES30.glEnableVertexAttribArray(1)
-        GLES30.glVertexAttribPointer(1, 1, GLES30.GL_FLOAT, false, stride, 2 * Float.SIZE_BYTES)
-        GLES30.glEnableVertexAttribArray(2)
-        GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, stride, 3 * Float.SIZE_BYTES)
-        GLES30.glEnableVertexAttribArray(3)
-        GLES30.glVertexAttribPointer(3, 1, GLES30.GL_FLOAT, false, stride, 4 * Float.SIZE_BYTES)
-        GLES30.glEnableVertexAttribArray(4)
-        GLES30.glVertexAttribPointer(4, 3, GLES30.GL_FLOAT, false, stride, 5 * Float.SIZE_BYTES)
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
-        GLES30.glBindVertexArray(0)
-        this.streams = streams.toList()
-        paths = pathUploads
+        check(vertexCursor == totalVertices && indexCursor == totalIndices)
+
+        ensureInitialized()
+        try {
+            GLES30.glBindVertexArray(vaoId)
+            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vboId)
+            val vertexBuffer = ByteBuffer.allocateDirect(vertices.size * Float.SIZE_BYTES)
+                .order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(vertices).position(0) }
+            GLES30.glBufferData(
+                GLES30.GL_ARRAY_BUFFER, vertices.size * Float.SIZE_BYTES, vertexBuffer, GLES30.GL_STATIC_DRAW,
+            )
+            GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, iboId)
+            val indexBuffer = ByteBuffer.allocateDirect(indices.size * Short.SIZE_BYTES)
+                .order(ByteOrder.nativeOrder()).asShortBuffer().apply { put(indices).position(0) }
+            GLES30.glBufferData(
+                GLES30.GL_ELEMENT_ARRAY_BUFFER, indices.size * Short.SIZE_BYTES, indexBuffer, GLES30.GL_STATIC_DRAW,
+            )
+            val stride = STRIDE_BYTES
+            ATTRIBUTES.forEach { attribute ->
+                GLES30.glEnableVertexAttribArray(attribute.location)
+                GLES30.glVertexAttribPointer(
+                    attribute.location, attribute.size, GLES30.GL_FLOAT, false, stride,
+                    attribute.offsetFloats * Float.SIZE_BYTES,
+                )
+            }
+            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+            GLES30.glBindVertexArray(0)
+            OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphEnergyStreamRenderer.upload")
+        } catch (error: Throwable) {
+            releaseBuffers()
+            throw error
+        }
+        this.streams = ordered
+        this.accentStreams = accentStreams
+        instances = instanceUploads
         uploadedVertices = totalVertices
-        OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphEnergyStreamRenderer.upload")
+        uploadedIndices = totalIndices
+        uniquePathCount = ordered.mapNotNull { it.authoredPathId }.distinct().size
+        uploadedDepthRange = max(1f, ordered.maxOf { it.authoredDepthOrder.toFloat() } + 1f)
+    }
+
+    fun draw(canvasSize: Float, targetRect: OrbGlyphParticleData.TargetRect, elapsedMs: Float) {
+        if (instances.isEmpty() || uploadedIndices == 0) return
+        val shader = checkNotNull(program)
+        shader.use()
+        GLES30.glUniform2f(shader.uniform("uCanvas"), canvasSize, canvasSize)
+        GLES30.glUniform1f(shader.uniform("uElapsedMs"), elapsedMs)
+        GLES30.glUniform1f(shader.uniform("uDepthRange"), uploadedDepthRange)
+        GLES30.glBindVertexArray(vaoId)
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, iboId)
+        instances.sortedBy { if (it.isAccent) 1 else 0 }.forEach { instance ->
+            val stream = instance.stream
+            GLES30.glUniform1f(shader.uniform("uFrontStartMs"), stream.frontStartMs)
+            GLES30.glUniform1f(shader.uniform("uFrontEndMs"), stream.frontEndMs)
+            GLES30.glUniform1f(
+                shader.uniform("uPhaseOpacity"),
+                phaseVisibility(stream.authoredPhaseVisibility, elapsedMs),
+            )
+            GLES30.glUniform1f(shader.uniform("uFlowOpacity"), stream.flowOpacity.coerceIn(0f, 1f))
+            GLES30.glUniform1f(shader.uniform("uDepthLayer"), stream.authoredDepthOrder.toFloat())
+            GLES30.glDrawElements(
+                GLES30.GL_TRIANGLES, instance.indexCount, GLES30.GL_UNSIGNED_SHORT,
+                instance.firstIndex * Short.SIZE_BYTES,
+            )
+        }
+        GLES30.glBindVertexArray(0)
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0)
     }
 
     private fun ensureInitialized() {
         check(program != null) { "ORB_GLYPH_ENERGY_STREAM_SHADER_NOT_ADMITTED" }
         if (vaoId == 0) vaoId = IntArray(1).also { GLES30.glGenVertexArrays(1, it, 0) }[0]
         if (vboId == 0) vboId = IntArray(1).also { GLES30.glGenBuffers(1, it, 0) }[0]
-        check(vaoId != 0 && vboId != 0) { "ENERGY_STREAM_BUFFER_FAILED" }
-    }
-
-    fun draw(canvasSize: Float, targetRect: OrbGlyphParticleData.TargetRect, elapsedMs: Float) {
-        if (paths.isEmpty() || uploadedVertices == 0) return
-        val shader = checkNotNull(program)
-        shader.use()
-        GLES30.glUniform2f(shader.uniform("uCanvas"), canvasSize, canvasSize)
-        GLES30.glUniform1f(shader.uniform("uElapsedMs"), elapsedMs)
-        GLES30.glBindVertexArray(vaoId)
-        paths.forEach { path ->
-            val stream = path.stream
-            GLES30.glUniform1f(shader.uniform("uFrontStartMs"), stream.frontStartMs)
-            GLES30.glUniform1f(shader.uniform("uFrontEndMs"), stream.frontEndMs)
-            GLES30.glUniform1f(shader.uniform("uPhaseOpacity"), phaseVisibility(stream.authoredPhaseVisibility, elapsedMs))
-            GLES30.glUniform1f(shader.uniform("uFlowOpacity"), stream.flowOpacity.coerceIn(0f, 1f))
-            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, path.firstVertex, path.vertexCount)
-        }
-        GLES30.glBindVertexArray(0)
+        if (iboId == 0) iboId = IntArray(1).also { GLES30.glGenBuffers(1, it, 0) }[0]
+        check(vaoId != 0 && vboId != 0 && iboId != 0) { "ENERGY_STREAM_BUFFER_FAILED" }
     }
 
     private fun phaseVisibility(values: FloatArray, elapsedMs: Float): Float {
+        if (values.isEmpty()) return 0f
         val keys = floatArrayOf(0f, 320f, 960f, 1760f, 2560f, 3200f)
         if (elapsedMs <= keys.first()) return values.first()
         if (elapsedMs >= keys.last()) return values.last()
@@ -160,16 +229,44 @@ internal class OrbGlyphEnergyStreamRenderer {
 
     fun release() {
         program?.release(); program = null
-        if (vboId != 0) GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0)
-        if (vaoId != 0) GLES30.glDeleteVertexArrays(1, intArrayOf(vaoId), 0)
-        vboId = 0; vaoId = 0
-        streams = emptyList(); paths = emptyList(); uploadedVertices = 0
+        releaseBuffers()
+        streams = emptyList(); instances = emptyList(); accentStreams = emptyList()
+        uploadedVertices = 0; uploadedIndices = 0; uniquePathCount = 0
     }
 
     fun abandonContext() {
-        program = null; vboId = 0; vaoId = 0
-        streams = emptyList(); paths = emptyList(); uploadedVertices = 0
+        program = null; vaoId = 0; vboId = 0; iboId = 0
+        streams = emptyList(); instances = emptyList(); accentStreams = emptyList()
+        uploadedVertices = 0; uploadedIndices = 0; uniquePathCount = 0
     }
 
-    companion object { private const val FLOATS_PER_VERTEX = 8 }
+    private fun releaseBuffers() {
+        if (vboId != 0) GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0)
+        if (iboId != 0) GLES30.glDeleteBuffers(1, intArrayOf(iboId), 0)
+        if (vaoId != 0) GLES30.glDeleteVertexArrays(1, intArrayOf(vaoId), 0)
+        vboId = 0; iboId = 0; vaoId = 0
+    }
+
+    internal data class Attribute(val location: Int, val size: Int, val offsetFloats: Int)
+
+    companion object {
+        /** Authoritative vertex layout: 18 floats / 72 bytes per vertex (owned by the mesh builder). */
+        const val FLOATS_PER_VERTEX = OrbGlyphEnergyMeshBuilder.FLOATS_PER_VERTEX
+        const val STRIDE_BYTES = OrbGlyphEnergyMeshBuilder.STRIDE_BYTES
+
+        val ATTRIBUTES: List<Attribute> = listOf(
+            Attribute(0, 3, 0),
+            Attribute(1, 3, 3),
+            Attribute(2, 3, 6),
+            Attribute(3, 2, 9),
+            Attribute(4, 1, 11),
+            Attribute(5, 1, 12),
+            Attribute(6, 3, 13),
+            Attribute(7, 1, 16),
+            Attribute(8, 1, 17),
+        )
+
+        /** Deterministic per-instance phase from the source group id (stable across runs). */
+        fun phaseOf(stream: TransitionEnergyStream): Float = OrbGlyphEnergyMeshBuilder.phaseOf(stream)
+    }
 }
