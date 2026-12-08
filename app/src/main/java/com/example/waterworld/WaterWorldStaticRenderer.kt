@@ -586,9 +586,10 @@ internal class WaterWorldStaticRenderer(
             }
             val glyphLabels = listOf(
                 "OrbGlyph.ObjectDissolveStencil", "OrbGlyph.Particle", "OrbGlyph.EnergyStream", "OrbGlyph.FinalGlyph",
+                "OrbGlyph.StrokeCrystal",
             )
             glyphLabels.forEachIndexed { index, label ->
-                add(ShaderAdmissionStep("A18_ORB_GLYPH_SHADER_ADMISSION", label, 4) {
+                add(ShaderAdmissionStep("A18_ORB_GLYPH_SHADER_ADMISSION", label, 5) {
                     orbGlyphTransitionRenderer.beginRequiredProgramAdmission(index, glContextGeneration)
                 })
             }
@@ -2526,7 +2527,8 @@ internal class WaterWorldStaticRenderer(
     }
 
     internal companion object {
-        private const val REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT = 21
+        /** 21 legacy programs + OrbGlyph.StrokeCrystal (P0-3 real stroke geometry). */
+        private const val REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT = 22
         private const val MAX_SHADER_ADMISSION_OPERATIONS_PER_SERVICE = 64
         private val NEXT_GL_CONTEXT_GENERATION = AtomicLong(0L)
         private val ENVIRONMENT_KEEP_DRAW_IDS = buildSet {

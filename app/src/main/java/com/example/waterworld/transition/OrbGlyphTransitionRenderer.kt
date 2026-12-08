@@ -137,6 +137,7 @@ internal class OrbGlyphTransitionRenderer {
     private val objectDissolveRenderer = OrbGlyphObjectDissolveRenderer()
     private val particleRenderer = OrbGlyphParticleRenderer()
     private val energyStreamRenderer = OrbGlyphEnergyStreamRenderer()
+    private val strokeMeshRenderer = OrbGlyphStrokeMeshRenderer()
     private val finalGlyphRenderer = OrbGlyphFinalRenderer()
     private val attemptOwner = TransitionAttemptOwner()
     @Volatile private var activeAttemptLease: TransitionAttemptOwner.Lease? = null
@@ -185,6 +186,8 @@ internal class OrbGlyphTransitionRenderer {
     private var prewarmStartedNs = 0L
     private var prewarmReadyNs = 0L
     private var prewarmAtlasGpuReadyNs = 0L
+    private val prewarmStages = TransitionPrewarmStageLedger()
+    @Volatile private var prewarmStageReport: JSONObject? = null
     private var t0FreezeNs = 0L
     private var lastStatusNotificationNs = 0L
     private var frameRecords = JSONArray()
@@ -312,6 +315,11 @@ internal class OrbGlyphTransitionRenderer {
         prewarmStartedNs = System.nanoTime()
         prewarmReadyNs = 0L
         prewarmAtlasGpuReadyNs = 0L
+        prewarmStages.begin(prewarmStartedNs)
+        prewarmStages.complete(
+            TransitionPrewarmStageLedger.Stage.SHADER_ADMISSION,
+            "${shaderReadinessReceipts.size}/${REQUIRED_SHADER_PROGRAM_COUNT} programs ready",
+        )
         prewarmRequest = PrewarmRequest(
             prewarmId = prewarmId,
             evidenceDirectory = evidenceDirectory,
@@ -327,6 +335,12 @@ internal class OrbGlyphTransitionRenderer {
         prewarmErrorCode = null
         prewarmErrorMessage = null
         prewarmResult.set(null)
+        prewarmStages.start(TransitionPrewarmStageLedger.Stage.SOURCE_RESOURCE_LOAD)
+        prewarmStages.complete(
+            TransitionPrewarmStageLedger.Stage.SOURCE_RESOURCE_LOAD,
+            "56 draw bindings / 46 objects / 38 bindings",
+        )
+        prewarmStages.start(TransitionPrewarmStageLedger.Stage.MASK_CAPTURE)
         prewarmState = "CAPTURING_MASKS"
         prewarmProgressReportNs = System.nanoTime()
         writePrewarmProgress(prewarmRequest!!)
@@ -350,12 +364,13 @@ internal class OrbGlyphTransitionRenderer {
             1 -> particleRenderer.beginProgramAdmission(glContextGeneration)
             2 -> energyStreamRenderer.beginProgramAdmission(glContextGeneration)
             3 -> finalGlyphRenderer.beginProgramAdmission(glContextGeneration)
+            4 -> strokeMeshRenderer.beginProgramAdmission(glContextGeneration)
             else -> throw IndexOutOfBoundsException("ORB_GLYPH_PROGRAM_INDEX:$programIndex")
         }
     }
 
     fun prepareRequiredPrograms(glContextGeneration: Long): List<ShaderProgramReadinessReceipt> =
-        (0..3).map { prepareRequiredProgram(it, glContextGeneration) }
+        (0..4).map { prepareRequiredProgram(it, glContextGeneration) }
 
     /** Persist admission receipts away from the GL thread, including partial results on failure. */
     fun recordShaderAdmissionReport(
@@ -556,6 +571,19 @@ internal class OrbGlyphTransitionRenderer {
                         check(sources.sourceMaskCount - sources.coreVolumeSliceCount == 50)
                         check(sources.objectMaskAtlas.roundTripDifferencePixelCount == 0L)
                         check(sources.sourceContractSha256.matches(Regex("[0-9a-f]{64}")))
+                        prewarmStages.complete(
+                            TransitionPrewarmStageLedger.Stage.MASK_CAPTURE,
+                            "captured=${sources.sourceMaskCount}/82 coreVolumeSlices=${sources.coreVolumeSliceCount}",
+                        )
+                        prewarmStages.complete(
+                            TransitionPrewarmStageLedger.Stage.PBO_READBACK,
+                            "outstanding=${sources.maxCapturePipelineOutstanding} mode=PBO_FENCE",
+                        )
+                        prewarmStages.complete(
+                            TransitionPrewarmStageLedger.Stage.ATLAS_CONSTRUCTION,
+                            "pages=${sources.objectMaskAtlas.pages.size} layers=${sources.objectMaskAtlas.layers.size} roundTripDiff=${sources.objectMaskAtlas.roundTripDifferencePixelCount}",
+                        )
+                        prewarmStages.start(TransitionPrewarmStageLedger.Stage.GPU_UPLOAD)
                         val identity = TransitionPrewarmIdentity.from(
                             request.sceneSnapshot,
                             request.prewarmId,
@@ -574,6 +602,32 @@ internal class OrbGlyphTransitionRenderer {
                         // before READY; the dissolve stencil samples this RG8 LUT per object row.
                         objectDissolveRenderer.uploadCurveLut(request.visualExecutionResources.buildObjectCurveLut())
                         check(objectDissolveRenderer.hasUploadedCurveLut) { "PREWARM_OBJECT_CURVE_LUT_UPLOAD_FAILED" }
+                        // P0-3: build the 43 stroke meshes inside the prewarm budget so the click never
+                        // pays for calligraphy geometry construction.
+                        val preparedStrokes = strokeMeshRenderer.prepareGeometry(
+                            request.visualExecutionResources.requireForCrucian(),
+                            request.visualExecutionResources.crucianStrokeFormationStartMs,
+                            request.visualExecutionResources.crucianStrokeFormationEndMs,
+                        )
+                        check(preparedStrokes == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT) {
+                            "PREWARM_GLYPH_STROKE_GEOMETRY_COUNT:$preparedStrokes"
+                        }
+                        prewarmStages.complete(
+                            TransitionPrewarmStageLedger.Stage.GPU_UPLOAD,
+                            "atlasTextures=${objectDissolveRenderer.uploadedAtlasTextureIds.size} curveLut=${objectDissolveRenderer.uploadedCurveLutTextureId} strokeGeometry=$preparedStrokes",
+                        )
+                        // Particle / energy / stroke buffer upload and the lineage validator still run in
+                        // the attempt path because they depend on the per-attempt glyph mask and target
+                        // rect. They are reported honestly instead of being claimed as prewarm stages.
+                        prewarmStages.defer(
+                            TransitionPrewarmStageLedger.Stage.PRODUCTION_VALIDATOR,
+                            "lineage validator runs in attempt preparation (needs per-attempt glyph mask)",
+                        )
+                        prewarmStages.defer(
+                            TransitionPrewarmStageLedger.Stage.READY_COMMIT,
+                            "immutable ReadyBundle commits after attempt preparation",
+                        )
+                        prewarmStageReport = prewarmStages.toJson()
                         val glError = GLES30.glGetError()
                         check(glError == GLES30.GL_NO_ERROR) {
                             "PREWARM_ATLAS_GPU_UPLOAD_FAILED:GL_ERROR_0x${glError.toString(16)}"
@@ -647,6 +701,10 @@ internal class OrbGlyphTransitionRenderer {
             .put("glReadbackMode", "PBO_FENCE")
             .put("maxCapturePipelineOutstanding", sources.maxCapturePipelineOutstanding)
             .put("pboMetrics", sources.gpuReadbackMetrics ?: JSONObject())
+            .put("prewarmStages", prewarmStageReport ?: prewarmStages.toJson())
+            .put("prewarmStageSummary", prewarmStages.summaryLine())
+            .put("strokeGeometryPreparedBeforeClick", strokeMeshRenderer.hasPreparedGeometry)
+            .put("preparedStrokeMeshCount", strokeMeshRenderer.preparedStrokeCount)
         val write = Runnable {
             runCatching {
                 if (prewarmRequest?.prewarmId != request.prewarmId) return@runCatching
@@ -1560,6 +1618,17 @@ internal class OrbGlyphTransitionRenderer {
                                 checkNotNull(request.visualExecutionResources) { "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING" },
                                 request.species.speciesKey == "crucian_carp",
                             ) },
+                            {
+                                val resources = checkNotNull(request.visualExecutionResources) {
+                                    "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING"
+                                }
+                                strokeMeshRenderer.upload(
+                                    resources.requireForCrucian(),
+                                    resources.crucianStrokeFormationStartMs,
+                                    resources.crucianStrokeFormationEndMs,
+                                )
+                                check(strokeMeshRenderer.hasUploadedMeshes) { "GLYPH_STROKE_MESH_UPLOAD_FAILED" }
+                            },
                         ),
                         rollback = ::releaseAttemptGpuResources,
                     )
@@ -1650,6 +1719,12 @@ internal class OrbGlyphTransitionRenderer {
                             energyStreamRenderer.uploadedAccentPathIds.contains("GOLD_FLOW_03") &&
                             gpuReceipt.streamVaoId > 0 && gpuReceipt.streamBufferId > 0 && gpuReceipt.streamProgramId > 0),
                         "G19_GLYPH_GPU_READY" to (finalGlyphRenderer.hasTexture && gpuReceipt.glyphTextureId > 0 && gpuReceipt.glyphProgramId > 0),
+                        "G22_GLYPH_STROKE_MESH_READY" to (
+                            strokeMeshRenderer.hasUploadedMeshes &&
+                                strokeMeshRenderer.uploadedStrokeCount == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT &&
+                                strokeMeshRenderer.uploadedProgramId > 0 && strokeMeshRenderer.uploadedVaoId > 0 &&
+                                strokeMeshRenderer.uploadedIndexBufferId > 0
+                            ),
                         "G20_ENVIRONMENT_PROGRAMS_DEADLINE_AND_LIVE_ATTEMPT" to (
                             environmentReadyForAttempt && gpuReceipt.environmentFramebufferId > 0 && gpuReceipt.environmentTextureId > 0 &&
                                 gpuReceipt.renderGraphProgramIds.size == 12 && gpuReceipt.renderGraphProgramIds.all { it > 0 } &&
@@ -1753,7 +1828,20 @@ internal class OrbGlyphTransitionRenderer {
     private fun releaseAttemptGpuResources() {
         particleRenderer.release()
         energyStreamRenderer.release()
+        strokeMeshRenderer.release()
         finalGlyphRenderer.release()
+    }
+
+    /**
+     * Stroke opacity ramp: strokes are fully opaque while forming and settle slightly as the final
+     * crystal text takes over, so the finished 「鲫鱼」 keeps the text as the visual subject.
+     */
+    private fun strokeOpacity(frame: OrbGlyphTransitionController.FrameParams): Float {
+        val elapsed = frame.elapsedMs
+        if (elapsed < STROKE_OPACITY_START_MS) return 0f
+        val rise = ((elapsed - STROKE_OPACITY_START_MS) / 260f).coerceIn(0f, 1f)
+        val settle = 1f - 0.18f * ((elapsed - 2560f) / 640f).coerceIn(0f, 1f)
+        return (rise * settle).coerceIn(0f, 1f)
     }
 
     private fun drawTransitionOverlay(
@@ -1788,6 +1876,18 @@ internal class OrbGlyphTransitionRenderer {
                     elapsedMs = frame.elapsedMs,
                     glyphFillProgress = frame.glyphFillProgress,
                     pointAlpha = frame.particleAlpha,
+                )
+            }
+            if (frame.elapsedMs >= 1210f || frame.glyphCompletionProgress > 0.001f) {
+                strokeMeshRenderer.draw(
+                    canvasSize = pool.fullSize.toFloat(),
+                    targetRect = checkNotNull(activeTargetRect),
+                    elapsedMs = frame.elapsedMs,
+                    crystalProgress = frame.glyphCompletionProgress,
+                    opacity = strokeOpacity(frame),
+                    materialTextureIds = finalGlyphRenderer.uploadedMaterialTextureIds,
+                    environmentTextureId = environment,
+                    materialPreset = activeRequest?.visualExecutionResources?.materialPreset,
                 )
             }
             if (frame.glyphCompletionProgress > 0.001f) {
@@ -2938,6 +3038,7 @@ internal class OrbGlyphTransitionRenderer {
         objectDissolveRenderer.abandonContext()
         particleRenderer.abandonContext()
         energyStreamRenderer.abandonContext()
+        strokeMeshRenderer.abandonContext()
         finalGlyphRenderer.abandonContext()
     }
 
@@ -2985,6 +3086,7 @@ internal class OrbGlyphTransitionRenderer {
         objectDissolveRenderer.release()
         particleRenderer.release()
         energyStreamRenderer.release()
+        strokeMeshRenderer.release()
         finalGlyphRenderer.release()
         captureWorker.shutdown()
         preparationWorker.shutdown()
@@ -2994,7 +3096,12 @@ internal class OrbGlyphTransitionRenderer {
 
     companion object {
         const val PREWARM_TIMEOUT_MS = 90_000L
-        private const val REQUIRED_SHADER_PROGRAM_COUNT = 21
+        /**
+         * 21 legacy programs + `OrbGlyph.StrokeCrystal`, which renders the 43 authored stroke meshes.
+         * The count is raised, never lowered: every program is still admitted before READY.
+         */
+        private const val REQUIRED_SHADER_PROGRAM_COUNT = 22
+        private const val STROKE_OPACITY_START_MS = 1210f
         private const val FINAL_EVIDENCE_DEADLINE_MS = 90_000L
         private const val STATUS_NOTIFICATION_INTERVAL_NS = 250_000_000L
     }

@@ -1,0 +1,270 @@
+package com.example.waterworld.transition
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
+import kotlin.math.hypot
+
+/**
+ * P0-3 / P0-4 contract tests: all 43 authored strokes become real dynamic meshes, short strokes are
+ * expanded with controlled cubic geometry that preserves the authored endpoints, junctions are
+ * resolved, and the formation order never retracts an already-formed stroke.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class GlyphStrokeMeshContractTest {
+
+    private fun resources(): OrbGlyphVisualExecutionResources =
+        OrbGlyphVisualExecutionResources.load(RuntimeEnvironment.getApplication().assets)
+
+    private fun meshSet(): OrbGlyphStrokeMeshBuilder.StrokeMeshSet {
+        val resources = resources()
+        return OrbGlyphStrokeMeshBuilder.build(
+            resources.requireForCrucian(),
+            resources.crucianStrokeFormationStartMs,
+            resources.crucianStrokeFormationEndMs,
+        )
+    }
+
+    @Test
+    fun allFortyThreeAuthoredStrokesBecomeMeshes() {
+        val resources = resources()
+        val set = meshSet()
+        assertEquals(43, set.meshCount)
+        assertEquals(43, set.meshes.map { it.strokeId }.distinct().size)
+        assertEquals((1..43).toSet(), set.meshes.map { it.formationOrder }.toSet())
+        assertEquals(27, set.meshes.count { it.characterRegion == "LEFT_CHARACTER_鲫" })
+        assertEquals(16, set.meshes.count { it.characterRegion == "RIGHT_CHARACTER_鱼" })
+        set.meshes.forEach { mesh ->
+            assertTrue("${mesh.strokeId} vertexCount", mesh.vertexCount >= 12)
+            assertEquals(mesh.vertexCount * OrbGlyphStrokeMeshBuilder.FLOATS_PER_VERTEX, mesh.vertices.size)
+            assertEquals((mesh.vertexCount / 2 - 1) * 6, mesh.indexCount)
+            mesh.indices.forEach { index ->
+                assertTrue("${mesh.strokeId} index $index", index >= 0 && index < mesh.vertexCount)
+            }
+            var triangle = 0
+            while (triangle < mesh.indices.size) {
+                val a = mesh.indices[triangle].toInt()
+                val b = mesh.indices[triangle + 1].toInt()
+                val c = mesh.indices[triangle + 2].toInt()
+                assertTrue("${mesh.strokeId} degenerate triangle", a != b && b != c && a != c)
+                triangle += 3
+            }
+            assertTrue("${mesh.strokeId} length", mesh.lengthPx > 0.5f)
+            assertTrue("${mesh.strokeId} inside canvas", OrbGlyphStrokeMeshBuilder.strokeIsInsideCanvas(mesh))
+        }
+        assertTrue(set.totalVertices > 43 * 12)
+        assertTrue(set.totalVertices < 65536)
+        assertEquals(resources.crucianGlyphStrokes.size, set.meshCount)
+    }
+
+    @Test
+    fun shortStrokesAreExpandedWithoutMovingTheAuthoredEndpoints() {
+        val resources = resources()
+        val set = meshSet()
+        val shortStrokes = resources.requireForCrucian().filter { it.authoredCenterlinePointCount in 1..2 }
+        assertEquals(10, shortStrokes.size)
+        assertEquals(10, set.shortStrokeCount)
+        shortStrokes.forEach { stroke ->
+            val mesh = set.meshes.single { it.strokeId == stroke.id }
+            assertTrue("${stroke.id} expanded", mesh.expandedShortStroke)
+            val stride = OrbGlyphStrokeMeshBuilder.FLOATS_PER_VERTEX
+            val startX = stroke.centerlineScenePx[0]
+            val startY = stroke.centerlineScenePx[1]
+            val endX = stroke.centerlineScenePx[stroke.centerlineScenePx.size - 2]
+            val endY = stroke.centerlineScenePx[stroke.centerlineScenePx.size - 1]
+            // First and last centreline rows are the left/right pair of the first/last sample.
+            val firstLeft = 0
+            val lastLeft = (mesh.vertexCount - 2) * stride
+            assertEquals(startX, (mesh.vertices[firstLeft] + mesh.vertices[firstLeft + stride]) * 0.5f, 0.6f)
+            assertEquals(startY, (mesh.vertices[firstLeft + 1] + mesh.vertices[firstLeft + stride + 1]) * 0.5f, 0.6f)
+            assertEquals(endX, (mesh.vertices[lastLeft] + mesh.vertices[lastLeft + stride]) * 0.5f, 0.6f)
+            assertEquals(endY, (mesh.vertices[lastLeft + 1] + mesh.vertices[lastLeft + stride + 1]) * 0.5f, 0.6f)
+            assertEquals(
+                "authored chord length",
+                hypot(endX - startX, endY - startY),
+                mesh.lengthPx,
+                0.6f,
+            )
+        }
+    }
+
+    @Test
+    fun shortStrokeExpansionPreservesBothAnchorsAndIsContinuous() {
+        val expanded = OrbGlyphStrokeMeshBuilder.expandShortStroke(floatArrayOf(10f, 20f, 110f, 120f))
+        assertEquals(26, expanded.size)
+        assertEquals(10f, expanded[0], 1e-3f)
+        assertEquals(20f, expanded[1], 1e-3f)
+        assertEquals(110f, expanded[expanded.size - 2], 1e-3f)
+        assertEquals(120f, expanded[expanded.size - 1], 1e-3f)
+        // A collinear authored pair stays collinear: the expansion invents no curvature.
+        for (index in 0 until expanded.size / 2) {
+            val x = expanded[index * 2]
+            val y = expanded[index * 2 + 1]
+            assertEquals("collinear @$index", (x - 10f), (y - 20f), 1e-2f)
+        }
+        // Monotonic progression along the chord.
+        var previous = -1f
+        for (index in 0 until expanded.size / 2) {
+            val x = expanded[index * 2]
+            assertTrue("monotonic @$index", x > previous)
+            previous = x
+        }
+    }
+
+    @Test
+    fun widthProfileIsResampledOneToOneWithTheCentreline() {
+        val resources = resources()
+        val set = meshSet()
+        resources.requireForCrucian().forEach { stroke ->
+            val mesh = set.meshes.single { it.strokeId == stroke.id }
+            val sampleCount = mesh.vertexCount / 2
+            val widths = (0 until sampleCount).map { mesh.vertices[it * 2 * OrbGlyphStrokeMeshBuilder.FLOATS_PER_VERTEX + 9] }
+            assertTrue("${stroke.id} widths positive", widths.all { it > 0f })
+            assertTrue("${stroke.id} width range", widths.max() - widths.min() > 0.2f)
+            // The mesh must follow the authored width profile, not a constant brush.
+            val authoredMax = stroke.widthProfilePx.max()
+            assertEquals("${stroke.id} max width", authoredMax, widths.max(), authoredMax * 0.25f + 0.5f)
+        }
+    }
+
+    @Test
+    fun formationWindowsAreMonotonicAndFinishInsideTheAuthoredInterval() {
+        val resources = resources()
+        val set = meshSet()
+        var previousEnd = -1f
+        set.meshes.sortedBy { it.formationOrder }.forEach { mesh ->
+            assertTrue("${mesh.strokeId} window", mesh.formationEndMs > mesh.formationStartMs)
+            assertTrue("${mesh.strokeId} ordered", mesh.formationStartMs >= previousEnd - 1f)
+            assertTrue("${mesh.strokeId} inside interval", mesh.formationStartMs >= resources.crucianStrokeFormationStartMs)
+            assertTrue("${mesh.strokeId} inside interval", mesh.formationEndMs <= resources.crucianStrokeFormationEndMs + 0.01f)
+            previousEnd = mesh.formationStartMs
+        }
+        // The last authored stroke must be complete before KF05 (2560 ms).
+        assertEquals(2560f > set.meshes.maxOf { it.formationEndMs }, true)
+    }
+
+    @Test
+    fun alreadyFormedStrokesNeverRetractAcrossTheTimeline() {
+        val set = meshSet()
+        var previousFormed = 0
+        var previousVisible = 0
+        var elapsed = 0f
+        while (elapsed <= 3200f) {
+            val formed = OrbGlyphStrokeMeshBuilder.formedCount(set.meshes, elapsed)
+            assertTrue("formed count must not decrease at $elapsed", formed >= previousFormed)
+            val visible = set.meshes.count { OrbGlyphStrokeMeshBuilder.revealProgress(it, elapsed) > 0f }
+            assertTrue("visible count must not decrease at $elapsed", visible >= previousVisible)
+            set.meshes.forEach { mesh ->
+                if (elapsed >= mesh.formationEndMs) {
+                    assertEquals("${mesh.strokeId} fully revealed at $elapsed", 1f,
+                        OrbGlyphStrokeMeshBuilder.revealProgress(mesh, elapsed), 0f)
+                }
+            }
+            previousFormed = formed
+            previousVisible = visible
+            elapsed += 40f
+        }
+        assertEquals(43, previousFormed)
+        assertEquals(43, previousVisible)
+        // KF04 must already show a meaningful number of formed segments.
+        val formedAtKf04 = OrbGlyphStrokeMeshBuilder.formedCount(set.meshes, 1760f)
+        assertTrue("KF04 formed=$formedAtKf04", formedAtKf04 in 8..43)
+        assertEquals(0, OrbGlyphStrokeMeshBuilder.formedCount(set.meshes, 1200f))
+    }
+
+    @Test
+    fun junctionsBetweenAuthoredStrokesAreResolvedGeometrically() {
+        val set = meshSet()
+        assertNotNull(set.connections)
+        assertTrue("at least one junction expected", set.connections.isNotEmpty())
+        set.connections.forEach { connection ->
+            assertTrue("gap ${connection.gapPx}", connection.gapPx <= 2.5f)
+            assertTrue(connection.fromStrokeId != connection.toStrokeId)
+        }
+        // Connection list must be de-duplicated per stroke pair.
+        val pairs = set.connections.map { listOf(it.fromStrokeId, it.toStrokeId).sorted().joinToString("|") }
+        assertEquals(pairs.size, pairs.distinct().size)
+    }
+
+    @Test
+    fun meshCoverageMatchesTheAuthoredGlyphRegion() {
+        val set = meshSet()
+        val bounds = OrbGlyphStrokeMeshBuilder.coverageBounds(set.meshes)
+        val canvas = OrbGlyphVisualExecutionResources.CANVAS_SIZE
+        assertTrue("bounds min ${bounds[0]},${bounds[1]}", bounds[0] >= 0f && bounds[1] >= 0f)
+        assertTrue("bounds max ${bounds[2]},${bounds[3]} vs $canvas", bounds[2] <= canvas && bounds[3] <= canvas)
+        // The two characters occupy a wide horizontal band; the mesh must not collapse to a corner.
+        assertTrue("coverage width ${bounds[2] - bounds[0]}", bounds[2] - bounds[0] > 300f)
+        assertTrue("coverage height ${bounds[3] - bounds[1]}", bounds[3] - bounds[1] > 150f)
+        assertTrue("total length ${OrbGlyphStrokeMeshBuilder.totalLengthPx(set.meshes)}",
+            OrbGlyphStrokeMeshBuilder.totalLengthPx(set.meshes) > 1800f)
+        assertTrue(OrbGlyphStrokeMeshBuilder.minimumStrokeLengthPx(set.meshes) > 1f)
+    }
+
+    @Test
+    fun strokeVertexLayoutIsFullySpecified() {
+        assertEquals(12, OrbGlyphStrokeMeshBuilder.FLOATS_PER_VERTEX)
+        assertEquals(48, OrbGlyphStrokeMeshBuilder.STRIDE_BYTES)
+        val attributes = OrbGlyphStrokeMeshRenderer.ATTRIBUTES
+        assertEquals(7, attributes.size)
+        var expectedOffset = 0
+        attributes.forEachIndexed { index, attribute ->
+            assertEquals(index, attribute.location)
+            assertEquals(expectedOffset, attribute.offsetFloats)
+            expectedOffset += attribute.size
+        }
+        assertEquals(12, expectedOffset)
+        val shader = OrbGlyphShaders.STROKE_CRYSTAL_VERTEX
+        attributes.forEach { assertTrue(shader.contains("layout(location = ${it.location})")) }
+        // The crystal pass must sample all eight frozen material fields plus the environment.
+        val fragment = OrbGlyphShaders.STROKE_CRYSTAL_FRAGMENT
+        listOf(
+            "uMaterialFillTex", "uMaterialSdfTex", "uMaterialHeightTex", "uMaterialNormalTex",
+            "uMaterialBevelTex", "uDirectionalHighlightTex", "uGoldEdgeTex", "uVolumeGlowTex", "uEnvironmentTex",
+        ).forEach { uniform ->
+            assertTrue("missing $uniform", fragment.contains("uniform sampler2D $uniform"))
+            assertTrue("unread $uniform", fragment.contains("texture($uniform"))
+        }
+        assertFalse(fragment.contains("uGlyphTex"))
+    }
+
+    @Test
+    fun strokeRevealUsesAlongStrokeParameterNotAFullScreenFade() {
+        val fragment = OrbGlyphShaders.STROKE_CRYSTAL_FRAGMENT
+        assertTrue(fragment.contains("smoothstep(uStrokeProgress - 0.02, uStrokeProgress + 0.02, vAlongT)"))
+        assertTrue(fragment.contains("if (revealEdge >= 0.999) discard"))
+        // Real geometry implies a per-vertex side coordinate, not a texture pop-in.
+        assertTrue(fragment.contains("1.0 - smoothstep(0.86, 1.0, abs(vSide))"))
+        assertFalse(fragment.contains("uStrokeProgressTex"))
+    }
+
+    @Test
+    fun resamplingKeepsAuthoredEndpointsAndTargetSpacing() {
+        val points = floatArrayOf(0f, 0f, 50f, 0f, 50f, 200f)
+        val samples = OrbGlyphStrokeMeshBuilder.resampleArcLength(points)
+        val count = samples.size / 3
+        assertEquals(0f, samples[0], 1e-3f)
+        assertEquals(0f, samples[1], 1e-3f)
+        assertEquals(50f, samples[(count - 1) * 3], 1e-3f)
+        assertEquals(200f, samples[(count - 1) * 3 + 1], 1e-3f)
+        var total = 0f
+        for (index in 1 until count) {
+            total += hypot(
+                samples[index * 3] - samples[(index - 1) * 3],
+                samples[index * 3 + 1] - samples[(index - 1) * 3 + 1],
+            )
+        }
+        assertEquals(250f, total, 4f)
+        assertTrue(abs(samples[2]) <= 1f)
+    }
+}

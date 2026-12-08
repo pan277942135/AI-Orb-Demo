@@ -214,6 +214,110 @@ internal object OrbGlyphShaders {
         }
     """.trimIndent()
 
+    val STROKE_CRYSTAL_VERTEX = """#version 300 es
+        precision highp float;
+        layout(location = 0) in vec3 aPosition;
+        layout(location = 1) in vec3 aNormal;
+        layout(location = 2) in vec2 aUv;
+        layout(location = 3) in float aAlongT;
+        layout(location = 4) in float aWidth;
+        layout(location = 5) in float aSide;
+        layout(location = 6) in float aFormationOrder;
+        uniform vec2 uCanvas;
+        out vec2 vCanvasUv;
+        out float vAlongT;
+        out float vSide;
+        out float vWidth;
+        out float vFormationOrder;
+        void main() {
+            gl_Position = vec4(
+                aPosition.x / uCanvas.x * 2.0 - 1.0,
+                1.0 - aPosition.y / uCanvas.y * 2.0,
+                0.0,
+                1.0
+            );
+            vCanvasUv = aUv;
+            vAlongT = aAlongT;
+            vSide = aSide;
+            vWidth = aWidth;
+            vFormationOrder = aFormationOrder;
+        }
+    """.trimIndent()
+
+    val STROKE_CRYSTAL_FRAGMENT = """#version 300 es
+        precision highp float;
+        in vec2 vCanvasUv;
+        in float vAlongT;
+        in float vSide;
+        in float vWidth;
+        in float vFormationOrder;
+        uniform sampler2D uMaterialFillTex;
+        uniform sampler2D uMaterialSdfTex;
+        uniform sampler2D uMaterialHeightTex;
+        uniform sampler2D uMaterialNormalTex;
+        uniform sampler2D uMaterialBevelTex;
+        uniform sampler2D uDirectionalHighlightTex;
+        uniform sampler2D uGoldEdgeTex;
+        uniform sampler2D uVolumeGlowTex;
+        uniform sampler2D uEnvironmentTex;
+        uniform vec2 uCanvas;
+        uniform vec4 uTargetRect;
+        uniform float uStrokeProgress;
+        uniform float uCrystalProgress;
+        uniform float uStrokeOpacity;
+        uniform vec3 uMaterialBaseColor;
+        uniform vec3 uCrystalColor;
+        uniform vec4 uMaterialTuning;
+        uniform vec4 uAccentTuning;
+        uniform vec3 uHighlightDirection;
+        out vec4 fragColor;
+        void main() {
+            if (uStrokeOpacity <= 0.001) discard;
+            // Progressive formation: the stroke is drawn from its authored start anchor inward and
+            // never retracts once formed (progress is clamped to 1 by the renderer).
+            float revealEdge = smoothstep(uStrokeProgress - 0.02, uStrokeProgress + 0.02, vAlongT);
+            if (revealEdge >= 0.999) discard;
+            float edge = 1.0 - smoothstep(0.86, 1.0, abs(vSide));
+            if (edge <= 0.001) discard;
+            vec2 px = vCanvasUv * uCanvas;
+            vec2 rectSize = max(uTargetRect.zw - uTargetRect.xy, vec2(1.0));
+            vec2 uv = (px - uTargetRect.xy) / rectSize;
+            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+            float materialFill = texture(uMaterialFillTex, uv).r;
+            float authoredSdf = (texture(uMaterialSdfTex, uv).r - 0.5) * 32.0;
+            float heightField = texture(uMaterialHeightTex, uv).r;
+            vec3 mappedNormal = texture(uMaterialNormalTex, uv).rgb * 2.0 - 1.0;
+            mappedNormal.xy *= 0.72;
+            vec3 normal = normalize(mappedNormal);
+            float bevelField = texture(uMaterialBevelTex, uv).r;
+            float directionalField = texture(uDirectionalHighlightTex, uv).r;
+            float goldField = texture(uGoldEdgeTex, uv).r;
+            float glowField = texture(uVolumeGlowTex, uv).r;
+            float authoredEdge = 1.0 - smoothstep(0.45, 3.2, abs(authoredSdf));
+            float bevel = bevelField * (1.0 - smoothstep(uMaterialTuning.y, uMaterialTuning.y + 3.0, abs(authoredSdf)));
+            vec3 lightDirection = normalize(uHighlightDirection);
+            float nDotL = max(dot(normal, lightDirection), 0.0);
+            float specular = pow(max(dot(normal, normalize(lightDirection + vec3(0.0, 0.0, 1.0))), 0.0), 18.0);
+            vec2 refractionOffset = normal.xy * (uMaterialTuning.w / max(uCanvas, vec2(1.0)));
+            vec3 environment = texture(uEnvironmentTex, clamp(vCanvasUv + refractionOffset, vec2(0.0), vec2(1.0))).rgb;
+            vec3 interior = mix(uMaterialBaseColor, uCrystalColor, clamp(heightField * 0.72 + nDotL * 0.24, 0.0, 1.0));
+            interior = mix(interior, environment, clamp(uAccentTuning.x * 0.30 * uMaterialTuning.x, 0.0, 0.38));
+            // Real stroke geometry: thickness comes from the authored width profile, so the body is
+            // shaded as a solid crystal volume rather than a single outline.
+            float body = clamp(vWidth / 18.0, 0.15, 1.0);
+            interior *= mix(0.78, 1.0, materialFill) * mix(0.82, 1.08, body);
+            interior += vec3(0.35, 0.86, 0.96) * (specular * uMaterialTuning.z + directionalField * authoredEdge * 0.22);
+            interior += vec3(0.68, 0.88, 0.92) * bevel * uMaterialTuning.z * 0.22;
+            interior = mix(interior, vec3(0.88, 0.59, 0.24), clamp(goldField * uAccentTuning.z, 0.0, 0.55));
+            interior += vec3(0.04, 0.35, 0.43) * glowField * uAccentTuning.y * 0.28;
+            float luminance = dot(interior, vec3(0.2126, 0.7152, 0.0722));
+            vec3 color = interior * min(1.0, uAccentTuning.w / max(luminance, 0.001));
+            float alpha = clamp(edge * uStrokeOpacity * mix(0.72, 1.0, uCrystalProgress), 0.0, 1.0);
+            alpha *= 1.0 - revealEdge * 0.92;
+            fragColor = vec4(color, alpha);
+        }
+    """.trimIndent()
+
     val FINAL_GLYPH_FRAGMENT = """#version 300 es
         precision highp float;
         in vec2 vUv;

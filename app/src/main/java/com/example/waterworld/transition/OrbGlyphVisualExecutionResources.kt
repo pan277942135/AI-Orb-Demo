@@ -302,6 +302,10 @@ internal data class OrbGlyphVisualExecutionResources(
                     centerlineScenePx = points,
                     widthProfilePx = widths,
                     formationOrder = row.getInt("formationOrder"),
+                    sourceGeometricPathId = row.optString("sourceGeometricPathId"),
+                    authoredCenterlinePointCount = rawPoints.size / 2,
+                    startAnchor = floatValues(row.getJSONArray("startAnchor")),
+                    endAnchor = floatValues(row.getJSONArray("endAnchor")),
                 )
             }
             require(strokeDocument.getString("targetGlyph") == "鲫鱼" &&
@@ -607,9 +611,16 @@ internal data class VisualObjectBehavior(
 internal data class VisualGlyphStroke(
     val id: String,
     val sourceCharacterRegion: String,
+    /** Arc-length resampled centreline in 1254px scene space (x/y pairs). */
     val centerlineScenePx: FloatArray,
     val widthProfilePx: FloatArray,
     val formationOrder: Int,
+    /** Authored geometric source chain id from `GLYPH_STROKES.json`. */
+    val sourceGeometricPathId: String = "",
+    /** Point count before resampling; <= 2 marks a stroke that needs controlled expansion. */
+    val authoredCenterlinePointCount: Int = 0,
+    val startAnchor: FloatArray = FloatArray(0),
+    val endAnchor: FloatArray = FloatArray(0),
 )
 
 internal data class VisualMaterialField(
