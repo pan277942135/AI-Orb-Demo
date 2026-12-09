@@ -44,15 +44,22 @@ class OrbGlyphP0R1_2Api36RoundTest {
         assertDensityShaderAdmission(density)
         assertTrue("complete shader report contains all production programs", report.getInt("programCount") == PRODUCTION_PROGRAM_COUNT)
         assertEquals(PRODUCTION_PROGRAM_COUNT, report.getInt("readyProgramCount"))
+        // The capture record flattens GPU readback metadata into the top level; there is no
+        // nested "gpuCaptureMetadata" object in the production schema. Assert the real fields:
+        // a PBO-fence readback of the core volume slice with a valid mask digest and no GL error.
         assertEquals("core-volume-z00", firstSlice.getString("captureId"))
-        assertEquals(0, firstSlice.getInt("sliceIndex"))
-        val gpu = firstSlice.getJSONObject("gpuCaptureMetadata")
-        assertEquals("CAPTURED", gpu.getString("readbackStatus"))
-        assertTrue(gpu.getString("readbackMode").startsWith("PBO_FENCE"))
-        assertTrue(gpu.getString("rawMaskSha256").matches(SHA256))
-        assertTrue(gpu.getInt("sourceTextureId") > 0)
-        assertTrue(gpu.getInt("shaderProgramId") > 0)
-        assertEquals("GL_NO_ERROR", gpu.getString("glError"))
+        assertEquals("COMPLETE", firstSlice.getString("status"))
+        assertEquals("CORE_VOLUME_DENSITY_SLICE", firstSlice.getString("maskType"))
+        assertTrue(firstSlice.getString("readbackMode").startsWith("PBO_FENCE"))
+        assertTrue(firstSlice.getString("rawMaskSha256").matches(SHA256))
+        assertEquals("GL_NO_ERROR", firstSlice.getString("glError"))
+        assertTrue(firstSlice.getInt("nonzeroPixelCount") > 0)
+        // The 3D texture upload report proves this was a real GL_TEXTURE_3D volume path.
+        val upload = JSONObject(File(evidence, "core_volume_upload_report.json").readText())
+        assertEquals("PASS", upload.getString("status"))
+        assertEquals("GL_TEXTURE_3D", upload.getString("volumeTarget"))
+        assertEquals(32, upload.getInt("volumeSliceCount"))
+        assertEquals("GL_NO_ERROR", upload.getString("uploadGlStatus"))
     }
 
     @Test
