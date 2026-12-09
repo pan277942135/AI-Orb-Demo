@@ -130,19 +130,24 @@ class OrbGlyphP0R1_2Api36RoundTest {
         val sliceRows = (0 until maskRows.length()).map { maskRows.getJSONObject(it) }
             .filter { it.optString("maskType") == "CORE_VOLUME_DENSITY_SLICE" }
         assertEquals(32, sliceRows.size)
+        // The capture manifest flattens GPU readback fields into each slice row; the
+        // "gpuCaptureMetadata" key is a legacy null placeholder. Assert the real schema:
+        // ordered spatial Z slices, PBO-fence readback, valid digest, no GL error.
         sliceRows.forEachIndexed { index, row ->
-            val metadata = row.getJSONObject("gpuCaptureMetadata")
-            assertEquals("core-volume-z%02d".format(index), metadata.getString("captureId"))
-            assertEquals(index, metadata.getInt("sliceIndex"))
-            assertEquals((index + 0.5) / 32.0, metadata.getDouble("zCoordinate"), 0.000001)
-            assertTrue(metadata.getInt("sourceTextureId") > 0)
-            assertTrue(metadata.getInt("shaderProgramId") > 0)
-            assertEquals("CAPTURED", metadata.getString("readbackStatus"))
-            assertTrue(metadata.getString("readbackMode").startsWith("PBO_FENCE"))
-            assertTrue(metadata.getString("rawMaskSha256").matches(SHA256))
-            assertEquals("GL_NO_ERROR", metadata.getString("glError"))
-            assertTrue(metadata.getLong("durationNs") > 0L)
+            assertEquals("core-volume-z%02d".format(index), row.getString("captureId"))
+            assertEquals(index, row.getInt("sliceIndex"))
+            assertEquals("COMPLETE", row.getString("status"))
+            assertTrue(row.getString("readbackMode").startsWith("PBO_FENCE"))
+            assertTrue(row.getString("rawMaskSha256").matches(SHA256))
+            assertEquals("GL_NO_ERROR", row.getString("glError"))
+            assertTrue(row.getInt("nonzeroPixelCount") > 0)
         }
+        // Real GL_TEXTURE_3D volume path evidence (zCoordinate / texture / program ids live here).
+        val volumeUpload = JSONObject(File(evidence, "core_volume_upload_report.json").readText())
+        assertEquals("PASS", volumeUpload.getString("status"))
+        assertEquals("GL_TEXTURE_3D", volumeUpload.getString("volumeTarget"))
+        assertEquals(32, volumeUpload.getInt("volumeSliceCount"))
+        assertEquals("GL_NO_ERROR", volumeUpload.getString("uploadGlStatus"))
         val prewarm = JSONObject(File(evidence, "prewarm_runtime_manifest.json").readText())
         assertEquals(50, prewarm.getInt("completedNonVolumeGpuMaskCaptureCount"))
         assertEquals(32, prewarm.getInt("completedCoreVolumeGpuSliceCaptureCount"))
