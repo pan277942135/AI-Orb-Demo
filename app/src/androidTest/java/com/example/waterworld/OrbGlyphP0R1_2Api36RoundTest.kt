@@ -638,7 +638,11 @@ class OrbGlyphP0R1_2Api36RoundTest {
         evidence: File,
     ): JSONObject {
         val progressFile = File(evidence, "transition_capture_progress.json")
-        val deadline = System.currentTimeMillis() + 180_000L
+        // The first volume slice (core-volume-z00) sits late in the 82-capture queue: ~50
+        // software-GLES source masks at ~3.2 s each precede it. Under swangle that is ~160 s,
+        // so the old 180 s deadline raced the renderer and released it mid-prewarm. Scale to
+        // the CI prewarm budget (600 s) with headroom; production still uses the 90 s contract.
+        val deadline = System.currentTimeMillis() + 480_000L
         var lastProgress: JSONObject? = null
         while (System.currentTimeMillis() < deadline) {
             var pageState: WaterWorldPreviewActivity.PageState? = null
