@@ -798,7 +798,7 @@ def main() -> int:
         "androidAvdHome": str(avd_home),
         "systemImage": SYSTEM_IMAGE,
         "gpuRenderer": args.gpu_renderer,
-        "hardware": {"cpu": 4, "ram": "4096M", "heap": "576M", "display": "360x640@160"},
+        "hardware": {"cpu": 4, "ram": "4096M", "heap": "576M", "display": "540x960@160"},
         "options": emulator_options,
     })
     stdout = (evidence_dir / "emulator_stdout.log").open("wb")

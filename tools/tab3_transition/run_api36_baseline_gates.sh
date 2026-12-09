@@ -218,7 +218,7 @@ for expected in 'hw.ramSize=4096M' 'hw.heapSize=576M' 'hw.cpu.ncore=4' 'hw.lcd.w
     fail_gate D1_IDLE_180S NONE EMULATOR_CONFIGURATION_FAILURE "AVD configuration missing $expected"
   fi
 done
-if [ "$api" != 36 ] || [ "$abi" != x86_64 ] || ! grep -Fq 'Physical size: 360x640' <<<"$display" || ! grep -Fq 'Physical density: 160' <<<"$density"; then
+if [ "$api" != 36 ] || [ "$abi" != x86_64 ] || ! grep -Fq 'Physical size: 540x960' <<<"$display" || ! grep -Fq 'Physical density: 160' <<<"$density"; then
   fail_gate D1_IDLE_180S NONE EMULATOR_CONFIGURATION_FAILURE "API/ABI/display contract failed: api=$api abi=$abi display=$display density=$density"
 fi
 timeout --signal=TERM --kill-after=2s 10s "$adb" devices -l > "$session_dir/adb_devices_after_boot.txt" 2>&1

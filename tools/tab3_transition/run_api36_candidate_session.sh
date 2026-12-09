@@ -48,7 +48,7 @@ density="$(adb_bounded shell 8 wm density 2>/dev/null | tr -d '\r' | tail -1)"
 printf 'serial=%s\napi=%s\nabi=%s\ndisplay=%s\ndensity=%s\navd=%s\n' "$serial" "$api" "$abi" "$display" "$density" "${AVD_NAME:-UNKNOWN}" \
   > "$session_dir/candidate-preflight/device-config.txt"
 if [ "$api" != 36 ] || [ "$abi" != x86_64 ] || \
-  ! grep -Fq 'Physical size: 360x640' <<<"$display" || \
+  ! grep -Fq 'Physical size: 540x960' <<<"$display" || \
   ! grep -Fq 'Physical density: 160' <<<"$density"; then
   fail EMULATOR_CONFIGURATION_FAILURE candidate_device_profile "Candidate device profile mismatch: api=$api abi=$abi display=$display density=$density" 82
 fi
