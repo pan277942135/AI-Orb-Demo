@@ -384,7 +384,10 @@ jobs:
         # the real animation. Extract diagnostic frames for visual guidance. These are labelled
         # DIAGNOSTIC_ONLY / SOFTWARE_GLES_SWIFTSHADER_RECORDING and are NEVER a formal visual PASS.
         id: screenrecord_diag
-        if: always() && steps.candidate_session.outcome == 'success'
+        # Run even if a later business assert failed: screenrecord may still hold the real
+        # animation frames, which are valuable diagnostically. Extraction is best-effort and
+        # never marks a formal PASS.
+        if: always()
         run: |
           set +e
           diag_out="api36-evidence/screenrecord-diagnostic"
