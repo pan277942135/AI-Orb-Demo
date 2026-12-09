@@ -715,7 +715,9 @@ class OrbGlyphP0R1_2Api36RoundTest {
 
     private fun awaitPrewarmReady(
         scenario: ActivityScenario<WaterWorldPreviewActivity>,
-        timeoutMs: Long = 180_000L,
+        // Software-GLES (swangle) needs ~260 s for 82 masks; the old 180 s default timed out
+        // at 20/82 in round03/round05. Stay within the 600 s CI prewarm budget with headroom.
+        timeoutMs: Long = 480_000L,
     ): OrbGlyphTransitionRenderer.PrewarmStatusSnapshot {
         val deadline = System.currentTimeMillis() + timeoutMs
         var status: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot? = null
