@@ -241,10 +241,10 @@ class OrbGlyphP0R1_2Api36RoundTest {
         val visualEvidence = File(requireNotNull(context.getExternalFilesDir(null)), "p0_01_orb_visual")
         assertTrue(visualEvidence.mkdirs() || visualEvidence.isDirectory)
         val beforeFile = File(visualEvidence, "orb_before_click.png")
-        assertTrue("pre-click screenshot captured", device.takeScreenshot(beforeFile))
+        assertTrue("pre-click screenshot captured", takeScreenshotWithRetry(device, beforeFile))
         val baselineControlFile = File(visualEvidence, "orb_before_click_control.png")
         Thread.sleep(200L)
-        assertTrue("second no-click baseline screenshot captured", device.takeScreenshot(baselineControlFile))
+        assertTrue("second no-click baseline screenshot captured", takeScreenshotWithRetry(device, baselineControlFile))
         val surfaceGeometry = JSONObject()
         scenario.onActivity { activity ->
             surfaceGeometry.put("surface", activity.orbGlyphSurfaceGeometryForTest())
@@ -487,7 +487,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
                 required.forEach { name -> assertNotNull("Evidence entry $name", archive.getEntry(name)) }
                 assertNotNull("all 82 capture records", archive.getEntry("transition_mask_capture_manifest.json"))
             }
-            assertTrue(device.takeScreenshot(File(
+            assertTrue(takeScreenshotWithRetry(device, File(
                 requireNotNull(activity.getExternalFilesDir(null)),
                 "round05_final_present.png",
             )))
@@ -558,7 +558,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
                     assertTrue("button has visible bounds at " + size, bounds.width() > 0 && bounds.height() > 0)
                     assertTrue("button is on-screen at " + size, bounds.left >= 0 && bounds.top >= 0)
                     val screenshot = File(requireNotNull(context.getExternalFilesDir(null)), "r1_3_" + size + ".png")
-                    assertTrue(device.takeScreenshot(screenshot))
+                    assertTrue(takeScreenshotWithRetry(device, screenshot))
                 }
             } finally {
                 if (!originalSize.isNullOrBlank()) device.executeShellCommand("wm size " + originalSize)
@@ -794,6 +794,20 @@ class OrbGlyphP0R1_2Api36RoundTest {
         return (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
     }
 
+    /**
+     * UIAutomator's screenshot path has a fixed internal timeout (~4 s) that is too short while
+     * swangle is rendering a 540x960 software-GLES frame. "Timed out waiting for screenshot
+     * results" is transient; retry on a fresh call. Every frame still goes through the real
+     * device screenshot path - no synthetic image is ever substituted.
+     */
+    private fun takeScreenshotWithRetry(device: UiDevice, file: File, attempts: Int = 5): Boolean {
+        repeat(attempts) { index ->
+            if (device.takeScreenshot(file)) return true
+            if (index < attempts - 1) Thread.sleep(800L)
+        }
+        return false
+    }
+
     private fun captureAtRuntimeOffset(
         device: UiDevice,
         file: File,
@@ -807,7 +821,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
             val remainingMs = (targetNs - System.nanoTime()).coerceAtLeast(0L) / 1_000_000L
             Thread.sleep(remainingMs.coerceAtMost(25L))
         }
-        assertTrue("$label GPU frame screenshot captured", device.takeScreenshot(file))
+        assertTrue("$label GPU frame screenshot captured", takeScreenshotWithRetry(device, file))
         rows.put(JSONObject()
             .put("label", label)
             .put("runtimeOffsetMs", offsetMs)
