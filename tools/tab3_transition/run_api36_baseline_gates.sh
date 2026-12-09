@@ -213,7 +213,7 @@ config="$session_dir/avd/config.ini"
 printf 'api=%s\nabi=%s\nversion=%s\ndisplay=%s\ndensity=%s\navd=%s\n' \
   "$api" "$abi" "$version" "$display" "$density" "${AVD_NAME:-UNKNOWN}" \
   > "$session_dir/emulator_config_runtime.txt"
-for expected in 'hw.ramSize=4096M' 'hw.heapSize=576M' 'hw.cpu.ncore=4' 'hw.lcd.width=360' 'hw.lcd.height=640' 'hw.lcd.density=160'; do
+for expected in 'hw.ramSize=4096M' 'hw.heapSize=576M' 'hw.cpu.ncore=4' 'hw.lcd.width=540' 'hw.lcd.height=960' 'hw.lcd.density=160'; do
   if ! grep -Fxq "$expected" "$config"; then
     fail_gate D1_IDLE_180S NONE EMULATOR_CONFIGURATION_FAILURE "AVD configuration missing $expected"
   fi

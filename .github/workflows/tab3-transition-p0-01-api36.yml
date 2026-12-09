@@ -325,8 +325,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p api36-evidence/baseline api36-evidence/current api36-evidence/host_diagnostics
+          # Software-GLES (swangle) rasterises 82 source masks at ~3.2 s each and needs a
+          # longer T0 prewarm budget than the 90 s production default. This is a CI-only
+          # build input; the shipped APK keeps the 90 s contract.
           ./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin \
-            :app:compileReleaseKotlin :app:lintDebug :app:assembleDebug :app:assembleAndroidTest --stacktrace \
+            :app:compileReleaseKotlin :app:lintDebug :app:assembleDebug :app:assembleAndroidTest \
+            -PorbGlyphPrewarmTimeoutMs=600000 --stacktrace \
             > api36-evidence/current/candidate-build.log 2>&1
           test -s app/build/outputs/apk/debug/app-debug.apk
           test -s app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -353,6 +357,7 @@ jobs:
           (github.event_name != 'workflow_dispatch' || inputs.diagnostic_profile != 'E5_SWANGLE_CANDIDATE')
         run: |
           python3 tools/tab3_transition/api36_emulator_session.py \
+            --gpu-renderer swangle \
             --avd-name api36-pixel2-baseline \
             --evidence-dir "$GITHUB_WORKSPACE/api36-evidence/baseline-session" \
             --session-id "baseline-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
@@ -363,7 +368,9 @@ jobs:
         id: candidate_session
         if: always() && steps.hosted_apk_build.outcome == 'success' && steps.sdk_verify.outcome == 'success'
         env:
-          API36_GPU_RENDERER: ${{ inputs.diagnostic_profile == 'E5_SWANGLE_CANDIDATE' && 'swangle' || 'swiftshader' }}
+          # swangle (ANGLE/Vulkan/SwiftShader Subzero) survives the workload; swiftshader
+          # segfaults (SIGSEGV) in the density-slice shader. Default applies to both sessions.
+          API36_GPU_RENDERER: swangle
         run: |
           python3 tools/tab3_transition/api36_emulator_session.py \
             --gpu-renderer "$API36_GPU_RENDERER" \

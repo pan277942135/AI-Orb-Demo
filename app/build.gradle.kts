@@ -21,6 +21,15 @@ android {
     versionCode = 1
     versionName = "1.0"
     buildConfigField("String", "BUILD_REVISION", "\"${System.getenv("GITHUB_SHA") ?: "LOCAL"}\"")
+    // Production keeps the 90 s T0 prewarm deadline. Software-GLES CI sessions (swangle on a
+    // hosted runner) need ~4x that to rasterise the 82 source masks, so the budget is a build
+    // input instead of a hard-coded constant. See ORB_GLYPH_PREWARM_TIMEOUT_MS usage in
+    // OrbGlyphTransitionRenderer.
+    buildConfigField(
+      "long",
+      "ORB_GLYPH_PREWARM_TIMEOUT_MS",
+      "${providers.gradleProperty("orbGlyphPrewarmTimeoutMs").getOrElse("90000")}L",
+    )
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

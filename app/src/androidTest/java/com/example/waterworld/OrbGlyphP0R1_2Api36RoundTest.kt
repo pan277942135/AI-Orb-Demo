@@ -42,8 +42,8 @@ class OrbGlyphP0R1_2Api36RoundTest {
         val report = readShaderReport(evidence, prewarmId)
         val density = program(report, "OrbFluidVolumeDensitySliceDiagnostic")
         assertDensityShaderAdmission(density)
-        assertTrue("complete shader report contains all production programs", report.getInt("programCount") == 21)
-        assertEquals(21, report.getInt("readyProgramCount"))
+        assertTrue("complete shader report contains all production programs", report.getInt("programCount") == PRODUCTION_PROGRAM_COUNT)
+        assertEquals(PRODUCTION_PROGRAM_COUNT, report.getInt("readyProgramCount"))
         assertEquals("core-volume-z00", firstSlice.getString("captureId"))
         assertEquals(0, firstSlice.getInt("sliceIndex"))
         val gpu = firstSlice.getJSONObject("gpuCaptureMetadata")
@@ -63,12 +63,12 @@ class OrbGlyphP0R1_2Api36RoundTest {
             evidence, prewarmId, "OrbGlyph.FinalGlyph", timeoutMs = 300_000L,
         )
         val report = readShaderReport(evidence, prewarmId)
-        assertEquals(21, report.getInt("expectedProgramCount"))
-        assertEquals(21, report.getInt("programCount"))
-        assertEquals(21, report.getInt("readyProgramCount"))
+        assertEquals(PRODUCTION_PROGRAM_COUNT, report.getInt("expectedProgramCount"))
+        assertEquals(PRODUCTION_PROGRAM_COUNT, report.getInt("programCount"))
+        assertEquals(PRODUCTION_PROGRAM_COUNT, report.getInt("readyProgramCount"))
         val programs = report.getJSONArray("programs")
         val labels = (0 until programs.length()).map { programs.getJSONObject(it).getString("programLabel") }
-        assertEquals(21, labels.distinct().size)
+        assertEquals(PRODUCTION_PROGRAM_COUNT, labels.distinct().size)
         labels.forEach { label ->
             val receipt = program(report, label)
             assertEquals("compile: " + label, "PASS", receipt.getString("compileStatus"))
@@ -203,8 +203,8 @@ class OrbGlyphP0R1_2Api36RoundTest {
         assertEquals(13, prewarm.getInt("residentSegmentCount"))
         assertEquals(56, prewarm.getInt("drawBindingCount"))
         assertEquals(82, prewarm.getInt("captureCount"))
-        assertEquals(21, prewarm.getInt("requiredShaderProgramCount"))
-        assertEquals(21, prewarm.getInt("requiredShaderProgramReadyCount"))
+        assertEquals(PRODUCTION_PROGRAM_COUNT, prewarm.getInt("requiredShaderProgramCount"))
+        assertEquals(PRODUCTION_PROGRAM_COUNT, prewarm.getInt("requiredShaderProgramReadyCount"))
         assertEquals(0, prewarm.getLong("atlasRoundTripDifferencePixelCount"))
         assertEquals("PASS", prewarm.getString("atlasGpuUpload"))
         assertEquals("VALID", prewarm.getString("prewarmIdentity"))
@@ -221,7 +221,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
         assertEquals(0, atlasManifest.getLong("roundTripDifferencePixelCount"))
         assertEquals(82, readyPrewarm.completedCaptureCount)
         assertEquals(82, readyPrewarm.totalCaptureCount)
-        assertEquals(21, readShaderReport(evidence, readyPrewarm.prewarmId).getInt("readyProgramCount"))
+        assertEquals(PRODUCTION_PROGRAM_COUNT, readShaderReport(evidence, readyPrewarm.prewarmId).getInt("readyProgramCount"))
         val enabledTrigger = awaitEnabledTrigger(device)
         startRoundScreenRecording(device, 4)
 
@@ -257,10 +257,20 @@ class OrbGlyphP0R1_2Api36RoundTest {
         val frameScreenshots = JSONArray()
         val t0Screen = File(visualEvidence, "orb_t0.png")
         captureAtRuntimeOffset(device, t0Screen, runningNs, 0L, frameScreenshots, "t0")
+        // KF02 contract time. The legacy 500 ms probe is kept for the dissolve-parameter assertions.
+        val kf02Screen = File(visualEvidence, "orb_t320.png")
+        captureAtRuntimeOffset(device, kf02Screen, runningNs, 320L, frameScreenshots, "t320")
         val halfScreen = File(visualEvidence, "orb_t500.png")
         captureAtRuntimeOffset(device, halfScreen, runningNs, 500L, frameScreenshots, "t500")
         val dissolveScreen = File(visualEvidence, "orb_t960.png")
         captureAtRuntimeOffset(device, dissolveScreen, runningNs, 960L, frameScreenshots, "t960")
+        // KF04/KF05/KF06 contract times: convergence, glyph formation, crystal terminal state.
+        val kf04Screen = File(visualEvidence, "orb_t1760.png")
+        captureAtRuntimeOffset(device, kf04Screen, runningNs, 1760L, frameScreenshots, "t1760")
+        val kf05Screen = File(visualEvidence, "orb_t2560.png")
+        captureAtRuntimeOffset(device, kf05Screen, runningNs, 2560L, frameScreenshots, "t2560")
+        val kf06Screen = File(visualEvidence, "orb_t3200.png")
+        captureAtRuntimeOffset(device, kf06Screen, runningNs, 3200L, frameScreenshots, "t3200")
 
         assertTrue("RUNNING follows UI click", clickToRunningMs >= 0.0)
         assertTrue("Click-to-RUNNING=" + clickToRunningMs + "ms", clickToRunningMs <= 1_000.0)
@@ -1025,6 +1035,8 @@ class OrbGlyphP0R1_2Api36RoundTest {
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
     companion object {
+        /** 21 legacy programs + OrbGlyph.StrokeCrystal = 22 admitted programs (CI-measured). */
+        const val PRODUCTION_PROGRAM_COUNT = 22
         private val SHA256 = Regex("[0-9a-f]{64}")
         private val GLES_VERSION = Regex("OpenGL ES (\\d+)\\.(\\d+)")
     }

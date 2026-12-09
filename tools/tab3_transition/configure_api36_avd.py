@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Configure the API36 Pixel 2 AVD to the historically verified display profile."""
+"""Configure the API36 AVD display profile used for six-frame visual capture."""
 
 from __future__ import annotations
 
@@ -22,12 +22,10 @@ def main() -> int:
         "hw.ramSize": "4096M",
         "hw.heapSize": "576M",
         "hw.cpu.ncore": "4",
-        "hw.lcd.width": "360",
-        "hw.lcd.height": "640",
+        "hw.lcd.width": "540",
+        "hw.lcd.height": "960",
         "hw.lcd.density": "160",
     }
-    # Reuse the Pixel 2 M04 display dimensions from the successful Yujian_App
-    # API28 workflow while keeping the API36 image and GLES workload unchanged.
     output: list[str] = []
     inserted: set[str] = set()
     for line in config.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -65,7 +63,7 @@ def main() -> int:
                 "avdHome": str(avd_home),
                 "configPath": str(config),
                 "hardware": expected,
-                "displayProfile": "Pixel 2 M04 360x640@160dpi (historically verified)",
+                "displayProfile": "540x960@160dpi (six-frame visual capture profile)",
                 "status": "PASS",
             },
             indent=2,

@@ -658,7 +658,7 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=5554)
     parser.add_argument("--boot-timeout-seconds", type=int, default=600)
     parser.add_argument("--workload-timeout-seconds", type=int, default=1500)
-    parser.add_argument("--gpu-renderer", choices=SUPPORTED_GPU_RENDERERS, default="swiftshader")
+    parser.add_argument("--gpu-renderer", choices=SUPPORTED_GPU_RENDERERS, default="swangle")
     parser.add_argument("workload", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.workload and args.workload[0] == "--":

@@ -324,7 +324,7 @@ internal class OrbGlyphTransitionRenderer {
             prewarmId = prewarmId,
             evidenceDirectory = evidenceDirectory,
             sceneSnapshot = sceneSnapshot,
-            deadlineNs = System.nanoTime() + PREWARM_TIMEOUT_MS * 1_000_000L,
+            deadlineNs = System.nanoTime() + prewarmTimeoutBudgetMs * 1_000_000L,
             shaderReadinessReceipts = shaderReadinessReceipts.toList(),
             visualExecutionResources = visualExecutionResources,
         )
@@ -515,7 +515,7 @@ internal class OrbGlyphTransitionRenderer {
             if (nowNs >= request.deadlineNs) {
                 prewarmState = "TIMEOUT"
                 prewarmErrorCode = "PREWARM_TIMEOUT"
-                prewarmErrorMessage = "T0 source prewarm exceeded ${PREWARM_TIMEOUT_MS}ms"
+                prewarmErrorMessage = "T0 source prewarm exceeded ${prewarmTimeoutBudgetMs}ms"
                 writePrewarmFailure(request, prewarmErrorCode.orEmpty(), prewarmErrorMessage.orEmpty())
                 notifyPrewarmListener(force = true)
                 return
@@ -551,7 +551,7 @@ internal class OrbGlyphTransitionRenderer {
         }
 
         if (nowNs >= request.deadlineNs && prewarmResult.get() == null) {
-            bridge.cancel("PREWARM_TIMEOUT:${PREWARM_TIMEOUT_MS}ms")
+            bridge.cancel("PREWARM_TIMEOUT:${prewarmTimeoutBudgetMs}ms")
         }
         bridge.serviceOne(captureOnGlThread, pollReadbacks)
         val completed = prewarmResult.getAndSet(null)
@@ -3096,6 +3096,16 @@ internal class OrbGlyphTransitionRenderer {
 
     companion object {
         const val PREWARM_TIMEOUT_MS = 90_000L
+
+        /**
+         * Effective T0 prewarm deadline.
+         *
+         * [PREWARM_TIMEOUT_MS] is the production contract and the floor: a build input can raise it
+         * for software-GLES CI sessions, but nothing can lower it. Raising the deadline never
+         * relaxes the 5 s READY product target - that is measured, not derived from this budget.
+         */
+        val prewarmTimeoutBudgetMs: Long
+            get() = BuildConfig.ORB_GLYPH_PREWARM_TIMEOUT_MS.coerceAtLeast(PREWARM_TIMEOUT_MS)
         /**
          * 21 legacy programs + `OrbGlyph.StrokeCrystal`, which renders the 43 authored stroke meshes.
          * The count is raised, never lowered: every program is still admitted before READY.
