@@ -800,12 +800,19 @@ class OrbGlyphP0R1_2Api36RoundTest {
      * results" is transient; retry on a fresh call. Every frame still goes through the real
      * device screenshot path - no synthetic image is ever substituted.
      */
-    private fun takeScreenshotWithRetry(device: UiDevice, file: File, attempts: Int = 5): Boolean {
+    private fun takeScreenshotWithRetry(device: UiDevice, file: File, attempts: Int = 3): Boolean {
+        // UIAutomator's takeScreenshot uses a fixed ~4 s UiAutomation timeout that repeatedly
+        // fails under swangle's software-GLES compositor at 540x960 ("Timed out waiting for
+        // screenshot results"). The native `screencap` shell command uses a different capture
+        // path and is reliable here. Try it first, then fall back to UIAutomator.
         repeat(attempts) { index ->
+            file.delete()
+            device.executeShellCommand("screencap -p > '" + file.absolutePath + "'")
+            if (file.isFile && file.length() > 0L) return true
             if (device.takeScreenshot(file)) return true
             if (index < attempts - 1) Thread.sleep(800L)
         }
-        return false
+        return file.isFile && file.length() > 0L
     }
 
     private fun captureAtRuntimeOffset(
