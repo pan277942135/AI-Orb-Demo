@@ -390,6 +390,11 @@ jobs:
         if: always()
         run: |
           set +e
+          # ubuntu-24.04 hosted image does not always ship ffmpeg. imageio-ffmpeg provides a
+          # self-contained static binary via pip; use it when no system ffmpeg is present.
+          .venv/bin/python -m pip install --disable-pip-version-check imageio-ffmpeg >/dev/null 2>&1
+          PY=.venv/bin/python
+          [ -x "$PY" ] || PY=python3
           diag_out="api36-evidence/screenrecord-diagnostic"
           mkdir -p "$diag_out"
           echo '{"status":"NO_SCREENRECORD","label":"DIAGNOSTIC_ONLY","environment":"SOFTWARE_GLES_SWIFTSHADER_RECORDING"}' \
@@ -402,7 +407,7 @@ jobs:
               # uncertain, so use 0 and rely on the dense grid to locate the six phases visually.
               offset=0
               [ "$round" = "round_05" ] && offset=1000
-              python3 tools/tab3_transition/extract_screenrecord_keyframes.py \
+              "$PY" tools/tab3_transition/extract_screenrecord_keyframes.py \
                 --mp4 "$mp4" --out "$diag_out/${round}" --round "$round" \
                 --t0-offset-ms "$offset" --fps 5 --duration-ms 6000 \
                 --sha-source "$GITHUB_SHA" \

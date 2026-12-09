@@ -60,9 +60,29 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def resolve_ffmpeg() -> str | None:
+    """System ffmpeg, else the static binary bundled by imageio-ffmpeg (pip)."""
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg  # type: ignore
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
+
+
+def resolve_ffprobe() -> str | None:
+    found = shutil.which("ffprobe")
+    if found:
+        return found
+    # imageio-ffmpeg ships only ffmpeg, not ffprobe; probe via ffmpeg -i instead.
+    return None
+
+
 def probe(mp4: Path) -> dict:
-    ffprobe = shutil.which("ffprobe")
-    info = {"ffprobe": ffprobe, "available": ffprobe is not None}
+    ffprobe = resolve_ffprobe()
+    info = {"ffprobe": ffprobe, "ffmpeg": resolve_ffmpeg(), "available": resolve_ffmpeg() is not None}
     if ffprobe:
         result = subprocess.run(
             [ffprobe, "-v", "error", "-show_entries",
@@ -79,7 +99,7 @@ def probe(mp4: Path) -> dict:
 
 
 def extract_frame(mp4: Path, at_ms: int, dest: Path) -> bool:
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = resolve_ffmpeg()
     if not ffmpeg:
         return False
     dest.parent.mkdir(parents=True, exist_ok=True)
