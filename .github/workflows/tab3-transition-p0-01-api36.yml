@@ -379,6 +379,39 @@ jobs:
             --session-id "candidate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --boot-timeout-seconds 600 --workload-timeout-seconds 9000 -- \
             bash "$GITHUB_WORKSPACE/tools/tab3_transition/run_api36_candidate_session.sh"
+      - name: Extract DIAGNOSTIC_ONLY keyframes from animation screenrecordings
+        # Software-GLES cannot return a device screenshot, but Android screenrecord captures
+        # the real animation. Extract diagnostic frames for visual guidance. These are labelled
+        # DIAGNOSTIC_ONLY / SOFTWARE_GLES_SWIFTSHADER_RECORDING and are NEVER a formal visual PASS.
+        id: screenrecord_diag
+        if: always() && steps.candidate_session.outcome == 'success'
+        run: |
+          set +e
+          diag_out="api36-evidence/screenrecord-diagnostic"
+          mkdir -p "$diag_out"
+          echo '{"status":"NO_SCREENRECORD","label":"DIAGNOSTIC_ONLY","environment":"SOFTWARE_GLES_SWIFTSHADER_RECORDING"}' \
+            > "$diag_out/EXTRACTION_SUMMARY.json"
+          found=0
+          for round in round_04 round_05; do
+            mp4="api36-evidence/current/${round}/screenrecord.mp4"
+            if [ -s "$mp4" ]; then
+              # round_05 sleeps 1000 ms after recording starts before the click; round_04 t0 is
+              # uncertain, so use 0 and rely on the dense grid to locate the six phases visually.
+              offset=0
+              [ "$round" = "round_05" ] && offset=1000
+              python3 tools/tab3_transition/extract_screenrecord_keyframes.py \
+                --mp4 "$mp4" --out "$diag_out/${round}" --round "$round" \
+                --t0-offset-ms "$offset" --fps 5 --duration-ms 6000 \
+                --sha-source "$GITHUB_SHA" \
+                > "$diag_out/${round}_stdout.json" 2>&1
+              status=$?
+              echo "round=$round exit=$status mp4=$mp4"
+              [ "$status" -eq 0 ] && found=$((found + 1))
+            fi
+          done
+          echo "diagnostic_screenrecord_frames_extracted=$found"
+          set -e
+
       - name: Validate real GLES captures and derive resident unions
         if: always() && steps.baseline_session.outcome == 'success' && steps.candidate_session.outcome == 'success'
         id: process_gpu_evidence
