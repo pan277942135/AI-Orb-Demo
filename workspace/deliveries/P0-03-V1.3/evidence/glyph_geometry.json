@@ -1,0 +1,30 @@
+{
+  "canvasWidth": 347,
+  "canvasHeight": 189,
+  "glyphBounds": [
+    336,
+    38,
+    683,
+    227
+  ],
+  "glyphBoundsWidth": 347,
+  "glyphBoundsHeight": 189,
+  "glyphBoundsAspect": 1.835978835978836,
+  "aspectRatioField": 0.5446686148643494,
+  "activePixelCount": 16307,
+  "canvasCoverage": 0.24864675296951955,
+  "inkBBox": [
+    13,
+    13,
+    334,
+    175
+  ],
+  "inkWidth": 322,
+  "inkHeight": 163,
+  "inkAspect": 1.9754601226993864,
+  "skeletonSampleCount": 1335,
+  "fillSampleCount": 16307,
+  "strokeProgressPresent": true,
+  "strokeWidth": 12.779295921325684,
+  "coverageStatus": "FULL"
+}
