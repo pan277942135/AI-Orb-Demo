@@ -3,7 +3,7 @@
   "goalId": "AI_ORB_WATER_WORLD_HIGH_FIDELITY_AUTONOMOUS_DELIVERY_V3_1",
   "goalVersion": "3.1",
   "status": "AUTONOMOUS_REPAIR_IN_PROGRESS",
-  "updatedAt": "2026-12-10T21:38:07Z",
+  "updatedAt": "2026-12-10T21:51:43Z",
   "repository": "pan277942135/AI-Orb-Demo",
   "branch": "main",
   "initialMainSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
@@ -37,11 +37,11 @@
     },
     "A07_ProductionRendererRun": {
       "status": "PASS",
-      "evidence": "Production Renderer launch and GLES capture have been exercised on API36 x86_64 swangle, but a complete candidate pass is not established. Historical Main 529703e failed at round_04 and exact-head 613d9f2 surfaced T0_PRESENT_TIMEOUT:1000ms. Intermediate 270de5e passed pinned baseline D1-D4 but failed the six candidate gates at round_04 GPU_CAPTURE (INSTRUMENTATION_INCOMPLETE after GPU_CAPTURE_PROGRESS; live log reported TRANSITION_TIMEOUT:state=null). Exact-code-head 3551a006 passed D1-D4 and is still running the six candidate gates."
+      "evidence": "Production Renderer launch and GLES capture have been exercised on API36 x86_64 swangle, but no complete candidate pass is established. Historical Main 529703e failed at round_04; exact-head 613d9f2 surfaced T0_PRESENT_TIMEOUT:1000ms; intermediate 270de5e failed round_04 GPU_CAPTURE. Exact-code-head 3551a006 passed pinned baseline D1-D4, but its six-gate candidate step has now failed; diagnostic keyframe extraction completed, and the full job is still running its Debug unit suite/E05 and reports. The final failure stage and root cause await job completion/log review."
     },
     "A08_ProductionFrameCapture": {
       "status": "BLOCKED",
-      "evidence": "The 270de5e run generated round and diagnostic artifacts, but no production frame bundle has been locally reviewed. The exact-head 3551a006 candidate capture remains active; no current production frame bundle is visually reviewed."
+      "evidence": "Exact-head 3551a006 API36 candidate failed; diagnostic keyframe extraction step completed, but no production frame bundle is locally available for direct review. The final job and artifact upload are still running. Historical and intermediate production captures remain in GitHub artifacts that cannot be locally reviewed under the current egress policy."
     },
     "A09_CapturedFrameReview": {
       "status": "BLOCKED",
@@ -53,11 +53,11 @@
     },
     "A11_RepeatedInputAndLifecycle": {
       "status": "NOT_RUN",
-      "evidence": "The 270de5e candidate failed at round_04 GPU_CAPTURE before completing the six-gate sequence; its Tab2 Android test suite also had source-capture prewarm failures. The exact-head 3551a006 Tab2 retry and Tab3 candidate run are still active, so repeated-input and lifecycle acceptance remains unestablished."
+      "evidence": "The 270de5e candidate failed at round_04 before completing the six-gate sequence. Exact-head 3551a006 candidate gate step has also failed, with final failure details pending after job completion. No repeated-input/lifecycle acceptance is established."
     },
     "A12_EvidenceExport": {
       "status": "BLOCKED",
-      "evidence": "Exact-head Work 1.6 software evidence is uploaded (artifact 16456649007). The 270de5e API36 runs uploaded diagnostic/final evidence artifacts (Tab3 artifacts 16458736903, 16458347191 and 16458262164; Tab2 artifact 16457507270), but their contents are not locally accessible and the candidate failed. Complete V3.1 Evidence still requires successful exact-head API36 records and locally reviewable production frames."
+      "evidence": "Exact-head Work 1.6 software evidence is uploaded (artifact 16456649007). The 270de5e API36 run uploaded diagnostic/final artifacts, but those contents are not locally accessible and the candidate failed. Exact-head 3551a006 candidate diagnostics extraction completed; final reports and artifact upload are still running. Complete V3.1 Evidence remains incomplete and production frames are not locally reviewable."
     },
     "A13_DownloadableApk": {
       "status": "BLOCKED",
@@ -99,7 +99,7 @@
   "mainShaAtLastReview": "3551a006f8f0b60af64dbc082ed93df311db4481",
   "latestExactHeadCi": {
     "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
-    "verifiedAt": "2026-12-10T21:38:07Z",
+    "verifiedAt": "2026-12-10T21:51:43Z",
     "runs": [
       {
         "name": "V3.2 final closure",
@@ -141,8 +141,8 @@
       {
         "name": "Tab3 API36 GPU mask acceptance",
         "runId": 48646402679,
-        "status": "BASELINE_PASS_CANDIDATE_IN_PROGRESS",
-        "detail": "Pinned baseline D1-D4 passed; exact-head six business-gate candidate session is active."
+        "status": "CANDIDATE_SIX_GATES_FAILED_FINAL_JOB_STEPS_RUNNING",
+        "detail": "Pinned baseline D1-D4 passed. Exact-head candidate six-gate step failed; diagnostic keyframe extraction completed; full Debug unit suite/E05 and report/archive steps are still running, so full job logs and final artifact metadata are pending."
       }
     ],
     "artifacts": [
@@ -166,7 +166,7 @@
         "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
         "tab3RunId": 48646402679,
         "tab3JobId": 149509627632,
-        "tab3Status": "BASELINE_PASS_CANDIDATE_IN_PROGRESS",
+        "tab3Status": "CANDIDATE_STEP_FAILED_FINAL_JOB_STEPS_RUNNING",
         "tab2RunId": 48646402925,
         "tab2JobId": 149518533468,
         "tab2Status": "API36_RETRY_IN_PROGRESS"

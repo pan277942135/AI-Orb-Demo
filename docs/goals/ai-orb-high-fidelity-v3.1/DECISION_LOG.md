@@ -41,3 +41,10 @@
 - Intermediate 270de5e Tab2 API36 job 149501798289 completed FAIL with 8/19 AndroidTest failures: six prewarm/source `PROJECTED_COVERAGE_MASK` capture timeouts, `PHOTO_PICKER_TEST_IMAGE_NOT_FOUND`, and `DIRECT_ACTIVITY_READY_TIMEOUT`. Its strict Main build/test/lint/APK/configuration-cache job passed. Diagnostic artifact 16457507270 is metadata-recorded only.
 - Exact-code-head 3551a006 Tab2 retry (job 149518533468) and Tab3 candidate session (job 149509627632) remain active at this update. Do not treat the older 270de5e failures as exact-head results.
 - Next entry: poll both 3551 jobs, inspect the completed exact-head failure or success evidence, and update the Goal state before making code changes. Keep all L2 visual gates open until production frames are directly viewable and reviewed.
+
+
+### Exact-head 3551 candidate-step update — 2026-12-10 21:51 UTC
+
+- Tab3 run 48646402679 job 149509627632: pinned baseline D1-D4 passed; the exact-head six-gate candidate step has failed. The DIAGNOSTIC_ONLY keyframe extraction step completed successfully. The full Debug unit suite/E05 and final report/archive steps are still running, so exact failed round/stage/root cause and final artifact metadata are not yet available through completed job logs.
+- Tab2 run 48646402925 job 149518533468 remains in the API36 acceptance step after successful strict Main build/test/lint/APK/configuration-cache checks.
+- Next entry: wait for both jobs to finish, fetch the completed job logs and artifact metadata, then update the exact candidate failure evidence before changing code. No L2 visual PASS or Goal completion is inferred.

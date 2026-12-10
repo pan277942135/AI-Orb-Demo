@@ -29,8 +29,8 @@
     "apkArtifactId": 16456698949,
     "apkSizeBytes": 45316369,
     "apk": "EXACT_CODE_HEAD_WORK16_DEBUG_APK; locally materialized and ARM64/device installability not verified",
-    "status": "BUILD_PASS_API36_TAB2_RETRY_AND_TAB3_CANDIDATE_PENDING",
-    "evidence": "Work 1.6 run 48646402834 built and signer/asset-verified APK; Tab2 run 48646402925 has a fresh API36 retry active after initial emulator disconnect; Tab3 run 48646402679 passed baseline D1-D4 and is still running the six candidate gates."
+    "status": "CANDIDATE_FAILED_TAB3_FINAL_JOB_STEPS_PENDING_TAB2_RETRY_IN_PROGRESS",
+    "evidence": "Work 1.6 run 48646402834 built and signer/asset-verified APK; Tab2 run 48646402925 fresh API36 retry is active. Tab3 run 48646402679 passed pinned baseline D1-D4 but its exact-head six-gate candidate step failed; diagnostic keyframe extraction succeeded, while final unit-suite/E05/report steps are still running. Failure details and artifacts await job completion."
   },
   "admissionMainSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
   "currentCodeMainAtReview": "3551a006f8f0b60af64dbc082ed93df311db4481",
