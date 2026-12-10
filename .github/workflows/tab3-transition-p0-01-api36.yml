@@ -415,10 +415,61 @@ jobs:
                       junit = ET.parse(junit_path).getroot()
                       for test in junit.iter("testcase"):
                           for issue in list(test.findall("failure")) + list(test.findall("error")):
-                              detail = (issue.get("message") or (issue.text or "").strip()).replace("\n", " ")
-                              summary.append(f"- JUnit `{test.get('classname', '')}#{test.get('name', '')}`: `{detail[:800]}`")
+                              parts = [issue.get("message") or "", issue.text or ""]
+                              detail = " | ".join(part.strip().replace("\n", " ") for part in parts if part.strip())
+                              summary.append(f"- JUnit `{test.get('classname', '')}#{test.get('name', '')}`: `{detail[-2400:]}`")
                   except (OSError, ET.ParseError) as error:
                       summary.append(f"- JUnit parse error: `{error}`")
+              result_path = round_dir / "instrumentation.log.result.json"
+              if result_path.is_file():
+                  try:
+                      result = json.loads(result_path.read_text(encoding="utf-8"))
+                      result_fields = ("failureClassification", "adbExitCode", "expectedTests", "completedTests",
+                                       "failedTests", "incompleteTests", "orphanTerminalStatuses",
+                                       "instrumentationTerminalCodes", "instrumentationTerminalStatusValid",
+                                       "emulatorProcessAliveAfterRun")
+                      compact = {key: result[key] for key in result_fields if key in result}
+                      summary.append(f"- Instrumentation receipt: `{json.dumps(compact, ensure_ascii=False, sort_keys=True)}`")
+                  except (OSError, ValueError) as error:
+                      summary.append(f"- Instrumentation receipt unreadable: `{error}`")
+              for json_name, keys in (
+                  ("transition_capture_progress.json", ("status", "currentStatus", "completedCount", "completedCaptureCount",
+                   "expectedCaptureCount", "totalCaptureCount", "failedCaptureCount", "currentCaptureId", "error")),
+                  ("prewarm_runtime_manifest.json", ("status", "state", "completedCaptureCount", "totalCaptureCount",
+                   "completedNonVolumeGpuMaskCaptureCount", "completedCoreVolumeGpuSliceCaptureCount", "failedCaptureCount",
+                   "errorCode", "errorMessage")),
+              ):
+                  receipt_path = round_dir / json_name
+                  if not receipt_path.is_file():
+                      continue
+                  try:
+                      receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+                      compact = {key: receipt[key] for key in keys if key in receipt}
+                      summary.append(f"- `{json_name}`: `{json.dumps(compact, ensure_ascii=False, sort_keys=True)}`")
+                  except (OSError, ValueError) as error:
+                      summary.append(f"- `{json_name}` unreadable: `{error}`")
+              diagnostics_path = round_dir / "transition_runtime_diagnostics.json"
+              if diagnostics_path.is_file():
+                  try:
+                      diagnostics = json.loads(diagnostics_path.read_text(encoding="utf-8"))
+                      metric_names = ("clickToGlyphReadyMs", "clickToReadyBundleMs", "clickToT0CommitMs",
+                                      "clickToRunningMs", "freezeToRunningMs")
+                      metrics = {key: diagnostics[key] for key in metric_names if key in diagnostics}
+                      if metrics:
+                          summary.append(f"- Runtime timing metrics: `{json.dumps(metrics, sort_keys=True)}`")
+                      events = diagnostics.get("events", [])
+                      relevant = [event for event in events if isinstance(event, dict) and any(
+                          marker in str(event.get("event", "")) for marker in
+                          ("TRIGGER", "GLYPH_CPU", "READY", "T0", "RUNNING", "FAILED", "CAPTURE", "PREWARM")
+                      )]
+                      for event in relevant[-24:]:
+                          fields = ("event", "timestampEpochMs", "elapsedFromClickMs", "presentedFrameId",
+                                    "errorCode", "errorDetail", "clickToReadyDurationNs", "readyToFreezeDurationNs",
+                                    "freezeToRunningDurationNs")
+                          compact = {key: event[key] for key in fields if key in event}
+                          summary.append(f"- Runtime event: `{json.dumps(compact, ensure_ascii=False, sort_keys=True)}`")
+                  except (OSError, ValueError, TypeError) as error:
+                      summary.append(f"- Runtime diagnostics unreadable: `{error}`")
               for log_name in ("instrumentation.log", "logcat_all.txt"):
                   log_path = round_dir / log_name
                   if not log_path.is_file():
@@ -427,12 +478,25 @@ jobs:
                       lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
                   except OSError:
                       continue
-                  markers = ("T0_PRESENT", "GPU_CAPTURE", "FATAL EXCEPTION", "ANR", "AssertionError",
-                             "INSTRUMENTATION_RESULT: shortMsg", "INSTRUMENTATION_RESULT: longMsg", "INSTRUMENTATION_FAILED")
+                  markers = ("T0_PRESENT", "GPU_CAPTURE", "FATAL EXCEPTION", "ANR", "AssertionError", "Exception",
+                             "INSTRUMENTATION_STATUS: stack=", "INSTRUMENTATION_RESULT:", "INSTRUMENTATION_FAILED",
+                             "AndroidRuntime", "InputDispatcher", "lowmemorykiller", "Fatal signal", "EGL_BAD",
+                             "GL_CONTEXT_LOST", "BLASTSyncEngine", "ActivityTaskManager")
                   selected = [line.strip() for line in lines if any(marker in line for marker in markers)]
                   if selected:
                       summary.append(f"- `{log_name}` failure lines:")
                       summary.extend(f"  - `{line[-800:]}`" for line in selected[-30:])
+              anr_path = round_dir / "crash_tombstones" / "lastanr.txt"
+              if anr_path.is_file():
+                  try:
+                      anr_lines = anr_path.read_text(encoding="utf-8", errors="replace").splitlines()
+                      selected_anr = [line.strip() for line in anr_lines if any(marker in line for marker in
+                                      ("ANR in ", "Input dispatching timed out", "Reason:", "Subject:", "Cmd line:"))]
+                      if selected_anr:
+                          summary.append("- Last ANR receipt:")
+                          summary.extend(f"  - `{line[-800:]}`" for line in selected_anr[-20:])
+                  except OSError as error:
+                      summary.append(f"- Last ANR receipt unreadable: `{error}`")
               summary.append("")
           if failed_rounds == 0:
               summary.append("No failed round metadata was recorded.")
