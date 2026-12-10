@@ -149,7 +149,8 @@ internal data class TransitionReadyBundle(
         passedGateNames == OrbGlyphReadyBundleGate.gateNames &&
         lineageReceipt.attemptId == attemptId &&
         TransitionReadyBundleCpuContract.isValid(sources, glyph, particleData, lineageReceipt, request.visualExecutionResources) &&
-        shaderReadinessReceipts.size == 21 &&
+        shaderReadinessReceipts.size == OrbGlyphShaderIdentity.COUNT &&
+        shaderReadinessReceipts.map { it.programLabel }.toSet() == OrbGlyphShaderIdentity.ALL_LABELS.toSet() &&
         shaderReadinessReceipts.all { it.isReady && it.glContextGeneration == currentGlContextGeneration } &&
         gpuResources.isValid
 }

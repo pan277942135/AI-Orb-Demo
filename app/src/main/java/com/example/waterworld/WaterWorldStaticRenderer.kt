@@ -21,6 +21,7 @@ import com.example.waterworld.transition.TransitionAssetFingerprintRegistry
 import com.example.waterworld.transition.TransitionAssetStageCache
 import com.example.waterworld.transition.TransitionWorkerPool
 import com.example.waterworld.transition.OrbGlyphVisualExecutionResources
+import com.example.waterworld.transition.OrbGlyphShaderIdentity
 import com.example.orb.gl.ShaderProgramReadinessReceipt
 import com.example.orb.v3.OrbV3AssetPathResolver
 import com.example.orb.v3.OrbWebpAssetLoader
@@ -2527,8 +2528,8 @@ internal class WaterWorldStaticRenderer(
     }
 
     internal companion object {
-        /** 21 legacy programs + OrbGlyph.StrokeCrystal (P0-3 real stroke geometry). */
-        private const val REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT = 22
+        /** Authoritative 22-program list shared with admission, G21, ReadyBundle and evidence. */
+        private val REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT: Int get() = OrbGlyphShaderIdentity.COUNT
         private const val MAX_SHADER_ADMISSION_OPERATIONS_PER_SERVICE = 64
         private val NEXT_GL_CONTEXT_GENERATION = AtomicLong(0L)
         private val ENVIRONMENT_KEEP_DRAW_IDS = buildSet {

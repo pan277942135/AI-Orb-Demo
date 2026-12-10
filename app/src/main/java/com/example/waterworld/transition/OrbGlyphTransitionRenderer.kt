@@ -1629,15 +1629,20 @@ internal class OrbGlyphTransitionRenderer {
                                 request.species.speciesKey == "crucian_carp",
                             ) },
                             {
-                                val resources = checkNotNull(request.visualExecutionResources) {
-                                    "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING"
+                                // The 43 authored crucian stroke meshes are a species-specific asset.
+                                // Only the crucian carp may upload them; other species form their
+                                // Chinese glyph through the generic glyph-mask path in finalGlyphRenderer.
+                                if (request.species.speciesKey == CRUCIAN_CARP_SPECIES_KEY) {
+                                    val resources = checkNotNull(request.visualExecutionResources) {
+                                        "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING"
+                                    }
+                                    strokeMeshRenderer.upload(
+                                        resources.requireForCrucian(),
+                                        resources.crucianStrokeFormationStartMs,
+                                        resources.crucianStrokeFormationEndMs,
+                                    )
+                                    check(strokeMeshRenderer.hasUploadedMeshes) { "GLYPH_STROKE_MESH_UPLOAD_FAILED" }
                                 }
-                                strokeMeshRenderer.upload(
-                                    resources.requireForCrucian(),
-                                    resources.crucianStrokeFormationStartMs,
-                                    resources.crucianStrokeFormationEndMs,
-                                )
-                                check(strokeMeshRenderer.hasUploadedMeshes) { "GLYPH_STROKE_MESH_UPLOAD_FAILED" }
                             },
                         ),
                         rollback = ::releaseAttemptGpuResources,
@@ -1724,20 +1729,30 @@ internal class OrbGlyphTransitionRenderer {
                         "G15_ENERGY_STREAMS_38" to (particleData.streams.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT),
                         "G16_ATLAS_GPU_READY" to (objectDissolveRenderer.hasUploadedAtlas && gpuReceipt.atlasTextureIds.all { it > 0 } && gpuReceipt.dissolveProgramId > 0),
                         "G17_PARTICLE_GPU_READY" to (particleRenderer.hasUploadedBuffer && gpuReceipt.particleVaoId > 0 && gpuReceipt.particleBufferId > 0 && gpuReceipt.particleProgramId > 0),
-                        "G18_STREAM_GPU_READY" to (energyStreamRenderer.hasUploadedStreams && energyStreamRenderer.uploadedStreamCount == 38 &&
-                            energyStreamRenderer.uploadedInstanceCount == 38 && energyStreamRenderer.uploadedPathCount == 15 &&
-                            energyStreamRenderer.uploadedAccentPathIds.contains("GOLD_FLOW_03") &&
+                        "G18_STREAM_GPU_READY" to (energyStreamRenderer.hasUploadedStreams &&
+                            energyStreamRenderer.uploadedStreamCount == OrbGlyphEnergyIdentity.SOURCE_GROUPS &&
+                            energyStreamRenderer.uploadedBoundInstanceCount == OrbGlyphEnergyIdentity.SOURCE_BOUND_INSTANCES &&
+                            energyStreamRenderer.uploadedInstanceCount == OrbGlyphEnergyIdentity.TOTAL_DRAW_INSTANCES &&
+                            energyStreamRenderer.uploadedBoundPathCount == OrbGlyphEnergyIdentity.BOUND_PATHS &&
+                            energyStreamRenderer.uploadedPathCount == OrbGlyphEnergyIdentity.UNIQUE_PATHS &&
+                            energyStreamRenderer.uploadedAccentPathIds == listOf(OrbGlyphEnergyIdentity.ACCENT_PATH_ID) &&
                             gpuReceipt.streamVaoId > 0 && gpuReceipt.streamBufferId > 0 && gpuReceipt.streamProgramId > 0),
                         "G19_GLYPH_GPU_READY" to (finalGlyphRenderer.hasTexture && gpuReceipt.glyphTextureId > 0 && gpuReceipt.glyphProgramId > 0),
                         "G22_GLYPH_STROKE_MESH_READY" to (
-                            strokeMeshRenderer.hasUploadedMeshes &&
-                                strokeMeshRenderer.uploadedStrokeCount == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT &&
-                                strokeMeshRenderer.uploadedProgramId > 0 && strokeMeshRenderer.uploadedVaoId > 0 &&
-                                strokeMeshRenderer.uploadedIndexBufferId > 0
+                            if (request.species.speciesKey == CRUCIAN_CARP_SPECIES_KEY) {
+                                strokeMeshRenderer.hasUploadedMeshes &&
+                                    strokeMeshRenderer.uploadedStrokeCount == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT &&
+                                    strokeMeshRenderer.uploadedProgramId > 0 && strokeMeshRenderer.uploadedVaoId > 0 &&
+                                    strokeMeshRenderer.uploadedIndexBufferId > 0
+                            } else {
+                                // Non-crucian species form glyphs from their own text mask via the
+                                // generic path; the crucian-only stroke mesh must NOT be reused.
+                                finalGlyphRenderer.hasTexture && !strokeMeshRenderer.hasUploadedMeshes
+                            }
                             ),
                         "G20_ENVIRONMENT_PROGRAMS_DEADLINE_AND_LIVE_ATTEMPT" to (
                             environmentReadyForAttempt && gpuReceipt.environmentFramebufferId > 0 && gpuReceipt.environmentTextureId > 0 &&
-                                gpuReceipt.renderGraphProgramIds.size == 12 && gpuReceipt.renderGraphProgramIds.all { it > 0 } &&
+                                gpuReceipt.renderGraphProgramIds.size == OrbGlyphShaderIdentity.CORE_COUNT && gpuReceipt.renderGraphProgramIds.all { it > 0 } &&
                                 EGL14.eglGetCurrentContext() != EGL14.EGL_NO_CONTEXT &&
                                 controller.preparationRemainingMs(nowNs) > 0L && isCurrentAttempt(request)
                             ),
@@ -1894,7 +1909,9 @@ internal class OrbGlyphTransitionRenderer {
                     pointAlpha = frame.particleAlpha,
                 )
             }
-            if (frame.elapsedMs >= 1210f || frame.glyphCompletionProgress > 0.001f) {
+            if ((frame.elapsedMs >= 1210f || frame.glyphCompletionProgress > 0.001f) &&
+                activeRequest?.species?.speciesKey == CRUCIAN_CARP_SPECIES_KEY
+            ) {
                 strokeMeshRenderer.draw(
                     canvasSize = pool.fullSize.toFloat(),
                     targetRect = checkNotNull(activeTargetRect),
@@ -1929,8 +1946,11 @@ internal class OrbGlyphTransitionRenderer {
                         "feedbackAssertionPassed" to true,
                         "glyphDrawn" to (frame.glyphCompletionProgress > 0.001f),
                         "crystalMaterialActive" to finalGlyphRenderer.isCrucianMaterialActive,
-                        "uploadedPathCount" to energyStreamRenderer.uploadedPathCount,
+                        "sourceGroupCount" to energyStreamRenderer.uploadedStreamCount,
+                        "uploadedBoundInstanceCount" to energyStreamRenderer.uploadedBoundInstanceCount,
                         "uploadedInstanceCount" to energyStreamRenderer.uploadedInstanceCount,
+                        "uploadedBoundPathCount" to energyStreamRenderer.uploadedBoundPathCount,
+                        "uploadedPathCount" to energyStreamRenderer.uploadedPathCount,
                         "uploadedAccentPathIds" to energyStreamRenderer.uploadedAccentPathIds,
                     ),
                 )
@@ -3123,10 +3143,12 @@ internal class OrbGlyphTransitionRenderer {
         val prewarmTimeoutBudgetMs: Long
             get() = BuildConfig.ORB_GLYPH_PREWARM_TIMEOUT_MS.coerceAtLeast(PREWARM_TIMEOUT_MS)
         /**
-         * 21 legacy programs + `OrbGlyph.StrokeCrystal`, which renders the 43 authored stroke meshes.
-         * The count is raised, never lowered: every program is still admitted before READY.
+         * Authoritative production shader count, shared by prewarm, admission, G21, ReadyBundle and
+         * evidence export. Do not introduce a separate "21" constant: all 22 programs (including the
+         * 43-stroke crystal program behind G22) are admitted before READY.
          */
-        private const val REQUIRED_SHADER_PROGRAM_COUNT = 22
+        private val REQUIRED_SHADER_PROGRAM_COUNT: Int get() = OrbGlyphShaderIdentity.COUNT
+        private const val CRUCIAN_CARP_SPECIES_KEY = "crucian_carp"
         private const val STROKE_OPACITY_START_MS = 1210f
         private const val FINAL_EVIDENCE_DEADLINE_MS = 90_000L
         private const val STATUS_NOTIFICATION_INTERVAL_NS = 250_000_000L

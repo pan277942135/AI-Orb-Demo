@@ -56,17 +56,30 @@ internal class OrbGlyphEnergyStreamRenderer {
     private var uploadedDepthRange = 1f
     private var accentStreams: List<TransitionEnergyStream> = emptyList()
 
+    /**
+     * True when the complete production draw set is uploaded: 38 source-bound instances + 1 accent
+     * instance = 39 draw instances, with valid GL objects. Must not be conflated with the 38
+     * source groups (G15).
+     */
     val hasUploadedStreams: Boolean
-        get() = instances.size == TransitionSourceRegistry.PARTICLE_GROUP_COUNT &&
-            instances.isNotEmpty() && vaoId != 0 && vboId != 0 && iboId != 0
+        get() = instances.size == OrbGlyphEnergyIdentity.TOTAL_DRAW_INSTANCES &&
+            instances.count { it.isAccent } == OrbGlyphEnergyIdentity.ACCENT_INSTANCES &&
+            vaoId != 0 && vboId != 0 && iboId != 0
 
+    /** Number of source groups (must be 38). */
     val uploadedStreamCount: Int get() = streams.size
 
-    /** Number of independent production draw instances (must be 38). */
+    /** Number of source-bound draw instances (must be 38). */
+    val uploadedBoundInstanceCount: Int get() = instances.count { !it.isAccent }
+
+    /** Total draw instances submitted to GL: 38 source-bound + 1 accent = 39. */
     val uploadedInstanceCount: Int get() = instances.size
 
-    /** Number of distinct authored path templates referenced by those instances (must be 15). */
-    val uploadedPathCount: Int get() = uniquePathCount
+    /** Distinct authored paths bound by source groups (must be 14). */
+    val uploadedBoundPathCount: Int get() = uniquePathCount
+
+    /** Complete unique authored paths: 14 bound + 1 accent = 15. */
+    val uploadedPathCount: Int get() = uniquePathCount + accentStreams.size
 
     val uploadedVaoId: Int get() = vaoId
     val uploadedBufferId: Int get() = vboId
