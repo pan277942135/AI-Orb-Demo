@@ -1,7 +1,7 @@
 {
   "schemaVersion": "ai-orb-evidence-index/1.0",
   "goalId": "AI_ORB_WATER_WORLD_HIGH_FIDELITY_AUTONOMOUS_DELIVERY_V3_1",
-  "candidateSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
+  "candidateSha": "506502e31df0a8e1797065b93d6708833ae968bb",
   "evidence": [
     {
       "id": "REF-001",
@@ -39,6 +39,135 @@
         "G22"
       ],
       "status": "HISTORICAL_ONLY_GPU_VISUAL_UNVERIFIED"
+    },
+    {
+      "id": "CI-506-EXACT-HEAD",
+      "type": "github-actions-exact-head-matrix",
+      "candidateSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48585957652",
+      "relatedRuns": {
+        "v32Closure": 48585957561,
+        "work3Dynamic": 48585957129,
+        "work3Core3d": 48585957156,
+        "work311": 48585956963,
+        "work32": 48585957411,
+        "work16": 48585957162,
+        "tab2": 48585957221,
+        "tab3": 48585957652
+      },
+      "gates": [
+        "G05",
+        "G07",
+        "G15",
+        "G19",
+        "G21",
+        "G22",
+        "G23",
+        "G24"
+      ],
+      "status": "PARTIAL_WITH_TAB2_AND_TAB3_FAILURES",
+      "note": "Six subflows passed. Tab2 failed only its second-run configuration-cache reuse probe after a successful first build/test/lint/APK task. Tab3 reached candidate round_04 GPU_CAPTURE after GPU_CAPTURE_PROGRESS, then stopped; L2 visual acceptance remains unverified."
+    },
+    {
+      "id": "ART-TAB2-506-REPORTS",
+      "type": "gradle-build-test-reports-zip",
+      "candidateSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+      "artifactId": 16425825370,
+      "archiveSha256": "ed29a84cb7bb7300266c6a63ba311aba5f7f741e78f196897e10ce34594ad181",
+      "bytes": 241004,
+      "renderer": "GitHub Actions ubuntu-24.04",
+      "gates": [
+        "G22",
+        "G23"
+      ],
+      "status": "AVAILABLE_NOT_LOCALLY_REVIEWED",
+      "note": "Gradle report artifact; second-run invalidation reason is visible in exact-head Actions job log."
+    },
+    {
+      "id": "ART-TAB3-506-DEBUG-APK",
+      "type": "android-debug-apk-artifact-zip",
+      "candidateSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+      "artifactId": 16428830095,
+      "artifactSha256": "db4b0c1f986270490a95c979b984fd7daeecc0b074d6e43f0a2dce6cd78578c8",
+      "artifactBytes": 45130344,
+      "apkSha256": "e872bc4e48aa312f282031ea465262fed58c9c9f65ef5944319fd7e6c9a22150",
+      "renderer": "API36 x86_64 swangle candidate session",
+      "gates": [
+        "G23"
+      ],
+      "status": "DEBUG_BUILD_SIGNED_AND_EMULATOR_INSTALLED; ARM64_AND_HUAWEI_PENDING",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48585957652"
+    },
+    {
+      "id": "ART-TAB3-506-COMPACT-DIAGNOSTICS",
+      "type": "api36-candidate-diagnostic-review-zip",
+      "candidateSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+      "artifactId": 16428905078,
+      "artifactSha256": "e5950591344c6b5f1d5be4a723bc022c177f89311b4c8992c2d62f7c3a3a5830",
+      "artifactBytes": 491599,
+      "renderer": "API36 x86_64 swangle",
+      "gates": [
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G07",
+        "G09",
+        "G11",
+        "G12",
+        "G24"
+      ],
+      "status": "AVAILABLE_NOT_REVIEWED_FILE_SERVICE_BLOCKED",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48585957652",
+      "note": "Includes selected production pre-click/KF frame files and runtime reports per exact-head workflow code. Local ZIP retrieval is blocked by file-service host policy; user cancelled the egress change request."
+    },
+    {
+      "id": "ART-TAB3-506-FULL-API36",
+      "type": "api36-full-renderer-and-diagnostics-zip",
+      "candidateSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+      "artifactId": 16427171742,
+      "artifactSha256": "440994929159ccd883c3ead1863df9e35822c2d9e41e47b992a278ab8692f040",
+      "artifactBytes": 205612360,
+      "renderer": "API36 x86_64 swangle",
+      "gates": [
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "G09",
+        "G10",
+        "G11",
+        "G12",
+        "G13",
+        "G14",
+        "G15",
+        "G16",
+        "G17",
+        "G18",
+        "G19",
+        "G21",
+        "G22",
+        "G24"
+      ],
+      "status": "RUN_FAILED_AT_ROUND_04_GPU_CAPTURE; DIAGNOSTICS_NOT_LOCALLY_REVIEWED",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48585957652"
+    },
+    {
+      "id": "ART-TAB3-506-R13-FINAL-EVIDENCE",
+      "type": "api36-r1.3-final-evidence-zip",
+      "candidateSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+      "artifactId": 16428825864,
+      "artifactSha256": "1c3a8e7270b30c4e436057d563c959ab447c5b3982bdef97ae8e528e2482441c",
+      "artifactBytes": 102324420,
+      "renderer": "API36 x86_64 swangle",
+      "gates": [
+        "G24"
+      ],
+      "status": "EXPORTED_BUT_V3_1_COMPLETENESS_PENDING",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48585957652"
     }
   ]
 }

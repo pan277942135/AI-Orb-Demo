@@ -23,11 +23,14 @@
     "notes": "Audit historical real-renderer evidence and separate CPU/offline evidence."
   },
   "currentCandidate": {
-    "commitSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
+    "commitSha": "506502e31df0a8e1797065b93d6708833ae968bb",
     "branch": "main",
-    "apkSha256": null,
-    "apk": "NOT_BUILT_FROM_CURRENT_HEAD",
-    "status": "CANDIDATE_UNVERIFIED"
+    "apkSha256": "e872bc4e48aa312f282031ea465262fed58c9c9f65ef5944319fd7e6c9a22150",
+    "apkArtifactId": 16428830095,
+    "apk": "EXACT_HEAD_API36_DEBUG_CANDIDATE; ARM64 ABI and Huawei installability not verified",
+    "status": "CANDIDATE_FAILED_API36_GPU_CAPTURE",
+    "evidence": "Tab3 API36 run 48585957652, round_04 failed at GPU_CAPTURE after GPU_CAPTURE_PROGRESS."
   },
-  "admissionMainSha": "363ef6ac84c62c61277e860c4714e2d890dea21e"
+  "admissionMainSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
+  "currentCodeMainAtReview": "506502e31df0a8e1797065b93d6708833ae968bb"
 }

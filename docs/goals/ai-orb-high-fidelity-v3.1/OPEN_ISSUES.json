@@ -7,24 +7,24 @@
       "priority": "CRITICAL",
       "status": "OPEN",
       "title": "四鱼静态生产画面存在回退",
-      "evidence": "User-provided Goal identifies incomplete/soft fish before animation; reproduce from current Main production Renderer before declaring root cause.",
-      "nextAction": "Capture and inspect the static production frame and per-fish source/mask stages."
+      "evidence": "Goal V3.1 identifies pre-click four-fish detail loss. Exact-head 506502e API36 workflow produced a candidate pre-click capture inside compact artifact 16428905078, but it has not been downloaded/reviewed against the source/mask stages. Root cause remains unproven.",
+      "nextAction": "Review the exact-head pre-click production capture and per-fish source/color/mask stages; compare them to a verified historical production baseline before changing static rendering."
     },
     {
       "id": "OPEN-002",
       "priority": "CRITICAL",
       "status": "OPEN",
       "title": "动态解体与凝字尚未达到六帧母版高保真",
-      "evidence": "User-provided Goal identifies liquid release, energy flow, glyph formation/material/space gaps; current production visual comparison is pending.",
-      "nextAction": "Audit historical evidence, then run current production Renderer at all six frame regions."
+      "evidence": "Exact-head 506502e API36 candidate run 48585957652 stopped at round_04 GPU_CAPTURE after GPU_CAPTURE_PROGRESS. The workflow's failure summary is generic; detailed round/Guest logs are in artifacts 16428905078 and 16427171742 but are not locally reviewable under the current file-service host policy. A separate older 3b45166 run reported T0_PRESENT_TIMEOUT and is not evidence for the 506502e root cause.",
+      "nextAction": "Obtain/review exact-head round_04 instrumentation, transition runtime, GL and guest-logcat evidence. Repair only the demonstrated cause, then repeat the six-frame production capture and visual review."
     },
     {
       "id": "OPEN-003",
       "priority": "BLOCKER",
       "status": "OPEN",
       "title": "生产 Renderer、构建和自动化 Gate 尚未完成验证",
-      "evidence": "The executor lacks Android SDK/adb and its Gradle distribution download fails with UnknownHostException for services.gradle.org; the repository has an exact-Main GitHub Actions API36 workflow as alternate route.",
-      "nextAction": "Commit the contract on Main to invoke CI, inspect workflow and artifact results, then implement/extend production capture as required."
+      "evidence": "At exact Main 506502e, six sub-workflows passed. Tab2's first strict configuration-cache build/test/lint/APK pass succeeded, while the second invocation invalidated cache because ~/.config/.android/cache was created after the first invocation. A Main workflow patch now pre-creates that directory; exact-head retest is pending. Tab3 API36 candidate run 48585957652 failed at round_04 GPU_CAPTURE after GPU_CAPTURE_PROGRESS. Local Gradle/Android SDK are unavailable, and GitHub artifact materialization is blocked by productionresultssa1.blob.core.windows.net egress; the user cancelled the request to allow this host.",
+      "nextAction": "Push the current Main-only workflow hardening and validate the new exact-head Tab2/Tab3 runs. Use the enhanced Tab3 job summary to establish the round failure from JUnit/runtime/logcat. Continue toward reviewable production frames, ARM64 APK and complete indexed Evidence; keep the issue open until verified."
     }
   ]
 }

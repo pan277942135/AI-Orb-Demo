@@ -2,8 +2,8 @@
   "schemaVersion": "ai-orb-goal-state/1.0",
   "goalId": "AI_ORB_WATER_WORLD_HIGH_FIDELITY_AUTONOMOUS_DELIVERY_V3_1",
   "goalVersion": "3.1",
-  "status": "DEVELOPMENT_IN_PROGRESS",
-  "updatedAt": "2026-12-10T14:08:33Z",
+  "status": "AUTONOMOUS_REPAIR_IN_PROGRESS",
+  "updatedAt": "2026-12-10T19:00:27Z",
   "repository": "pan277942135/AI-Orb-Demo",
   "branch": "main",
   "initialMainSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
@@ -21,43 +21,47 @@
     },
     "A03_FunctionalPassBaseline": {
       "status": "NOT_RUN",
-      "note": "Historical candidates and evidence require re-audit."
+      "note": "Exact-head 506502e Main CI subflows pass, but no historical 3200ms production run has been established as a LAST_FUNCTIONAL_PASS baseline."
     },
     "A04_StaticVisualPassBaseline": {
       "status": "NOT_RUN",
-      "note": "Historical candidates and evidence require re-audit."
+      "note": "Historical Work2 reference output is SOFTWARE_REFERENCE_PIPELINE_CPU_1TO1, not a verified production GPU/device baseline. Current exact-head pre-click evidence exists only inside an unreviewed CI artifact."
     },
     "A05_ProductionApkBuild": {
-      "status": "BLOCKED",
-      "evidence": "Local Gradle wrapper cannot resolve services.gradle.org (UnknownHostException); Android SDK/adb are not installed. GitHub Main CI is available as the alternate build path."
+      "status": "PASS",
+      "evidence": "Exact-head 506502e API36 workflow built candidate Debug APK; candidate artifact 16428830095 (45,130,344 bytes), internal APK SHA-256 e872bc4e48aa312f282031ea465262fed58c9c9f65ef5944319fd7e6c9a22150. This is not yet the ARM64 user deliverable."
     },
     "A06_ExistingTests": {
-      "status": "NOT_RUN",
-      "evidence": "Gradle distribution unavailable locally; run on exact Main through GitHub Actions."
+      "status": "PASS",
+      "evidence": "Exact-head 506502e API36 workflow full Debug unit suite passed; tools/tab3_transition/tests passed 38/38 locally. Tab2 production tasks also passed on its first strict configuration-cache run."
     },
     "A07_ProductionRendererRun": {
-      "status": "NOT_RUN",
-      "evidence": "No local Android SDK/adb; API36 GitHub Actions is the available renderer path."
+      "status": "PASS",
+      "evidence": "Exact-head 506502e candidate APK installed/launched in API36 x86_64 swangle session. Candidate six-business-gate run failed at round_04 GPU_CAPTURE, so this only establishes that the renderer path ran."
     },
     "A08_ProductionFrameCapture": {
-      "status": "NOT_RUN",
-      "evidence": "No local Android SDK/adb; inspect API36 instrumentation and extend if its evidence does not cover the contract."
+      "status": "BLOCKED",
+      "evidence": "The API36 round_04 screenrecord file was present, but diagnostic keyframe extraction exited 1 and produced zero review frames; full run evidence is in artifact 16427171742 and is not locally accessible under the current file-service egress policy."
     },
     "A09_CapturedFrameReview": {
-      "status": "PASS",
-      "evidence": "Original Main storyboard opened and six keyframes visually inspected; production capture remains unverified."
+      "status": "BLOCKED",
+      "evidence": "No exact-head 506502e production frame has been reviewed against the six-frame master. The compact diagnostic artifact is 16428905078; artifact retrieval is blocked by the current file-service host policy, and the user cancelled the one requested egress change."
     },
     "A10_MasterToProductionComparison": {
-      "status": "NOT_RUN"
+      "status": "BLOCKED",
+      "evidence": "Awaiting locally reviewable production frames from the exact-head API36 evidence."
     },
     "A11_RepeatedInputAndLifecycle": {
-      "status": "NOT_RUN"
+      "status": "NOT_RUN",
+      "evidence": "The current API36 candidate session stopped at round_04 GPU_CAPTURE before the required repeated-input/lifecycle evidence was completed."
     },
     "A12_EvidenceExport": {
-      "status": "NOT_RUN"
+      "status": "BLOCKED",
+      "evidence": "The 506502e CI uploaded API36 diagnostic and R1.3 final evidence ZIPs, but the complete V3.1 evidence index cannot be reviewed/closed until candidate frames and package identities are available locally."
     },
     "A13_DownloadableApk": {
-      "status": "NOT_RUN"
+      "status": "BLOCKED",
+      "evidence": "A GitHub Debug APK artifact exists, but the ARM64 ABI and Huawei installability are not yet verified and the APK cannot currently be materialized into the deliverables workspace because the file-service host is blocked."
     }
   },
   "gateStatuses": {
@@ -83,14 +87,99 @@
     "G20": "NOT_RUN",
     "G21": "NOT_RUN",
     "G22": "NOT_RUN",
-    "G23": "NOT_RUN",
-    "G24": "NOT_RUN"
+    "G23": "BLOCKED",
+    "G24": "BLOCKED"
   },
   "blockingIssues": [
     "OPEN-001",
     "OPEN-002",
     "OPEN-003"
   ],
-  "nextExecutionEntry": "Use the Main GitHub Actions workflow as the build/API36 renderer path while local Gradle DNS/Android SDK are unavailable; audit historical baselines, capture the static fish render and reproduce the regression, then repair the root cause and run visual cycles.",
-  "mainShaAtLastReview": "363ef6ac84c62c61277e860c4714e2d890dea21e"
+  "nextExecutionEntry": "Start from Main 506502e31df0a8e1797065b93d6708833ae968bb. The current working Main-only patch pre-creates ~/.config/.android/cache before Tab2's first Gradle invocation and makes Tab3 print round failure/JUnit/logcat details into the Actions job log. Validate both workflows on the new exact Main SHA. Then obtain a reviewable exact-head API36 diagnostic bundle through an authorized path; determine the round_04 GPU_CAPTURE root cause before any Renderer change. Do not claim static/dynamic visual PASS. Continue toward an ARM64 APK + complete Evidence, then wait for HUAWEI CMS-AL20 Android 16 user visual acceptance.",
+  "mainShaAtLastReview": "506502e31df0a8e1797065b93d6708833ae968bb",
+  "latestExactHeadCi": {
+    "candidateSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+    "verifiedAt": "2026-12-10T19:00:27Z",
+    "runs": [
+      {
+        "name": "V3.2 final closure",
+        "runId": 48585957561,
+        "status": "PASS"
+      },
+      {
+        "name": "Work 3 dynamic runtime",
+        "runId": 48585957129,
+        "status": "PASS"
+      },
+      {
+        "name": "Work 3.1 Core3D",
+        "runId": 48585957156,
+        "status": "PASS"
+      },
+      {
+        "name": "Work 3.1.1 uniform contract",
+        "runId": 48585956963,
+        "status": "PASS"
+      },
+      {
+        "name": "Work 3.2 orbital motion",
+        "runId": 48585957411,
+        "status": "PASS"
+      },
+      {
+        "name": "Work 1.6 Android source/APK",
+        "runId": 48585957162,
+        "status": "PASS"
+      },
+      {
+        "name": "Tab2 API36 hosted acceptance",
+        "runId": 48585957221,
+        "status": "FAIL",
+        "failedStep": "Configuration-cache reuse",
+        "detail": "Gradle invalidated the entry because ~/.config/.android/cache was first created after the initial build; compile, JVM tests, lint and APK build had passed."
+      },
+      {
+        "name": "Tab3 API36 GPU mask acceptance",
+        "runId": 48585957652,
+        "status": "FAIL",
+        "failedRound": "round_04",
+        "failedStage": "GPU_CAPTURE",
+        "lastSuccessfulStage": "GPU_CAPTURE_PROGRESS",
+        "rootCause": "Not established from the CI summary; detailed guest/runtime evidence remains in artifact 16427171742."
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 16425825370,
+        "name": "tab2-main-build-506502e31df0a8e1797065b93d6708833ae968bb",
+        "bytes": 241004,
+        "archiveSha256": "ed29a84cb7bb7300266c6a63ba311aba5f7f741e78f196897e10ce34594ad181"
+      },
+      {
+        "id": 16428830095,
+        "name": "AI-Orb-Demo-P0-V2.0-R1.3-debug-506502e31df0a8e1797065b93d6708833ae968bb",
+        "bytes": 45130344,
+        "archiveSha256": "db4b0c1f986270490a95c979b984fd7daeecc0b074d6e43f0a2dce6cd78578c8",
+        "apkSha256": "e872bc4e48aa312f282031ea465262fed58c9c9f65ef5944319fd7e6c9a22150"
+      },
+      {
+        "id": 16428905078,
+        "name": "AI-Orb-Demo-Candidate-Diagnostics-506502e31df0a8e1797065b93d6708833ae968bb",
+        "bytes": 491599,
+        "archiveSha256": "e5950591344c6b5f1d5be4a723bc022c177f89311b4c8992c2d62f7c3a3a5830"
+      },
+      {
+        "id": 16428825864,
+        "name": "AI-Orb-Demo-P0-V2.0-R1.3-FINAL-EVIDENCE-506502e31df0a8e1797065b93d6708833ae968bb",
+        "bytes": 102324420,
+        "archiveSha256": "1c3a8e7270b30c4e436057d563c959ab447c5b3982bdef97ae8e528e2482441c"
+      },
+      {
+        "id": 16427171742,
+        "name": "tab3-transition-p0-01-api36-506502e31df0a8e1797065b93d6708833ae968bb",
+        "bytes": 205612360,
+        "archiveSha256": "440994929159ccd883c3ead1863df9e35822c2d9e41e47b992a278ab8692f040"
+      }
+    ]
+  }
 }

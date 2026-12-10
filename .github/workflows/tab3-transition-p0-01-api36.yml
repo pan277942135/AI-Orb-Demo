@@ -379,6 +379,73 @@ jobs:
             --session-id "candidate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --boot-timeout-seconds 600 --workload-timeout-seconds 9000 -- \
             bash "$GITHUB_WORKSPACE/tools/tab3_transition/run_api36_candidate_session.sh"
+
+      - name: Surface Candidate round failure details in the job log
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          root = Path("api36-evidence/current")
+          summary = ["## Candidate round diagnostics", ""]
+          failed_rounds = 0
+          for metadata_path in sorted(root.glob("round_*/round-metadata.json")):
+              round_dir = metadata_path.parent
+              try:
+                  metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+              except (OSError, ValueError) as error:
+                  summary.append(f"- `{round_dir.name}` metadata unreadable: `{error}`")
+                  continue
+              if metadata.get("roundStatus") == "PASS":
+                  continue
+              failed_rounds += 1
+              summary.extend([
+                  f"### {round_dir.name}",
+                  f"- Stage: `{metadata.get('failedStage') or 'unknown'}`",
+                  f"- Classification: `{metadata.get('failureClassification') or 'unknown'}`",
+                  f"- Root cause: {metadata.get('rootCause') or 'not recorded'}",
+                  f"- Last successful stage: `{metadata.get('lastSuccessfulStage') or 'unknown'}`",
+              ])
+              junit_path = round_dir / "instrumentation.xml"
+              if junit_path.is_file():
+                  try:
+                      junit = ET.parse(junit_path).getroot()
+                      for test in junit.iter("testcase"):
+                          for issue in list(test.findall("failure")) + list(test.findall("error")):
+                              detail = (issue.get("message") or (issue.text or "").strip()).replace("\n", " ")
+                              summary.append(f"- JUnit `{test.get('classname', '')}#{test.get('name', '')}`: `{detail[:800]}`")
+                  except (OSError, ET.ParseError) as error:
+                      summary.append(f"- JUnit parse error: `{error}`")
+              for log_name in ("instrumentation.log", "logcat_all.txt"):
+                  log_path = round_dir / log_name
+                  if not log_path.is_file():
+                      continue
+                  try:
+                      lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+                  except OSError:
+                      continue
+                  markers = ("T0_PRESENT", "GPU_CAPTURE", "FATAL EXCEPTION", "ANR", "AssertionError",
+                             "INSTRUMENTATION_RESULT: shortMsg", "INSTRUMENTATION_RESULT: longMsg", "INSTRUMENTATION_FAILED")
+                  selected = [line.strip() for line in lines if any(marker in line for marker in markers)]
+                  if selected:
+                      summary.append(f"- `{log_name}` failure lines:")
+                      summary.extend(f"  - `{line[-800:]}`" for line in selected[-30:])
+              summary.append("")
+          if failed_rounds == 0:
+              summary.append("No failed round metadata was recorded.")
+          classification = Path("api36-evidence/failure-classification.txt")
+          if classification.is_file():
+              summary.extend(["", "### Session classification", "", "```text",
+                              classification.read_text(encoding="utf-8", errors="replace").strip(), "```"])
+          text = "\n".join(summary) + "\n"
+          print(text)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+              stream.write(text)
+          PY
+
       - name: Extract DIAGNOSTIC_ONLY keyframes from animation screenrecordings
         # Software-GLES cannot return a device screenshot, but Android screenrecord captures
         # the real animation. Extract diagnostic frames for visual guidance. These are labelled

@@ -58,6 +58,9 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US" \
             -noprompt
 
+      - name: Stabilize Android user cache path for Gradle configuration cache
+        run: mkdir -p "$HOME/.config/.android/cache"
+
       - name: Run compile, JVM tests, lint, and APK build with strict Configuration Cache
         run: |
           ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug :app:assembleDebug \
