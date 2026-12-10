@@ -80,6 +80,10 @@ class CandidateDiagnosticBundleTests(unittest.TestCase):
             anr = round_dir / "crash_tombstones" / "lastanr.txt"
             anr.parent.mkdir(parents=True)
             anr.write_text("<no ANR has occurred since boot>\n")
+            visual_dir = round_dir / "app_external_files" / "p0_01_orb_visual"
+            visual_dir.mkdir(parents=True)
+            (visual_dir / "orb_before_click.png").write_bytes(b"small diagnostic image")
+            (visual_dir / "unlisted_private_dump.bin").write_bytes(b"must not be included")
             (round_dir / "screenrecord.mp4").write_bytes(b"raw recording should not be bundled")
             (evidence / "candidate-round-failure.json").write_text(json.dumps({
                 "failedRound": "round_05", "classification": "APP_ANR"
@@ -93,6 +97,8 @@ class CandidateDiagnosticBundleTests(unittest.TestCase):
                 self.assertIn("rounds/round_05/transition_capture_progress.json", names)
                 self.assertIn("rounds/round_05/prewarm_runtime_manifest.json", names)
                 self.assertIn("rounds/round_05/crash_tombstones/lastanr.txt", names)
+                self.assertIn("rounds/round_05/visual/orb_before_click.png", names)
+                self.assertFalse(any(name.endswith("unlisted_private_dump.bin") for name in names))
                 self.assertFalse(any(name.endswith(".mp4") for name in names))
             self.assertLess(manifest["bytes"], 32 * 1024 * 1024)
 

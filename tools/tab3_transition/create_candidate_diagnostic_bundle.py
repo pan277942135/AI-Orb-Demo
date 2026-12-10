@@ -24,6 +24,11 @@ LOG_TAIL_FILES = (
     "instrumentation.log", "logcat_all.txt", "adb-pull.log",
     "host_diagnostics/host-monitor.log", "crash_tombstones/lastanr.txt",
 )
+VISUAL_DIAGNOSTIC_FILES = (
+    "orb_before_click.png", "orb_before_click_control.png", "surface_geometry.json",
+    "orb_t0.png", "orb_t320.png", "orb_t500.png", "orb_t960.png",
+    "orb_t1760.png", "orb_t2560.png", "orb_t3200.png",
+)
 
 
 def write_tail(source: Path, destination: Path, max_bytes: int = 100_000) -> None:
@@ -148,6 +153,11 @@ def build(evidence: Path, source_sha: str, output: Path) -> dict:
                 if source.is_file():
                     destination = temp / "rounds" / round_name / name
                     write_tail(source, destination)
+                    available.append(destination.relative_to(temp).as_posix())
+            for name in VISUAL_DIAGNOSTIC_FILES:
+                source = source_dir / "app_external_files" / "p0_01_orb_visual" / name
+                destination = temp / "rounds" / round_name / "visual" / name
+                if add_optional(source, destination, evidence):
                     available.append(destination.relative_to(temp).as_posix())
         screenrecord_root = evidence / "screenrecord-diagnostic"
         for round_name in ("round_04", "round_05"):
