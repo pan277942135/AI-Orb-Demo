@@ -457,13 +457,17 @@ internal class TransitionMaskCapture {
         sourceTextureSha256: String?,
         deferEvidenceProcessing: Boolean = false,
         pboReadbackQueue: TransitionPboReadbackQueue? = null,
+        glStateSnapshot: TransitionGlStateSnapshot? = null,
         drawMask: () -> Unit,
     ): TransitionMaskCaptureResult {
         require(request.maskType != TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK)
         require(target.size == request.expectedWidth && target.height == request.expectedHeight) {
             "Mask target must be ${request.expectedWidth}x${request.expectedHeight}"
         }
-        val state = TransitionGlStateSnapshot.capture()
+        // The static renderer can capture this before lazily acquiring the target FBO so the
+        // operation boundary includes both allocation and drawing. Direct callers still get
+        // the local fallback snapshot.
+        val state = glStateSnapshot ?: TransitionGlStateSnapshot.capture()
         try {
         target.bind()
         val fboStatus = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER)
@@ -584,7 +588,7 @@ internal class TransitionMaskCapture {
         )
         return if (deferEvidenceProcessing) readback else processReadback(request, readback)
         } finally {
-            state.restore()
+            if (glStateSnapshot == null) state.restore()
         }
     }
 

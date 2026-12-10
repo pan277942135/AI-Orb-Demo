@@ -911,62 +911,69 @@ internal class WaterWorldStaticRenderer(
         deferEvidenceProcessing: Boolean = false,
     ): TransitionMaskCaptureResult {
         val pool = checkNotNull(targetPool) { "Mask capture requires initialized render target pool" }
-        if (request.maskType == TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK &&
-            transitionT0SceneFingerprint != request.snapshotFingerprint
-        ) {
-            renderDynamic(
-                request.snapshot,
-                WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
-                includeTransitionOverlay = false,
-                outputTarget = pool.transitionT0SceneSource,
-            )
-            transitionT0SceneFingerprint = request.snapshotFingerprint
-        }
-        val s = checkNotNull(shaders) { "Mask capture requires initialized render graph shaders" }
-        val opt = checkNotNull(opticalConfig) { "Mask capture requires loaded scene optics" }
-        val isCoreVolume = request.objectId == TransitionMaskCapture.CORE_VOLUME_OBJECT_ID
-        val item = if (isCoreVolume) null else {
-            allDraws.singleOrNull { it.binding.objectId == request.objectId }
-                ?: error("Unknown DrawBinding ID: " + request.objectId)
-        }
-        if (item != null) {
-            check(item.binding.passId == request.passId) {
-                "DrawBinding " + request.objectId + " is in " + item.binding.passId.wireId +
-                    ", request=" + request.passId.wireId
-            }
+        val glStateSnapshot = if (request.maskType == TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK) {
+            null
         } else {
-            check(request.passId == WaterWorldRenderGraph.PassId.WATER_INTERIOR) {
-                "CoreVolume3D belongs to 04_WATER_INTERIOR"
+            TransitionGlStateSnapshot.capture()
+        }
+        var targetKey: String? = null
+        try {
+            if (request.maskType == TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK &&
+                transitionT0SceneFingerprint != request.snapshotFingerprint
+            ) {
+                renderDynamic(
+                    request.snapshot,
+                    WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE,
+                    includeTransitionOverlay = false,
+                    outputTarget = pool.transitionT0SceneSource,
+                )
+                transitionT0SceneFingerprint = request.snapshotFingerprint
             }
-        }
-
-        val fingerprintRegistry = checkNotNull(transitionAssetFingerprintRegistry) {
-            "ASSET_FINGERPRINT_MISSING:registry not staged for ${request.objectId}"
-        }
-        val sourceSha = fingerprintRegistry.sourceSha256ForCapture(request)
-        val sourceTextureSha = item?.binding?.textureSha256
-        if (request.maskType == TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK) {
-            return transitionMaskCapture.unknownVisibility(request, sourceSha, sourceTextureSha)
-        }
-        if (request.maskType == TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK) {
-            require(item?.binding?.texturePath != null) {
-                "SOURCE_ALPHA_MASK unavailable for DrawBinding: " + request.objectId
+            val s = checkNotNull(shaders) { "Mask capture requires initialized render graph shaders" }
+            val opt = checkNotNull(opticalConfig) { "Mask capture requires loaded scene optics" }
+            val isCoreVolume = request.objectId == TransitionMaskCapture.CORE_VOLUME_OBJECT_ID
+            val item = if (isCoreVolume) null else {
+                allDraws.singleOrNull { it.binding.objectId == request.objectId }
+                    ?: error("Unknown DrawBinding ID: " + request.objectId)
             }
-        }
+            if (item != null) {
+                check(item.binding.passId == request.passId) {
+                    "DrawBinding " + request.objectId + " is in " + item.binding.passId.wireId +
+                        ", request=" + request.passId.wireId
+                }
+            } else {
+                check(request.passId == WaterWorldRenderGraph.PassId.WATER_INTERIOR) {
+                    "CoreVolume3D belongs to 04_WATER_INTERIOR"
+                }
+            }
 
-        val isCoreVolumeSlice = request.maskType == TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE
-        val targetKey = if (isCoreVolumeSlice) "coreVolumeSliceCapture" else "maskCapture"
-        val target = if (isCoreVolumeSlice) pool.coreVolumeSliceCapture else pool.maskCapture
-        val sourceTextures = listOfNotNull(item?.texture?.takeIf { it > 0 })
-        pool.assertNoFeedback(sourceTextures, target, "transition_mask_" + request.objectId)
-        return try {
-            transitionMaskCapture.capture(
+            val fingerprintRegistry = checkNotNull(transitionAssetFingerprintRegistry) {
+                "ASSET_FINGERPRINT_MISSING:registry not staged for ${request.objectId}"
+            }
+            val sourceSha = fingerprintRegistry.sourceSha256ForCapture(request)
+            val sourceTextureSha = item?.binding?.textureSha256
+            if (request.maskType == TransitionMaskCaptureRequest.MaskType.SCENE_VISIBLE_MASK) {
+                return transitionMaskCapture.unknownVisibility(request, sourceSha, sourceTextureSha)
+            }
+            if (request.maskType == TransitionMaskCaptureRequest.MaskType.SOURCE_ALPHA_MASK) {
+                require(item?.binding?.texturePath != null) {
+                    "SOURCE_ALPHA_MASK unavailable for DrawBinding: " + request.objectId
+                }
+            }
+
+            val isCoreVolumeSlice = request.maskType == TransitionMaskCaptureRequest.MaskType.CORE_VOLUME_DENSITY_SLICE
+            targetKey = if (isCoreVolumeSlice) "coreVolumeSliceCapture" else "maskCapture"
+            val target = if (isCoreVolumeSlice) pool.coreVolumeSliceCapture else pool.maskCapture
+            val sourceTextures = listOfNotNull(item?.texture?.takeIf { it > 0 })
+            pool.assertNoFeedback(sourceTextures, target, "transition_mask_" + request.objectId)
+            return transitionMaskCapture.capture(
                 request = request,
                 target = target,
                 sourceSha256 = sourceSha,
                 sourceTextureSha256 = sourceTextureSha,
                 deferEvidenceProcessing = deferEvidenceProcessing,
                 pboReadbackQueue = if (deferEvidenceProcessing) transitionPboReadbackQueue else null,
+                glStateSnapshot = checkNotNull(glStateSnapshot),
             ) {
                 when {
                     isCoreVolume && isCoreVolumeSlice -> drawCoreDensitySlice(request)
@@ -981,7 +988,8 @@ internal class WaterWorldStaticRenderer(
                 }
             }
         } finally {
-            pool.markIdle(targetKey)
+            targetKey?.let(pool::markIdle)
+            glStateSnapshot?.restore()
         }
     }
 
