@@ -13,11 +13,18 @@ internal class TransitionRuntimeDiagnostics(
     private val glContextGeneration: Long,
     private val snapshotFingerprint: String,
     private val buildRevision: String,
-    private val attemptStartedNs: Long,
 ) {
     private val events = ArrayDeque<JSONObject>(MAX_EVENTS)
     private val frameIntervalsNs = ArrayDeque<Long>(MAX_FRAME_INTERVALS)
     private var lastFrameNs = 0L
+    @Volatile private var userTriggerNs: Long? = null
+
+    /** Candidate preparation is not click latency; start click metrics only when the user consumes it. */
+    @Synchronized
+    fun markUserTrigger(atNs: Long) {
+        check(userTriggerNs == null || userTriggerNs == atNs) { "USER_TRIGGER_TIMESTAMP_ALREADY_SET" }
+        userTriggerNs = atNs
+    }
 
     @Synchronized
     fun record(event: String, atNs: Long = System.nanoTime(), details: Map<String, Any?> = emptyMap()) {
@@ -29,7 +36,7 @@ internal class TransitionRuntimeDiagnostics(
             .put("timestampNs", atNs)
             .put("timestampMonotonicNs", atNs)
             .put("timestampEpochMs", (System.currentTimeMillis() - ageMs).coerceAtLeast(0L))
-            .put("elapsedFromClickMs", ((atNs - attemptStartedNs).coerceAtLeast(0L) / 1_000_000.0))
+            .put("elapsedFromClickMs", userTriggerNs?.let { ((atNs - it).coerceAtLeast(0L) / 1_000_000.0) } ?: JSONObject.NULL)
             .put("attemptId", attemptId)
             .put("transitionId", attemptId)
             .put("attemptGeneration", attemptGeneration)
@@ -68,11 +75,23 @@ internal class TransitionRuntimeDiagnostics(
         val clickNs = events.firstOrNull { it.optString("event") == "ORB_TRIGGER_ACCEPTED" }
             ?.optLong("timestampMonotonicNs")
             ?: events.firstOrNull { it.optString("event") == "USER_TRIGGER" }?.optLong("timestampMonotonicNs")
-            ?: attemptStartedNs
+            ?: userTriggerNs
         fun eventNs(name: String): Long? = events.firstOrNull { it.optString("event") == name }
             ?.optLong("timestampMonotonicNs")
-        fun fromClickMs(name: String): Any = eventNs(name)?.let { timestamp ->
-            (timestamp - clickNs).coerceAtLeast(0L) / 1_000_000.0
+        fun fromClickMs(name: String): Any = clickNs?.let { click -> eventNs(name)
+            ?.takeIf { it >= click }
+            ?.let { timestamp -> (timestamp - click) / 1_000_000.0 }
+        } ?: JSONObject.NULL
+        fun beforeClickDurationMs(start: String, end: String): Any {
+            val click = clickNs ?: return JSONObject.NULL
+            val startNs = eventNs(start) ?: return JSONObject.NULL
+            val endNs = eventNs(end) ?: return JSONObject.NULL
+            if (startNs > endNs || endNs > click) return JSONObject.NULL
+            return (endNs - startNs) / 1_000_000.0
+        }
+        val readyBundleAgeAtClickMs = clickNs?.let { click ->
+            eventNs("READY_BUNDLE_PUBLISHED")?.takeIf { it <= click }
+                ?.let { (click - it) / 1_000_000.0 }
         } ?: JSONObject.NULL
         fun betweenMs(start: String, end: String): Any {
             val startNs = eventNs(start) ?: return JSONObject.NULL
@@ -96,6 +115,9 @@ internal class TransitionRuntimeDiagnostics(
             .put("clickToReadyBundleMs", fromClickMs("READY_BUNDLE_PUBLISHED"))
             .put("clickToT0CommitMs", fromClickMs("T0_FREEZE"))
             .put("clickToRunningMs", fromClickMs("RUNNING"))
+            .put("clickToFirstVisibleFrameMs", fromClickMs("FIRST_ANIMATION_FRAME_PRESENTED"))
+            .put("preClickGlyphPreparationMs", beforeClickDurationMs("ATTEMPT_PREPARATION_STARTED", "GLYPH_CPU_BUILD_COMPLETE"))
+            .put("readyBundleAgeAtClickMs", readyBundleAgeAtClickMs)
             .put("freezeToRunningMs", betweenMs("T0_FREEZE", "RUNNING"))
             .put("events", JSONArray().also { array -> events.sortedBy { it.optLong("timestampMonotonicNs") }.forEach(array::put) })
             .put("frameIntervalsMs", JSONObject()

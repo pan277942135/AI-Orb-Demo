@@ -102,6 +102,27 @@ class OrbGlyphReadyBundleGateTest {
     }
 
     @Test
+    fun attemptReadyDoesNotExpireAndStartsT0DeadlineOnlyWhenConsumed() {
+        val controller = OrbGlyphTransitionController(prepareTimeoutMs = 30_000L)
+        val startedAt = 1_000_000_000L
+        controller.beginPreparing(DemoSpeciesCatalog.byIndex(0), startedAt)
+        controller.markAttemptReady(startedAt + 1_000_000_000L)
+        assertEquals(OrbGlyphTransitionController.TransitionState.ATTEMPT_READY, controller.state)
+        assertFalse("ATTEMPT_READY holds resources without animating", controller.isAnimating)
+        assertEquals(
+            OrbGlyphTransitionController.TransitionState.ATTEMPT_READY,
+            controller.update(startedAt + 120_000_000_000L).state,
+        )
+        assertFalse("waiting for a click has no T0 deadline", controller.t0CommitExpired(startedAt + 120_000_000_000L))
+
+        val clickedAt = startedAt + 120_000_000_000L
+        controller.activatePreparedAttempt(clickedAt)
+        assertEquals(OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT, controller.state)
+        assertEquals(OrbGlyphTransitionController.T0_PRESENT_TIMEOUT_MS, controller.t0CommitRemainingMs(clickedAt))
+        assertTrue(controller.t0CommitExpired(clickedAt + 1_001_000_000L))
+    }
+
+    @Test
     fun pausingAtT0FreezesItsIndependentCommitDeadline() {
         val controller = OrbGlyphTransitionController()
         val readyAt = 10_100_000_000L

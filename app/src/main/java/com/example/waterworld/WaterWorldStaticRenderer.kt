@@ -310,6 +310,22 @@ internal class WaterWorldStaticRenderer(
         ))
     }
 
+    /** Consumes the pre-click ready bundle and starts its short T0 commit window on the GL thread. */
+    internal fun activatePreparedOrbGlyphTransition(
+        transitionId: String,
+        userTriggerNs: Long,
+        attemptEvidenceDirectory: File,
+    ): Boolean {
+        val activated = orbGlyphTransitionRenderer.activatePreparedAttempt(
+            transitionId = transitionId,
+            userTriggerNs = userTriggerNs,
+            attemptEvidenceDirectory = attemptEvidenceDirectory,
+        )
+        if (!activated) return false
+        orbGlyphTransitionRenderer.commitRequest(transitionId, frozenAtNs = userTriggerNs)
+        return true
+    }
+
     internal fun commitOrbGlyphTransition(transitionId: String, frozenAtNs: Long) {
         orbGlyphTransitionRenderer.commitRequest(transitionId, frozenAtNs)
     }

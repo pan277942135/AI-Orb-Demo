@@ -16,6 +16,8 @@ internal class OrbGlyphTransitionController(
         IDLE,
         PREPARING,
         CAPTURING_SOURCES,
+        /** All attempt-specific resources are immutable and ready; no user click has happened yet. */
+        ATTEMPT_READY,
         READY_TO_COMMIT,
         AWAITING_T0_PRESENT,
         RUNNING,
@@ -165,6 +167,7 @@ internal class OrbGlyphTransitionController(
         return when (state) {
         TransitionState.IDLE, TransitionState.FAILED, TransitionState.CANCELLED,
         TransitionState.CONTEXT_LOST, TransitionState.RECOVERING -> zeroFrame(state)
+        TransitionState.ATTEMPT_READY -> zeroFrame(state)
         TransitionState.PREPARING, TransitionState.CAPTURING_SOURCES,
         TransitionState.READY_TO_COMMIT, TransitionState.AWAITING_T0_PRESENT -> {
             if (t0CommitExpired(nowNs)) {
@@ -225,6 +228,21 @@ internal class OrbGlyphTransitionController(
     fun markReadyToCommit(nowNs: Long = System.nanoTime()) {
         check(state == TransitionState.CAPTURING_SOURCES || state == TransitionState.PREPARING)
         check(!preparationExpired(nowNs)) { "SOURCE_PREPARE_TIMEOUT:${prepareTimeoutMs}ms" }
+        readyToCommitStartNs = nowNs
+        state = TransitionState.READY_TO_COMMIT
+    }
+
+    /** Keep the prepared bundle alive without starting the short post-click commit deadline. */
+    fun markAttemptReady(nowNs: Long = System.nanoTime()) {
+        check(state == TransitionState.CAPTURING_SOURCES || state == TransitionState.PREPARING)
+        check(!preparationExpired(nowNs)) { "SOURCE_PREPARE_TIMEOUT:${prepareTimeoutMs}ms" }
+        readyToCommitStartNs = 0L
+        state = TransitionState.ATTEMPT_READY
+    }
+
+    /** Starts the T0 deadline only after the real user click consumes the prepared bundle. */
+    fun activatePreparedAttempt(nowNs: Long = System.nanoTime()) {
+        check(state == TransitionState.ATTEMPT_READY) { "Cannot activate prepared attempt from $state" }
         readyToCommitStartNs = nowNs
         state = TransitionState.READY_TO_COMMIT
     }

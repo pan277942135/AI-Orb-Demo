@@ -44,7 +44,20 @@ internal class OrbGlyphTransitionRenderer {
         val prewarmSceneGeneration: Long = 0L,
         val prewarmGlContextGeneration: Long = 0L,
         val visualExecutionResources: OrbGlyphVisualExecutionResources? = null,
+        /** True while the next attempt is being prepared speculatively, before a user click. */
+        val preparedBeforeUserClick: Boolean = false,
     )
+
+    enum class ReadinessStage {
+        NOT_READY,
+        CONTEXT_READY,
+        SCENE_READY,
+        INPUT_READY,
+        PREPARING_ATTEMPT,
+        ATTEMPT_READY,
+        CONSUMED,
+        FAILED,
+    }
 
     data class PrewarmStatusSnapshot(
         val state: String,
@@ -59,6 +72,12 @@ internal class OrbGlyphTransitionRenderer {
         val sceneGeneration: Long = 0L,
         val glContextGeneration: Long = 0L,
         val snapshot: WaterWorldDynamicFrameSnapshot? = null,
+        val readinessStage: ReadinessStage = ReadinessStage.NOT_READY,
+        val preparedAttemptId: String? = null,
+        val preparedSpeciesKey: String? = null,
+        val readyBundleIdentitySha256: String? = null,
+        val attemptErrorCode: String? = null,
+        val attemptErrorMessage: String? = null,
     ) {
         val progress: Float get() = (completedCaptureCount.toFloat() / totalCaptureCount.coerceAtLeast(1)).coerceIn(0f, 1f)
     }
@@ -132,7 +151,9 @@ internal class OrbGlyphTransitionRenderer {
             .put("evidenceDirectory", evidenceDirectory ?: JSONObject.NULL)
     }
 
-    val controller = OrbGlyphTransitionController()
+    val controller = OrbGlyphTransitionController(
+        prepareTimeoutMs = BuildConfig.ORB_GLYPH_PREWARM_TIMEOUT_MS.coerceAtLeast(PREWARM_TIMEOUT_MS),
+    )
 
     private val objectDissolveRenderer = OrbGlyphObjectDissolveRenderer()
     private val particleRenderer = OrbGlyphParticleRenderer()
@@ -177,6 +198,7 @@ internal class OrbGlyphTransitionRenderer {
     private var finalPresentPendingAfterFrameId: Long? = null
     private var finalPresentReceiptFrameId: Long? = null
     private var finalPresentReceiptReported = false
+    private var firstAnimationFramePresented = false
     @Volatile private var runtimeDiagnostics: TransitionRuntimeDiagnostics? = null
     private var pendingPresentedFrame: OrbGlyphTransitionController.FrameParams? = null
     private val presentedKeyframes = mutableSetOf<OrbGlyphTransitionController.KeyframeId>()
@@ -207,6 +229,11 @@ internal class OrbGlyphTransitionRenderer {
     @Volatile private var prewarmBridge: TransitionGlCaptureBridge? = null
     @Volatile private var prewarmResult = AtomicReference<Pair<String, Result<TransitionSourceCaptureBundle>>?>(null)
     @Volatile private var prewarmState: String = "IDLE"
+    @Volatile private var readinessStage: ReadinessStage = ReadinessStage.NOT_READY
+    @Volatile private var preparedAttemptId: String? = null
+    @Volatile private var preparedSpeciesKey: String? = null
+    @Volatile private var attemptReadinessErrorCode: String? = null
+    @Volatile private var attemptReadinessErrorMessage: String? = null
     @Volatile private var prewarmIdentity: TransitionPrewarmIdentity? = null
     @Volatile private var uploadedPrewarmIdentity: TransitionPrewarmIdentity? = null
     @Volatile private var prewarmErrorCode: String? = null
@@ -305,6 +332,7 @@ internal class OrbGlyphTransitionRenderer {
 
     fun markLiveSceneReady(atNs: Long = System.nanoTime()) {
         if (liveSceneReadyNs == 0L) liveSceneReadyNs = atNs
+        readinessStage = ReadinessStage.CONTEXT_READY
     }
 
     fun markT0OffscreenStarted(atNs: Long = System.nanoTime()) {
@@ -340,6 +368,11 @@ internal class OrbGlyphTransitionRenderer {
         }) { "PREWARM_SHADER_ADMISSION_FAILED" }
         val existing = prewarmRequest
         if (existing?.prewarmId == prewarmId && prewarmState in setOf("CAPTURING_MASKS", "UPLOADING_ATLAS", "READY")) return
+        readinessStage = ReadinessStage.SCENE_READY
+        preparedAttemptId = null
+        preparedSpeciesKey = null
+        attemptReadinessErrorCode = null
+        attemptReadinessErrorMessage = null
         prewarmStartedNs = System.nanoTime()
         prewarmReadyNs = 0L
         prewarmAtlasGpuReadyNs = 0L
@@ -509,6 +542,13 @@ internal class OrbGlyphTransitionRenderer {
             sceneGeneration = request?.sceneSnapshot?.sceneGeneration ?: 0L,
             glContextGeneration = request?.sceneSnapshot?.glContextGeneration ?: 0L,
             snapshot = request?.sceneSnapshot?.frame.takeIf { prewarmState == "READY" },
+            readinessStage = readinessStage,
+            preparedAttemptId = preparedAttemptId,
+            preparedSpeciesKey = preparedSpeciesKey,
+            readyBundleIdentitySha256 = activeReadyBundle?.identitySha256
+                ?.takeIf { readinessStage == ReadinessStage.ATTEMPT_READY },
+            attemptErrorCode = attemptReadinessErrorCode,
+            attemptErrorMessage = attemptReadinessErrorMessage,
         )
     }
 
@@ -664,6 +704,7 @@ internal class OrbGlyphTransitionRenderer {
                         uploadedPrewarmIdentity = identity
                         prewarmIdentity = identity
                         prewarmState = "READY"
+                        readinessStage = ReadinessStage.INPUT_READY
                         prewarmReadyNs = System.nanoTime()
                         writePrewarmEvidence(request, identity, sources, maxTextureSize)
                     }.onFailure { error ->
@@ -865,6 +906,16 @@ internal class OrbGlyphTransitionRenderer {
         ) {
             val nowNs = System.nanoTime()
             runtimeDiagnostics?.recordPresentedFrame(nowNs, frame.elapsedMs, presentedFrameId, frame.orbErase)
+            if (!firstAnimationFramePresented && frame.state == OrbGlyphTransitionController.TransitionState.RUNNING &&
+                frame.elapsedMs > 0f
+            ) {
+                firstAnimationFramePresented = true
+                runtimeDiagnostics?.record(
+                    "FIRST_ANIMATION_FRAME_PRESENTED",
+                    nowNs,
+                    mapOf("elapsedMs" to frame.elapsedMs.toDouble(), "presentedFrameId" to presentedFrameId),
+                )
+            }
             OrbGlyphTransitionController.KeyframeId.entries
                 .filter { it !in presentedKeyframes && frame.elapsedMs >= it.timeMs }
                 .forEach { keyframe ->
@@ -933,6 +984,44 @@ internal class OrbGlyphTransitionRenderer {
         )
     }
 
+    /** Consumes a fully prepared immutable bundle when the user taps the trigger. */
+    fun activatePreparedAttempt(
+        transitionId: String,
+        userTriggerNs: Long,
+        attemptEvidenceDirectory: File,
+    ): Boolean {
+        val request = activeRequest ?: return false
+        if (request.transitionId != transitionId || !request.preparedBeforeUserClick ||
+            controller.state != OrbGlyphTransitionController.TransitionState.ATTEMPT_READY ||
+            readinessStage != ReadinessStage.ATTEMPT_READY
+        ) return false
+        val bundle = activeReadyBundle ?: return false
+        if (!bundle.isValidFor(request, bundle.sceneSnapshot.sceneGeneration, bundle.sceneSnapshot.glContextGeneration) ||
+            activeAttemptLease?.let { attemptOwner.isCurrent(it, bundle.sceneSnapshot.sceneGeneration, bundle.sceneSnapshot.glContextGeneration) } != true
+        ) return false
+
+        val activatedRequest = request.copy(
+            attemptStartedNs = userTriggerNs,
+            evidenceDirectory = attemptEvidenceDirectory,
+            preparedBeforeUserClick = false,
+        )
+        activeRequest = activatedRequest
+        requestStartEpochMs = System.currentTimeMillis()
+        runtimeDiagnostics?.markUserTrigger(userTriggerNs)
+        runtimeDiagnostics?.record("ORB_TRIGGER_ACCEPTED", userTriggerNs, mapOf("speciesKey" to request.species.speciesKey))
+        runtimeDiagnostics?.record("USER_TRIGGER", userTriggerNs, mapOf("speciesKey" to request.species.speciesKey))
+        runtimeDiagnostics?.record(
+            "READY_BUNDLE_AVAILABLE_AT_CLICK",
+            userTriggerNs,
+            mapOf("readyBundleIdentitySha256" to bundle.identitySha256, "preparedBeforeClick" to true),
+        )
+        controller.activatePreparedAttempt(userTriggerNs)
+        readinessStage = ReadinessStage.CONSUMED
+        notifyPrewarmListener(force = true)
+        notifyListener(controller.snapshot(userTriggerNs))
+        return true
+    }
+
     private fun isCurrentAttempt(request: TransitionRequest): Boolean {
         val lease = activeAttemptLease ?: return false
         val scene = request.preparationSceneSnapshot
@@ -978,7 +1067,8 @@ internal class OrbGlyphTransitionRenderer {
         val previous = activeRequest
         if (previous != null && previous.transitionId != request.transitionId) {
             captureBridge?.cancel("CAPTURE_CANCELLED:retriggered:${request.transitionId}")
-            if (controller.isAnimating) {
+            val previousState = controller.state
+            if (controller.isAnimating || previousState == OrbGlyphTransitionController.TransitionState.ATTEMPT_READY) {
                 controller.cancel("CANCELLED_BY_RETRIGGER:${request.transitionId}")
                 val cancelledFrame = controller.snapshot()
                 lastNotifiedTerminalState = OrbGlyphTransitionController.TransitionState.CANCELLED
@@ -995,6 +1085,14 @@ internal class OrbGlyphTransitionRenderer {
                 )
                 activeReadyBundle = null
                 releaseAttemptGpuResources()
+            } else if (activeReadyBundle != null || activeParticleData != null) {
+                // A completed overlay can remain visible until the next candidate is submitted.
+                // The old overlay is no longer drawn after this request replaces it, so retire its
+                // attempt-owned buffers before preparing the next immutable bundle.
+                activeReadyBundle = null
+                activeParticleData = null
+                activeTargetRect = null
+                releaseAttemptGpuResources()
             }
             pendingRequest?.glyphMask?.takeIf { it !== previous.glyphMask }?.recycle()
         }
@@ -1005,6 +1103,13 @@ internal class OrbGlyphTransitionRenderer {
             glContextGeneration = preparationSnapshot?.glContextGeneration ?: 0L,
         )
         val ownedRequest = request.copy(attemptGeneration = lease.generation)
+        if (ownedRequest.preparedBeforeUserClick) {
+            preparedAttemptId = ownedRequest.transitionId
+            preparedSpeciesKey = ownedRequest.species.speciesKey
+            readinessStage = ReadinessStage.PREPARING_ATTEMPT
+            attemptReadinessErrorCode = null
+            attemptReadinessErrorMessage = null
+        }
         activeAttemptLease = lease
         commitRequestedTransitionId = null
         pendingRequest = ownedRequest
@@ -1033,6 +1138,7 @@ internal class OrbGlyphTransitionRenderer {
         finalPresentPendingAfterFrameId = null
         finalPresentReceiptFrameId = null
         finalPresentReceiptReported = false
+        firstAnimationFramePresented = false
         t0FreezeNs = 0L
         lastNotifiedTerminalState = null
         controller.beginPreparing(ownedRequest.species, nowNs = ownedRequest.attemptStartedNs)
@@ -1046,7 +1152,6 @@ internal class OrbGlyphTransitionRenderer {
                 glContextGeneration = scene.glContextGeneration,
                 snapshotFingerprint = scene.snapshotFingerprint,
                 buildRevision = BuildConfig.BUILD_REVISION,
-                attemptStartedNs = ownedRequest.attemptStartedNs,
             ).also { diagnostics ->
                 if (liveSceneReadyNs > 0L) diagnostics.record("LIVE_SCENE_READY", liveSceneReadyNs)
                 if (t0OffscreenStartedNs > 0L) diagnostics.record("T0_OFFSCREEN_STARTED", t0OffscreenStartedNs)
@@ -1054,8 +1159,12 @@ internal class OrbGlyphTransitionRenderer {
                 if (prewarmStartedNs > 0L) diagnostics.record("PREWARM_STARTED", prewarmStartedNs)
                 if (prewarmAtlasGpuReadyNs > 0L) diagnostics.record("ATLAS_GPU_READY", prewarmAtlasGpuReadyNs)
                 if (prewarmReadyNs > 0L) diagnostics.record("PREWARM_READY", prewarmReadyNs)
-                diagnostics.record("ORB_TRIGGER_ACCEPTED", ownedRequest.attemptStartedNs)
-                diagnostics.record("USER_TRIGGER", ownedRequest.attemptStartedNs)
+                if (ownedRequest.preparedBeforeUserClick) {
+                    diagnostics.record("ATTEMPT_PREPARATION_STARTED", ownedRequest.attemptStartedNs)
+                } else {
+                    diagnostics.record("ORB_TRIGGER_ACCEPTED", ownedRequest.attemptStartedNs)
+                    diagnostics.record("USER_TRIGGER", ownedRequest.attemptStartedNs)
+                }
                 val glyphBuildStartedNs = (ownedRequest.glyphCpuBuildCompletedAtNs - ownedRequest.glyphCpuBuildDurationNs).coerceAtLeast(0L)
                 diagnostics.record("GLYPH_CPU_BUILD_STARTED", glyphBuildStartedNs)
                 diagnostics.record(
@@ -1070,12 +1179,19 @@ internal class OrbGlyphTransitionRenderer {
         pendingPresentedFrame = null
         val frame = controller.snapshot(request.attemptStartedNs)
         notifyListener(frame)
+        if (ownedRequest.preparedBeforeUserClick) notifyPrewarmListener(force = true)
     }
 
     fun reportPreGlFailure(
         code: OrbGlyphTransitionController.TransitionErrorCode,
         detail: String,
     ) {
+        if (activeRequest?.preparedBeforeUserClick == true) {
+            readinessStage = ReadinessStage.FAILED
+            attemptReadinessErrorCode = code.name
+            attemptReadinessErrorMessage = detail
+            notifyPrewarmListener(force = true)
+        }
         controller.fail(code, detail)
         controller.finishRecovery()
         val frame = controller.snapshot()
@@ -1087,7 +1203,9 @@ internal class OrbGlyphTransitionRenderer {
 
     fun cancelAttempt(transitionId: String, detail: String, nowNs: Long = System.nanoTime()): Boolean {
         val request = activeRequest ?: return false
-        if (request.transitionId != transitionId || !controller.isAnimating) return false
+        if (request.transitionId != transitionId ||
+            (!controller.isAnimating && controller.state != OrbGlyphTransitionController.TransitionState.ATTEMPT_READY)
+        ) return false
         attemptOwner.cancel(transitionId)
         activeAttemptLease = null
         commitRequestedTransitionId = null
@@ -1824,19 +1942,33 @@ internal class OrbGlyphTransitionRenderer {
                         nowNs,
                         mapOf("readyBundleIdentitySha256" to readyBundle.identitySha256, "valid" to readyBundle.isValidFor(request, scene.sceneGeneration, scene.glContextGeneration)),
                     )
-                    controller.markReadyToCommit(nowNs)
-                    runtimeDiagnostics?.record(
-                        "READY_TO_COMMIT",
-                        nowNs,
-                        mapOf(
-                            "readyBundleIdentitySha256" to readyBundle.identitySha256,
-                            "clickToReadyDurationNs" to (nowNs - request.attemptStartedNs).coerceAtLeast(0L),
-                            "glyphCpuBuildDurationNs" to request.glyphCpuBuildDurationNs,
-                            "particleCpuBuildDurationNs" to particleCpuBuildDurationNs,
-                            "gpuUploadCpuSubmitDurationNs" to gpuUploadCpuSubmitDurationNs,
-                        ),
-                    )
-                    writePhase2State("READY_TO_COMMIT", null, nowNs = nowNs)
+                    if (request.preparedBeforeUserClick) {
+                        controller.markAttemptReady(nowNs)
+                        readinessStage = ReadinessStage.ATTEMPT_READY
+                        attemptReadinessErrorCode = null
+                        attemptReadinessErrorMessage = null
+                        runtimeDiagnostics?.record(
+                            "ATTEMPT_READY",
+                            nowNs,
+                            mapOf("readyBundleIdentitySha256" to readyBundle.identitySha256, "preparedBeforeClick" to true),
+                        )
+                        writePhase2State("ATTEMPT_READY", null, nowNs = nowNs)
+                        notifyPrewarmListener(force = true)
+                    } else {
+                        controller.markReadyToCommit(nowNs)
+                        runtimeDiagnostics?.record(
+                            "READY_TO_COMMIT",
+                            nowNs,
+                            mapOf(
+                                "readyBundleIdentitySha256" to readyBundle.identitySha256,
+                                "clickToReadyDurationNs" to (nowNs - request.attemptStartedNs).coerceAtLeast(0L),
+                                "glyphCpuBuildDurationNs" to request.glyphCpuBuildDurationNs,
+                                "particleCpuBuildDurationNs" to particleCpuBuildDurationNs,
+                                "gpuUploadCpuSubmitDurationNs" to gpuUploadCpuSubmitDurationNs,
+                            ),
+                        )
+                        writePhase2State("READY_TO_COMMIT", null, nowNs = nowNs)
+                    }
                     notifyListener(controller.snapshot(nowNs))
                 } catch (error: Throwable) {
                     request.glyphMask.recycle()
@@ -2555,15 +2687,16 @@ internal class OrbGlyphTransitionRenderer {
         contextLost: Boolean = false,
     ) {
         val request = activeRequest ?: return
+        val diagnostics = runtimeDiagnostics
         when (terminal) {
-            "FAILED" -> runtimeDiagnostics?.record("FAILED", System.nanoTime(), mapOf("error" to (error ?: JSONObject.NULL)))
-            "CANCELLED" -> runtimeDiagnostics?.record("CANCELLED", System.nanoTime(), mapOf("error" to (error ?: JSONObject.NULL)))
-            "CONTEXT_LOST" -> runtimeDiagnostics?.record("CONTEXT_LOST", System.nanoTime(), mapOf("error" to (error ?: JSONObject.NULL)))
+            "FAILED" -> diagnostics?.record("FAILED", System.nanoTime(), mapOf("error" to (error ?: JSONObject.NULL)))
+            "CANCELLED" -> diagnostics?.record("CANCELLED", System.nanoTime(), mapOf("error" to (error ?: JSONObject.NULL)))
+            "CONTEXT_LOST" -> diagnostics?.record("CONTEXT_LOST", System.nanoTime(), mapOf("error" to (error ?: JSONObject.NULL)))
         }
         if (request.transitionId in finalizedTransitionIds || !finalizingTransitionIds.add(request.transitionId)) return
         captureBridge?.cancel("CAPTURE_CANCELLED:terminal:" + terminal)
-        val isCurrentAttempt = activeRequest?.transitionId == request.transitionId
-        if (isCurrentAttempt) evidenceState = "FLUSHING"
+        fun isCurrentAttemptNow(): Boolean = activeRequest?.transitionId == request.transitionId
+        if (isCurrentAttemptNow()) evidenceState = "FLUSHING"
         val sources = activeSourceBundle
         val particles = activeParticleData
         val sceneSnapshot = activeSceneSnapshot
@@ -2640,9 +2773,9 @@ internal class OrbGlyphTransitionRenderer {
                 sourceArtifactCopyError?.get() == null &&
                 settled
             val writeOk = runCatching {
-                if (maskEvidenceError != null && isCurrentAttempt) evidenceErrorMessage = maskEvidenceError
+                if (maskEvidenceError != null && isCurrentAttemptNow()) evidenceErrorMessage = maskEvidenceError
                 terminalEvidenceState = if (fullSourceContract) "COMPLETE" else "PARTIAL"
-                runtimeDiagnostics?.record(
+                diagnostics?.record(
                     if (terminalEvidenceState == "COMPLETE") "EVIDENCE_COMPLETE" else "EVIDENCE_PARTIAL",
                     System.nanoTime(),
                     mapOf("businessTerminal" to terminal, "completeCaptureCount" to completedCaptureCount),
@@ -2660,6 +2793,7 @@ internal class OrbGlyphTransitionRenderer {
                     error = error,
                     glSnapshot = glSnapshot,
                     completedCaptureCount = completedCaptureCount,
+                    diagnostics = diagnostics,
                 )) { "TRANSITION_RUNTIME_LOG_WRITE_FAILED" }
                 val phase2 = JSONObject()
                     .put("taskId", "AI_ORB_GLYPH_P0_R1_RUNTIME_CLOSURE_V1")
@@ -2677,7 +2811,7 @@ internal class OrbGlyphTransitionRenderer {
                     .put("finalElapsedMs", frame.elapsedMs.toDouble())
                     .put("evidenceComplete", fullSourceContract)
                     .put("evidenceState", terminalEvidenceState)
-                    .put("evidenceError", (evidenceErrorMessage ?: maskEvidenceError) ?: JSONObject.NULL)
+                    .put("evidenceError", ((if (isCurrentAttemptNow()) evidenceErrorMessage else maskEvidenceError) ?: maskEvidenceError) ?: JSONObject.NULL)
                     .put("error", error ?: JSONObject.NULL)
                     .put("deviceVisualEvidence", "PENDING_USER_DEVICE_QA")
                 writeJson(request.evidenceDirectory, "phase2_runtime_manifest.json", phase2)
@@ -2692,15 +2826,15 @@ internal class OrbGlyphTransitionRenderer {
             }.isSuccess
             if (!writeOk) {
                 terminalEvidenceState = "FAILED"
-                runtimeDiagnostics?.record("EVIDENCE_FAILED", System.nanoTime(), mapOf("error" to (evidenceWriteFailure.get()?.message ?: "EVIDENCE_FINALIZATION_FAILED")))
+                diagnostics?.record("EVIDENCE_FAILED", System.nanoTime(), mapOf("error" to (evidenceWriteFailure.get()?.message ?: "EVIDENCE_FINALIZATION_FAILED")))
                 runCatching {
-                    runtimeDiagnostics?.let { writeJson(request.evidenceDirectory, "transition_runtime_diagnostics.json", it.toJson()) }
+                    diagnostics?.let { writeJson(request.evidenceDirectory, "transition_runtime_diagnostics.json", it.toJson()) }
                 }
-                if (isCurrentAttempt) {
+                if (isCurrentAttemptNow()) {
                     evidenceState = terminalEvidenceState
                     evidenceErrorMessage = evidenceWriteFailure.get()?.message ?: "EVIDENCE_FINALIZATION_FAILED"
                 }
-            } else if (isCurrentAttempt) {
+            } else if (isCurrentAttemptNow()) {
                 evidenceState = terminalEvidenceState
             }
             finalizedTransitionIds += request.transitionId
@@ -2714,11 +2848,11 @@ internal class OrbGlyphTransitionRenderer {
         try {
             evidenceFinalizerWorker.execute(finishEvidence)
         } catch (rejected: java.util.concurrent.RejectedExecutionException) {
-            if (isCurrentAttempt) {
+            if (isCurrentAttemptNow()) {
                 evidenceState = "FAILED"
                 evidenceErrorMessage = rejected.message ?: "EVIDENCE_FINALIZER_REJECTED"
             }
-            runtimeDiagnostics?.record("EVIDENCE_FAILED", System.nanoTime(), mapOf("error" to (rejected.message ?: "EVIDENCE_FINALIZER_REJECTED")))
+            diagnostics?.record("EVIDENCE_FAILED", System.nanoTime(), mapOf("error" to (rejected.message ?: "EVIDENCE_FINALIZER_REJECTED")))
             finalizingTransitionIds.remove(request.transitionId)
             finalizedTransitionIds += request.transitionId
         }
@@ -2752,6 +2886,12 @@ internal class OrbGlyphTransitionRenderer {
         glContextValid: Boolean = true,
     ) {
         val error = detail ?: controller.lastErrorMessage ?: "TRANSITION_FAILED"
+        if (activeRequest?.preparedBeforeUserClick == true) {
+            readinessStage = ReadinessStage.FAILED
+            attemptReadinessErrorCode = controller.lastErrorCode?.name ?: "ATTEMPT_PREPARATION_FAILED"
+            attemptReadinessErrorMessage = error
+            notifyPrewarmListener(force = true)
+        }
         captureBridge?.cancel("CAPTURE_CANCELLED:failed:$error")
         controller.finishRecovery()
         finalizeTransitionEvidence(frame, controller.state.name, error, glContextValid)
@@ -2774,6 +2914,7 @@ internal class OrbGlyphTransitionRenderer {
         error: String?,
         glSnapshot: JSONObject,
         completedCaptureCount: Int,
+        diagnostics: TransitionRuntimeDiagnostics?,
     ): Boolean {
         copyPrewarmEvidenceToAttempt(request)
         val writeResult = runCatching {
@@ -2803,7 +2944,7 @@ internal class OrbGlyphTransitionRenderer {
                 particles?.particleCountByGroup?.forEach { (groupId, count) -> put(groupId, count) }
             }
             val latestFrame = records.optJSONObject(records.length() - 1)
-            val diagnosticsJson = runtimeDiagnostics?.toJson() ?: JSONObject().put("status", "NOT_CAPTURED")
+            val diagnosticsJson = diagnostics?.toJson() ?: JSONObject().put("status", "NOT_CAPTURED")
             fun recordedDuration(event: String, field: String): Any? {
                 val rows = diagnosticsJson.optJSONArray("events") ?: return JSONObject.NULL
                 for (index in 0 until rows.length()) {
@@ -3037,6 +3178,7 @@ internal class OrbGlyphTransitionRenderer {
             captureProgress = ((captureBridge?.completedCount ?: activeSourceBundle?.sourceMaskCount ?: 0).toFloat() / 82f).coerceIn(0f, 1f),
             elapsedMs = controller.preparationElapsedMs(),
             remainingDeadlineMs = when (controller.state) {
+                OrbGlyphTransitionController.TransitionState.ATTEMPT_READY -> 0L
                 OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT,
                 OrbGlyphTransitionController.TransitionState.AWAITING_T0_PRESENT -> controller.t0CommitRemainingMs()
                 else -> controller.preparationRemainingMs()
@@ -3078,9 +3220,15 @@ internal class OrbGlyphTransitionRenderer {
         }
         prewarmBridge?.cancel("CONTEXT_LOST:GL_CONTEXT_LOST")
         val request = activeRequest
-        if (request != null && controller.isAnimating) {
+        if (request != null && (controller.isAnimating || controller.state == OrbGlyphTransitionController.TransitionState.ATTEMPT_READY)) {
             val detail = "GL_CONTEXT_RECREATED_DURING_TRANSITION"
             controller.markContextLost(detail)
+            if (request.preparedBeforeUserClick) {
+                readinessStage = ReadinessStage.FAILED
+                attemptReadinessErrorCode = OrbGlyphTransitionController.TransitionErrorCode.CONTEXT_LOST.name
+                attemptReadinessErrorMessage = detail
+                notifyPrewarmListener(force = true)
+            }
             captureBridge?.cancel("CONTEXT_LOST:$detail")
             val frame = controller.snapshot()
             scheduleFinalizationAfterWorkers(
@@ -3118,7 +3266,7 @@ internal class OrbGlyphTransitionRenderer {
             }
         }
         val request = activeRequest
-        if (request != null && controller.isAnimating) {
+        if (request != null && (controller.isAnimating || controller.state == OrbGlyphTransitionController.TransitionState.ATTEMPT_READY)) {
             controller.cancel("CANCELLED_BY_ACTIVITY_OR_RENDERER_RELEASE")
             captureBridge?.cancel("CAPTURE_CANCELLED:activity-destroyed")
             val frame = controller.snapshot()

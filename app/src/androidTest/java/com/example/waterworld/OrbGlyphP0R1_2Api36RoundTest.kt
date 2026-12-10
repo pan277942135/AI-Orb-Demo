@@ -163,14 +163,17 @@ class OrbGlyphP0R1_2Api36RoundTest {
             "OrbGlyph button not visible"
         }
         var gateState = "UNKNOWN"
+        var readinessStage = OrbGlyphTransitionRenderer.ReadinessStage.NOT_READY
         var prewarmReadyAtPageReady = false
         scenario.onActivity { activity ->
             gateState = activity.orbGlyphPrewarmStatusSnapshot?.state ?: "MISSING"
+            readinessStage = activity.orbGlyphPrewarmStatusSnapshot?.readinessStage
+                ?: OrbGlyphTransitionRenderer.ReadinessStage.NOT_READY
             prewarmReadyAtPageReady = activity.orbGlyphPrewarmReadyForClickForTest
         }
         val buttonEnabledAtPageReady = trigger.isEnabled
         val retryableFailure = gateState in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST") ||
-            (gateState == "READY" && !prewarmReadyAtPageReady)
+            (gateState == "READY" && readinessStage == OrbGlyphTransitionRenderer.ReadinessStage.FAILED)
         if (!prewarmReadyAtPageReady) {
             if (retryableFailure) {
                 assertTrue("failure state exposes prewarm retry", trigger.isEnabled)
@@ -199,6 +202,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
         File(evidence, "p0_01_page_ready_gate.json").writeText(JSONObject()
             .put("pageState", "READY")
             .put("prewarmState", gateState)
+            .put("readinessStage", readinessStage.name)
             .put("prewarmReadyAtPageReady", prewarmReadyAtPageReady)
             .put("buttonEnabledAtPageReady", buttonEnabledAtPageReady)
             .put("buttonActionAtPageReady", when {
@@ -210,6 +214,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
             .toString(2) + "\n")
 
         val readyPrewarm = awaitPrewarmReady(scenario, timeoutMs = 900_000L)
+        val readyAttempt = awaitAttemptReady(scenario, timeoutMs = 900_000L)
         val prewarm = JSONObject(File(evidence, "prewarm_runtime_manifest.json").readText())
         assertEquals(46, prewarm.getInt("independentDissolveObjectCount"))
         assertEquals(13, prewarm.getInt("residentSegmentCount"))
@@ -233,6 +238,9 @@ class OrbGlyphP0R1_2Api36RoundTest {
         assertEquals(0, atlasManifest.getLong("roundTripDifferencePixelCount"))
         assertEquals(82, readyPrewarm.completedCaptureCount)
         assertEquals(82, readyPrewarm.totalCaptureCount)
+        assertEquals(OrbGlyphTransitionRenderer.ReadinessStage.ATTEMPT_READY, readyAttempt.readinessStage)
+        assertTrue("prepared attempt ID", !readyAttempt.preparedAttemptId.isNullOrBlank())
+        assertTrue("attempt ReadyBundle identity", readyAttempt.readyBundleIdentitySha256?.matches(SHA256) == true)
         assertEquals(PRODUCTION_PROGRAM_COUNT, readShaderReport(evidence, readyPrewarm.prewarmId).getInt("readyProgramCount"))
         val enabledTrigger = awaitEnabledTrigger(device)
         startRoundScreenRecording(device, 4)
@@ -260,12 +268,14 @@ class OrbGlyphP0R1_2Api36RoundTest {
             it.state == OrbGlyphTransitionController.TransitionState.RUNNING
         }
         val diagnostics = awaitRuntimeDiagnostics(scenario) { json ->
-            diagnosticEvents(json).any { it.optString("event") == "RUNNING" }
+            diagnosticEvents(json).any { it.optString("event") == "FIRST_ANIMATION_FRAME_PRESENTED" }
         }
         val events = diagnosticEvents(diagnostics)
         val acceptedEvents = events.filter { it.optString("event") == "ORB_TRIGGER_ACCEPTED" }
         val runningEvent = events.single { it.optString("event") == "RUNNING" }
+        val firstVisibleFrame = events.single { it.optString("event") == "FIRST_ANIMATION_FRAME_PRESENTED" }
         val clickToRunningMs = (runningEvent.getLong("timestampMonotonicNs") - clickNs) / 1_000_000.0
+        val clickToFirstVisibleFrameMs = (firstVisibleFrame.getLong("timestampMonotonicNs") - clickNs) / 1_000_000.0
         val runningNs = runningEvent.getLong("timestampMonotonicNs")
         val frameScreenshots = JSONArray()
         val t0Screen = File(visualEvidence, "orb_t0.png")
@@ -286,15 +296,21 @@ class OrbGlyphP0R1_2Api36RoundTest {
         val t3200Captured = captureAtRuntimeOffset(device, kf06Screen, runningNs, 3200L, frameScreenshots, "t3200", screenshotDiag)
 
         assertTrue("RUNNING follows UI click", clickToRunningMs >= 0.0)
-        assertTrue("Click-to-RUNNING=" + clickToRunningMs + "ms", clickToRunningMs <= 1_000.0)
+        assertTrue("Click-to-RUNNING=" + clickToRunningMs + "ms", clickToRunningMs <= 100.0)
+        assertTrue("first production animation frame follows UI click", clickToFirstVisibleFrameMs >= 0.0)
+        assertTrue("click-to-first-visible-frame=" + clickToFirstVisibleFrameMs + "ms", clickToFirstVisibleFrameMs <= 100.0)
         val timingMetrics = JSONObject()
-        listOf("clickToGlyphReadyMs", "clickToReadyBundleMs", "clickToT0CommitMs", "clickToRunningMs", "freezeToRunningMs")
-            .forEach { key ->
-                val value = diagnostics.optDouble(key, -1.0)
-                assertTrue("runtime metric $key is recorded: $value", value >= 0.0)
-                timingMetrics.put(key, value)
-            }
-        assertTrue("renderer clickToRunningMs=" + timingMetrics.getDouble("clickToRunningMs"), timingMetrics.getDouble("clickToRunningMs") <= 1_000.0)
+        assertTrue("glyph mask was prepared before the click", diagnostics.optDouble("preClickGlyphPreparationMs", -1.0) >= 0.0)
+        assertTrue("ReadyBundle age at click is recorded", diagnostics.optDouble("readyBundleAgeAtClickMs", -1.0) >= 0.0)
+        assertTrue("clickToT0CommitMs is recorded", diagnostics.optDouble("clickToT0CommitMs", -1.0) >= 0.0)
+        assertTrue("clickToRunningMs is recorded", diagnostics.optDouble("clickToRunningMs", -1.0) >= 0.0)
+        assertTrue("clickToFirstVisibleFrameMs is recorded", diagnostics.optDouble("clickToFirstVisibleFrameMs", -1.0) >= 0.0)
+        assertTrue("freezeToRunningMs is recorded", diagnostics.optDouble("freezeToRunningMs", -1.0) >= 0.0)
+        assertTrue("pre-click glyph work is not counted as click work", diagnostics.isNull("clickToGlyphReadyMs"))
+        assertTrue("pre-click ReadyBundle is not counted as post-click work", diagnostics.isNull("clickToReadyBundleMs"))
+        listOf("preClickGlyphPreparationMs", "readyBundleAgeAtClickMs", "clickToT0CommitMs", "clickToRunningMs", "clickToFirstVisibleFrameMs", "freezeToRunningMs")
+            .forEach { key -> timingMetrics.put(key, diagnostics.optDouble(key)) }
+        assertTrue("renderer clickToRunningMs=" + timingMetrics.getDouble("clickToRunningMs"), timingMetrics.getDouble("clickToRunningMs") <= 100.0)
         assertEquals("one accepted click creates one attempt", 1, acceptedEvents.size)
         assertEquals(requireNotNull(running.transitionId), acceptedEvents.single().getString("attemptId"))
         assertEquals("prewarm identity is carried into attempt", readyPrewarm.prewarmId, runningEvent.getString("prewarmId"))
@@ -543,13 +559,12 @@ class OrbGlyphP0R1_2Api36RoundTest {
         )
         val failedTrigger = device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)
         assertNotNull("retry button visible after success", failedTrigger)
+        val failedCandidate = awaitAttemptReady(scenario)
+        val failedCandidateId = requireNotNull(failedCandidate.preparedAttemptId)
         failedTrigger!!.click()
-        val preparing = awaitTransition(scenario) {
-            it.state == OrbGlyphTransitionController.TransitionState.PREPARING
-        }
         injectShaderCompileFailure(scenario)
         val failed = awaitTransition(scenario) {
-            it.transitionId == preparing.transitionId &&
+            it.transitionId == failedCandidateId &&
                 it.state == OrbGlyphTransitionController.TransitionState.FAILED
         }
         assertEquals(OrbGlyphTransitionController.TransitionErrorCode.SHADER_COMPILE_FAILED, failed.errorCode)
@@ -567,6 +582,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
 
         val retryTrigger = device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)
         assertNotNull("retry remains available after the failed Attempt", retryTrigger)
+        awaitAttemptReady(scenario)
         requireNotNull(retryTrigger).click()
         val retryComplete = awaitTransition(scenario) {
             it.state == OrbGlyphTransitionController.TransitionState.COMPLETE && it.evidenceState == "COMPLETE"
@@ -589,6 +605,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
         ActivityScenario.launch<WaterWorldPreviewActivity>(intent).use { scenario ->
             waitForPageReady(scenario)
             var expectedPrewarmId = awaitPrewarmReady(scenario).prewarmId
+            awaitAttemptReady(scenario)
             val baselinePssKb = Debug.getPss()
             val sizes = listOf("360x640", "390x844", "430x932")
             try {
@@ -614,12 +631,14 @@ class OrbGlyphP0R1_2Api36RoundTest {
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
             waitForPageReady(scenario)
             val beforeRecreate = awaitPrewarmReady(scenario)
+            awaitAttemptReady(scenario)
             val beforeGen = shaderReportGeneration(File(
                 requireNotNull(context.getExternalFilesDir("orb_glyph_prewarm")), "current",
             ), requireNotNull(beforeRecreate.prewarmId))
             scenario.recreate()
             waitForPageReady(scenario)
             val afterRecreate = awaitPrewarmReady(scenario)
+            awaitAttemptReady(scenario)
             assertNotEquals("prewarm identity after Activity/GL recreation", beforeRecreate.prewarmId, afterRecreate.prewarmId)
             val afterGen = shaderReportGeneration(File(
                 requireNotNull(context.getExternalFilesDir("orb_glyph_prewarm")), "current",
@@ -630,6 +649,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
                 if (runIndex > 0) {
                     scenario.onActivity { it.retryOrbGlyphPrewarmForTest() }
                     val prewarm = awaitPrewarmReady(scenario)
+                    awaitAttemptReady(scenario)
                     assertNotEquals("independent prewarm identity", expectedPrewarmId, prewarm.prewarmId)
                     expectedPrewarmId = prewarm.prewarmId
                 }
@@ -671,9 +691,64 @@ class OrbGlyphP0R1_2Api36RoundTest {
         }
     }
 
+    @Test
+    fun round07TwentyPreparedAttemptsMeetTheVisibleResponseGate() = withPageReady { scenario, _ ->
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        awaitPrewarmReady(scenario, timeoutMs = 900_000L)
+        awaitAttemptReady(scenario, timeoutMs = 900_000L)
+        val attemptIds = mutableListOf<String>()
+        val clickToVisibleMs = mutableListOf<Double>()
+
+        repeat(20) { runIndex ->
+            val ready = awaitAttemptReady(scenario, timeoutMs = 900_000L)
+            assertEquals("attempt $runIndex has a ready GPU bundle", OrbGlyphTransitionRenderer.ReadinessStage.ATTEMPT_READY, ready.readinessStage)
+            val preparedId = requireNotNull(ready.preparedAttemptId)
+            val trigger = awaitEnabledTrigger(device)
+            val clickNs = System.nanoTime()
+            trigger.click()
+
+            val running = awaitTransition(scenario) {
+                it.transitionId == preparedId && it.state == OrbGlyphTransitionController.TransitionState.RUNNING
+            }
+            assertEquals(preparedId, running.transitionId)
+            val diagnostics = awaitRuntimeDiagnostics(scenario) { json ->
+                diagnosticEvents(json).any {
+                    it.optString("event") == "FIRST_ANIMATION_FRAME_PRESENTED" && it.optLong("timestampMonotonicNs") >= clickNs
+                }
+            }
+            val events = diagnosticEvents(diagnostics)
+            val firstVisible = events.single { it.optString("event") == "FIRST_ANIMATION_FRAME_PRESENTED" }
+            val responseMs = (firstVisible.getLong("timestampMonotonicNs") - clickNs) / 1_000_000.0
+            assertTrue("run ${runIndex + 1} first visible production frame=$responseMs ms", responseMs in 0.0..100.0)
+
+            val complete = awaitTransition(scenario) {
+                it.transitionId == preparedId &&
+                    it.state == OrbGlyphTransitionController.TransitionState.COMPLETE &&
+                    it.evidenceState == "COMPLETE"
+            }
+            assertTrue("run ${runIndex + 1} ReadyBundle remains valid", complete.readyBundleValid)
+            assertEquals("run ${runIndex + 1} uses the full source registry", 82, complete.sourceMaskCount)
+            assertEquals("run ${runIndex + 1} duration contract", 3200L, complete.elapsedMs)
+            attemptIds += preparedId
+            clickToVisibleMs += responseMs
+        }
+
+        assertEquals("20 distinct complete attempts", 20, attemptIds.distinct().size)
+        val evidence = File(requireNotNull(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null)), "round07_p02_20_attempts.json")
+        evidence.writeText(JSONObject()
+            .put("schema", "orb-glyph-p02-20-attempts/1.0")
+            .put("candidateRevision", BuildConfig.BUILD_REVISION)
+            .put("attemptIds", JSONArray(attemptIds))
+            .put("clickToFirstVisibleFrameMs", JSONArray(clickToVisibleMs))
+            .put("maximumClickToFirstVisibleFrameMs", clickToVisibleMs.maxOrNull() ?: JSONObject.NULL)
+            .put("passed", clickToVisibleMs.size == 20 && clickToVisibleMs.all { it <= 100.0 })
+            .toString(2) + "\n")
+    }
+
     private fun withReadyPrewarm(block: (ActivityScenario<WaterWorldPreviewActivity>, File) -> Unit) {
         withPageReady { scenario, evidence ->
             awaitPrewarmReady(scenario)
+            awaitAttemptReady(scenario)
             block(scenario, evidence)
         }
     }
@@ -783,6 +858,37 @@ class OrbGlyphP0R1_2Api36RoundTest {
         }
         error("PREWARM_TIMEOUT:state=" + status?.state + " completed=" +
             status?.completedCaptureCount + "/82 current=" + status?.currentCaptureId)
+    }
+
+    private fun awaitAttemptReady(
+        scenario: ActivityScenario<WaterWorldPreviewActivity>,
+        timeoutMs: Long = 740_000L,
+    ): OrbGlyphTransitionRenderer.PrewarmStatusSnapshot {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        var status: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot? = null
+        var activityReady = false
+        while (System.currentTimeMillis() < deadline) {
+            scenario.onActivity { activity ->
+                status = activity.orbGlyphPrewarmStatusSnapshot
+                activityReady = activity.orbGlyphPrewarmReadyForClickForTest
+            }
+            val current = status
+            if (activityReady && current?.readinessStage == OrbGlyphTransitionRenderer.ReadinessStage.ATTEMPT_READY &&
+                current.readyBundleIdentitySha256?.matches(SHA256) == true
+            ) return requireNotNull(current)
+            if (current?.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST")) {
+                error("ATTEMPT_PREPARE_BASE_${current?.state}:${current?.errorCode}:${current?.errorMessage}")
+            }
+            if (current?.state == "READY" &&
+                current.readinessStage == OrbGlyphTransitionRenderer.ReadinessStage.FAILED &&
+                current.attemptErrorCode != null && current.preparedAttemptId == null
+            ) {
+                error("ATTEMPT_PREPARATION_FAILED:${current.attemptErrorCode}:${current.attemptErrorMessage}")
+            }
+            Thread.sleep(200L)
+        }
+        error("ATTEMPT_READY_TIMEOUT:state=${status?.state} stage=${status?.readinessStage} " +
+            "attempt=${status?.preparedAttemptId} error=${status?.attemptErrorCode}:${status?.attemptErrorMessage}")
     }
 
     private fun awaitTransition(

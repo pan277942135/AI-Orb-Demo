@@ -65,6 +65,24 @@ class OrbGlyphTransitionGpuTest {
             assertEquals("Prewarm must be READY before the user can start a transition", "READY", prewarm?.state)
             assertEquals(82, prewarm?.completedCaptureCount)
 
+            val attemptReadyDeadline = System.currentTimeMillis() + 720_000L
+            var attemptReady: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot? = null
+            while (System.currentTimeMillis() < attemptReadyDeadline &&
+                attemptReady?.readinessStage != OrbGlyphTransitionRenderer.ReadinessStage.ATTEMPT_READY
+            ) {
+                scenario.onActivity { attemptReady = it.orbGlyphPrewarmStatusSnapshot }
+                if (attemptReady?.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST")) {
+                    error("ATTEMPT_PREPARE_${attemptReady?.state}:${attemptReady?.errorCode}:${attemptReady?.errorMessage}")
+                }
+                Thread.sleep(200L)
+            }
+            assertEquals(
+                "full production ReadyBundle must be prepared before the trigger is enabled",
+                OrbGlyphTransitionRenderer.ReadinessStage.ATTEMPT_READY,
+                attemptReady?.readinessStage,
+            )
+            assertTrue("ReadyBundle identity is recorded before click", attemptReady?.readyBundleIdentitySha256?.matches(Regex("[0-9a-f]{64}")) == true)
+
             // Capture the real ready scene immediately before the click.
             val kf01File = File(outDir, "KF01_ORB_COMPLETE.png")
             assertTrue("Capture KF01", device.takeScreenshot(kf01File))
