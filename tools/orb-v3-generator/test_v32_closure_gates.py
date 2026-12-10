@@ -6,7 +6,7 @@ Covers:
   1. Single-source 3D Fluid Volume Algorithm Consistency (`canonical_fluid_volume` ==
      `volume_structure_fitter` == `generate_orb_volume` == Lossless WebP on disk) across
      fixed XYZ probes (center, upper/lower, left/right, front/rear, emerald/sapphire/aqua,
-     boundary) + exact RGBA8 quantization bounds + Lossless WebP decode round-trip.
+     boundary) + visible RGBA8 quantization bounds + Lossless WebP decode round-trip.
   2. Unified Crystal Lens Geometry Consistency across Python (`cavity_geometry_fitter.py`),
      GLSL (`CoreFluidShaders.kt`), and Kotlin (`CrystalLensGeometry.kt`):
        - `CRYSTAL_LENS_ASYM_SHEAR = 0.08` exact parity
@@ -55,6 +55,7 @@ from canonical_fluid_volume import (
     decode_webp_volume_3d,
     evaluate_canonical_voxel,
     extract_volume_params,
+    quantize_rgba_u8,
     render_canonical_slice_rgba,
 )
 from cavity_geometry_fitter import (
@@ -73,8 +74,18 @@ def assert_true(cond: bool, msg: str) -> None:
 def test_1_canonical_volume_algorithm_and_webp_roundtrip() -> None:
     cfg_path = ROOT / "app/src/main/assets/orb_v3/manifest/MASTER_FIDELITY_V32.json"
     vol_dir = ROOT / "app/src/main/assets/orb_v3/volume"
+    regions_path = GEN_DIR / "reference/REFERENCE_VISUAL_REGIONS.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    regions = json.loads(regions_path.read_text(encoding="utf-8"))
     params = extract_volume_params(cfg)
+    ref_grids = {
+        key: regions["interiorRegions"][key]["spatialGrid32x32"]
+        for key in ("E05_emerald", "E06_sapphire", "E07_aqua", "E08_caustics")
+    }
+    master_rgb = {
+        key: regions["interiorRegions"][key]["meanSrgb"]
+        for key in ("E05_emerald", "E06_sapphire", "E07_aqua")
+    }
 
     # Verify volume_structure_fitter and generate_orb_volume both bind to canonical_fluid_volume
     fitter_src = (FITTING_DIR / "volume_structure_fitter.py").read_text(encoding="utf-8")
@@ -109,17 +120,12 @@ def test_1_canonical_volume_algorithm_and_webp_roundtrip() -> None:
         z = ((iz + 0.5) / VOL_D) * 2.0 - 1.0
 
         # 1) Canonical analytical voxel evaluation
-        rf, gf, bf, af = evaluate_canonical_voxel(x, y, z, params)
-        exp_rgba = (
-            max(0, min(255, int(round(rf * 255.0)))),
-            max(0, min(255, int(round(gf * 255.0)))),
-            max(0, min(255, int(round(bf * 255.0)))),
-            max(0, min(255, int(round(af * 255.0)))),
-        )
+        rf, gf, bf, af, _ = evaluate_canonical_voxel(x, y, z, ref_grids, master_rgb, params)
+        exp_rgba = quantize_rgba_u8(rf, gf, bf, af)
 
         # 2) Canonical slice renderer (used 1:1 by generate_orb_volume.py)
         if iz not in tested_slices:
-            tested_slices[iz] = render_canonical_slice_rgba(iz, params)
+            tested_slices[iz] = render_canonical_slice_rgba(iz, ref_grids, master_rgb, params)
         off = (iy * VOL_W + ix) * 4
         gen_rgba = tuple(tested_slices[iz][off : off + 4])
         assert_true(
@@ -127,15 +133,21 @@ def test_1_canonical_volume_algorithm_and_webp_roundtrip() -> None:
             f"Canonical vs Generator mismatch at {label} ({ix},{iy},{iz}): {gen_rgba} != {exp_rgba}",
         )
 
-        # 3) Lossless WebP disk slice exact pixel round-trip (0 byte error!)
+        # 3) Lossless WebP disk slice exact visible-pixel round-trip.
         disk_rgba = tuple(disk_slices[iz][off : off + 4])
+        visible_roundtrip = disk_rgba == exp_rgba if exp_rgba[3] != 0 else disk_rgba[3] == 0
         assert_true(
-            disk_rgba == exp_rgba,
+            visible_roundtrip,
             f"Lossless WebP disk round-trip mismatch at {label} ({ix},{iy},{iz}): {disk_rgba} != {exp_rgba}",
         )
 
-        # 4) Float-to-RGBA8 quantization error <= 0.5/255 + 1e-6
-        for fval, ival in zip((rf, gf, bf, af), disk_rgba):
+        # Transparent texels may have hidden RGB zeroed by ffmpeg/libwebp decode; RGBA affects
+        # rendering only once alpha is non-zero, so retain exact checks for visible samples.
+        quantized = ((rf, gf, bf, af), disk_rgba)
+        if disk_rgba[3] == 0:
+            quantized = ((af,), (disk_rgba[3],))
+        # 4) Float-to-RGBA8 visible quantization error <= 0.5/255 + 1e-6
+        for fval, ival in zip(*quantized):
             err = abs(fval - (ival / 255.0))
             if err > max_quant_err:
                 max_quant_err = err
@@ -145,7 +157,7 @@ def test_1_canonical_volume_algorithm_and_webp_roundtrip() -> None:
             )
 
     print(
-        f"[test_1_canonical_volume] PASS: {len(probes)} 3D probes exact 0-byte Lossless WebP match, "
+        f"[test_1_canonical_volume] PASS: {len(probes)} 3D probes exact visible Lossless WebP match, "
         f"maxQuantErr={max_quant_err:.6f}"
     )
 

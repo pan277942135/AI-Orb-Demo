@@ -12,8 +12,8 @@
 | **E03 Relative Area Error** | `100.00%` | `2.16%` | `<= 15.0%` |
 | **E03 Centroid Dist** | `0.2589 D` | `0.0068 D` | `<= 0.04 D` |
 | **E04 Mean Contour Error** | `0.01211 R` | `0.01411 R` | `<= 0.025 R` |
-| Upper Grey-White Haze Ratio | `0.00%` | `12.76%` | `<= 1.0%` |
-| **Total Candidate Loss** | `4.71661` | `0.80361` | Lower is better |
+| Upper Grey-White Haze Ratio | `0.00%` | `0.39%` | `<= 1.0%` |
+| **Total Candidate Loss** | `4.71661` | `0.30867` | Lower is better |
 
 ## 2. Fitted Crystal Lens & Cavity Parameters
 

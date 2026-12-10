@@ -14,9 +14,16 @@ JSON_REPORTS = (
     "round-metadata.json", "failure_classification.json", "instrumentation.log.result.json",
     "transition_runtime_diagnostics.json", "animation_timing_report.json",
     "orb_click_runtime.json", "screenshot_capture_diagnostic.json",
+    "build_identity.json", "emulator_config.json", "gl_device_info.json",
+    "prewarm_runtime_manifest.json", "shader_compile_report.json",
+    "transition_capture_progress.json", "transition_mask_capture_manifest.json",
+    "transition_mask_evidence_manifest.json",
 )
 TEXT_REPORTS = ("round_report.md", "round-exit-status.txt", "instrumentation-status.txt", "screenrecord-status.txt")
-LOG_TAIL_FILES = ("instrumentation.log", "logcat_all.txt", "adb-pull.log", "host_diagnostics/host-monitor.log")
+LOG_TAIL_FILES = (
+    "instrumentation.log", "logcat_all.txt", "adb-pull.log",
+    "host_diagnostics/host-monitor.log", "crash_tombstones/lastanr.txt",
+)
 
 
 def write_tail(source: Path, destination: Path, max_bytes: int = 100_000) -> None:

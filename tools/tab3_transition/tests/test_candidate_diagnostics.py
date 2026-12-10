@@ -75,6 +75,11 @@ class CandidateDiagnosticBundleTests(unittest.TestCase):
             round_dir.mkdir(parents=True)
             (round_dir / "round-metadata.json").write_text(json.dumps({"roundStatus": "FAIL"}))
             (round_dir / "instrumentation.log").write_text("failure detail\n")
+            (round_dir / "transition_capture_progress.json").write_text(json.dumps({"frames": 0}))
+            (round_dir / "prewarm_runtime_manifest.json").write_text(json.dumps({"state": "READY"}))
+            anr = round_dir / "crash_tombstones" / "lastanr.txt"
+            anr.parent.mkdir(parents=True)
+            anr.write_text("<no ANR has occurred since boot>\n")
             (round_dir / "screenrecord.mp4").write_bytes(b"raw recording should not be bundled")
             (evidence / "candidate-round-failure.json").write_text(json.dumps({
                 "failedRound": "round_05", "classification": "APP_ANR"
@@ -85,6 +90,9 @@ class CandidateDiagnosticBundleTests(unittest.TestCase):
                 names = archive.namelist()
                 self.assertIn("rounds/round_05/round-metadata.json", names)
                 self.assertIn("rounds/round_05/instrumentation.log", names)
+                self.assertIn("rounds/round_05/transition_capture_progress.json", names)
+                self.assertIn("rounds/round_05/prewarm_runtime_manifest.json", names)
+                self.assertIn("rounds/round_05/crash_tombstones/lastanr.txt", names)
                 self.assertFalse(any(name.endswith(".mp4") for name in names))
             self.assertLess(manifest["bytes"], 32 * 1024 * 1024)
 

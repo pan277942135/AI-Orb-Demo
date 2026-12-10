@@ -31,6 +31,10 @@ SEED = 20261120
 WIDTH = 256
 HEIGHT = 256
 DEPTH = 32
+# Legacy dimension names are still imported by the closure gate suite.
+VOL_W = WIDTH
+VOL_H = HEIGHT
+VOL_D = DEPTH
 GRID_A_N = 16
 GRID_B_N = 32
 
