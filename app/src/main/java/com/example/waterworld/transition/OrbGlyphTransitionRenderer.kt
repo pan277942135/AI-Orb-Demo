@@ -252,27 +252,45 @@ internal class OrbGlyphTransitionRenderer {
         glContextGeneration: Long,
         snapshotFingerprint: String,
         assetFingerprintSha256: String,
-    ): Boolean {
-        val request = prewarmRequest ?: return false
-        val identity = prewarmIdentity ?: return false
-        val uploaded = uploadedPrewarmIdentity ?: return false
-        return prewarmState == "READY" &&
-            request.prewarmId == prewarmId &&
-            identity == uploaded &&
-            identity.prewarmId == prewarmId &&
-            identity.sceneGeneration == sceneGeneration &&
-            identity.glContextGeneration == glContextGeneration &&
-            identity.snapshotFingerprint == snapshotFingerprint &&
-            identity.assetFingerprintSha256 == assetFingerprintSha256 &&
-            request.sceneSnapshot.sceneGeneration == sceneGeneration &&
-            request.sceneSnapshot.glContextGeneration == glContextGeneration &&
-            request.sceneSnapshot.snapshotFingerprint == snapshotFingerprint &&
-            identity.matches(request.sceneSnapshot, assetFingerprintSha256) &&
-            objectDissolveRenderer.hasUploadedAtlas &&
-            objectDissolveRenderer.hasUploadedCurveLut &&
-            allAnimationProgramsLive(glContextGeneration) &&
-            prewarmAtlasGpuReadyNs > 0L && prewarmReadyNs >= prewarmAtlasGpuReadyNs &&
-            (prewarmBridge?.completedCount ?: 82) == 82
+    ): Boolean = transitionReadySnapshot(
+        prewarmId, sceneGeneration, glContextGeneration, snapshotFingerprint, assetFingerprintSha256,
+    )?.preclickReady == true
+
+    /**
+     * V2.1 section 5.4: the button's READY decision is a real 16-condition contract over the
+     * renderer's *current* state, not a historical receipt. PRECLICK conditions gate the button;
+     * ATTEMPT_BOUND conditions stay DEFERRED_TO_ATTEMPT and are enforced by G01–G22 before T0.
+     */
+    internal fun transitionReadySnapshot(
+        prewarmId: String,
+        sceneGeneration: Long,
+        glContextGeneration: Long,
+        snapshotFingerprint: String,
+        assetFingerprintSha256: String,
+    ): TransitionReadyContract.Result? {
+        val request = prewarmRequest ?: return null
+        val identity = prewarmIdentity ?: return null
+        val uploaded = uploadedPrewarmIdentity ?: return null
+        val facts = TransitionReadyFacts(
+            prewarmStateReady = prewarmState == "READY",
+            prewarmIdentityMatch = request.prewarmId == prewarmId && identity == uploaded &&
+                identity.prewarmId == prewarmId && uploaded.prewarmId == prewarmId,
+            glContextGenerationMatch = identity.glContextGeneration == glContextGeneration &&
+                request.sceneSnapshot.glContextGeneration == glContextGeneration &&
+                allAnimationProgramsLive(glContextGeneration),
+            sceneGenerationMatch = identity.sceneGeneration == sceneGeneration &&
+                request.sceneSnapshot.sceneGeneration == sceneGeneration,
+            resourceFingerprintMatch = identity.snapshotFingerprint == snapshotFingerprint &&
+                identity.assetFingerprintSha256 == assetFingerprintSha256 &&
+                request.sceneSnapshot.snapshotFingerprint == snapshotFingerprint,
+            sceneAssetsMatch = identity.matches(request.sceneSnapshot, assetFingerprintSha256),
+            requiredProgramsLive = allAnimationProgramsLive(glContextGeneration),
+            liveWaterMaskComplete = (prewarmBridge?.completedCount ?: 82) == 82,
+            gpuResourcesReady = objectDissolveRenderer.hasUploadedAtlas &&
+                objectDissolveRenderer.hasUploadedCurveLut,
+            noPendingHeavyUpload = prewarmAtlasGpuReadyNs > 0L && prewarmReadyNs >= prewarmAtlasGpuReadyNs,
+        )
+        return TransitionReadyContract.evaluate(facts)
     }
 
     /** READY requires the actual A18 programs to be live in the current GL context, not just a past receipt. */
@@ -798,6 +816,16 @@ internal class OrbGlyphTransitionRenderer {
             .put("errorMessage", status.errorMessage ?: JSONObject.NULL)
             .put("requiredShaderProgramCount", request.shaderReadinessReceipts.size)
             .put("shaderProgramReadinessReceipts", shaderReceiptsJson(request))
+            .put(
+                "transitionReadyContract",
+                transitionReadySnapshot(
+                    prewarmId = request.prewarmId,
+                    sceneGeneration = request.sceneSnapshot.sceneGeneration,
+                    glContextGeneration = request.sceneSnapshot.glContextGeneration,
+                    snapshotFingerprint = request.sceneSnapshot.snapshotFingerprint,
+                    assetFingerprintSha256 = prewarmIdentity?.assetFingerprintSha256 ?: "0".repeat(64),
+                )?.toJson() ?: JSONObject.NULL,
+            )
         val write = Runnable {
             runCatching {
                 if (prewarmRequest?.prewarmId != request.prewarmId) return@runCatching

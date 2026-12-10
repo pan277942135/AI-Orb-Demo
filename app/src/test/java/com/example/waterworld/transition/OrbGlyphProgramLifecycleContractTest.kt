@@ -123,7 +123,12 @@ class OrbGlyphProgramLifecycleContractTest {
         assertTrue("allAnimationProgramsLive() helper must exist", source.contains("private fun allAnimationProgramsLive"))
         val helper = methodBody(source, "private fun allAnimationProgramsLive")
         assertTrue("READY must check all five A18 programs", helper.contains("isProgramLive(glContextGeneration)"))
-        assertTrue("isPrewarmReadyForClick must require live programs", methodBody(source, "internal fun isPrewarmReadyForClick").contains("allAnimationProgramsLive(glContextGeneration)"))
+        // isPrewarmReadyForClick now delegates to the 16-condition contract; the liveness
+        // requirement lives in transitionReadySnapshot(), which must still require live programs.
+        assertTrue("isPrewarmReadyForClick must delegate to the contract",
+            methodBody(source, "internal fun isPrewarmReadyForClick").contains("transitionReadySnapshot"))
+        assertTrue("contract snapshot must require live programs",
+            methodBody(source, "internal fun transitionReadySnapshot").contains("allAnimationProgramsLive(glContextGeneration)"))
         val g21Start = source.indexOf("\"G21_REQUIRED_SHADER_PROGRAMS_ADMITTED\"")
         assertTrue("G21 gate must exist", g21Start >= 0)
         val g21 = source.substring(g21Start, (g21Start + 900).coerceAtMost(source.length))

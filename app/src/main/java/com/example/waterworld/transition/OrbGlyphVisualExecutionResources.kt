@@ -386,7 +386,7 @@ internal data class OrbGlyphVisualExecutionResources(
                 "CRYSTAL_PRESET_VECTOR_INVALID"
             }
 
-            return OrbGlyphVisualExecutionResources(
+            val resources = OrbGlyphVisualExecutionResources(
                 manifestSha256 = sha256(manifestBytes),
                 resourceVersion = version,
                 keyframeMs = keyframes,
@@ -400,6 +400,12 @@ internal data class OrbGlyphVisualExecutionResources(
                 materialFields = fields,
                 materialPreset = materialPreset,
             )
+            // V2.1 section 3–4: the loaded resources must satisfy the frozen six-frame semantics
+            // that the production renderers rely on. This is a data-level gate; pixel fidelity is
+            // still a real-GLES/DEVICE_RUNTIME_PENDING matter.
+            val fidelity = V21VisualFidelityContract.evaluate(resources)
+            require(fidelity.passed) { "V21_VISUAL_FIDELITY_CONTRACT_FAILED:${fidelity.failed}" }
+            return resources
         }
 
         internal fun verifySha256(resourceId: String, bytes: ByteArray, expected: String) {
