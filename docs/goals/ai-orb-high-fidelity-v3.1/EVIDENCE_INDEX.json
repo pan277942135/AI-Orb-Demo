@@ -1,0 +1,44 @@
+{
+  "schemaVersion": "ai-orb-evidence-index/1.0",
+  "goalId": "AI_ORB_WATER_WORLD_HIGH_FIDELITY_AUTONOMOUS_DELIVERY_V3_1",
+  "candidateSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
+  "evidence": [
+    {
+      "id": "REF-001",
+      "type": "visual-master",
+      "path": "app/src/main/assets/Water World：鲫鱼凝字六帧分镜.png",
+      "sha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+      "dimensions": "1024x1536 RGB PNG",
+      "renderer": "source asset",
+      "environment": "GitHub Main checkout",
+      "gates": [
+        "G01"
+      ],
+      "status": "VERIFIED"
+    },
+    {
+      "id": "HIST-001",
+      "type": "historical-archive",
+      "path": "AI_ORB_V3_1_ACCEPTANCE_EVIDENCE.zip",
+      "candidateSha": null,
+      "renderer": "mixed/historical; audit required",
+      "gates": [
+        "G22",
+        "G23",
+        "G24"
+      ],
+      "status": "REQUIRES_IDENTITY_AND_SCOPE_AUDIT"
+    },
+    {
+      "id": "HIST-002",
+      "type": "historical-report",
+      "path": "docs/v3/AI_ORB_V3_1_FINAL_REPORT.md",
+      "candidateSha": null,
+      "renderer": "offline/CPU metrics and historical release report",
+      "gates": [
+        "G22"
+      ],
+      "status": "HISTORICAL_ONLY_GPU_VISUAL_UNVERIFIED"
+    }
+  ]
+}

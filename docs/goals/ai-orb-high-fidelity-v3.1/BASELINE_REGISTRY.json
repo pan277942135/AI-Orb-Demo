@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "ai-orb-baseline-registry/1.0",
+  "goalId": "AI_ORB_WATER_WORLD_HIGH_FIDELITY_AUTONOMOUS_DELIVERY_V3_1",
+  "lastFunctionalPass": {
+    "status": "NOT_ESTABLISHED",
+    "commitSha": null,
+    "apkSha256": null,
+    "evidence": null,
+    "notes": "Audit historical V2.1 runtime candidates; do not infer PASS from filenames or reports alone."
+  },
+  "bestStaticVisual": {
+    "status": "NOT_ESTABLISHED",
+    "commitSha": null,
+    "apkSha256": null,
+    "evidence": null,
+    "notes": "Audit actual production frames; historical reports alone do not establish this baseline."
+  },
+  "bestDynamicVisual": {
+    "status": "NOT_ESTABLISHED",
+    "commitSha": null,
+    "apkSha256": null,
+    "evidence": null,
+    "notes": "Audit historical real-renderer evidence and separate CPU/offline evidence."
+  },
+  "currentCandidate": {
+    "commitSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
+    "branch": "main",
+    "apkSha256": null,
+    "apk": "NOT_BUILT_FROM_CURRENT_HEAD",
+    "status": "CANDIDATE_UNVERIFIED"
+  },
+  "admissionMainSha": "363ef6ac84c62c61277e860c4714e2d890dea21e"
+}

@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "ai-orb-goal-state/1.0",
+  "goalId": "AI_ORB_WATER_WORLD_HIGH_FIDELITY_AUTONOMOUS_DELIVERY_V3_1",
+  "goalVersion": "3.1",
+  "status": "DEVELOPMENT_IN_PROGRESS",
+  "updatedAt": "2026-12-10T14:08:33Z",
+  "repository": "pan277942135/AI-Orb-Demo",
+  "branch": "main",
+  "initialMainSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
+  "admission": {
+    "A01_GitHubMainAndHistory": {
+      "status": "PASS",
+      "evidence": "Fetched origin/main; full SHA recorded."
+    },
+    "A02_ReferenceMaster": {
+      "status": "PASS",
+      "path": "app/src/main/assets/Water World：鲫鱼凝字六帧分镜.png",
+      "sha256": "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8",
+      "dimensions": "1024x1536 RGB PNG",
+      "note": "Path normalized from the supplied slash path after verifying the unique tracked Main asset and viewing all six frames."
+    },
+    "A03_FunctionalPassBaseline": {
+      "status": "NOT_RUN",
+      "note": "Historical candidates and evidence require re-audit."
+    },
+    "A04_StaticVisualPassBaseline": {
+      "status": "NOT_RUN",
+      "note": "Historical candidates and evidence require re-audit."
+    },
+    "A05_ProductionApkBuild": {
+      "status": "BLOCKED",
+      "evidence": "Local Gradle wrapper cannot resolve services.gradle.org (UnknownHostException); Android SDK/adb are not installed. GitHub Main CI is available as the alternate build path."
+    },
+    "A06_ExistingTests": {
+      "status": "NOT_RUN",
+      "evidence": "Gradle distribution unavailable locally; run on exact Main through GitHub Actions."
+    },
+    "A07_ProductionRendererRun": {
+      "status": "NOT_RUN",
+      "evidence": "No local Android SDK/adb; API36 GitHub Actions is the available renderer path."
+    },
+    "A08_ProductionFrameCapture": {
+      "status": "NOT_RUN",
+      "evidence": "No local Android SDK/adb; inspect API36 instrumentation and extend if its evidence does not cover the contract."
+    },
+    "A09_CapturedFrameReview": {
+      "status": "PASS",
+      "evidence": "Original Main storyboard opened and six keyframes visually inspected; production capture remains unverified."
+    },
+    "A10_MasterToProductionComparison": {
+      "status": "NOT_RUN"
+    },
+    "A11_RepeatedInputAndLifecycle": {
+      "status": "NOT_RUN"
+    },
+    "A12_EvidenceExport": {
+      "status": "NOT_RUN"
+    },
+    "A13_DownloadableApk": {
+      "status": "NOT_RUN"
+    }
+  },
+  "gateStatuses": {
+    "G01": "PASS",
+    "G02": "NOT_RUN",
+    "G03": "NOT_RUN",
+    "G04": "NOT_RUN",
+    "G05": "NOT_RUN",
+    "G06": "NOT_RUN",
+    "G07": "NOT_RUN",
+    "G08": "NOT_RUN",
+    "G09": "NOT_RUN",
+    "G10": "NOT_RUN",
+    "G11": "NOT_RUN",
+    "G12": "NOT_RUN",
+    "G13": "NOT_RUN",
+    "G14": "NOT_RUN",
+    "G15": "NOT_RUN",
+    "G16": "NOT_RUN",
+    "G17": "NOT_RUN",
+    "G18": "NOT_RUN",
+    "G19": "NOT_RUN",
+    "G20": "NOT_RUN",
+    "G21": "NOT_RUN",
+    "G22": "NOT_RUN",
+    "G23": "NOT_RUN",
+    "G24": "NOT_RUN"
+  },
+  "blockingIssues": [
+    "OPEN-001",
+    "OPEN-002",
+    "OPEN-003"
+  ],
+  "nextExecutionEntry": "Use the Main GitHub Actions workflow as the build/API36 renderer path while local Gradle DNS/Android SDK are unavailable; audit historical baselines, capture the static fish render and reproduce the regression, then repair the root cause and run visual cycles.",
+  "mainShaAtLastReview": "363ef6ac84c62c61277e860c4714e2d890dea21e"
+}

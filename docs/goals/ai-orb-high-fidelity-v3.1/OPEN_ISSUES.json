@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "ai-orb-open-issues/1.0",
+  "goalId": "AI_ORB_WATER_WORLD_HIGH_FIDELITY_AUTONOMOUS_DELIVERY_V3_1",
+  "issues": [
+    {
+      "id": "OPEN-001",
+      "priority": "CRITICAL",
+      "status": "OPEN",
+      "title": "四鱼静态生产画面存在回退",
+      "evidence": "User-provided Goal identifies incomplete/soft fish before animation; reproduce from current Main production Renderer before declaring root cause.",
+      "nextAction": "Capture and inspect the static production frame and per-fish source/mask stages."
+    },
+    {
+      "id": "OPEN-002",
+      "priority": "CRITICAL",
+      "status": "OPEN",
+      "title": "动态解体与凝字尚未达到六帧母版高保真",
+      "evidence": "User-provided Goal identifies liquid release, energy flow, glyph formation/material/space gaps; current production visual comparison is pending.",
+      "nextAction": "Audit historical evidence, then run current production Renderer at all six frame regions."
+    },
+    {
+      "id": "OPEN-003",
+      "priority": "BLOCKER",
+      "status": "OPEN",
+      "title": "生产 Renderer、构建和自动化 Gate 尚未完成验证",
+      "evidence": "The executor lacks Android SDK/adb and its Gradle distribution download fails with UnknownHostException for services.gradle.org; the repository has an exact-Main GitHub Actions API36 workflow as alternate route.",
+      "nextAction": "Commit the contract on Main to invoke CI, inspect workflow and artifact results, then implement/extend production capture as required."
+    }
+  ]
+}
