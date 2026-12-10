@@ -1602,6 +1602,18 @@ internal class OrbGlyphTransitionRenderer {
                     check(isCurrentAttempt(request)) { "READY_BUNDLE_STALE_ATTEMPT" }
                     val scene = activeSceneSnapshot ?: error("READY_BUNDLE_SCENE_MISSING")
                     check(controller.preparationRemainingMs(nowNs) > 0L) { "READY_BUNDLE_PREPARE_DEADLINE_EXPIRED" }
+                    // Self-heal animation programs immediately before GPU upload. Prewarm compiles
+                    // these programs on the GL thread, but a prior attempt teardown / recovery path
+                    // (releaseAttemptGpuResources / abandonContext) may have set program=null by the
+                    // time this attempt reaches upload, which surfaces on real devices as
+                    // ORB_GLYPH_PARTICLE_SHADER_NOT_ADMITTED. Re-admission is idempotent: an already
+                    // live program is reused; only a missing program is recompiled on this GL thread.
+                    prepareRequiredPrograms(scene.glContextGeneration)
+                    runtimeDiagnostics?.record(
+                        "ANIMATION_PROGRAMS_READMITTED_BEFORE_UPLOAD",
+                        System.nanoTime(),
+                        mapOf("glContextGeneration" to scene.glContextGeneration),
+                    )
                     uploadTransaction = TransitionResourceUploadTransaction(
                         uploadSteps = listOf(
                             { particleRenderer.uploadParticles(particleData) },
