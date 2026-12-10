@@ -34,6 +34,14 @@ internal class WaterWorldRenderTarget(
         framebuffer = ids[0]
         texture = ids[1]
         depth = ids[2]
+        // Target allocation binds its texture and framebuffer. Preserve those bindings so lazy
+        // pool allocation cannot leak state into the draw or capture that requested the target.
+        val callerGlBindings = IntArray(4).also {
+            GLES30.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, it, 0)
+            GLES30.glGetIntegerv(GLES30.GL_READ_FRAMEBUFFER_BINDING, it, 1)
+            GLES30.glGetIntegerv(GLES30.GL_RENDERBUFFER_BINDING, it, 2)
+            GLES30.glGetIntegerv(GLES30.GL_TEXTURE_BINDING_2D, it, 3)
+        }
         try {
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
             GLES30.glTexStorage2D(GLES30.GL_TEXTURE_2D, 1, colorFormat.internalFormat, size, height)
@@ -80,6 +88,11 @@ internal class WaterWorldRenderTarget(
                 GLES30.glDeleteRenderbuffers(1, intArrayOf(depth), 0)
             }
             throw failure
+        } finally {
+            GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, callerGlBindings[0])
+            GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, callerGlBindings[1])
+            GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, callerGlBindings[2])
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, callerGlBindings[3])
         }
     }
 
