@@ -23,6 +23,10 @@ internal class OrbGlyphObjectDissolveRenderer {
     val uploadedCurveLutTextureId: Int get() = curveLutTextureId
     val stencilProgramId: Int get() = stencilProgram?.id ?: 0
 
+    /** True when the A18-admitted stencil program is still valid for the given GL context generation. */
+    fun isProgramLive(expectedContextGeneration: Long): Boolean =
+        stencilProgram?.isLive(expectedContextGeneration) == true
+
     fun prepareProgram(glContextGeneration: Long): ShaderProgramReadinessReceipt {
         return beginProgramAdmission(glContextGeneration).completeSynchronously()
     }

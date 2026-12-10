@@ -127,12 +127,26 @@ internal class OrbGlyphParticleRenderer {
         GLES30.glBindVertexArray(0)
     }
 
-    fun release() {
-        program?.release(); program = null
+    /**
+     * Releases only attempt-scoped resources (VAO/VBO/upload counts). The program belongs to the GL
+     * context generation and is intentionally retained so the next attempt can reuse the program
+     * admitted during A18 without recompiling or re-admitting it after source capture.
+     */
+    fun releaseAttemptResources() {
         if (vboId != 0) { GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0); vboId = 0 }
         if (vaoId != 0) { GLES30.glDeleteVertexArrays(1, intArrayOf(vaoId), 0); vaoId = 0 }
         particleCount = 0
         bufferCapacityBytes = 0
+    }
+
+    /** True when the A18-admitted program is still valid for the given GL context generation. */
+    fun isProgramLive(expectedContextGeneration: Long): Boolean =
+        program?.isLive(expectedContextGeneration) == true
+
+    /** Context-level release. Only called when the renderer is truly destroyed. */
+    fun release() {
+        releaseAttemptResources()
+        program?.release(); program = null
     }
 
     fun abandonContext() {

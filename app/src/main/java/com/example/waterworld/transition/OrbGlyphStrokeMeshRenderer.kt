@@ -256,11 +256,25 @@ internal class OrbGlyphStrokeMeshRenderer {
         return OrbGlyphStrokeMeshBuilder.formedCount(set.meshes, elapsedMs)
     }
 
-    fun release() {
-        program?.release(); program = null
+    /**
+     * Releases attempt-scoped GPU buffers and uploaded meshes. The pre-built CPU stroke geometry
+     * (`preparedSet`/`preparedKey`) is scene-prewarm level and is intentionally retained, as is the
+     * context-level program. The next attempt can therefore re-upload without rebuilding geometry.
+     */
+    fun releaseAttemptResources() {
         releaseBuffers()
         meshSet = null; strokes = emptyList()
         uploadedVertices = 0; uploadedIndices = 0
+    }
+
+    /** True when the A18-admitted program is still valid for the given GL context generation. */
+    fun isProgramLive(expectedContextGeneration: Long): Boolean =
+        program?.isLive(expectedContextGeneration) == true
+
+    /** Context-level release. Only called when the renderer is truly destroyed. */
+    fun release() {
+        releaseAttemptResources()
+        program?.release(); program = null
         preparedSet = null; preparedKey = null
     }
 
@@ -268,6 +282,7 @@ internal class OrbGlyphStrokeMeshRenderer {
         program = null; vaoId = 0; vboId = 0; iboId = 0
         meshSet = null; strokes = emptyList()
         uploadedVertices = 0; uploadedIndices = 0
+        preparedSet = null; preparedKey = null
     }
 
     private fun ensureInitialized() {

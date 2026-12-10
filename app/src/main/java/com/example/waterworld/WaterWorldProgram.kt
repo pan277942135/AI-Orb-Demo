@@ -93,6 +93,15 @@ internal open class WaterWorldProgram(
         GLES30.glUseProgram(id)
     }
 
+    /**
+     * Context-level liveness check used by READY gates. A program is live only when it was compiled
+     * for the currently active GL context generation and has not been released. This prevents a
+     * historical shader-admission receipt from proving the existence of a program that a prior
+     * attempt already released.
+     */
+    fun isLive(expectedContextGeneration: Long): Boolean =
+        !released && id > 0 && glContextGeneration == expectedContextGeneration
+
     fun uniform(name: String): Int = uniformCache.getOrPut(name) {
         GLES30.glGetUniformLocation(id, name).also {
             check(it >= 0) { "Missing scene uniform $name" }

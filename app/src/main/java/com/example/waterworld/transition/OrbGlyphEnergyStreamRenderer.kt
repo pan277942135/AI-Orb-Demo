@@ -227,11 +227,21 @@ internal class OrbGlyphEnergyStreamRenderer {
         return values.last()
     }
 
-    fun release() {
-        program?.release(); program = null
+    /** Releases attempt-scoped GPU buffers and per-attempt stream data; keeps the context program. */
+    fun releaseAttemptResources() {
         releaseBuffers()
         streams = emptyList(); instances = emptyList(); accentStreams = emptyList()
         uploadedVertices = 0; uploadedIndices = 0; uniquePathCount = 0
+    }
+
+    /** True when the A18-admitted program is still valid for the given GL context generation. */
+    fun isProgramLive(expectedContextGeneration: Long): Boolean =
+        program?.isLive(expectedContextGeneration) == true
+
+    /** Context-level release. Only called when the renderer is truly destroyed. */
+    fun release() {
+        releaseAttemptResources()
+        program?.release(); program = null
     }
 
     fun abandonContext() {

@@ -237,10 +237,20 @@ internal class OrbGlyphFinalRenderer {
         materialTextureIds.clear(); materialEnabled = false
     }
 
-    fun release() {
-        program?.release(); program = null
+    /** Releases attempt-scoped glyph/material textures; keeps the context-level program. */
+    fun releaseAttemptResources() {
         deleteTextures()
         texWidth = 0; texHeight = 0; materialPreset = null
+    }
+
+    /** True when the A18-admitted program is still valid for the given GL context generation. */
+    fun isProgramLive(expectedContextGeneration: Long): Boolean =
+        program?.isLive(expectedContextGeneration) == true
+
+    /** Context-level release. Only called when the renderer is truly destroyed. */
+    fun release() {
+        releaseAttemptResources()
+        program?.release(); program = null
     }
 
     fun abandonContext() {

@@ -269,9 +269,19 @@ internal class OrbGlyphTransitionRenderer {
             request.sceneSnapshot.snapshotFingerprint == snapshotFingerprint &&
             identity.matches(request.sceneSnapshot, assetFingerprintSha256) &&
             objectDissolveRenderer.hasUploadedAtlas &&
+            objectDissolveRenderer.hasUploadedCurveLut &&
+            allAnimationProgramsLive(glContextGeneration) &&
             prewarmAtlasGpuReadyNs > 0L && prewarmReadyNs >= prewarmAtlasGpuReadyNs &&
             (prewarmBridge?.completedCount ?: 82) == 82
     }
+
+    /** READY requires the actual A18 programs to be live in the current GL context, not just a past receipt. */
+    private fun allAnimationProgramsLive(glContextGeneration: Long): Boolean =
+        objectDissolveRenderer.isProgramLive(glContextGeneration) &&
+            particleRenderer.isProgramLive(glContextGeneration) &&
+            energyStreamRenderer.isProgramLive(glContextGeneration) &&
+            strokeMeshRenderer.isProgramLive(glContextGeneration) &&
+            finalGlyphRenderer.isProgramLive(glContextGeneration)
 
     internal fun runtimeDiagnosticsSnapshot(): JSONObject? = runtimeDiagnostics?.toJson()
 
@@ -1737,7 +1747,7 @@ internal class OrbGlyphTransitionRenderer {
                                 ?.let { receipts ->
                                     receipts.size == REQUIRED_SHADER_PROGRAM_COUNT &&
                                         receipts.all { it.isReady && it.glContextGeneration == scene.glContextGeneration }
-                                } == true
+                                } == true && allAnimationProgramsLive(scene.glContextGeneration)
                         ),
                     )
                     val gateResult = OrbGlyphReadyBundleGate.evaluate(gates)
@@ -1825,11 +1835,17 @@ internal class OrbGlyphTransitionRenderer {
         )
     }
 
+    /**
+     * Releases only attempt-scoped GPU resources. The A18-admitted programs belong to the GL context
+     * generation and must survive attempt completion/failure/cancel/rollback so the next attempt can
+     * reuse them without re-admitting after source capture (which would pollute GL state and was the
+     * root cause of the reverted 81bb622 fix).
+     */
     private fun releaseAttemptGpuResources() {
-        particleRenderer.release()
-        energyStreamRenderer.release()
-        strokeMeshRenderer.release()
-        finalGlyphRenderer.release()
+        particleRenderer.releaseAttemptResources()
+        energyStreamRenderer.releaseAttemptResources()
+        strokeMeshRenderer.releaseAttemptResources()
+        finalGlyphRenderer.releaseAttemptResources()
     }
 
     /**
