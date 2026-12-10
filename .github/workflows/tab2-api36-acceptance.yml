@@ -164,6 +164,7 @@ jobs:
       - name: Build the exact Main APK and AndroidTest APK
         run: |
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            -PorbGlyphPrewarmTimeoutMs=720000 \
             --configuration-cache \
             --configuration-cache-problems=fail \
             --stacktrace
@@ -276,6 +277,7 @@ jobs:
       - name: Build the exact Main APK and AndroidTest APK
         run: |
           ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            -PorbGlyphPrewarmTimeoutMs=720000 \
             --configuration-cache \
             --configuration-cache-problems=fail \
             --stacktrace

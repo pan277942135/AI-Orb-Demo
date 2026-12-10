@@ -26,8 +26,8 @@
         "G23",
         "G24"
       ],
-      "status": "SIX_ANCILLARY_WORKFLOWS_PASS_TAB2_API36_RETRY_ACTIVE_TAB3_CANDIDATE_FAILED_DETAILS_PENDING",
-      "note": "Tab2 main strict build/test/lint/APK/configuration-cache pass; first API36 attempt disconnected before tests and fresh-runner retry is active. Tab3 pinned baseline D1-D4 passed; the exact-head six-gate candidate step failed, diagnostic keyframe extraction succeeded, and full Debug unit/E05/report steps are still running. No L2 visual acceptance is inferred."
+      "status": "SIX_ANCILLARY_WORKFLOWS_PASS_TAB2_API36_FAIL_8_OF_19_TAB3_ROUND_04_GPU_CAPTURE_FAIL",
+      "note": "Work 1.6 and five other ancillary workflows passed. Tab2 strict Main build/test/lint/APK/config-cache passed, but API36 failed 8/19 tests; its test APK used the 90000 ms production prewarm default because the workflow omitted the documented 720000 ms software-GLES diagnostic override. Tab3 pinned baseline D1-D4 passed, but exact-head round_04 failed GPU_CAPTURE at CAPTURING_SOURCES after all 82 prewarm captures; no T0 commit/RUNNING event was recorded and 0 diagnostic frames were extracted. No L2 visual acceptance is inferred."
     },
     {
       "id": "CI-270-INTERMEDIATE-API36",
@@ -281,6 +281,113 @@
       ],
       "status": "EXPORTED_BUT_V3_1_COMPLETENESS_PENDING",
       "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48585957652"
+    },
+    {
+      "id": "ART-3551-TAB2-API36-FAILED",
+      "type": "api36-tab2-acceptance-and-diagnostics-zip",
+      "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
+      "artifactId": 16462137546,
+      "artifactSha256": "c7791a248c6e6a141e0196944ca33b6d264f3d37039e918ef82f57a1d096fabd",
+      "artifactBytes": 51745722,
+      "renderer": "API36 x86_64 Google APIs emulator",
+      "gates": [
+        "G19",
+        "G21",
+        "G22",
+        "G23"
+      ],
+      "status": "API36_ANDROIDTEST_FAILED_8_OF_19_NOT_LOCALLY_REVIEWED",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48646402925",
+      "note": "API36 test build omitted the 720000 ms diagnostic prewarm property; strict main build/test/lint/APK/config-cache passed. Artifact contents are metadata-only; no alternate retrieval route is permitted."
+    },
+    {
+      "id": "ART-3551-TAB3-CANDIDATE-DIAGNOSTICS",
+      "type": "api36-candidate-diagnostic-review-zip",
+      "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
+      "artifactId": 16460271079,
+      "artifactSha256": "2b0bbf6abf72df7b6d1a758658d972f6124656ce8256ee579966dbd31777280a",
+      "artifactBytes": 514913,
+      "renderer": "API36 x86_64 swangle",
+      "gates": [
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G07",
+        "G09",
+        "G11",
+        "G12",
+        "G24"
+      ],
+      "status": "FAILED_ROUND_04_NO_KEYFRAMES_NOT_LOCALLY_REVIEWED",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48646402679",
+      "note": "Workflow log reports contactSheets=[] and keyframe extraction found 0. The artifact has not been downloaded or visually reviewed."
+    },
+    {
+      "id": "ART-3551-TAB3-API36-RENDERER",
+      "type": "api36-full-renderer-and-diagnostics-zip",
+      "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
+      "artifactId": 16458194882,
+      "artifactSha256": "227d672259b9c64199cb213ea453c558a6463ce73695d3b12eab456f616590ff",
+      "artifactBytes": 208241701,
+      "renderer": "API36 x86_64 swangle",
+      "gates": [
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G08",
+        "G09",
+        "G10",
+        "G11",
+        "G12",
+        "G13",
+        "G14",
+        "G15",
+        "G16",
+        "G17",
+        "G18",
+        "G19",
+        "G21",
+        "G22",
+        "G24"
+      ],
+      "status": "FAILED_ROUND_04_GPU_CAPTURE_NOT_LOCALLY_REVIEWED",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48646402679",
+      "note": "Candidate failed while CAPTURING_SOURCES after the 82/82 source prewarm. No T0 commit/RUNNING was recorded; artifact is metadata-only."
+    },
+    {
+      "id": "ART-3551-TAB3-DEBUG-APK",
+      "type": "android-debug-apk-artifact-zip",
+      "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
+      "artifactId": 16460495772,
+      "artifactSha256": "cc7ed968a829eaf3e327e0928886fdd8cb62d2b52c4ea9f8106bb03ed0813c7c",
+      "artifactBytes": 45131593,
+      "apkSha256": "d76838391d7578fd3abec50dfc060663868423f17249ea5da54fe1108a20b18a",
+      "renderer": "GitHub Actions exact-head API36 workflow",
+      "gates": [
+        "G23"
+      ],
+      "status": "BUILT_SIGNED_NOT_LOCALLY_MATERIALIZED_ARM64_AND_HUAWEI_PENDING",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48646402679",
+      "note": "Standalone APK artifact metadata confirms upload only. APK bytes, ABI compatibility, and installation are not verified locally."
+    },
+    {
+      "id": "ART-3551-TAB3-R13-FINAL-EVIDENCE",
+      "type": "api36-r1.3-final-evidence-zip",
+      "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
+      "artifactId": 16459956742,
+      "artifactSha256": "36bbb429e44c3ba71aab53767638e5b18a841c16f00b005b29673c1a4b259aa2",
+      "artifactBytes": 103617032,
+      "renderer": "API36 x86_64 swangle",
+      "gates": [
+        "G24"
+      ],
+      "status": "EXPORTED_BUT_V3_1_COMPLETENESS_AND_LOCAL_REVIEW_PENDING",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48646402679",
+      "note": "R1.3 archive exists on GitHub; it is not locally materialized and does not establish V3.1 visual/device acceptance."
     }
   ]
 }

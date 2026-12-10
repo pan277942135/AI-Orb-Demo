@@ -3,7 +3,7 @@
   "goalId": "AI_ORB_WATER_WORLD_HIGH_FIDELITY_AUTONOMOUS_DELIVERY_V3_1",
   "goalVersion": "3.1",
   "status": "AUTONOMOUS_REPAIR_IN_PROGRESS",
-  "updatedAt": "2026-12-10T21:51:43Z",
+  "updatedAt": "2026-12-10T22:18:34Z",
   "repository": "pan277942135/AI-Orb-Demo",
   "branch": "main",
   "initialMainSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
@@ -32,16 +32,16 @@
       "evidence": "Exact-code-head 3551a006f8f0b60af64dbc082ed93df311db4481 Work 1.6 CI built and signer/asset-verified Debug APK (45,316,369 bytes; SHA-256 8a2fdbb1bbfe5ed17c9ad759d13d12a41f50b48d186f2190ea681526398a5054), artifact 16456698949. Artifact is not locally materialized; ARM64/device installability remains pending."
     },
     "A06_ExistingTests": {
-      "status": "PASS",
-      "evidence": "Exact-code-head 3551a006f8f0b60af64dbc082ed93df311db4481 Work 1.6 Android source/APK workflow and Tab2 main strict configuration-cache build/test/lint/APK job passed. The first exact-head 3551 API36 attempt disconnected before tests; its fresh-runner retry is still active. The earlier intermediate 270de5e API36 Tab2 run completed with 8 of 19 Android tests failing, including six source projected-coverage capture/prewarm timeouts, a photo-picker fixture lookup failure, and a direct Activity readiness timeout; this is not the 3551 exact-head result."
+      "status": "FAIL",
+      "evidence": "Exact code Main 3551a006f8f0b60af64dbc082ed93df311db4481: strict build/JVM tests/lint/APK/configuration-cache passed, but Tab2 API36 AndroidTest job 149518533468 failed 8/19 tests. Six failures are prewarm/source capture timeouts or expected READY while still CAPTURING_MASKS; the API36 APK used the 90,000 ms production default although test waits allow 740,000 ms and Tab3 CI explicitly supplies 720,000 ms. Independent failures: PHOTO_PICKER_TEST_IMAGE_NOT_FOUND and DIRECT_ACTIVITY_READY_TIMEOUT. The workflow/test budget alignment is being corrected for API36 diagnostics only; product default remains 90 s."
     },
     "A07_ProductionRendererRun": {
-      "status": "PASS",
-      "evidence": "Production Renderer launch and GLES capture have been exercised on API36 x86_64 swangle, but no complete candidate pass is established. Historical Main 529703e failed at round_04; exact-head 613d9f2 surfaced T0_PRESENT_TIMEOUT:1000ms; intermediate 270de5e failed round_04 GPU_CAPTURE. Exact-code-head 3551a006 passed pinned baseline D1-D4, but its six-gate candidate step has now failed; diagnostic keyframe extraction completed, and the full job is still running its Debug unit suite/E05 and reports. The final failure stage and root cause await job completion/log review."
+      "status": "FAIL",
+      "evidence": "Exact code Main 3551a006 API36 x86_64 swangle pinned baseline D1-D4 passed, but candidate six-gate test failed round_04 at GPU_CAPTURE as INSTRUMENTATION_INCOMPLETE after GPU_CAPTURE_PROGRESS. Prewarm recorded 82/82 masks with zero capture failures; the click attempt remained CAPTURING_SOURCES through the 120 s test deadline. Runtime report recorded click-to-glyph-ready 2,793.210839 ms, click-to-ready-bundle 26,929.334699 ms, no T0 commit/RUNNING timestamp, and GPU-ready events at 42,830 ms. Diagnostic frame extraction found 0. This is a candidate failure, not a functional or visual pass."
     },
     "A08_ProductionFrameCapture": {
       "status": "BLOCKED",
-      "evidence": "Exact-head 3551a006 API36 candidate failed; diagnostic keyframe extraction step completed, but no production frame bundle is locally available for direct review. The final job and artifact upload are still running. Historical and intermediate production captures remain in GitHub artifacts that cannot be locally reviewed under the current egress policy."
+      "evidence": "3551a006 run 48646402679 completed and uploaded artifacts, but round_04 failed before six-frame acceptance; diagnostic screenrecord extraction found 0 keyframes. Artifacts are metadata-only because the user cancelled the file-service egress request."
     },
     "A09_CapturedFrameReview": {
       "status": "BLOCKED",
@@ -53,15 +53,15 @@
     },
     "A11_RepeatedInputAndLifecycle": {
       "status": "NOT_RUN",
-      "evidence": "The 270de5e candidate failed at round_04 before completing the six-gate sequence. Exact-head 3551a006 candidate gate step has also failed, with final failure details pending after job completion. No repeated-input/lifecycle acceptance is established."
+      "evidence": "No exact-head six-gate candidate reached the repeated-input/lifecycle acceptance stage. 3551a006 failed round_04 GPU_CAPTURE; no 3200 ms production animation pass is established."
     },
     "A12_EvidenceExport": {
       "status": "BLOCKED",
-      "evidence": "Exact-head Work 1.6 software evidence is uploaded (artifact 16456649007). The 270de5e API36 run uploaded diagnostic/final artifacts, but those contents are not locally accessible and the candidate failed. Exact-head 3551a006 candidate diagnostics extraction completed; final reports and artifact upload are still running. Complete V3.1 Evidence remains incomplete and production frames are not locally reviewable."
+      "evidence": "Exact-head artifacts exist: Tab2 diagnostics 16462137546; Tab3 full API36 16458194882, compact candidate diagnostics 16460271079, standalone Debug APK 16460495772, and R1.3 final evidence 16459956742. No complete V3.1 evidence was locally materialized or visually reviewed."
     },
     "A13_DownloadableApk": {
       "status": "BLOCKED",
-      "evidence": "Exact-head APK artifact 16456698949 exists with internal SHA-256 recorded under A05, but it is not locally materialized; ARM64 compatibility and Huawei installability are unverified. The file-service host is blocked under the user's cancelled egress request."
+      "evidence": "Exact-code-head Debug APK build artifacts exist as Work 1.6 artifact 16456698949 and API36 artifact 16460495772. The APK bytes are not locally materialized, arm64-v8a compatibility is not verified, and Huawei CMS-AL20 installation remains pending. Do not claim a downloadable deliverable until the APK and Evidence are locally reviewable."
     }
   },
   "gateStatuses": {
@@ -95,11 +95,11 @@
     "OPEN-002",
     "OPEN-003"
   ],
-  "nextExecutionEntry": "Start from code Main 3551a006f8f0b60af64dbc082ed93df311db4481. Poll Tab2 run 48646402925 retry job 149518533468 and Tab3 run 48646402679 candidate job 149509627632; also collect pending 270de5e jobs 149501798289 and 149498712420. After completion inspect detailed logs and artifact metadata. Fix only demonstrated application/test defects, rerun the exact new Main SHA, then add explicit ARM64 compatibility verification to the APK evidence. Production screenshots remain unreviewed because artifact egress is blocked and the user cancelled the request; do not use alternate transfer routes or claim visual PASS. Preserve the active Goal and keep HUAWEI CMS-AL20 Android 16 acceptance DEVICE_PENDING.",
+  "nextExecutionEntry": "Continue from the current docs-only Main commit whose code candidate is 3551a006f8f0b60af64dbc082ed93df311db4481. First land the API36-only 720000 ms prewarm diagnostic budget in both Tab2 runner builds and make direct-launch readiness wait use that diagnostic budget; keep the production default at 90000 ms. Rerun exact-head Tab2/Tab3. Then refactor readiness so the visible trigger is enabled only after the actual selected species/seed, glyph mask, source bundle, environment, particle data, lineage validation and GPU resources are prepared before the click; preserve the 100 ms P02 contract and do not call mask-prewarm READY ATTEMPT_READY. Diagnose the click-to-RUNNING stall using new stage receipts. Do not retrieve artifacts through any alternative route: the user cancelled egress to productionresultssa1.blob.core.windows.net. Keep visual gates unpassed, Goal active, and Huawei CMS-AL20 acceptance DEVICE_PENDING.",
   "mainShaAtLastReview": "3551a006f8f0b60af64dbc082ed93df311db4481",
   "latestExactHeadCi": {
     "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
-    "verifiedAt": "2026-12-10T21:51:43Z",
+    "verifiedAt": "2026-12-10T22:18:34Z",
     "runs": [
       {
         "name": "V3.2 final closure",
@@ -134,15 +134,14 @@
       {
         "name": "Tab2 API36 hosted acceptance",
         "runId": 48646402925,
-        "status": "RETRY_IN_PROGRESS",
-        "failedAttempt": "First emulator disconnected; test APK install reported API level 1 and zero tests started.",
-        "detail": "Main build, unit tests, lint, APK and strict configuration-cache reuse passed; fresh API36 runner retry is active."
+        "status": "FAIL_8_OF_19_ANDROID_TESTS",
+        "detail": "Main strict build/tests/lint/APK/configuration-cache passed. API36 job failed in round prewarm/capture gates, picker fixture lookup, and direct Activity readiness; API36 build omitted the 720000 ms diagnostic prewarm property."
       },
       {
         "name": "Tab3 API36 GPU mask acceptance",
         "runId": 48646402679,
-        "status": "CANDIDATE_SIX_GATES_FAILED_FINAL_JOB_STEPS_RUNNING",
-        "detail": "Pinned baseline D1-D4 passed. Exact-head candidate six-gate step failed; diagnostic keyframe extraction completed; full Debug unit suite/E05 and report/archive steps are still running, so full job logs and final artifact metadata are pending."
+        "status": "FAIL_ROUND_04_GPU_CAPTURE",
+        "detail": "Pinned baseline D1-D4 passed. Exact-head candidate failed while state remained CAPTURING_SOURCES; 82/82 prewarm masks completed. No T0 commit/RUNNING event; diagnostic keyframe extraction found 0."
       }
     ],
     "artifacts": [
@@ -159,19 +158,40 @@
         "name": "ai-orb-glyph-p0-v2-evidence-3551a006f8f0b60af64dbc082ed93df311db4481",
         "bytes": 327062,
         "archiveSha256": "1a31e43cb57f700d8ad275164136c22944b426ccc9478624b626046a8a531368"
-      }
-    ],
-    "pendingValidationRuns": [
+      },
       {
-        "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
-        "tab3RunId": 48646402679,
-        "tab3JobId": 149509627632,
-        "tab3Status": "CANDIDATE_STEP_FAILED_FINAL_JOB_STEPS_RUNNING",
-        "tab2RunId": 48646402925,
-        "tab2JobId": 149518533468,
-        "tab2Status": "API36_RETRY_IN_PROGRESS"
+        "id": 16462137546,
+        "name": "tab2-api36-primary-3551a006f8f0b60af64dbc082ed93df311db4481",
+        "bytes": 51745722,
+        "archiveSha256": "c7791a248c6e6a141e0196944ca33b6d264f3d37039e918ef82f57a1d096fabd"
+      },
+      {
+        "id": 16460495772,
+        "name": "AI-Orb-Demo-P0-V2.0-R1.3-debug-3551a006f8f0b60af64dbc082ed93df311db4481",
+        "bytes": 45131593,
+        "archiveSha256": "cc7ed968a829eaf3e327e0928886fdd8cb62d2b52c4ea9f8106bb03ed0813c7c",
+        "apkSha256": "d76838391d7578fd3abec50dfc060663868423f17249ea5da54fe1108a20b18a"
+      },
+      {
+        "id": 16460271079,
+        "name": "AI-Orb-Demo-Candidate-Diagnostics-3551a006f8f0b60af64dbc082ed93df311db4481",
+        "bytes": 514913,
+        "archiveSha256": "2b0bbf6abf72df7b6d1a758658d972f6124656ce8256ee579966dbd31777280a"
+      },
+      {
+        "id": 16458194882,
+        "name": "tab3-transition-p0-01-api36-3551a006f8f0b60af64dbc082ed93df311db4481",
+        "bytes": 208241701,
+        "archiveSha256": "227d672259b9c64199cb213ea453c558a6463ce73695d3b12eab456f616590ff"
+      },
+      {
+        "id": 16459956742,
+        "name": "AI-Orb-Demo-P0-V2.0-R1.3-FINAL-EVIDENCE-3551a006f8f0b60af64dbc082ed93df311db4481",
+        "bytes": 103617032,
+        "archiveSha256": "36bbb429e44c3ba71aab53767638e5b18a841c16f00b005b29673c1a4b259aa2"
       }
     ],
+    "pendingValidationRuns": [],
     "completedIntermediateRuns": [
       {
         "candidateSha": "270de5e3936c6051b29a472a21d9636448deb0e1",
