@@ -1,8 +1,121 @@
 {
   "schemaVersion": "ai-orb-evidence-index/1.0",
   "goalId": "AI_ORB_WATER_WORLD_HIGH_FIDELITY_AUTONOMOUS_DELIVERY_V3_1",
-  "candidateSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+  "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
   "evidence": [
+    {
+      "id": "CI-3551-EXACT-HEAD",
+      "type": "github-actions-exact-head-matrix",
+      "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
+      "relatedRuns": {
+        "v32Closure": 48646402789,
+        "work3Dynamic": 48646402657,
+        "work3Core3d": 48646402677,
+        "work311": 48646402621,
+        "work32": 48646402769,
+        "work16": 48646402834,
+        "tab2": 48646402925,
+        "tab3": 48646402679
+      },
+      "gates": [
+        "G05",
+        "G15",
+        "G19",
+        "G21",
+        "G22",
+        "G23",
+        "G24"
+      ],
+      "status": "SIX_ANCILLARY_WORKFLOWS_PASS_TAB2_API36_RETRY_AND_TAB3_CANDIDATE_PENDING",
+      "note": "Tab2 main strict build/test/lint/APK/configuration-cache pass; first API36 attempt disconnected before tests and fresh-runner retry is active. Tab3 baseline D1-D4 passed; six candidate business gates are active. No L2 visual acceptance is inferred."
+    },
+    {
+      "id": "CI-270-INTERMEDIATE-API36",
+      "type": "github-actions-exact-head-api36-validation",
+      "candidateSha": "270de5e3936c6051b29a472a21d9636448deb0e1",
+      "relatedRuns": {
+        "tab2": 48643370092,
+        "tab3": 48643370022
+      },
+      "gates": [
+        "G15",
+        "G19",
+        "G21",
+        "G22",
+        "G23",
+        "G24"
+      ],
+      "status": "TAB2_API36_8_OF_19_TESTS_FAILED_TAB3_CANDIDATE_FAILED_ROUND_04_GPU_CAPTURE",
+      "note": "Tab2 strict Main build/test/lint/APK/configuration-cache checks passed, but the API36 AndroidTest job completed with 8/19 failures: six projected-coverage mask/prewarm SOURCE_CAPTURE_TIMEOUT errors, one PHOTO_PICKER_TEST_IMAGE_NOT_FOUND, and one DIRECT_ACTIVITY_READY_TIMEOUT. Tab3 pinned baseline D1-D4 passed; six-gate candidate failed round_04 GPU_CAPTURE as INSTRUMENTATION_INCOMPLETE after GPU_CAPTURE_PROGRESS; Guest log contained TRANSITION_TIMEOUT:state=null and diagnostic frame extraction found=0. Superseded as current source candidate by 3551a006; failure details are from job logs, artifacts are not locally reviewed.",
+      "artifacts": [
+        {
+          "id": 16458736903,
+          "name": "tab3-transition-p0-01-api36-270de5e3936c6051b29a472a21d9636448deb0e1",
+          "bytes": 190870891,
+          "sha256": "dee5f00931d7a5d68b5c9534a1d65e5862ef12175087bc79131add3f0a62addf"
+        },
+        {
+          "id": 16458262164,
+          "name": "AI-Orb-Demo-Candidate-Diagnostics-270de5e3936c6051b29a472a21d9636448deb0e1",
+          "bytes": 494037,
+          "sha256": "e2ef4b3f2a18e4a80a1de6cd5344f55b712845ef6c8df855143cf4894f01cb2b"
+        },
+        {
+          "id": 16457507270,
+          "name": "tab2-api36-primary-270de5e3936c6051b29a472a21d9636448deb0e1",
+          "bytes": 50719619,
+          "sha256": "c6fbc4a21e8356b1769e63687c72df8ad1c398be4d6a3def082b650a4fd84f78"
+        }
+      ]
+    },
+    {
+      "id": "ART-3551-WORK16-APK",
+      "type": "android-debug-apk-artifact-zip",
+      "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
+      "artifactId": 16456698949,
+      "artifactSha256": "eb04b78863021ccc06008ac64e64bdb3e830503757e633fcbe45397a36be85cc",
+      "artifactBytes": 44042321,
+      "apkSha256": "8a2fdbb1bbfe5ed17c9ad759d13d12a41f50b48d186f2190ea681526398a5054",
+      "apkBytes": 45316369,
+      "renderer": "GitHub Actions ubuntu-24.04 Work 1.6 production Debug build",
+      "gates": [
+        "G23"
+      ],
+      "status": "BUILT_SIGNED_ASSET_VERIFIED_NOT_LOCALLY_MATERIALIZED_ARM64_AND_HUAWEI_PENDING",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48646402834",
+      "note": "Application ID com.aistudio.aiorbdemo.vxkrmq; Debug APK. Exact archive contents are not locally reviewable under the current artifact egress policy."
+    },
+    {
+      "id": "ART-3551-WORK16-SOFTWARE-EVIDENCE",
+      "type": "ci-unit-lint-apk-evidence-zip",
+      "candidateSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
+      "artifactId": 16456649007,
+      "artifactSha256": "1a31e43cb57f700d8ad275164136c22944b426ccc9478624b626046a8a531368",
+      "artifactBytes": 327062,
+      "renderer": "GitHub Actions ubuntu-24.04",
+      "gates": [
+        "G22",
+        "G23",
+        "G24"
+      ],
+      "status": "AVAILABLE_ON_GITHUB_NOT_LOCALLY_REVIEWED_PARTIAL_FOR_V3_1",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48646402834",
+      "note": "Contains Work 1.6 software build/test evidence; it does not contain the required locally reviewed 97+ production frames or Huawei evidence."
+    },
+    {
+      "id": "HIST-003",
+      "type": "historical-api36-candidate-run",
+      "candidateSha": "529703efbd5dad92ddb6f86e987369783de09da4",
+      "url": "https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48260452560",
+      "gates": [
+        "G07",
+        "G15",
+        "G23",
+        "G24"
+      ],
+      "status": "FAILED_AT_ROUND_04_NOT_A_FUNCTIONAL_PASS_BASELINE",
+      "note": "Job log reports round_04 exit=3 and zero extracted diagnostic frames; no frame review was possible."
+    },
     {
       "id": "REF-001",
       "type": "visual-master",

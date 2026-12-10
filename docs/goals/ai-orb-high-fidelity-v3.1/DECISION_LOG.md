@@ -22,3 +22,22 @@
 - The cloud egress policy blocks materializing GitHub Action artifacts from productionresultssa1.blob.core.windows.net. The user cancelled the request to allow that host; no further policy change was requested. Therefore the production frames and detailed round logs remain unreviewed, and no visual gate was marked PASS.
 - Local checks after workflow edits: YAML parsing passed for both changed workflows, git diff --check passed, and python3 -m unittest discover -s tools/tab3_transition/tests -v passed 38/38.
 - Next entry: push the Main-only workflow repair, inspect new exact-head Tab2/Tab3 runs and the surfaced round failure, then obtain reviewable production frames through an approved path. Only change Renderer logic when the evidence establishes its root cause. Preserve OPEN-001/002/003, all visual gates, and device-pending state.
+
+
+## 2026-12-10 — 3551a00 exact-head checkpoint and historical baseline audit
+
+- Current code Main SHA: 3551a006f8f0b60af64dbc082ed93df311db4481; the checkout and origin/main were identical and clean at review.
+- Six exact-head ancillary workflows passed: V3.2 closure, Work 3 dynamic, Work 3.1 Core3D, Work 3.1.1, Work 3.2, and Work 1.6. Work 1.6 built a signed Debug APK (45,316,369 bytes; SHA-256 8a2fdbb1bbfe5ed17c9ad759d13d12a41f50b48d186f2190ea681526398a5054; artifact 16456698949) and a software evidence archive (artifact 16456649007). Neither artifact has been materialized locally; no ARM64 device install is claimed.
+- Tab2 strict main build, tests, lint, APK, and configuration-cache reuse passed. Its first API36 attempt lost emulator connectivity before tests (device API level reported as 1, zero tests started); a fresh-runner retry is active.
+- Tab3 exact-head pinned baseline D1-D4 passed. The six candidate business gates are still running on 3551a00 (run 48646402679) and on the earlier 270de5e validation run (48643370022).
+- Historical Work 2 static output and Work 3 dynamic contact sheet are software CPU references, not production Renderer baselines. The exact 529703e API36 Tab3 job failed at round_04 and extracted zero diagnostic frames. LAST_FUNCTIONAL_PASS, best production static, and best production dynamic remain unestablished.
+- Main source code has not been changed in this checkpoint; the 3551a00 operation-boundary GL-state snapshot awaits exact-head GPU mask validation. L2 remains unverified because production image artifacts are not locally accessible; the user cancelled the egress allow-host request.
+- Next entry: poll active Tab2/Tab3 runs, inspect completed JUnit/runtime logs and artifact metadata, repair only demonstrated defects, then verify APK ABI compatibility and continue toward locally reviewable production frames and full Evidence. Keep the Goal active and Huawei CMS-AL20 acceptance pending.
+
+
+### Run completion update — 2026-12-10 21:38 UTC
+
+- Intermediate 270de5e Tab3 job 149498712420 completed FAIL: pinned D1-D4 passed, but the candidate failed round_04 at GPU_CAPTURE. The machine-readable classification was INSTRUMENTATION_INCOMPLETE after GPU_CAPTURE_PROGRESS; the Guest log contains `TRANSITION_TIMEOUT:state=null`; the extraction step reported `found=0`. This does not prove visual output or the underlying renderer root cause. Artifact 16458736903 (190,870,891 bytes; SHA-256 dee5f00931d7a5d68b5c9534a1d65e5862ef12175087bc79131add3f0a62addf) and compact diagnostics artifact 16458262164 exist on GitHub, but were not downloaded.
+- Intermediate 270de5e Tab2 API36 job 149501798289 completed FAIL with 8/19 AndroidTest failures: six prewarm/source `PROJECTED_COVERAGE_MASK` capture timeouts, `PHOTO_PICKER_TEST_IMAGE_NOT_FOUND`, and `DIRECT_ACTIVITY_READY_TIMEOUT`. Its strict Main build/test/lint/APK/configuration-cache job passed. Diagnostic artifact 16457507270 is metadata-recorded only.
+- Exact-code-head 3551a006 Tab2 retry (job 149518533468) and Tab3 candidate session (job 149509627632) remain active at this update. Do not treat the older 270de5e failures as exact-head results.
+- Next entry: poll both 3551 jobs, inspect the completed exact-head failure or success evidence, and update the Goal state before making code changes. Keep all L2 visual gates open until production frames are directly viewable and reviewed.

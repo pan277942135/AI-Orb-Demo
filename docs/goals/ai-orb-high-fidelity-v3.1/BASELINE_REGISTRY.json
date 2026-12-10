@@ -6,31 +6,39 @@
     "commitSha": null,
     "apkSha256": null,
     "evidence": null,
-    "notes": "Audit historical V2.1 runtime candidates; do not infer PASS from filenames or reports alone."
+    "notes": "NOT_ESTABLISHED. Historical V2.1 Work 2/Work 3 reports and screenshots are software CPU reference output; exact historical Main 529703e API36 Tab3 failed round_04. No complete production 3200ms run is proven."
   },
   "bestStaticVisual": {
     "status": "NOT_ESTABLISHED",
     "commitSha": null,
     "apkSha256": null,
     "evidence": null,
-    "notes": "Audit actual production frames; historical reports alone do not establish this baseline."
+    "notes": "NOT_ESTABLISHED. Work 2 GPU_FINAL.png was directly viewed as a software reference but is explicitly SOFTWARE_REFERENCE_PIPELINE_CPU_1TO1 with android_runtime_verified=false. It cannot establish a production Renderer baseline."
   },
   "bestDynamicVisual": {
     "status": "NOT_ESTABLISHED",
     "commitSha": null,
     "apkSha256": null,
     "evidence": null,
-    "notes": "Audit historical real-renderer evidence and separate CPU/offline evidence."
+    "notes": "NOT_ESTABLISHED. Work 3 dynamic contact sheet and metrics are software reference output; the report explicitly marks hardware dynamic verification NOT_RUN."
   },
   "currentCandidate": {
-    "commitSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+    "commitSha": "3551a006f8f0b60af64dbc082ed93df311db4481",
     "branch": "main",
-    "apkSha256": "e872bc4e48aa312f282031ea465262fed58c9c9f65ef5944319fd7e6c9a22150",
-    "apkArtifactId": 16428830095,
-    "apk": "EXACT_HEAD_API36_DEBUG_CANDIDATE; ARM64 ABI and Huawei installability not verified",
-    "status": "CANDIDATE_FAILED_API36_GPU_CAPTURE",
-    "evidence": "Tab3 API36 run 48585957652, round_04 failed at GPU_CAPTURE after GPU_CAPTURE_PROGRESS."
+    "apkSha256": "8a2fdbb1bbfe5ed17c9ad759d13d12a41f50b48d186f2190ea681526398a5054",
+    "apkArtifactId": 16456698949,
+    "apkSizeBytes": 45316369,
+    "apk": "EXACT_CODE_HEAD_WORK16_DEBUG_APK; locally materialized and ARM64/device installability not verified",
+    "status": "BUILD_PASS_API36_TAB2_RETRY_AND_TAB3_CANDIDATE_PENDING",
+    "evidence": "Work 1.6 run 48646402834 built and signer/asset-verified APK; Tab2 run 48646402925 has a fresh API36 retry active after initial emulator disconnect; Tab3 run 48646402679 passed baseline D1-D4 and is still running the six candidate gates."
   },
   "admissionMainSha": "363ef6ac84c62c61277e860c4714e2d890dea21e",
-  "currentCodeMainAtReview": "506502e31df0a8e1797065b93d6708833ae968bb"
+  "currentCodeMainAtReview": "3551a006f8f0b60af64dbc082ed93df311db4481",
+  "previousCandidate": {
+    "commitSha": "506502e31df0a8e1797065b93d6708833ae968bb",
+    "apkSha256": "e872bc4e48aa312f282031ea465262fed58c9c9f65ef5944319fd7e6c9a22150",
+    "apkArtifactId": 16428830095,
+    "status": "HISTORICAL_CANDIDATE_FAILED_API36_GPU_CAPTURE",
+    "evidence": "Run 48585957652 stopped at round_04 after GPU_CAPTURE_PROGRESS; frames were not locally reviewed."
+  }
 }

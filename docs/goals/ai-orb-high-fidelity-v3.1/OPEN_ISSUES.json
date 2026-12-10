@@ -7,24 +7,24 @@
       "priority": "CRITICAL",
       "status": "OPEN",
       "title": "四鱼静态生产画面存在回退",
-      "evidence": "Goal V3.1 identifies pre-click four-fish detail loss. Exact-head 506502e API36 workflow produced a candidate pre-click capture inside compact artifact 16428905078, but it has not been downloaded/reviewed against the source/mask stages. Root cause remains unproven.",
-      "nextAction": "Review the exact-head pre-click production capture and per-fish source/color/mask stages; compare them to a verified historical production baseline before changing static rendering."
+      "evidence": "Goal V3.1 identifies pre-click four-fish detail loss. Historical Work 2 GPU_FINAL.png was visually reviewed but its own telemetry labels it SOFTWARE_REFERENCE_PIPELINE_CPU_1TO1 with android_runtime_verified=false, so it is not a production baseline. Exact-head production captures remain in GitHub artifacts and cannot be locally reviewed under the current egress policy; the user cancelled the prior allow-host request. 3551a006 candidate capture is still running.",
+      "nextAction": "Complete the active exact-head API36 capture, then review actual pre-click production frames and per-fish source/color/mask stages against a verified production baseline before changing static rendering. Keep L2 visual gates unpassed until images are directly reviewed."
     },
     {
       "id": "OPEN-002",
       "priority": "CRITICAL",
       "status": "OPEN",
       "title": "动态解体与凝字尚未达到六帧母版高保真",
-      "evidence": "Exact-head 506502e API36 candidate run 48585957652 stopped at round_04 GPU_CAPTURE after GPU_CAPTURE_PROGRESS. The workflow's failure summary is generic; detailed round/Guest logs are in artifacts 16428905078 and 16427171742 but are not locally reviewable under the current file-service host policy. A separate older 3b45166 run reported T0_PRESENT_TIMEOUT and is not evidence for the 506502e root cause.",
-      "nextAction": "Obtain/review exact-head round_04 instrumentation, transition runtime, GL and guest-logcat evidence. Repair only the demonstrated cause, then repeat the six-frame production capture and visual review."
+      "evidence": "Historical 529703e API36 candidate failed round_04 and produced zero review frames. Exact-head 613d9f2 instrumentation exposed T0_PRESENT_TIMEOUT:1000ms. Intermediate 270de5e passed baseline D1-D4 but failed round_04 GPU_CAPTURE as INSTRUMENTATION_INCOMPLETE after GPU_CAPTURE_PROGRESS; Guest log reported TRANSITION_TIMEOUT:state=null and no diagnostic frames were extracted. Its broader Tab2 suite also had six source projected-coverage mask/prewarm SOURCE_CAPTURE_TIMEOUT failures. The 3551a006 operation-boundary GL state snapshot fix is now in the exact-head candidate; its API36 baseline passed and six candidate gates remain active. Production frames and detailed artifacts are not locally reviewable under the user-cancelled file-service egress request.",
+      "nextAction": "Inspect the completed 3551a006 six-gate candidate logs and artifact metadata, preserve exact failure details, and repair only a reproducible runtime cause. Then capture and directly review the six-frame sequence; do not infer visual PASS from runtime counters."
     },
     {
       "id": "OPEN-003",
       "priority": "BLOCKER",
       "status": "OPEN",
       "title": "生产 Renderer、构建和自动化 Gate 尚未完成验证",
-      "evidence": "At exact Main 506502e, six sub-workflows passed. Tab2's first strict configuration-cache build/test/lint/APK pass succeeded, while the second invocation invalidated cache because ~/.config/.android/cache was created after the first invocation. A Main workflow patch now pre-creates that directory; exact-head retest is pending. Tab3 API36 candidate run 48585957652 failed at round_04 GPU_CAPTURE after GPU_CAPTURE_PROGRESS. Local Gradle/Android SDK are unavailable, and GitHub artifact materialization is blocked by productionresultssa1.blob.core.windows.net egress; the user cancelled the request to allow this host.",
-      "nextAction": "Push the current Main-only workflow hardening and validate the new exact-head Tab2/Tab3 runs. Use the enhanced Tab3 job summary to establish the round failure from JUnit/runtime/logcat. Continue toward reviewable production frames, ARM64 APK and complete indexed Evidence; keep the issue open until verified."
+      "evidence": "At exact code Main 3551a006f8f0b60af64dbc082ed93df311db4481, six non-Tab2/Tab3 workflows passed, including Work 1.6 unit/lint/APK and configuration-cache checks. Tab2 main strict build/tests/lint/APK/cache reuse passed; its first API36 attempt disconnected before tests, while the fresh-runner retry remains active. Intermediate 270de5e Tab2 API36 completed with 8/19 AndroidTest failures (six source-capture prewarm timeouts, one missing photo-picker fixture and one Activity readiness timeout); intermediate Tab3 passed D1-D4 but failed candidate round_04 GPU_CAPTURE. Exact-head 3551a006 Tab3 passed D1-D4 and candidate gates remain active. Local Android SDK/adb are unavailable; GitHub artifact materialization is blocked by the user-cancelled productionresultssa1.blob.core.windows.net egress request.",
+      "nextAction": "Poll exact-head Tab2 retry and Tab3 candidate jobs, inspect detailed completed logs and artifacts, and fix any demonstrated test or production defect on Main. Then add explicit ABI compatibility verification and complete locally reviewable production-frame Evidence when artifact access is resolved."
     }
   ]
 }
