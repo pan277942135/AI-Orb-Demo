@@ -554,6 +554,15 @@ abstract class PrepareWaterWorldAssetsTask extends DefaultTask {
     srcDir.listFiles()?.each { File child ->
       String lower = child.name.toLowerCase()
       if (lower.contains("master") || child.name.contains("奇幻")) {
+        // The frozen V2 archive stores its non-artwork source lock under 00_MASTER.
+        // Preserve that exact archive member while excluding every other entry in the
+        // master-artwork directory from runtime packaging.
+        if (child.isDirectory() && child.name.equalsIgnoreCase("00_MASTER")) {
+          File sourceLock = new File(child, "SOURCE_LOCK.md")
+          if (sourceLock.isFile()) {
+            copySingleFile(sourceLock, new File(new File(dstDir, child.name), sourceLock.name))
+          }
+        }
         return
       }
       File target = new File(dstDir, child.name)

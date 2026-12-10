@@ -403,13 +403,14 @@ jobs:
           for round in round_04 round_05; do
             mp4="api36-evidence/current/${round}/screenrecord.mp4"
             if [ -s "$mp4" ]; then
-              # round_05 sleeps 1000 ms after recording starts before the click; round_04 t0 is
-              # uncertain, so use 0 and rely on the dense grid to locate the six phases visually.
+              # round_05 starts the recorder before its click delay. The offset is still an
+              # estimate until the screenrecord clock is correlated to the app RUNNING event.
               offset=0
               [ "$round" = "round_05" ] && offset=1000
               "$PY" tools/tab3_transition/extract_screenrecord_keyframes.py \
                 --mp4 "$mp4" --out "$diag_out/${round}" --round "$round" \
-                --t0-offset-ms "$offset" --fps 5 --duration-ms 6000 \
+                --t0-offset-ms "$offset" --t0-source UNVERIFIED_CI_DELAY_ESTIMATE \
+                --t0-uncertainty-ms 1000 --fps 30 --duration-ms 3200 \
                 --sha-source "$GITHUB_SHA" \
                 > "$diag_out/${round}_stdout.json" 2>&1
               status=$?
@@ -590,33 +591,16 @@ jobs:
           )"
             failed_step=baseline_api36_stability_gates
           elif [ "$CANDIDATE_SESSION_OUTCOME" = failure ] || [ "$CANDIDATE_SESSION_OUTCOME" = cancelled ]; then
-            classification="$(python3 - <<'PY'
-          import json
-          from pathlib import Path
-          round_path = Path("api36-evidence/current/round_01/round-metadata.json")
-          try:
-              round_result = json.loads(round_path.read_text())
-              round_classification = round_result.get("failureClassification")
-              if round_result.get("roundStatus") != "PASS" and round_classification:
-                  print(round_classification)
-                  raise SystemExit(0)
-          except (OSError, ValueError):
-              pass
-          root = Path("api36-evidence/candidate-session")
-          try:
-              print(json.loads((root / "emulator_exit_status.json").read_text()).get("classification", "CANDIDATE_RUNTIME_FAILURE"))
-          except (OSError, ValueError):
-              try:
-                  print(json.loads((root / "emulator_process_status.json").read_text()).get("classification", "CANDIDATE_RUNTIME_FAILURE"))
-              except (OSError, ValueError):
-                  try:
-                      fields = dict(line.split("=", 1) for line in Path("api36-evidence/failure-classification.txt").read_text().splitlines())
-                      print(fields.get("classification", "CANDIDATE_RUNTIME_FAILURE"))
-                  except (OSError, ValueError):
-                      print("CANDIDATE_RUNTIME_FAILURE")
-          PY
-          )"
-            failed_step=candidate_api36_six_business_gates
+            python3 tools/tab3_transition/classify_candidate_rounds.py \
+              --rounds-root api36-evidence/current \
+              --candidate-session api36-evidence/candidate-session \
+              --failure-classification api36-evidence/failure-classification.txt \
+              --output api36-evidence/candidate-round-failure.json
+            classification="$(python3 -c 'import json; print(json.load(open("api36-evidence/candidate-round-failure.json"))["classification"])')"
+            candidate_failed_round="$(python3 -c 'import json; print(json.load(open("api36-evidence/candidate-round-failure.json")).get("failedRound") or "unknown-round")')"
+            candidate_failed_stage="$(python3 -c 'import json; print(json.load(open("api36-evidence/candidate-round-failure.json")).get("failedStage") or "stage-not-recorded")')"
+            candidate_root_cause="$(python3 -c 'import json; print((json.load(open("api36-evidence/candidate-round-failure.json")).get("rootCause") or "root cause not recorded").replace("\n", " "))')"
+            failed_step="candidate_${candidate_failed_round}_${candidate_failed_stage}"
           elif [ "$PROCESS_EVIDENCE_OUTCOME" = failure ]; then
             summary=api36-processed/processing_summary.json
             if [ -s "$summary" ]; then
@@ -653,6 +637,11 @@ jobs:
           {
             printf 'classification=%s\n' "$classification"
             printf 'first_failed_step=%s\n' "$failed_step"
+            if [ -s api36-evidence/candidate-round-failure.json ]; then
+              printf 'candidate_failed_round=%s\n' "$candidate_failed_round"
+              printf 'candidate_failed_stage=%s\n' "$candidate_failed_stage"
+              printf 'candidate_root_cause=%s\n' "$candidate_root_cause"
+            fi
             printf 'java_setup_outcome=%s\n' "$JAVA_SETUP_OUTCOME"
             printf 'sdk_install_outcome=%s\n' "$SDK_INSTALL_OUTCOME"
             printf 'sdk_verify_outcome=%s\n' "$SDK_VERIFY_OUTCOME"
@@ -672,6 +661,20 @@ jobs:
           fields = dict(line.split("=", 1) for line in Path("api36-evidence/failure-classification.txt").read_text().splitlines())
           Path("api36-evidence/failure-classification.json").write_text(json.dumps(fields, indent=2) + "\n")
           PY
+          if [ -s api36-evidence/candidate-round-failure.json ]; then
+            python3 - "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+          failure = json.loads(Path("api36-evidence/candidate-round-failure.json").read_text())
+          with Path(sys.argv[1]).open("a") as summary:
+              summary.write("## Candidate first failing gate\n\n")
+              summary.write(f"- Round: `{failure.get('failedRound') or 'not identified'}`\n")
+              summary.write(f"- Classification: `{failure.get('classification')}`\n")
+              summary.write(f"- Stage: `{failure.get('failedStage') or 'not recorded'}`\n")
+              summary.write(f"- Root cause: {failure.get('rootCause') or 'not recorded'}\n")
+          PY
+          fi
 
       - name: Verify and stage standalone exact-head Debug APK
         id: stage_debug_apk
@@ -736,6 +739,36 @@ jobs:
           R1_3_DIAGNOSTIC_PROFILE: ${{ inputs.diagnostic_profile || 'full' }}
         run: python3 tools/tab3_transition/generate_r1_3_reports.py
 
+      - name: Create compact Candidate diagnostic review ZIP
+        id: candidate_diagnostic_bundle
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p api36-evidence/diagnostic-bundle
+          PY=python3
+          [ -x .venv/bin/python ] && PY=.venv/bin/python
+          "$PY" tools/tab3_transition/create_candidate_diagnostic_bundle.py \
+            --evidence api36-evidence \
+            --source-sha "$GITHUB_SHA" \
+            --output api36-evidence/diagnostic-bundle/CANDIDATE_DIAGNOSTICS.zip \
+            > api36-evidence/diagnostic-bundle/manifest.json
+          sha256sum api36-evidence/diagnostic-bundle/CANDIDATE_DIAGNOSTICS.zip \
+            > api36-evidence/diagnostic-bundle/CANDIDATE_DIAGNOSTICS.zip.sha256
+          cat api36-evidence/diagnostic-bundle/manifest.json
+
+      - name: Upload compact Candidate diagnostic review ZIP
+        id: upload_candidate_diagnostics
+        if: always() && steps.candidate_diagnostic_bundle.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI-Orb-Demo-Candidate-Diagnostics-${{ github.sha }}
+          path: |
+            api36-evidence/diagnostic-bundle/CANDIDATE_DIAGNOSTICS.zip
+            api36-evidence/diagnostic-bundle/CANDIDATE_DIAGNOSTICS.zip.sha256
+            api36-evidence/diagnostic-bundle/manifest.json
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Upload API36 masks, parity, telemetry, and complete logs
         id: upload_api36_artifact
         if: always()
@@ -787,6 +820,7 @@ jobs:
         if: always() && steps.upload_api36_artifact.outcome == 'success'
         env:
           ARTIFACT_URL: ${{ steps.upload_api36_artifact.outputs.artifact-url }}
+          CANDIDATE_DIAGNOSTICS_ARTIFACT_URL: ${{ steps.upload_candidate_diagnostics.outputs.artifact-url }}
           DEBUG_APK_ARTIFACT_URL: ${{ steps.upload_debug_apk.outputs.artifact-url }}
           FINAL_EVIDENCE_ARTIFACT_URL: ${{ steps.upload_r1_3_final_evidence.outputs.artifact-url }}
         run: |
@@ -794,6 +828,7 @@ jobs:
             printf '## R1.3 hosted artifacts\n\n'
             printf -- '- Exact-head run: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
             printf -- '- API36 session evidence and logs: %s\n' "$ARTIFACT_URL"
+            printf -- '- Compact Candidate diagnostics and review frames: %s\n' "$CANDIDATE_DIAGNOSTICS_ARTIFACT_URL"
             printf -- '- Standalone exact-head Debug APK: %s\n' "$DEBUG_APK_ARTIFACT_URL"
             printf -- '- Standalone FINAL_EVIDENCE.zip and R1.3 reports: %s\n' "$FINAL_EVIDENCE_ARTIFACT_URL"
           } >> "$GITHUB_STEP_SUMMARY"
