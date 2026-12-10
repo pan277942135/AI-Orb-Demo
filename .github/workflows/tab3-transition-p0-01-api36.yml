@@ -325,12 +325,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p api36-evidence/baseline api36-evidence/current api36-evidence/host_diagnostics
-          # Software-GLES (swangle) rasterises 82 source masks at ~3.2 s each and needs a
-          # longer T0 prewarm budget than the 90 s production default. This is a CI-only
-          # build input; the shipped APK keeps the 90 s contract.
+          # The last swangle candidate reached 72/82 captures by the old eight-minute test
+          # deadline and was still progressing through CoreVolume slices. Allow up to 12 minutes
+          # for this software-GLES-only session; the shipped APK keeps the 90 s production default.
           ./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin \
             :app:compileReleaseKotlin :app:lintDebug :app:assembleDebug :app:assembleAndroidTest \
-            -PorbGlyphPrewarmTimeoutMs=600000 --stacktrace \
+            -PorbGlyphPrewarmTimeoutMs=720000 --stacktrace \
             > api36-evidence/current/candidate-build.log 2>&1
           test -s app/build/outputs/apk/debug/app-debug.apk
           test -s app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk

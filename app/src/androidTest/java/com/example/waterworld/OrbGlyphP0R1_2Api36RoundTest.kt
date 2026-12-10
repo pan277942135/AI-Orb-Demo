@@ -695,11 +695,11 @@ class OrbGlyphP0R1_2Api36RoundTest {
         evidence: File,
     ): JSONObject {
         val progressFile = File(evidence, "transition_capture_progress.json")
-        // The first volume slice (core-volume-z00) sits late in the 82-capture queue: ~50
-        // software-GLES source masks at ~3.2 s each precede it. Under swangle that is ~160 s,
-        // so the old 180 s deadline raced the renderer and released it mid-prewarm. Scale to
-        // the CI prewarm budget (600 s) with headroom; production still uses the 90 s contract.
-        val deadline = System.currentTimeMillis() + 480_000L
+        // The first volume slice (core-volume-z00) sits late in the 82-capture queue. The last
+        // API36 swangle run was still progressing through volume slices at the old eight-minute
+        // test deadline, so keep this wait just above the CI-only budget. Production still uses
+        // the 90 s contract.
+        val deadline = System.currentTimeMillis() + 740_000L
         var lastProgress: JSONObject? = null
         while (System.currentTimeMillis() < deadline) {
             var pageState: WaterWorldPreviewActivity.PageState? = null
@@ -765,9 +765,10 @@ class OrbGlyphP0R1_2Api36RoundTest {
 
     private fun awaitPrewarmReady(
         scenario: ActivityScenario<WaterWorldPreviewActivity>,
-        // Software-GLES (swangle) needs ~260 s for 82 masks; the old 180 s default timed out
-        // at 20/82 in round03/round05. Stay within the 600 s CI prewarm budget with headroom.
-        timeoutMs: Long = 480_000L,
+        // The previous eight-minute test deadline expired at 71/82 captures on swangle while
+        // the renderer was still progressing through CoreVolume slices. Keep the test deadline
+        // just above the CI-only prewarm budget so a slow emulator cannot terminate a live queue.
+        timeoutMs: Long = 740_000L,
     ): OrbGlyphTransitionRenderer.PrewarmStatusSnapshot {
         val deadline = System.currentTimeMillis() + timeoutMs
         var status: OrbGlyphTransitionRenderer.PrewarmStatusSnapshot? = null
