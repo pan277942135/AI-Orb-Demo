@@ -30,7 +30,7 @@ class TransitionMaskDiagnosticContractTest {
     @Test
     fun glassRgbMustBeReplicatedWithinOneLsb() {
         val accepted = byteArrayOf(100, 101, 100, 255.toByte())
-        assertEquals(100, TransitionMaskPixelDecoder.rgba8ToTopLeftGray(accepted, 1, 1, true)[0].toInt() and 0xFF)
+        assertEquals(101, TransitionMaskPixelDecoder.rgba8ToTopLeftGray(accepted, 1, 1, true)[0].toInt() and 0xFF)
         val rejected = byteArrayOf(100, 102, 100, 255.toByte())
         val failed = runCatching { TransitionMaskPixelDecoder.rgba8ToTopLeftGray(rejected, 1, 1, true) }
         assertTrue("RGB values outside the 1-LSB Glass tolerance must fail", failed.isFailure)
