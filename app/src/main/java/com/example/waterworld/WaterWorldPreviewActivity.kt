@@ -253,7 +253,7 @@ class WaterWorldPreviewActivity : Activity() {
     private var latestEvidenceZipFile: File? = null
 
     @Volatile
-    @Volatile private var latestOrbGlyphEvidenceZipFile: File? = null
+    private var latestOrbGlyphEvidenceZipFile: File? = null
     @Volatile private var orbGlyphEvidenceExportInFlight = false
     @Volatile private var pendingOrbGlyphEvidenceExportSession: OrbGlyphEvidenceExportSession? = null
     @Volatile internal var orbGlyphEvidenceOutputStreamFactoryForTest: ((Uri) -> OutputStream?)? = null
