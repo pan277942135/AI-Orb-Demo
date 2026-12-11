@@ -73,7 +73,8 @@ internal object OrbGlyphEvidenceExporter {
         createSha256Manifest(directory)
         val zip = outputFile ?: File(directory.parentFile ?: directory, "${directory.name}_Evidence.zip")
         val temp = File(zip.parentFile ?: directory, "${zip.name}.${System.nanoTime()}.tmp")
-        check(temp.parentFile?.mkdirs() != false) { "Unable to create export directory: ${temp.parent}" }
+        val tempParent = temp.parentFile ?: directory
+        check(tempParent.mkdirs() || tempParent.isDirectory) { "Unable to create export directory: ${temp.parent}" }
         try {
             ZipOutputStream(FileOutputStream(temp)).use { output ->
                 val entries = org.json.JSONArray()
@@ -358,8 +359,11 @@ internal object OrbGlyphEvidenceExporter {
 
     private fun withManifestHash(manifest: JSONObject): String {
         manifest.remove("manifestPayloadSha256")
-        val hash = calculateManifestPayloadSha256(manifest)
-        return manifest.put("manifestPayloadSha256", hash).toString(2) + "\n"
+        // Hash the JSON round-trip form so Android org.json's number/string normalization is identical
+        // when validateArchive parses the emitted manifest again.
+        val normalized = JSONObject(manifest.toString())
+        val hash = calculateManifestPayloadSha256(normalized)
+        return normalized.put("manifestPayloadSha256", hash).toString(2) + "\n"
     }
 
     internal fun calculateManifestPayloadSha256(manifest: JSONObject): String = MessageDigest.getInstance("SHA-256")

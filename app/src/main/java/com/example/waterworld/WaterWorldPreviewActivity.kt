@@ -2481,7 +2481,8 @@ class WaterWorldPreviewActivity : Activity() {
             val archive = File(session.archivePath)
             val result = runCatching {
                 check(source.isDirectory) { "ATTEMPT_DIRECTORY_MISSING" }
-                check(archive.parentFile?.mkdirs() != false) { "EXPORT_ARCHIVE_DIRECTORY_FAILED" }
+                val archiveParent = checkNotNull(archive.parentFile) { "EXPORT_ARCHIVE_PARENT_MISSING" }
+                check(archiveParent.mkdirs() || archiveParent.isDirectory) { "EXPORT_ARCHIVE_DIRECTORY_FAILED" }
                 OrbGlyphEvidenceExporter.createExportZip(
                     directory = source,
                     outputFile = archive,
