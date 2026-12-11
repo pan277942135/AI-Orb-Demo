@@ -52,6 +52,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
+import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
@@ -111,6 +112,13 @@ class WaterWorldPreviewActivity : Activity() {
         const val REQ_SAVE_EVIDENCE_ZIP = 4202
         const val REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP = 4203
         private const val STATE_ORB_GLYPH_EXPORT_SESSION = "orb_glyph_export_session_v2"
+
+        /** Resolves the SAF document URI from either standard result field used by Android pickers. */
+        internal fun resolveOrbGlyphEvidenceUri(data: Intent?): Uri? {
+            data?.data?.let { return it }
+            val clip = data?.clipData ?: return null
+            return if (clip.itemCount > 0) clip.getItemAt(0)?.uri else null
+        }
 
         /** 3 low-priority threads: 15 masks x ~130 ms measured CPU work, kept off the GL path. */
         const val GLYPH_MASK_PREWARM_THREADS = 3
@@ -245,9 +253,10 @@ class WaterWorldPreviewActivity : Activity() {
     private var latestEvidenceZipFile: File? = null
 
     @Volatile
-    private var latestOrbGlyphEvidenceZipFile: File? = null
+    @Volatile private var latestOrbGlyphEvidenceZipFile: File? = null
     @Volatile private var orbGlyphEvidenceExportInFlight = false
     @Volatile private var pendingOrbGlyphEvidenceExportSession: OrbGlyphEvidenceExportSession? = null
+    @Volatile internal var orbGlyphEvidenceOutputStreamFactoryForTest: ((Uri) -> OutputStream?)? = null
 
     @Volatile
     private var resourceStagingMs: Double = Double.NaN
@@ -300,6 +309,7 @@ class WaterWorldPreviewActivity : Activity() {
         val archiveBytes: Long = 0L,
         val archiveSha256: String = "",
         val copyDurationMs: Double? = null,
+        val destinationUri: String = "",
         val deliveryState: String = "PACKAGE_PENDING",
         val retryable: Boolean = true,
     ) {
@@ -336,6 +346,7 @@ class WaterWorldPreviewActivity : Activity() {
             .put("archiveBytes", archiveBytes)
             .put("archiveSha256", archiveSha256)
             .put("copyDurationMs", copyDurationMs ?: JSONObject.NULL)
+            .put("destinationUri", destinationUri)
             .put("deliveryState", deliveryState)
             .put("retryable", retryable)
 
@@ -358,6 +369,7 @@ class WaterWorldPreviewActivity : Activity() {
                 archiveBytes = json.optLong("archiveBytes"),
                 archiveSha256 = json.optString("archiveSha256"),
                 copyDurationMs = json.optDouble("copyDurationMs").takeUnless { json.isNull("copyDurationMs") || !it.isFinite() },
+                destinationUri = json.optString("destinationUri"),
                 deliveryState = json.optString("deliveryState", "PACKAGE_PENDING"),
                 retryable = json.optBoolean("retryable", true),
             )
@@ -3115,7 +3127,7 @@ class WaterWorldPreviewActivity : Activity() {
             markOrbGlyphExportRetryableFailure(session, "SAF_RESULT_${resultCode}", "文件选择器返回了非成功状态。")
             return
         }
-        val uri = data?.data
+        val uri = resolveOrbGlyphEvidenceUri(data)
         if (uri == null) {
             markOrbGlyphExportRetryableFailure(session, "SAF_URI_MISSING", "选择器未返回目标 URI。")
             return
@@ -3126,7 +3138,11 @@ class WaterWorldPreviewActivity : Activity() {
             return
         }
         orbGlyphEvidenceExportInFlight = true
-        val writing = session.copy(deliveryState = "SAF_WRITE_RUNNING", retryable = true)
+        val writing = session.copy(
+            destinationUri = uri.toString(),
+            deliveryState = "SAF_WRITE_RUNNING",
+            retryable = true,
+        )
         pendingOrbGlyphEvidenceExportSession = writing
         persistOrbGlyphEvidenceExportSession(writing)
         val task = Runnable {
@@ -3140,7 +3156,11 @@ class WaterWorldPreviewActivity : Activity() {
                     source = archive,
                     expectedBytes = session.archiveBytes,
                     expectedSha256 = session.archiveSha256,
-                    openOutput = { contentResolver.openOutputStream(uri, "wt") },
+                    openOutput = {
+                        val testFactory = orbGlyphEvidenceOutputStreamFactoryForTest
+                        if (testFactory != null) testFactory(uri)
+                        else contentResolver.openOutputStream(uri, "wt")
+                    },
                     openReadback = { contentResolver.openInputStream(uri) },
                 )
                 (if (receipt.readbackVerified) "SAVED_VERIFIED" else "SAVED_UNVERIFIED") to receipt

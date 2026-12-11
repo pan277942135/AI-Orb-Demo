@@ -517,49 +517,89 @@ class OrbGlyphP0R1_2Api36RoundTest {
         assertTrue("a final frame was actually presented", (0 until frames.length()).any { index ->
             frames.getJSONObject(index).optString("finalPresentStatus") == "CONFIRMED"
         })
-        scenario.onActivity { activity ->
-            val deadline = System.currentTimeMillis() + 20_000L
-            while (System.currentTimeMillis() < deadline && activity.latestOrbGlyphEvidenceZipForTest?.isFile != true) {
-                Thread.sleep(100L)
-            }
-            val zip = activity.latestOrbGlyphEvidenceZipForTest
-            assertNotNull("Full Evidence ZIP", zip)
-            val evidenceZip = requireNotNull(zip)
-            assertTrue(evidenceZip.length() > 0L)
-            ZipFile(evidenceZip).use { archive ->
-                val required = listOf(
-                    "transition_runtime_diagnostics.json",
-                    "animation_timing_report.json",
-                    "shader_compile_report.json",
-                    "transition_mask_capture_manifest.json",
-                    "transition_mask_evidence_manifest.json",
-                    "prewarm_runtime_manifest.json",
-                    "attempt_journal.json",
-                    "runtime_sha256_manifest.json",
-                )
-                required.forEach { name -> assertNotNull("Evidence entry $name", archive.getEntry(name)) }
-                assertNotNull("all 82 capture records", archive.getEntry("transition_mask_capture_manifest.json"))
-            }
-            val finalPresentFile = File(
-                requireNotNull(activity.getExternalFilesDir(null)),
-                "round05_final_present.png",
-            )
-            val finalPresentCaptured = takeScreenshotWithRetry(device, finalPresentFile)
-            File(requireNotNull(activity.getExternalFilesDir(null)), "round05_screenshot_diagnostic.json")
-                .writeText(JSONObject()
-                    .put("schema", "orb-screenshot-diagnostic/1.0")
-                    .put("environment", "SOFTWARE_GLES_SWIFTSHADER")
-                    .put("label", "DIAGNOSTIC_ONLY")
-                    .put("finalPresentCaptured", finalPresentCaptured)
-                    .put("finalPresentSource", if (finalPresentCaptured) "DEVICE_SCREENSHOT" else "DIAGNOSTIC_ONLY_SCREENRECORD")
-                    .toString(2) + "\n")
+        val appContext = InstrumentationRegistry.getInstrumentation().targetContext
+        val appExternalFiles = requireNotNull(appContext.getExternalFilesDir(null))
+        var completeEvidenceZip: File? = null
+        val zipDeadline = System.currentTimeMillis() + 20_000L
+        while (System.currentTimeMillis() < zipDeadline) {
+            scenario.onActivity { activity -> completeEvidenceZip = activity.latestOrbGlyphEvidenceZipForTest }
+            if (completeEvidenceZip?.isFile == true) break
+            Thread.sleep(100L)
         }
+        val evidenceZip = requireNotNull(completeEvidenceZip) { "Full Evidence ZIP generation timed out" }
+        assertTrue(evidenceZip.length() > 0L)
+        ZipFile(evidenceZip).use { archive ->
+            val required = listOf(
+                "transition_runtime_diagnostics.json",
+                "animation_timing_report.json",
+                "shader_compile_report.json",
+                "transition_mask_capture_manifest.json",
+                "transition_mask_evidence_manifest.json",
+                "prewarm_runtime_manifest.json",
+                "attempt_journal.json",
+                "runtime_sha256_manifest.json",
+            )
+            required.forEach { name -> assertNotNull("Evidence entry $name", archive.getEntry(name)) }
+            assertNotNull("all 82 capture records", archive.getEntry("transition_mask_capture_manifest.json"))
+        }
+        val finalPresentFile = File(appExternalFiles, "round05_final_present.png")
+        val finalPresentCaptured = takeScreenshotWithRetry(device, finalPresentFile)
+        File(appExternalFiles, "round05_screenshot_diagnostic.json")
+            .writeText(JSONObject()
+                .put("schema", "orb-screenshot-diagnostic/1.0")
+                .put("environment", "SOFTWARE_GLES_SWIFTSHADER")
+                .put("label", "DIAGNOSTIC_ONLY")
+                .put("finalPresentCaptured", finalPresentCaptured)
+                .put("finalPresentSource", if (finalPresentCaptured) "DEVICE_SCREENSHOT" else "DIAGNOSTIC_ONLY_SCREENRECORD")
+                .toString(2) + "\n")
         stopRoundScreenRecording(device)
         Thread.sleep(1_000L)
         assertTrue(
             "animation screenrecord saved",
             device.executeShellCommand("test -s $recordingPath && echo PASS").contains("PASS"),
         )
+
+        // Exercise the actual production export button and Android DocumentsUI result path for the
+        // completed Attempt. Cancel once, inject one URI-output failure, then retry the same pinned
+        // archive and require a readback receipt (or an explicit provider-unreadable result).
+        val exportSessionFile = File(appContext.filesDir, "orb_glyph_exports/pending_session.json")
+        cancelEvidenceExportPicker(device)
+        val cancelledExport = awaitJson(exportSessionFile) {
+            JSONObject(it.readText()).optString("deliveryState") == "PICKER_CANCELLED_BY_USER"
+        }
+        assertEquals(complete.transitionId, cancelledExport.getString("attemptId"))
+        val exportRequestId = cancelledExport.getString("requestId")
+
+        scenario.onActivity { activity ->
+            activity.orbGlyphEvidenceOutputStreamFactoryForTest = {
+                throw java.io.IOException("TEST_INJECTED_SAF_WRITE_FAILURE")
+            }
+        }
+        triggerEvidenceExport(device)
+        val failedWrite = awaitJson(exportSessionFile) {
+            JSONObject(it.readText()).optString("deliveryState") == "SAF_WRITE_FAILED"
+        }
+        assertEquals(complete.transitionId, failedWrite.getString("attemptId"))
+        assertEquals(exportRequestId, failedWrite.getString("requestId"))
+        assertEquals("TEST_INJECTED_SAF_WRITE_FAILURE", failedWrite.getString("errorCode"))
+        assertTrue("failed destination is recorded for retry", failedWrite.getString("destinationUri").startsWith("content://"))
+
+        scenario.onActivity { activity -> activity.orbGlyphEvidenceOutputStreamFactoryForTest = null }
+        triggerEvidenceExport(device)
+        val savedExport = awaitJson(exportSessionFile) {
+            JSONObject(it.readText()).optString("deliveryState") in setOf("SAVED_VERIFIED", "SAVED_UNVERIFIED")
+        }
+        val completeEvidenceArchive = requireNotNull(completeEvidenceZip)
+        assertEquals(complete.transitionId, savedExport.getString("attemptId"))
+        assertEquals(exportRequestId, savedExport.getString("requestId"))
+        assertEquals(completeEvidenceArchive.length(), savedExport.getLong("archiveBytes"))
+        assertEquals(sha256(completeEvidenceArchive), savedExport.getString("archiveSha256"))
+        assertEquals(failedWrite.getString("destinationUri"), savedExport.getString("destinationUri"))
+        assertTrue(
+            "readback result is explicit",
+            savedExport.getString("deliveryState") in setOf("SAVED_VERIFIED", "SAVED_UNVERIFIED"),
+        )
+
         val failedTrigger = device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)
         assertNotNull("retry button visible after success", failedTrigger)
         val failedCandidate = awaitAttemptReady(scenario)
@@ -573,15 +613,67 @@ class OrbGlyphP0R1_2Api36RoundTest {
         assertEquals(OrbGlyphTransitionController.TransitionErrorCode.SHADER_COMPILE_FAILED, failed.errorCode)
         triggerEvidenceExport(device)
         val partialZip = awaitEvidenceZip(scenario)
+        val partialExport = awaitJson(exportSessionFile) {
+            val json = JSONObject(it.readText())
+            json.optString("deliveryState") in setOf("SAVED_VERIFIED", "SAVED_UNVERIFIED") &&
+                json.optString("attemptId") == failed.transitionId
+        }
+        assertEquals(failed.transitionId, partialExport.getString("attemptId"))
+        assertTrue(partialExport.getString("archiveKind").contains("PARTIAL"))
+        assertEquals(partialZip.length(), partialExport.getLong("archiveBytes"))
+        assertEquals(sha256(partialZip), partialExport.getString("archiveSha256"))
+        var priorAttemptNotMixed = false
         ZipFile(partialZip).use { archive ->
             val manifest = archive.getEntry("partial_evidence_manifest.json")
             assertNotNull("Partial Evidence manifest", manifest)
             val names = archive.entries().asSequence().map { it.name }.toList()
             assertTrue("failed Attempt log", names.contains("transition_runtime_log_${failed.transitionId}.json"))
-            assertFalse("prior Attempt log is not mixed", names.any {
+            priorAttemptNotMixed = names.none {
                 it.startsWith("transition_runtime_log_") && it != "transition_runtime_log_${failed.transitionId}.json"
-            })
+            }
+            assertTrue("prior Attempt log is not mixed", priorAttemptNotMixed)
+            com.example.waterworld.transition.OrbGlyphEvidenceExporter.validateArchive(
+                partialZip,
+                expectedAttemptId = failed.transitionId,
+                requiredEntry = "partial_evidence_manifest.json",
+            )
         }
+
+        val exportContractPass = cancelledExport.getString("requestId") == failedWrite.getString("requestId") &&
+            failedWrite.getString("requestId") == savedExport.getString("requestId") &&
+            cancelledExport.getString("attemptId") == complete.transitionId &&
+            failedWrite.getString("errorCode") == "TEST_INJECTED_SAF_WRITE_FAILURE" &&
+            savedExport.getString("attemptId") == complete.transitionId &&
+            savedExport.getString("deliveryState") in setOf("SAVED_VERIFIED", "SAVED_UNVERIFIED") &&
+            failedWrite.getString("destinationUri") == savedExport.getString("destinationUri") &&
+            savedExport.getLong("archiveBytes") == completeEvidenceArchive.length() &&
+            savedExport.getString("archiveSha256") == sha256(completeEvidenceArchive) &&
+            partialExport.getString("attemptId") == failed.transitionId &&
+            partialExport.getString("deliveryState") in setOf("SAVED_VERIFIED", "SAVED_UNVERIFIED") &&
+            partialExport.getString("archiveKind").contains("PARTIAL") &&
+            priorAttemptNotMixed
+        File(requireNotNull(appContext.getExternalFilesDir(null)), "round05_saf_export_e2e.json")
+            .writeText(JSONObject()
+                .put("schema", "orb-glyph-saf-export-e2e/1.0")
+                .put("completeAttemptId", complete.transitionId)
+                .put("cancelState", cancelledExport.getString("deliveryState"))
+                .put("writeFailureState", failedWrite.getString("deliveryState"))
+                .put("writeFailureCode", failedWrite.getString("errorCode"))
+                .put("completeRetryState", savedExport.getString("deliveryState"))
+                .put("destinationUri", savedExport.getString("destinationUri"))
+                .put("destinationUriStableAcrossRetry", failedWrite.getString("destinationUri") == savedExport.getString("destinationUri"))
+                .put("completeReadbackVerified", savedExport.getString("deliveryState") == "SAVED_VERIFIED")
+                .put("completeArchiveBytes", savedExport.getLong("archiveBytes"))
+                .put("completeArchiveSha256", savedExport.getString("archiveSha256"))
+                .put("partialAttemptId", failed.transitionId)
+                .put("partialDeliveryState", partialExport.getString("deliveryState"))
+                .put("partialArchiveKind", partialExport.getString("archiveKind"))
+                .put("partialArchiveBytes", partialExport.getLong("archiveBytes"))
+                .put("partialArchiveSha256", partialExport.getString("archiveSha256"))
+                .put("priorAttemptNotMixed", priorAttemptNotMixed)
+                .put("exportContractPass", exportContractPass)
+                .toString(2) + "\n")
+        assertTrue("SAF export end-to-end contract", exportContractPass)
 
         val retryTrigger = device.wait(Until.findObject(By.textContains("解体 → 凝字")), 10_000L)
         assertNotNull("retry remains available after the failed Attempt", retryTrigger)
@@ -1208,7 +1300,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
         }
     }
 
-    private fun triggerEvidenceExport(device: UiDevice) {
+    private fun openEvidenceExportPicker(device: UiDevice): UiObject2 {
         val export = device.wait(Until.findObject(By.textContains("导出 OrbGlyph Evidence ZIP")), 10_000L)
         assertNotNull("Evidence export button visible", export)
         requireNotNull(export).click()
@@ -1217,7 +1309,20 @@ class OrbGlyphP0R1_2Api36RoundTest {
             20_000L,
         ) ?: device.wait(Until.findObject(By.text("Save")), 5_000L)
         assertNotNull("SAF save action visible", saveButton)
-        requireNotNull(saveButton).click()
+        return requireNotNull(saveButton)
+    }
+
+    private fun triggerEvidenceExport(device: UiDevice) {
+        openEvidenceExportPicker(device).click()
+        val replace = device.wait(Until.findObject(By.textContains("Replace")), 2_000L)
+        replace?.click()
+        device.wait(Until.gone(By.res("com.google.android.documentsui:id/save")), 20_000L)
+        device.waitForIdle()
+    }
+
+    private fun cancelEvidenceExportPicker(device: UiDevice) {
+        openEvidenceExportPicker(device)
+        device.pressBack()
         device.waitForIdle()
     }
 

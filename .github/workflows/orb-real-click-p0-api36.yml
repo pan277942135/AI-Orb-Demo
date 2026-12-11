@@ -2,6 +2,15 @@ name: Orb real UI click P0-01 API36 evidence and Debug APK
 
 on:
   workflow_dispatch:
+    inputs:
+      test_round:
+        description: API36 production instrumentation round
+        type: choice
+        options:
+          - round04
+          - round05
+        required: true
+        default: round04
 
 permissions:
   contents: read
@@ -166,7 +175,7 @@ jobs:
           print(json.dumps({"buildIdentity":build, "unitTests":summary}, indent=2))
           PY
 
-      - name: Run only the Round04 real-click API36 visual gate
+      - name: Run selected exact-head API36 production gate
         id: api36
         if: ${{ steps.build.outcome == 'success' }}
         run: |
@@ -183,7 +192,8 @@ jobs:
             bash "$GITHUB_WORKSPACE/tools/tab3_transition/run_orb_real_click_p0_api36.sh" \
               "$GITHUB_WORKSPACE/p0-01-evidence/delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk" \
               "$GITHUB_WORKSPACE/p0-01-evidence/delivery/AI-Orb-Demo-Orb-Click-P0-androidTest.apk" \
-              "$GITHUB_WORKSPACE/p0-01-evidence/api36/round04" \
+              "$GITHUB_WORKSPACE/p0-01-evidence/api36/${{ inputs.test_round }}" \
+              "${{ inputs.test_round }}" \
             > p0-01-evidence/api36-session.log 2>&1
           session_status=$?
           printf 'exit_code=%s\n' "$session_status" > p0-01-evidence/api36-session-exit.txt
@@ -195,7 +205,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p p0-01-evidence/runtime p0-01-evidence/visual p0-01-evidence/tests/junit
-          evidence=p0-01-evidence/api36/round04
+          evidence="p0-01-evidence/api36/${{ inputs.test_round }}"
           external="$evidence/app_external_files"
           if [ ! -d "$external/orb_glyph_prewarm" ] && [ -d "$external/files" ]; then external="$external/files"; fi
           prewarm="$external/orb_glyph_prewarm/current"
@@ -225,7 +235,8 @@ jobs:
           python3 - <<'PY'
           import hashlib, json, pathlib
           root = pathlib.Path("p0-01-evidence")
-          result_path = root / "api36/round04/session_result.json"
+          test_round = "${{ inputs.test_round }}"
+          result_path = root / "api36" / test_round / "session_result.json"
           try:
               result = json.loads(result_path.read_text(encoding="utf-8"))
           except (OSError, ValueError):
@@ -242,8 +253,10 @@ jobs:
           unit_pass = bool(unit and unit.get("result") == "PASS" and unit.get("fullGradleExitCode") == 0)
           build_log = (root / "quality/build.log").read_text(encoding="utf-8", errors="replace") if (root / "quality/build.log").is_file() else ""
           build_root_cause = not build_ok and "BUILD FAILED" in build_log
-          if result and result.get("pass") is True and unit_pass:
+          if result and result.get("pass") is True and unit_pass and test_round == "round04":
               state = "ORB_REAL_CLICK_DISSOLVE_PASS"
+          elif result and result.get("pass") is True and unit_pass and test_round == "round05":
+              state = "ORB_REAL_CLICK_SAF_EXPORT_E2E_PASS"
           elif infra_blocked:
               state = "INFRA_BLOCKED"
           elif (result is not None and result.get("pass") is not True) or (result is not None and not unit_pass) or build_root_cause:
@@ -254,6 +267,8 @@ jobs:
               state = "INFRA_BLOCKED"
           status = {"schema":"orb-real-click-p0-final-status/1.0", "status":state,
                     "sourceSha":"${{ github.sha }}", "api36Session":result,
+                    "testRound":test_round, "renderer":"SOFTWARE_GLES_SWANGLE",
+                    "productionVisualState":"L2_VISUAL_BLOCKED",
                     "unitTestSummary":unit, "buildRootCauseConfirmed":build_root_cause}
           (root / "FINAL_STATUS.json").write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
           excluded = {"SHA256SUMS", "FINAL_EVIDENCE.zip", "FINAL_EVIDENCE.zip.sha256"}
@@ -268,7 +283,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: orb-real-click-p0-01-${{ github.sha }}
+          name: orb-real-click-p0-01-${{ inputs.test_round }}-${{ github.sha }}
           path: p0-01-evidence/
           if-no-files-found: warn
           retention-days: 30
@@ -278,8 +293,8 @@ jobs:
         run: |
           set -euo pipefail
           test "${{ steps.build.outcome }}" = success
-          test -s p0-01-evidence/api36/round04/session_result.json
-          python3 - p0-01-evidence/api36/round04/session_result.json p0-01-evidence/api36-session-exit.txt <<'PY'
+          test -s "p0-01-evidence/api36/${{ inputs.test_round }}/session_result.json"
+          python3 "p0-01-evidence/api36/${{ inputs.test_round }}/session_result.json" p0-01-evidence/api36-session-exit.txt <<'PY'
           import json, pathlib, sys
           result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
           unit = json.loads(pathlib.Path("p0-01-evidence/tests/unit/unit-test-summary.json").read_text(encoding="utf-8"))
@@ -288,6 +303,6 @@ jobs:
               raise SystemExit("ORB_REAL_CLICK_DISSOLVE_PASS_NOT_ESTABLISHED")
           if unit.get("result") != "PASS" or unit.get("fullGradleExitCode") != 0:
               raise SystemExit("EXACT_HEAD_FULL_GRADLE_OR_UNIT_TEST_GATE_FAILED")
-          print("ORB_REAL_CLICK_DISSOLVE_PASS")
+          print("API36_SELECTED_PRODUCTION_GATE_PASS")
           print(json.dumps(result, indent=2))
           PY

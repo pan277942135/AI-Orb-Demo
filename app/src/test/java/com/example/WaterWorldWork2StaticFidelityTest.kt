@@ -1,8 +1,10 @@
 package com.example
 
 import android.content.Context
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.waterworld.WaterWorldPreviewActivity
 import com.example.waterworld.WaterWorldRenderGraph
@@ -207,6 +209,19 @@ class WaterWorldWork2StaticFidelityTest {
         assertFalse(perms.contains("android.permission.WRITE_EXTERNAL_STORAGE"))
         assertFalse(perms.contains("android.permission.READ_MEDIA_IMAGES"))
         assertFalse(perms.contains("android.permission.READ_MEDIA_VIDEO"))
+    }
+
+    @Test
+    fun `06_saf_document_uri_is_read_from_data_or_clip_data`() {
+        val uri = Uri.parse("content://example.documents/document/attempt-export")
+        assertEquals(uri, WaterWorldPreviewActivity.resolveOrbGlyphEvidenceUri(Intent().setData(uri)))
+        val clipIntent = Intent()
+        clipIntent.clipData = ClipData.newRawUri("OrbGlyph evidence", uri)
+        assertEquals(
+            uri,
+            WaterWorldPreviewActivity.resolveOrbGlyphEvidenceUri(clipIntent),
+        )
+        assertEquals(null, WaterWorldPreviewActivity.resolveOrbGlyphEvidenceUri(Intent()))
     }
 
     @Test

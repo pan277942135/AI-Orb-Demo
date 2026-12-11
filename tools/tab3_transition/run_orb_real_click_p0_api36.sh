@@ -9,7 +9,21 @@ serial="${ANDROID_SERIAL:-emulator-5554}"
 package_name="com.aistudio.aiorbdemo.vxkrmq"
 test_package="${package_name}.test"
 selector="com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#round04ReadyBundleAndClickToRunningPass"
-recording="/sdcard/Movies/ai_orb_r1_3_round_04.mp4"
+test_round="${4:-round04}"
+case "$test_round" in
+  round04)
+    selector="com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#round04ReadyBundleAndClickToRunningPass"
+    recording="/sdcard/Movies/ai_orb_r1_3_round_04.mp4"
+    ;;
+  round05)
+    selector="com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#round05Full3200MsAnimationAndEvidenceZipPass"
+    recording="/sdcard/Movies/ai_orb_r1_3_round05_ci.mp4"
+    ;;
+  *)
+    echo "UNSUPPORTED_API36_TEST_ROUND:$test_round" >&2
+    exit 2
+    ;;
+esac
 external_files="/sdcard/Android/data/${package_name}/files"
 
 mkdir -p "$evidence_root/device" "$evidence_root/instrumentation" "$evidence_root/app_external_files" "$evidence_root/visual"
@@ -21,8 +35,8 @@ adb_bounded() {
   timeout --signal=TERM --kill-after=3s "${limit}s" adb -s "$serial" "$@"
 }
 
-printf 'selector=%s\nsource_sha=%s\nstarted_at_utc=%s\n' \
-  "$selector" "${GITHUB_SHA:-UNKNOWN}" "$(date -u +%FT%TZ)" > "$evidence_root/session.txt"
+printf 'selector=%s\ntest_round=%s\nsource_sha=%s\nstarted_at_utc=%s\n' \
+  "$selector" "$test_round" "${GITHUB_SHA:-UNKNOWN}" "$(date -u +%FT%TZ)" > "$evidence_root/session.txt"
 sha256sum "$apk_path" "$test_apk_path" > "$evidence_root/apk-sha256.txt"
 adb_bounded get-state > "$evidence_root/device/adb-state-before.txt"
 adb_bounded shell getprop > "$evidence_root/device/getprop.txt"
@@ -69,11 +83,14 @@ fi
 if [ -d "$external_root/p0_01_orb_visual" ]; then
   cp -a "$external_root/p0_01_orb_visual/." "$evidence_root/visual/"
 fi
+if [ -s "$external_root/round05_saf_export_e2e.json" ]; then
+  cp "$external_root/round05_saf_export_e2e.json" "$evidence_root/visual/round05_saf_export_e2e.json"
+fi
 if [ -s "$evidence_root/instrumentation/instrumentation.log.result.json" ]; then
   cp "$evidence_root/instrumentation/instrumentation.log.result.json" "$evidence_root/instrumentation-result.json"
 fi
 
-python3 - "$evidence_root" "$instrumentation_status" "$recording" "${GITHUB_SHA:-UNKNOWN}" <<'PY'
+python3 - "$evidence_root" "$instrumentation_status" "$recording" "${GITHUB_SHA:-UNKNOWN}" "$selector" "$test_round" <<'PY'
 import hashlib
 import json
 import pathlib
@@ -83,6 +100,8 @@ root = pathlib.Path(sys.argv[1])
 instrumentation_status = int(sys.argv[2])
 recording_path = sys.argv[3]
 source_sha = sys.argv[4]
+selector = sys.argv[5]
+test_round = sys.argv[6]
 external = root / "app_external_files"
 if not (external / "orb_glyph_prewarm").is_dir() and (external / "files").is_dir():
     external = external / "files"
@@ -92,23 +111,33 @@ try:
     visual_report = json.loads(report_path.read_text(encoding="utf-8"))
 except (OSError, ValueError):
     visual_report = {}
+try:
+    export_report = json.loads((root / "visual/round05_saf_export_e2e.json").read_text(encoding="utf-8"))
+except (OSError, ValueError):
+    export_report = {}
 recording_file = root / "visual" / "orb_click_transition.mp4"
 result = {
     "schema": "orb-real-click-p0-api36-session/1.0",
     "taskId": "ORB_REAL_TAP_DISSOLVE_P0_MILESTONE_V1",
     "sourceSha": source_sha,
-    "selector": "com.example.waterworld.OrbGlyphP0R1_2Api36RoundTest#round04ReadyBundleAndClickToRunningPass",
+    "selector": selector,
+    "testRound": test_round,
     "instrumentationExitCode": instrumentation_status,
     "screenRecordingDevicePath": recording_path,
     "screenRecordingPresent": recording_file.is_file() and recording_file.stat().st_size > 0,
     "visualEvidenceDirectory": str(visual),
     "visualEvidencePresent": visual.is_dir(),
     "orbRoiPixelDifference": visual_report or None,
-    "pass": (
+    "orbGlyphSafExport": export_report or None,
+    "pass": bool(
         instrumentation_status == 0
         and recording_file.is_file()
         and recording_file.stat().st_size > 0
-        and visual_report.get("visualChangePass") is True
+        and (
+            visual_report.get("visualChangePass") is True
+            if test_round == "round04"
+            else export_report.get("exportContractPass") is True
+        )
     ),
 }
 (root / "session_result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
@@ -122,5 +151,5 @@ python3 - "$evidence_root/session_result.json" <<'PY'
 import json, sys
 result = json.load(open(sys.argv[1], encoding="utf-8"))
 if not result.get("pass"):
-    raise SystemExit("ORB_REAL_CLICK_DISSOLVE_NOT_PASSED")
+    raise SystemExit("API36_SELECTED_PRODUCTION_GATE_NOT_PASSED")
 PY
