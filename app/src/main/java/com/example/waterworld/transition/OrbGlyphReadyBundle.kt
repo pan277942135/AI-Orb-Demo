@@ -1,6 +1,8 @@
 package com.example.waterworld.transition
 
 import com.example.orb.gl.ShaderProgramReadinessReceipt
+import org.json.JSONArray
+import org.json.JSONObject
 import java.security.MessageDigest
 
 /** Named, immutable READY gates shared by the production renderer and its negative tests. */
@@ -153,6 +155,63 @@ internal data class TransitionReadyBundle(
         shaderReadinessReceipts.map { it.programLabel }.toSet() == OrbGlyphShaderIdentity.ALL_LABELS.toSet() &&
         shaderReadinessReceipts.all { it.isReady && it.glContextGeneration == currentGlContextGeneration } &&
         gpuResources.isValid
+
+    /** Compact resource evidence suitable for a single cold-start log event. */
+    fun p01ResourceSummary(): JSONObject {
+        val shaderLabels = JSONArray().also { rows ->
+            shaderReadinessReceipts.sortedBy { it.programLabel }.forEach { receipt ->
+                rows.put(
+                    JSONObject()
+                        .put("programLabel", receipt.programLabel)
+                        .put("ready", receipt.isReady)
+                        .put("glContextGeneration", receipt.glContextGeneration),
+                )
+            }
+        }
+        return JSONObject()
+            .put("schema", "orb-glyph-p01-ready-resource-summary/1.0")
+            .put("source", JSONObject()
+                .put("maskCaptureCount", sources.sourceMaskCount)
+                .put("drawBindingCount", sources.drawBindingCount)
+                .put("particleGroupCount", sources.groups.size)
+                .put("dissolveObjectCount", sources.dissolveObjectIds.size)
+                .put("residentSegmentCount", sources.residentUnions.sumOf { it.segmentIds.size })
+                .put("coreVolumeSliceCount", sources.coreVolumeSliceCount)
+                .put("objectAtlasPageCount", sources.objectMaskAtlas.pages.size)
+                .put("objectAtlasRoundTripDifferencePixels", sources.objectMaskAtlas.roundTripDifferencePixelCount))
+            .put("glyph", JSONObject()
+                .put("width", glyph.width)
+                .put("height", glyph.height)
+                .put("coverageStatus", glyph.coverageStatus)
+                .put("fontCount", glyph.fontSha256ByName.size)
+                .put("fontSha256ByName", JSONObject(glyph.fontSha256ByName)))
+            .put("particles", JSONObject()
+                .put("particleCount", particleData.particleCount)
+                .put("particleGroupCount", particleData.particleCountByGroup.size)
+                .put("energyStreamCount", particleData.streams.size)
+                .put("objectDissolveCount", particleData.objectDissolves.size))
+            .put("lineage", JSONObject()
+                .put("contractVersion", lineageReceipt.contractVersion)
+                .put("sourceResourceId", lineageReceipt.sourceResourceId)
+                .put("sourceResourceSha256", lineageReceipt.sourceResourceSha256)
+                .put("resourceManifestSha256", lineageReceipt.resourceManifestSha256)
+                .put("validationSha256", lineageReceipt.validationSha256))
+            .put("gpu", JSONObject()
+                .put("receiptValid", gpuResources.isValid)
+                .put("atlasTextureCount", gpuResources.atlasTextureIds.size)
+                .put("dissolveProgramLive", gpuResources.dissolveProgramId > 0)
+                .put("particleVaoAndBufferLive", gpuResources.particleVaoId > 0 && gpuResources.particleBufferId > 0)
+                .put("particleProgramLive", gpuResources.particleProgramId > 0)
+                .put("streamVaoAndBufferLive", gpuResources.streamVaoId > 0 && gpuResources.streamBufferId > 0)
+                .put("streamProgramLive", gpuResources.streamProgramId > 0)
+                .put("glyphTextureAndProgramLive", gpuResources.glyphTextureId > 0 && gpuResources.glyphProgramId > 0)
+                .put("renderGraphProgramCount", gpuResources.renderGraphProgramIds.count { it > 0 })
+                .put("environmentFramebufferAndTextureLive", gpuResources.environmentFramebufferId > 0 && gpuResources.environmentTextureId > 0))
+            .put("shaders", JSONObject()
+                .put("requiredCount", shaderReadinessReceipts.size)
+                .put("readyCount", shaderReadinessReceipts.count { it.isReady })
+                .put("programs", shaderLabels))
+    }
 }
 
 /** Attempt lease rejects late CPU/readback results after retrigger, cancellation, or context loss. */

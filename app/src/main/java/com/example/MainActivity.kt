@@ -270,12 +270,17 @@ class MainActivity : ComponentActivity() {
 
   internal fun openWaterWorldPreview() {
     if (!BuildConfig.DEBUG) return
-    startActivity(
-      Intent(
-        this@MainActivity,
-        WaterWorldPreviewActivity::class.java,
-      )
+    val previewIntent = Intent(
+      this@MainActivity,
+      WaterWorldPreviewActivity::class.java,
     )
+    val p01RunId = intent.getStringExtra(WaterWorldPreviewActivity.EXTRA_P01_COLD_START_RUN_ID)
+    val p01RequestNs = intent.getLongExtra(WaterWorldPreviewActivity.EXTRA_P01_COLD_START_REQUEST_NS, 0L)
+    if (!p01RunId.isNullOrBlank() && p01RequestNs > 0L) {
+      previewIntent.putExtra(WaterWorldPreviewActivity.EXTRA_P01_COLD_START_RUN_ID, p01RunId)
+      previewIntent.putExtra(WaterWorldPreviewActivity.EXTRA_P01_COLD_START_REQUEST_NS, p01RequestNs)
+    }
+    startActivity(previewIntent)
   }
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {

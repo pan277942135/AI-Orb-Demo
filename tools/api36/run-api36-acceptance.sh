@@ -36,6 +36,8 @@ adb wait-for-device
 adb devices -l > "$EVIDENCE_DIR/adb-devices.txt"
 grep -Eq 'emulator-[0-9]+[[:space:]]+device([[:space:]]|$)' "$EVIDENCE_DIR/adb-devices.txt"
 
+python3 -m unittest discover -s tools/api36/tests -p 'test_p01_cold_start_acceptance.py' -v
+
 BOOT_COMPLETED="$(adb shell getprop sys.boot_completed | tr -d '\r')"
 API_LEVEL="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 ANDROID_VERSION="$(adb shell getprop ro.build.version.release | tr -d '\r')"
@@ -76,3 +78,10 @@ SCREENRECORD_PID=$!
 
 wait "$SCREENRECORD_PID"
 SCREENRECORD_PID=""
+
+if [[ "$BASELINE_MODE" != "true" ]]; then
+  python3 tools/api36/run_p01_cold_start_acceptance.py \
+    --package "$PACKAGE_ID" \
+    --evidence-dir "$EVIDENCE_DIR/p01" \
+    --apk "$APP_APK"
+fi

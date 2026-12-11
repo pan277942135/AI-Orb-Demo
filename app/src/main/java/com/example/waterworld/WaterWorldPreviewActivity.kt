@@ -13,6 +13,7 @@ import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Choreographer
 import android.view.Gravity
@@ -29,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.R
 import com.example.BuildConfig
+import com.example.OrbDemoApplication
 import com.example.waterworld.transition.DemoSpeciesCatalog
 import com.example.waterworld.transition.OrbGlyphVisualExecutionResources
 import com.example.waterworld.transition.OrbGlyphGlyphMaskPrewarmCache
@@ -88,6 +90,9 @@ class WaterWorldPreviewActivity : Activity() {
 
     internal companion object {
         const val EXTRA_ASSET_ROOT_PATH = "water_world_asset_root_path"
+        const val EXTRA_P01_COLD_START_RUN_ID = "orb_glyph_p01_cold_start_run_id"
+        const val EXTRA_P01_COLD_START_REQUEST_NS = "orb_glyph_p01_cold_start_request_ns"
+        private const val P01_COLD_START_LOG_TAG = "OrbGlyphP01"
         const val TAG_BACK_BUTTON = "water_world_back_button"
         const val TAG_TITLE = "water_world_title"
         const val TAG_SUBTITLE = "water_world_subtitle"
@@ -247,6 +252,9 @@ class WaterWorldPreviewActivity : Activity() {
     private var firstFramePresentedMs: Double = Double.NaN
 
     private var activityCreateNs: Long = 0L
+    @Volatile private var p01ActivityCreateNs: Long = 0L
+    @Volatile private var p01ColdStartRunId: String? = null
+    @Volatile private var p01ColdStartRequestNs: Long = 0L
 
     private val assetStagingExecutor: ExecutorService = TransitionWorkerPool.single("WaterWorldAssetStaging", queueCapacity = 1)
     private val transitionPreparationExecutor: ExecutorService = TransitionWorkerPool.single("TransitionPreparation", queueCapacity = 1)
@@ -417,6 +425,16 @@ class WaterWorldPreviewActivity : Activity() {
         try {
         super.onCreate(savedInstanceState)
         activityCreateNs = System.nanoTime()
+        p01ActivityCreateNs = SystemClock.elapsedRealtimeNanos()
+        p01ColdStartRunId = intent?.getStringExtra(EXTRA_P01_COLD_START_RUN_ID)
+        p01ColdStartRequestNs = intent?.getLongExtra(EXTRA_P01_COLD_START_REQUEST_NS, 0L) ?: 0L
+        recordP01ColdStartEvent(
+            event = "WATER_WORLD_ACTIVITY_CREATED",
+            timestampNs = p01ActivityCreateNs,
+            details = JSONObject()
+                .put("applicationCreateTimestampMonotonicNs", OrbDemoApplication.processCreatedAtNs)
+                .put("buildRevision", BuildConfig.BUILD_REVISION),
+        )
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
@@ -1227,6 +1245,29 @@ class WaterWorldPreviewActivity : Activity() {
         }
     }
 
+    private fun recordP01ColdStartEvent(
+        event: String,
+        timestampNs: Long = System.nanoTime(),
+        details: JSONObject = JSONObject(),
+    ) {
+        val runId = p01ColdStartRunId ?: return
+        val requestNs = p01ColdStartRequestNs
+        val row = JSONObject()
+            .put("schema", "orb-glyph-p01-cold-start-event/1.0")
+            .put("runId", runId)
+            .put("event", event)
+            .put("timestampElapsedRealtimeNs", timestampNs)
+            .put("requestElapsedRealtimeNs", requestNs)
+            .put(
+                "elapsedFromRequestMs",
+                if (requestNs > 0L && timestampNs >= requestNs) {
+                    (timestampNs - requestNs) / 1_000_000.0
+                } else JSONObject.NULL,
+            )
+            .put("details", details)
+        android.util.Log.i(P01_COLD_START_LOG_TAG, row.toString())
+    }
+
     /** Consumes only a fully published ATTEMPT_READY bundle; preparation work is never charged to a click. */
     internal fun triggerOrbGlyphTransition(seed: Long? = null) {
         if (currentPageState != PageState.READY ||
@@ -1398,6 +1439,7 @@ class WaterWorldPreviewActivity : Activity() {
         val evidenceRoot = getExternalFilesDir("orb_glyph") ?: File(filesDir, "orb_glyph")
         val evidenceDirectory = File(evidenceRoot, transitionId)
         val preparationRequestedNs = System.nanoTime()
+        val p01PreparationRequestedNs = SystemClock.elapsedRealtimeNanos()
         val preparationGeneration = ++reservedAttemptPreparationGeneration
         val visualResources = cachedVisualExecutionResources
             ?: preparedScene?.visualExecutionResources?.also { cachedVisualExecutionResources = it }
@@ -1434,6 +1476,15 @@ class WaterWorldPreviewActivity : Activity() {
                 .put("seed", seed)
                 .put("prewarmId", acceptedPrewarm.prewarmId)
                 .put("readinessStage", "INPUT_READY"),
+        )
+        recordP01ColdStartEvent(
+            event = "ATTEMPT_PREPARATION_STARTED",
+            timestampNs = p01PreparationRequestedNs,
+            details = JSONObject()
+                .put("preparedAttemptId", transitionId)
+                .put("preparedSpeciesKey", species.speciesKey)
+                .put("prewarmId", acceptedPrewarm.prewarmId)
+                .put("inputSource", "BUNDLED_DEMO_DEFAULT_SPECIES_AND_TEST_SEED"),
         )
         syncOrbGlyphButtonState()
         syncSurfaceRenderMode()
@@ -1749,20 +1800,53 @@ class WaterWorldPreviewActivity : Activity() {
                 OrbGlyphTransitionRenderer.ReadinessStage.FAILED -> "ATTEMPT_PREPARATION_FAILED"
                 OrbGlyphTransitionRenderer.ReadinessStage.NOT_READY -> "NOT_READY"
             }
+            val readinessTimestampNs = System.nanoTime()
+            val readinessDiagnostics = JSONObject()
+                .put("readinessStage", status.readinessStage.name)
+                .put("preparedSpeciesKey", status.preparedSpeciesKey ?: JSONObject.NULL)
+                .put("preparedAttemptId", status.preparedAttemptId ?: JSONObject.NULL)
+                .put("readyBundleIdentitySha256", status.readyBundleIdentitySha256 ?: JSONObject.NULL)
+                .put("prewarmId", status.prewarmId ?: JSONObject.NULL)
+                .put("sceneGeneration", status.sceneGeneration)
+                .put("glContextGeneration", status.glContextGeneration)
+                .put("completedCaptureCount", status.completedCaptureCount)
+                .put("totalCaptureCount", status.totalCaptureCount)
+                .put("readyResources", status.readyResourceSummary ?: JSONObject.NULL)
             recordOrbGlyphGateEvent(
                 event = readinessEvent,
                 transitionId = status.preparedAttemptId,
+                timestampNs = readinessTimestampNs,
                 errorCode = status.attemptErrorCode,
                 errorDetail = status.attemptErrorMessage,
-                gateDiagnostics = JSONObject()
-                    .put("readinessStage", status.readinessStage.name)
-                    .put("preparedSpeciesKey", status.preparedSpeciesKey ?: JSONObject.NULL)
-                    .put("readyBundleIdentitySha256", status.readyBundleIdentitySha256 ?: JSONObject.NULL),
+                gateDiagnostics = readinessDiagnostics,
             )
+            if (readinessEvent in setOf(
+                    "CONTEXT_READY",
+                    "SCENE_READY",
+                    "INPUT_READY",
+                    "ATTEMPT_PREPARATION_STARTED",
+                    "ATTEMPT_READY",
+                    "ATTEMPT_PREPARATION_FAILED",
+                )
+            ) {
+                recordP01ColdStartEvent(
+                    event = readinessEvent,
+                    timestampNs = SystemClock.elapsedRealtimeNanos(),
+                    details = readinessDiagnostics,
+                )
+            }
         }
         if (status.state == "READY" && previousState != "READY") {
             recordOrbGlyphGateEvent("ORB_PREWARM_READY")
         } else if (status.state in setOf("FAILED", "TIMEOUT", "CANCELLED", "CONTEXT_LOST") && previousState != status.state) {
+            recordP01ColdStartEvent(
+                event = "PREWARM_FAILED",
+                timestampNs = SystemClock.elapsedRealtimeNanos(),
+                details = JSONObject()
+                    .put("state", status.state)
+                    .put("errorCode", status.errorCode ?: status.state)
+                    .put("errorDetail", status.errorMessage ?: JSONObject.NULL),
+            )
             recordOrbGlyphGateEvent(
                 event = "ORB_PREWARM_FAILED",
                 errorCode = status.errorCode ?: status.state,
@@ -3559,6 +3643,16 @@ class WaterWorldPreviewActivity : Activity() {
                     if (!firstFramePresentedMs.isFinite() && activityCreateNs > 0L) {
                         firstFramePresentedMs = (System.nanoTime() - activityCreateNs) / 1_000_000.0
                     }
+                    recordP01ColdStartEvent(
+                        event = "FIRST_FINAL_SCENE_FRAME",
+                        timestampNs = SystemClock.elapsedRealtimeNanos(),
+                        details = JSONObject()
+                            .put("presentedFrameId", renderer.currentPresentedFrameId())
+                            .put("sceneGeneration", renderer.diagnosticSceneGeneration)
+                            .put("glContextGeneration", renderer.diagnosticGlContextGeneration)
+                            .put("renderComplete", true)
+                            .put("surfaceSwap", "GLSurfaceView performs its implicit EGL swap after onDrawFrame returns"),
+                    )
                     enrichTelemetryWithActivityMetrics(telemetry)
                     reportPageState(PageState.READY, telemetry = telemetry)
                     WaterWorldR1_4Diagnostics.event(

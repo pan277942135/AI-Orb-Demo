@@ -76,6 +76,7 @@ internal class OrbGlyphTransitionRenderer {
         val preparedAttemptId: String? = null,
         val preparedSpeciesKey: String? = null,
         val readyBundleIdentitySha256: String? = null,
+        val readyResourceSummary: JSONObject? = null,
         val attemptErrorCode: String? = null,
         val attemptErrorMessage: String? = null,
     ) {
@@ -333,6 +334,7 @@ internal class OrbGlyphTransitionRenderer {
     fun markLiveSceneReady(atNs: Long = System.nanoTime()) {
         if (liveSceneReadyNs == 0L) liveSceneReadyNs = atNs
         readinessStage = ReadinessStage.CONTEXT_READY
+        notifyPrewarmListener(force = true)
     }
 
     fun markT0OffscreenStarted(atNs: Long = System.nanoTime()) {
@@ -547,6 +549,9 @@ internal class OrbGlyphTransitionRenderer {
             preparedSpeciesKey = preparedSpeciesKey,
             readyBundleIdentitySha256 = activeReadyBundle?.identitySha256
                 ?.takeIf { readinessStage == ReadinessStage.ATTEMPT_READY },
+            readyResourceSummary = activeReadyBundle
+                ?.takeIf { readinessStage == ReadinessStage.ATTEMPT_READY }
+                ?.p01ResourceSummary(),
             attemptErrorCode = attemptReadinessErrorCode,
             attemptErrorMessage = attemptReadinessErrorMessage,
         )
