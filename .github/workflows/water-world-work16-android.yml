@@ -77,6 +77,9 @@ jobs:
             --tests "com.example.waterworld.transition.TransitionMaskEvidenceWriterTest" \
             --tests "com.example.waterworld.transition.TransitionResourceUploadTransactionTest" \
             --tests "com.example.waterworld.transition.TransitionRuntimeDiagnosticsTest" \
+            --tests "com.example.waterworld.transition.TransitionAttemptJournalTest" \
+            --tests "com.example.waterworld.transition.OrbGlyphEvidenceSafTransferTest" \
+            --tests "com.example.waterworld.OrbGlyphEvidenceExporterRobolectricTest" \
             --tests "com.example.waterworld.OrbGlyphTransitionContractTest" :app:lintDebug \
             --no-daemon --console=plain 2>&1 | tee artifacts/p0-v2.0/logs/ci-filtered-tests-and-lint.log
       - name: Verify merged Debug manifest, packaged APK internals, record Exact-HEAD SHA256 and bundle Evidence ZIPs

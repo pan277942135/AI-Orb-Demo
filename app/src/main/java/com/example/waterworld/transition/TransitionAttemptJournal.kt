@@ -26,6 +26,7 @@ internal data class TransitionAttemptJournalEntry(
     val glContextGeneration: Long? = null,
     val errorCode: String? = null,
     val errorDetail: String? = null,
+    val lastSuccessfulStage: String? = null,
     val nativeHeapBytes: Long? = null,
     val javaHeapUsedBytes: Long? = null,
 ) {
@@ -49,6 +50,7 @@ internal data class TransitionAttemptJournalEntry(
         .put("glContextGeneration", glContextGeneration ?: JSONObject.NULL)
         .put("errorCode", errorCode ?: JSONObject.NULL)
         .put("errorDetail", errorDetail ?: JSONObject.NULL)
+        .put("lastSuccessfulStage", lastSuccessfulStage ?: JSONObject.NULL)
         .put("nativeHeapBytes", nativeHeapBytes ?: JSONObject.NULL)
         .put("javaHeapUsedBytes", javaHeapUsedBytes ?: JSONObject.NULL)
 }

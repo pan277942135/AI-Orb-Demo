@@ -8,9 +8,30 @@ import org.json.JSONObject
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import org.json.JSONArray
+
+internal data class OrbGlyphEvidenceExportMetadata(
+    val exportRequestId: String,
+    val attemptId: String,
+    val terminalState: String,
+    val evidenceState: String,
+    val lastSuccessStage: String,
+    val lastRecordedStage: String,
+    val errorCode: String,
+    val errorDetail: String,
+    val retryable: Boolean,
+    val capturedAtEpochMs: Long = System.currentTimeMillis(),
+    val capturedAtMonotonicNs: Long? = null,
+)
 
 /** Packages one transition's runtime evidence without including a copy of the ZIP inside itself. */
 internal object OrbGlyphEvidenceExporter {
+    private data class ExportIndexEvidence(
+        val keyEvents: JSONObject,
+        val exceptions: JSONObject,
+        val frameIndex: JSONObject,
+    )
+
     fun writeRuntimeSha256Manifest(directory: File): File {
         require(directory.isDirectory)
         val entries = org.json.JSONArray()
@@ -41,44 +62,77 @@ internal object OrbGlyphEvidenceExporter {
         return manifest
     }
 
-    fun createZip(directory: File): File {
+    @Synchronized
+    fun createZip(
+        directory: File,
+        outputFile: File? = null,
+        metadata: OrbGlyphEvidenceExportMetadata? = null,
+    ): File {
         require(directory.isDirectory) { "OrbGlyph evidence directory is missing: ${directory.path}" }
         validateRuntimeEvidence(directory)
         createSha256Manifest(directory)
-        val zip = File(directory.parentFile ?: directory, "${directory.name}_Evidence.zip")
-        ZipOutputStream(FileOutputStream(zip)).use { output ->
-            val buffer = ByteArray(16 * 1024)
-            directory.walkTopDown()
-                .filter { it.isFile && !it.name.endsWith(".zip", ignoreCase = true) }
-                .sortedBy { it.relativeTo(directory).path }
-                .forEach { file ->
-                    output.putNextEntry(ZipEntry(file.relativeTo(directory).path.replace(File.separatorChar, '/')))
-                    FileInputStream(file).use { input ->
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            output.write(buffer, 0, count)
+        val zip = outputFile ?: File(directory.parentFile ?: directory, "${directory.name}_Evidence.zip")
+        val temp = File(zip.parentFile ?: directory, "${zip.name}.${System.nanoTime()}.tmp")
+        check(temp.parentFile?.mkdirs() != false) { "Unable to create export directory: ${temp.parent}" }
+        try {
+            ZipOutputStream(FileOutputStream(temp)).use { output ->
+                val entries = org.json.JSONArray()
+                val unavailable = org.json.JSONArray()
+                val buffer = ByteArray(16 * 1024)
+                directory.walkTopDown()
+                    .filter { it.isFile && !it.name.endsWith(".zip", ignoreCase = true) && !it.name.endsWith(".tmp", ignoreCase = true) }
+                    .sortedBy { it.relativeTo(directory).path }
+                    .forEach { file ->
+                        val relativePath = file.relativeTo(directory).path.replace(File.separatorChar, '/')
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        var bytes = 0L
+                        output.putNextEntry(ZipEntry(relativePath))
+                        FileInputStream(file).use { input ->
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                output.write(buffer, 0, count)
+                                digest.update(buffer, 0, count)
+                                bytes += count
+                            }
                         }
+                        output.closeEntry()
+                        entries.put(JSONObject()
+                            .put("path", relativePath)
+                            .put("bytes", bytes)
+                            .put("sha256", digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }))
                     }
-                    output.closeEntry()
-                }
-        }
-        ZipFile(zip).use { archive ->
-            require(archive.entries().asSequence().all { !it.name.endsWith(".zip", ignoreCase = true) }) {
-                "OrbGlyph Evidence ZIP must not contain a ZIP archive"
+                val indexes = buildExportIndexes(directory, metadata)
+                addGeneratedJsonEntry(output, "orb_glyph_key_events.json", indexes.keyEvents, entries)
+                addGeneratedJsonEntry(output, "orb_glyph_exceptions.json", indexes.exceptions, entries)
+                addGeneratedJsonEntry(output, "orb_glyph_frame_index.json", indexes.frameIndex, entries)
+                val summary = exportSummary(directory, metadata, "COMPLETE", entries, unavailable, requiredDiagnostics(), indexes)
+                output.putNextEntry(ZipEntry("orb_glyph_export_summary.json"))
+                output.write(withManifestHash(summary).toByteArray(Charsets.UTF_8))
+                output.closeEntry()
             }
-            require(archive.size() > 0) { "OrbGlyph Evidence ZIP is empty" }
-            require(archive.getEntry("DEVICE_VISUAL_EVIDENCE_PENDING.md") != null) {
+            validateArchive(temp, expectedAttemptId = metadata?.attemptId, requiredEntry = "orb_glyph_export_summary.json")
+            require(ZipFile(temp).use { it.getEntry("DEVICE_VISUAL_EVIDENCE_PENDING.md") != null }) {
                 "OrbGlyph Evidence ZIP is missing the device QA pending marker"
             }
+            replaceAtomically(temp, zip)
+        } finally {
+            temp.delete()
         }
         return zip
     }
 
     /** Creates a best-effort diagnostic snapshot without weakening the strict FULL validator. */
-    fun createPartialZip(directory: File): File {
+    @Synchronized
+    fun createPartialZip(
+        directory: File,
+        outputFile: File? = null,
+        metadata: OrbGlyphEvidenceExportMetadata? = null,
+        packageErrorCode: String = "",
+        packageErrorDetail: String = "",
+    ): File {
         require(directory.isDirectory) { "OrbGlyph evidence directory is missing: ${directory.path}" }
-        val zip = File(directory.parentFile ?: directory, "${directory.name}_Partial_Evidence.zip")
+        val zip = outputFile ?: File(directory.parentFile ?: directory, "${directory.name}_Partial_Evidence.zip")
         val temp = File(zip.parentFile, "${zip.name}.${System.nanoTime()}.tmp")
         val included = org.json.JSONArray()
         val unavailable = org.json.JSONArray()
@@ -116,7 +170,355 @@ internal object OrbGlyphEvidenceExporter {
                             .put("error", error.message ?: error.javaClass.simpleName))
                     }
                 }
-                val requiredDiagnostics = listOf(
+                val requiredDiagnostics = requiredDiagnostics()
+                val summaryMetadata = metadata?.copy(
+                    errorCode = packageErrorCode.ifBlank { metadata.errorCode },
+                    errorDetail = packageErrorDetail.ifBlank { metadata.errorDetail },
+                    retryable = true,
+                )
+                val indexes = buildExportIndexes(directory, summaryMetadata)
+                addGeneratedJsonEntry(output, "orb_glyph_key_events.json", indexes.keyEvents, included)
+                addGeneratedJsonEntry(output, "orb_glyph_exceptions.json", indexes.exceptions, included)
+                addGeneratedJsonEntry(output, "orb_glyph_frame_index.json", indexes.frameIndex, included)
+                val includedPaths = (0 until included.length()).map { included.getJSONObject(it).getString("path") }.toSet()
+                requiredDiagnostics.filterNot(includedPaths::contains).forEach { path ->
+                    unavailable.put(JSONObject().put("path", path).put("reason", "NOT_PRESENT_AT_EXPORT"))
+                }
+                val manifest = exportSummary(directory, summaryMetadata, "PARTIAL", included, unavailable, requiredDiagnostics, indexes)
+                    .put("snapshotMode", "BEST_EFFORT_FILE_SNAPSHOT")
+                    .put("sourceDirectory", directory.name)
+                    .put("includedFileCount", included.length())
+                    .put("unavailableFileCount", unavailable.length())
+                    .put("missingRequiredItems", org.json.JSONArray(requiredDiagnostics.filterNot(includedPaths::contains)))
+                if (metadata == null) {
+                    manifest.put("exportRequestId", JSONObject.NULL)
+                        .put("attemptId", readAttemptId(directory) ?: JSONObject.NULL)
+                        .put("terminalState", readTerminalState(directory) ?: "UNKNOWN")
+                        .put("evidenceState", "PARTIAL")
+                        .put("lastSuccessStage", readLastStage(directory) ?: "UNKNOWN")
+                        .put("lastRecordedStage", readRecordedStage(directory) ?: "UNKNOWN")
+                        .put("errorCode", packageErrorCode)
+                        .put("errorDetail", packageErrorDetail)
+                        .put("retryable", true)
+                }
+                val manifestText = withManifestHash(manifest)
+                output.putNextEntry(ZipEntry("partial_evidence_manifest.json"))
+                output.write(manifestText.toByteArray(Charsets.UTF_8))
+                output.closeEntry()
+                output.putNextEntry(ZipEntry("orb_glyph_export_summary.json"))
+                output.write(manifestText.toByteArray(Charsets.UTF_8))
+                output.closeEntry()
+            }
+            require(temp.isFile && temp.length() > 0L) { "Partial Evidence ZIP is empty" }
+            validateArchive(temp, expectedAttemptId = metadata?.attemptId, requiredEntry = "partial_evidence_manifest.json")
+            replaceAtomically(temp, zip)
+            return zip
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /** Packages a click-time Attempt snapshot and retains a readable PARTIAL archive if FULL validation fails. */
+    fun createExportZip(
+        directory: File,
+        outputFile: File,
+        preferComplete: Boolean,
+        metadata: OrbGlyphEvidenceExportMetadata,
+    ): File {
+        if (preferComplete) {
+            val complete = runCatching { createZip(directory, outputFile, metadata) }
+            if (complete.isSuccess) return checkNotNull(complete.getOrNull())
+            val failure = complete.exceptionOrNull()
+            return createPartialZip(
+                directory = directory,
+                outputFile = outputFile,
+                metadata = metadata.copy(
+                    evidenceState = "PARTIAL",
+                    errorCode = metadata.errorCode.ifBlank { "STRICT_COMPLETE_VALIDATION_FAILED" },
+                    errorDetail = listOf(metadata.errorDetail, failure?.message ?: failure?.javaClass?.simpleName)
+                        .filter(String::isNotBlank).joinToString("; "),
+                    retryable = true,
+                ),
+                packageErrorCode = "STRICT_COMPLETE_VALIDATION_FAILED",
+                packageErrorDetail = failure?.message ?: failure?.javaClass?.simpleName.orEmpty(),
+            )
+        }
+        return createPartialZip(directory, outputFile, metadata)
+    }
+
+    fun validateArchive(file: File, expectedAttemptId: String? = null, requiredEntry: String? = null) {
+        require(file.isFile && file.length() > 0L) { "Evidence ZIP is missing or empty" }
+        ZipFile(file).use { archive ->
+            val entries = archive.entries().asSequence().toList()
+            require(entries.isNotEmpty()) { "Evidence ZIP is empty" }
+            require(entries.all { !it.name.endsWith(".zip", ignoreCase = true) }) {
+                "OrbGlyph Evidence ZIP must not contain a ZIP archive"
+            }
+            require(requiredEntry == null || archive.getEntry(requiredEntry) != null) {
+                "Evidence ZIP is missing required entry: $requiredEntry"
+            }
+            val archivedFileDigests = mutableMapOf<String, Pair<Long, String>>()
+            entries.filterNot { it.isDirectory }.forEach { entry ->
+                val digest = MessageDigest.getInstance("SHA-256")
+                var bytes = 0L
+                archive.getInputStream(entry).use { input ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                        bytes += count
+                    }
+                }
+                archivedFileDigests[entry.name] = bytes to digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+            }
+            val manifestEntryName = when {
+                archive.getEntry("partial_evidence_manifest.json") != null -> "partial_evidence_manifest.json"
+                archive.getEntry("orb_glyph_export_summary.json") != null -> "orb_glyph_export_summary.json"
+                else -> null
+            }
+            if (manifestEntryName != null) {
+                val manifest = JSONObject(archive.getInputStream(archive.getEntry(manifestEntryName)).bufferedReader().use { it.readText() })
+                val expectedManifestHash = manifest.optString("manifestPayloadSha256")
+                require(expectedManifestHash.matches(Regex("[0-9a-f]{64}"))) { "Evidence manifest SHA-256 is missing" }
+                manifest.remove("manifestPayloadSha256")
+                val actualManifestHash = calculateManifestPayloadSha256(manifest)
+                require(actualManifestHash == expectedManifestHash) { "Evidence manifest SHA-256 mismatch" }
+                val manifestAttemptId = manifest.optString("attemptId")
+                require(expectedAttemptId.isNullOrBlank() || manifestAttemptId == expectedAttemptId) {
+                    "Attempt ID mismatch: expected=$expectedAttemptId manifest=$manifestAttemptId"
+                }
+                val fileRows = manifest.optJSONArray("files") ?: JSONArray()
+                for (index in 0 until fileRows.length()) {
+                    val row = fileRows.getJSONObject(index)
+                    val path = row.getString("path")
+                    val actual = archivedFileDigests[path] ?: error("Evidence manifest entry is missing: $path")
+                    require(actual.first == row.getLong("bytes") && actual.second == row.getString("sha256")) {
+                        "Evidence manifest file hash mismatch: $path"
+                    }
+                }
+            }
+            if (!expectedAttemptId.isNullOrBlank()) {
+                val journalEntry = archive.getEntry("attempt_journal.json")
+                if (journalEntry != null) {
+                    val journal = JSONObject(archive.getInputStream(journalEntry).bufferedReader().use { it.readText() })
+                    val journalId = journal.optString("attemptId")
+                    require(journalId.isBlank() || journalId == expectedAttemptId) {
+                        "Attempt ID mismatch: expected=$expectedAttemptId journal=$journalId"
+                    }
+                }
+                val runtimeEntries = entries.filter { it.name.startsWith("transition_runtime_log_") && it.name.endsWith(".json") }
+                runtimeEntries.forEach { entry ->
+                    val runtime = JSONObject(archive.getInputStream(entry).bufferedReader().use { it.readText() })
+                    val transitionId = runtime.optString("transitionId")
+                    require(transitionId.isBlank() || transitionId == expectedAttemptId) {
+                        "Attempt ID mismatch: expected=$expectedAttemptId runtime=$transitionId"
+                    }
+                }
+            }
+        }
+    }
+
+    private fun exportSummary(
+        directory: File,
+        metadata: OrbGlyphEvidenceExportMetadata?,
+        evidenceKind: String,
+        files: org.json.JSONArray,
+        unavailable: org.json.JSONArray,
+        required: List<String>,
+        indexes: ExportIndexEvidence,
+    ): JSONObject {
+        val missing = required.filterNot { path ->
+            (0 until files.length()).any { files.getJSONObject(it).optString("path") == path }
+        }
+        val attemptId = metadata?.attemptId ?: readAttemptId(directory).orEmpty()
+        val manifestPayload = JSONObject()
+            .put("schemaVersion", 2)
+            .put("evidenceKind", evidenceKind)
+            .put("exportRequestId", metadata?.exportRequestId ?: JSONObject.NULL)
+            .put("attemptId", attemptId.ifBlank { JSONObject.NULL })
+            .put("terminalState", metadata?.terminalState ?: readTerminalState(directory) ?: "UNKNOWN")
+            .put("evidenceState", metadata?.evidenceState ?: evidenceKind)
+            .put("lastSuccessStage", metadata?.lastSuccessStage ?: readLastStage(directory) ?: "UNKNOWN")
+            .put("lastRecordedStage", metadata?.lastRecordedStage ?: readRecordedStage(directory) ?: "UNKNOWN")
+            .put("errorCode", metadata?.errorCode.orEmpty())
+            .put("errorDetail", metadata?.errorDetail.orEmpty())
+            .put("retryable", metadata?.retryable ?: true)
+            .put("capturedAtEpochMs", metadata?.capturedAtEpochMs ?: System.currentTimeMillis())
+            .put("capturedAtMonotonicNs", metadata?.capturedAtMonotonicNs ?: JSONObject.NULL)
+            .put("sourceDirectory", directory.name)
+            .put("files", files)
+            .put("unavailableFiles", unavailable)
+            .put("missingRequiredItems", org.json.JSONArray(missing))
+            .put("keyEvents", indexes.keyEvents)
+            .put("exceptions", indexes.exceptions)
+            .put("frameIndex", indexes.frameIndex)
+            .put("manifestHashAlgorithm", "SHA-256")
+    }
+
+    private fun withManifestHash(manifest: JSONObject): String {
+        manifest.remove("manifestPayloadSha256")
+        val hash = calculateManifestPayloadSha256(manifest)
+        return manifest.put("manifestPayloadSha256", hash).toString(2) + "\n"
+    }
+
+    internal fun calculateManifestPayloadSha256(manifest: JSONObject): String = MessageDigest.getInstance("SHA-256")
+        .digest(canonicalJson(manifest).toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+    private fun canonicalJson(value: Any?): String = when (value) {
+        null, JSONObject.NULL -> "null"
+        is JSONObject -> value.keys().asSequence().toList().sorted().joinToString(prefix = "{", postfix = "}") { key ->
+            "${JSONObject.quote(key)}:${canonicalJson(value.opt(key))}"
+        }
+        is JSONArray -> (0 until value.length()).joinToString(prefix = "[", postfix = "]") { index -> canonicalJson(value.opt(index)) }
+        is String -> JSONObject.quote(value)
+        is Number, is Boolean -> value.toString()
+        else -> JSONObject.quote(value.toString())
+    }
+
+    private fun addGeneratedJsonEntry(
+        output: ZipOutputStream,
+        path: String,
+        json: JSONObject,
+        included: JSONArray,
+    ) {
+        val bytes = (json.toString(2) + "\n").toByteArray(Charsets.UTF_8)
+        output.putNextEntry(ZipEntry(path))
+        output.write(bytes)
+        output.closeEntry()
+        val sha = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        included.put(JSONObject().put("path", path).put("bytes", bytes.size).put("sha256", sha))
+    }
+
+    private fun buildExportIndexes(
+        directory: File,
+        metadata: OrbGlyphEvidenceExportMetadata?,
+    ): ExportIndexEvidence {
+        val eventRows = mutableListOf<JSONObject>()
+        val malformedEventLines = JSONArray()
+        val eventFile = File(directory, "orb_click_runtime_events.jsonl")
+        if (eventFile.isFile) {
+            eventFile.useLines(Charsets.UTF_8) { lines ->
+                lines.forEachIndexed { index, line ->
+                    if (line.isBlank()) return@forEachIndexed
+                    runCatching { JSONObject(line) }
+                        .onSuccess { eventRows += it.put("source", "orb_click_runtime_events.jsonl") }
+                        .onFailure { malformedEventLines.put(JSONObject().put("line", index + 1).put("error", it.message ?: it.javaClass.simpleName)) }
+                }
+            }
+        }
+        val diagnosticsFile = File(directory, "transition_runtime_diagnostics.json")
+        val diagnostics = runCatching { if (diagnosticsFile.isFile) JSONObject(diagnosticsFile.readText()) else null }.getOrNull()
+        diagnostics?.optJSONArray("events")?.let { rows ->
+            for (index in 0 until rows.length()) {
+                rows.optJSONObject(index)?.let { row -> eventRows += JSONObject(row.toString()).put("source", "transition_runtime_diagnostics.json") }
+            }
+        }
+        val events = JSONArray()
+        eventRows.sortedBy { it.optLong("timestampMonotonicNs", it.optLong("timestampNs", Long.MAX_VALUE)) }
+            .forEach(events::put)
+        val keyEvents = JSONObject()
+            .put("schemaVersion", 1)
+            .put("attemptId", metadata?.attemptId ?: readAttemptId(directory) ?: JSONObject.NULL)
+            .put("status", if (events.length() > 0) "AVAILABLE" else "NO_EVENTS_CAPTURED")
+            .put("sourceFilePresent", eventFile.isFile)
+            .put("eventCount", events.length())
+            .put("malformedLineCount", malformedEventLines.length())
+            .put("malformedLines", malformedEventLines)
+            .put("events", events)
+
+        val frameRows = JSONArray()
+        val runtimeFiles = directory.listFiles()
+            ?.filter { it.name.startsWith("transition_runtime_log_") && it.extension == "json" }
+            .orEmpty()
+            .sortedBy { it.name }
+        runtimeFiles.forEach { file ->
+            val runtime = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return@forEach
+            val attempt = runtime.optString("transitionId")
+            runtime.optJSONArray("frames")?.let { frames ->
+                for (index in 0 until frames.length()) {
+                    val row = frames.optJSONObject(index) ?: continue
+                    frameRows.put(JSONObject()
+                        .put("attemptId", attempt)
+                        .put("sourceFile", file.name)
+                        .put("sampleIndex", index)
+                        .put("sampleElapsedMs", row.optDouble("elapsedMs", Double.NaN).takeIf { it.isFinite() } ?: JSONObject.NULL)
+                        .put("keyframe", row.optString("keyframe").ifBlank { JSONObject.NULL })
+                        .put("state", row.optString("state").ifBlank { JSONObject.NULL })
+                        .put("finalPresentStatus", row.optString("finalPresentStatus").ifBlank { JSONObject.NULL })
+                        .put("imageCaptureStatus", "NOT_CAPTURED"))
+                }
+            }
+        }
+        val presentedKeyframes = diagnostics?.optJSONArray("events") ?: JSONArray()
+        val keyframeIndex = JSONArray()
+        val plannedTimes = listOf(0, 320, 960, 1760, 2560, 3200)
+        plannedTimes.forEachIndexed { index, plannedMs ->
+            val keyframeId = "KF${(index + 1).toString().padStart(2, '0')}"
+            val presentation = (0 until presentedKeyframes.length()).mapNotNull(presentedKeyframes::optJSONObject)
+                .firstOrNull { it.optString("event") == keyframeId }
+            keyframeIndex.put(JSONObject()
+                .put("id", keyframeId)
+                .put("plannedElapsedMs", plannedMs)
+                .put("actualSampleElapsedMs", presentation?.opt("actualSampleElapsedMs") ?: JSONObject.NULL)
+                .put("presentedAtMonotonicNs", presentation?.opt("timestampMonotonicNs") ?: JSONObject.NULL)
+                .put("presentStatus", presentation?.optString("presentStatus") ?: "NOT_CAPTURED")
+                .put("presentedFrameId", presentation?.opt("presentedFrameId") ?: JSONObject.NULL)
+                .put("imageCaptureStatus", "NOT_CAPTURED"))
+        }
+        val frameIndex = JSONObject()
+            .put("schemaVersion", 1)
+            .put("attemptId", metadata?.attemptId ?: readAttemptId(directory) ?: JSONObject.NULL)
+            .put("status", if (runtimeFiles.isNotEmpty()) "TELEMETRY_AVAILABLE" else "NOT_CAPTURED")
+            .put("imageEvidence", "NOT_CAPTURED")
+            .put("sampleCount", frameRows.length())
+            .put("keyframes", keyframeIndex)
+            .put("recordedSamples", frameRows)
+
+        val exceptions = JSONArray()
+        if (!metadata?.errorCode.isNullOrBlank() || !metadata?.errorDetail.isNullOrBlank()) {
+            exceptions.put(JSONObject()
+                .put("attemptId", metadata?.attemptId ?: JSONObject.NULL)
+                .put("stage", metadata?.lastRecordedStage ?: "UNKNOWN")
+                .put("errorCode", metadata?.errorCode ?: "")
+                .put("message", metadata?.errorDetail ?: "")
+                .put("stackTrace", JSONObject.NULL)
+                .put("stackTraceStatus", "NOT_CAPTURED"))
+        }
+        runtimeFiles.forEach { file ->
+            val runtime = runCatching { JSONObject(file.readText()) }.getOrNull() ?: return@forEach
+            val code = runtime.optString("errorCode")
+            val message = runtime.optString("errorMessage")
+            if (code.isNotBlank() || message.isNotBlank()) {
+                exceptions.put(JSONObject()
+                    .put("attemptId", runtime.optString("transitionId").takeIf(String::isNotBlank) ?: JSONObject.NULL)
+                    .put("sourceFile", file.name)
+                    .put("errorCode", code)
+                    .put("message", message)
+                    .put("exceptionClass", runtime.optString("exceptionClass").ifBlank { JSONObject.NULL })
+                    .put("stackTrace", runtime.opt("stackTrace") ?: JSONObject.NULL)
+                    .put("stackTraceStatus", if (runtime.has("stackTrace")) "CAPTURED" else "NOT_CAPTURED"))
+            }
+        }
+        return ExportIndexEvidence(
+            keyEvents = keyEvents,
+            exceptions = JSONObject()
+                .put("schemaVersion", 1)
+                .put("attemptId", metadata?.attemptId ?: readAttemptId(directory) ?: JSONObject.NULL)
+                .put("status", if (exceptions.length() > 0) "AVAILABLE" else "NO_ERRORS_RECORDED")
+                .put("exceptionCount", exceptions.length())
+                .put("exceptions", exceptions),
+            frameIndex = frameIndex,
+        )
+    }
+
+    private fun requiredDiagnostics(): List<String> = listOf(
+                    "orb_click_runtime_events.jsonl",
+                    "orb_glyph_key_events.json",
+                    "orb_glyph_exceptions.json",
+                    "orb_glyph_frame_index.json",
                     "build_identity.json",
                     "attempt_journal.json",
                     "asset_stage_report.json",
@@ -131,40 +533,32 @@ internal object OrbGlyphEvidenceExporter {
                     "transition_runtime_diagnostics.json",
                     "animation_timing_report.json",
                 )
-                val includedPaths = (0 until included.length()).map { included.getJSONObject(it).getString("path") }.toSet()
-                requiredDiagnostics.filterNot(includedPaths::contains).forEach { path ->
-                    unavailable.put(JSONObject().put("path", path).put("reason", "NOT_PRESENT_AT_EXPORT"))
-                }
-                val manifest = JSONObject()
-                    .put("schemaVersion", 1)
-                    .put("evidenceKind", "PARTIAL")
-                    .put("snapshotMode", "BEST_EFFORT_FILE_SNAPSHOT")
-                    .put("capturedAtEpochMs", System.currentTimeMillis())
-                    .put("sourceDirectory", directory.name)
-                    .put("includedFileCount", included.length())
-                    .put("unavailableFileCount", unavailable.length())
-                    .put("files", included)
-                    .put("unavailableFiles", unavailable)
-                output.putNextEntry(ZipEntry("partial_evidence_manifest.json"))
-                output.write((manifest.toString(2) + "\n").toByteArray(Charsets.UTF_8))
-                output.closeEntry()
-            }
-            require(temp.isFile && temp.length() > 0L) { "Partial Evidence ZIP is empty" }
-            ZipFile(temp).use { archive ->
-                require(archive.getEntry("partial_evidence_manifest.json") != null) {
-                    "Partial Evidence ZIP is missing its state manifest"
-                }
-                require(archive.entries().asSequence().all { !it.name.endsWith(".zip", ignoreCase = true) }) {
-                    "Partial Evidence ZIP must not contain another ZIP archive"
-                }
-            }
-            if (zip.exists()) check(zip.delete()) { "Unable to replace previous Partial Evidence ZIP" }
-            check(temp.renameTo(zip)) { "Unable to atomically publish Partial Evidence ZIP" }
-            return zip
-        } finally {
-            temp.delete()
-        }
+
+    private fun replaceAtomically(temp: File, target: File) {
+        check(temp.isFile && temp.length() > 0L) { "Evidence ZIP temporary output is missing or empty" }
+        if (target.exists()) check(target.delete()) { "Unable to replace previous Evidence ZIP" }
+        check(temp.renameTo(target)) { "Unable to atomically publish Evidence ZIP" }
     }
+
+    private fun readAttemptId(directory: File): String? = runCatching {
+        JSONObject(File(directory, "attempt_journal.json").readText()).optString("attemptId")
+            .takeIf(String::isNotBlank)
+    }.getOrNull()
+
+    private fun readTerminalState(directory: File): String? = runCatching {
+        val journal = JSONObject(File(directory, "attempt_journal.json").readText())
+        journal.optString("businessState").takeIf(String::isNotBlank)
+    }.getOrNull()
+
+    private fun readLastStage(directory: File): String? = runCatching {
+        val journal = JSONObject(File(directory, "attempt_journal.json").readText())
+        journal.optString("lastSuccessfulStage").takeIf(String::isNotBlank)
+    }.getOrNull()
+
+    private fun readRecordedStage(directory: File): String? = runCatching {
+        JSONObject(File(directory, "attempt_journal.json").readText())
+            .optString("stageId").takeIf(String::isNotBlank)
+    }.getOrNull()
 
     private fun validateRuntimeEvidence(directory: File) {
         val logs = directory.listFiles()?.filter { it.name.startsWith("transition_runtime_log_") && it.extension == "json" }.orEmpty()
@@ -250,6 +644,7 @@ internal object OrbGlyphEvidenceExporter {
                 "orb_v3_asset_validation.json", "core_volume_decode_report.json", "core_volume_upload_report.json",
                 "shader_compile_report.json", "prewarm_runtime_manifest.json", "transition_capture_progress.json",
                 "transition_mask_evidence_manifest.json", "transition_runtime_diagnostics.json", "animation_timing_report.json",
+                "orb_click_runtime_events.jsonl",
             )
             val missing = requiredFiles.filterNot { File(directory, it).isFile }
             require(missing.isEmpty()) { "COMPLETE Evidence ZIP is missing diagnostics: ${missing.joinToString(",")}" }

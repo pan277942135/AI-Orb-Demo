@@ -23,13 +23,14 @@ class TransitionAttemptJournalTest {
                 check(source.renameTo(target)) { "Temporary journal rename failed" }
             }
             journal.write(entry(stage = "GLYPH_PREPARATION", state = "PREPARING"))
-            journal.write(entry(stage = "GPU_CAPTURE", state = "PREPARING", completed = 9))
+            journal.write(entry(stage = "GPU_CAPTURE", state = "PREPARING", completed = 9, lastSuccessfulStage = "T0_PRESENT_CONFIRMED"))
 
             val persisted = journal.read()
             assertNotNull(persisted)
             assertEquals("attempt-1", persisted?.getString("attemptId"))
             assertEquals("GPU_CAPTURE", persisted?.getString("stageId"))
             assertEquals(9, persisted?.getInt("completedCaptureCount"))
+            assertEquals("T0_PRESENT_CONFIRMED", persisted?.getString("lastSuccessfulStage"))
             assertTrue(file.isFile)
             assertFalse(File(directory, "attempt_journal.json.tmp").exists())
         } finally {
@@ -37,7 +38,7 @@ class TransitionAttemptJournalTest {
         }
     }
 
-    private fun entry(stage: String, state: String, completed: Int = 0) = TransitionAttemptJournalEntry(
+    private fun entry(stage: String, state: String, completed: Int = 0, lastSuccessfulStage: String? = null) = TransitionAttemptJournalEntry(
         attemptId = "attempt-1",
         attemptStartedNs = 10L,
         selectedSpecies = "crucian_carp",
@@ -49,5 +50,6 @@ class TransitionAttemptJournalTest {
         completedCaptureCount = completed,
         prewarmId = "prewarm-1",
         snapshotFingerprint = "fingerprint-1",
+        lastSuccessfulStage = lastSuccessfulStage,
     )
 }

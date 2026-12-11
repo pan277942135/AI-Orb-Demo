@@ -40,6 +40,8 @@ import com.example.waterworld.transition.OrbGlyphTransitionController
 import com.example.waterworld.transition.OrbGlyphTransitionException
 import com.example.waterworld.transition.OrbGlyphTransitionRenderer
 import com.example.waterworld.transition.OrbGlyphEvidenceExporter
+import com.example.waterworld.transition.OrbGlyphEvidenceExportMetadata
+import com.example.waterworld.transition.OrbGlyphEvidenceSafTransfer
 import com.example.waterworld.transition.TransitionAttemptJournal
 import com.example.waterworld.transition.TransitionAttemptJournalEntry
 import com.example.waterworld.transition.TransitionRenderSchedule
@@ -61,6 +63,7 @@ import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -107,6 +110,7 @@ class WaterWorldPreviewActivity : Activity() {
         const val TAG_ORB_GLYPH_EVIDENCE_EXPORT = "water_world_orb_glyph_evidence_export"
         const val REQ_SAVE_EVIDENCE_ZIP = 4202
         const val REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP = 4203
+        private const val STATE_ORB_GLYPH_EXPORT_SESSION = "orb_glyph_export_session_v2"
 
         /** 3 low-priority threads: 15 masks x ~130 ms measured CPU work, kept off the GL path. */
         const val GLYPH_MASK_PREWARM_THREADS = 3
@@ -242,8 +246,8 @@ class WaterWorldPreviewActivity : Activity() {
 
     @Volatile
     private var latestOrbGlyphEvidenceZipFile: File? = null
-    @Volatile private var pendingOrbGlyphEvidenceZipFile: File? = null
     @Volatile private var orbGlyphEvidenceExportInFlight = false
+    @Volatile private var pendingOrbGlyphEvidenceExportSession: OrbGlyphEvidenceExportSession? = null
 
     @Volatile
     private var resourceStagingMs: Double = Double.NaN
@@ -278,6 +282,87 @@ class WaterWorldPreviewActivity : Activity() {
             }
         }
     private data class PendingAttemptJournalWrite(val file: File, val entry: TransitionAttemptJournalEntry)
+    private data class OrbGlyphEvidenceExportSession(
+        val requestId: String,
+        val attemptId: String,
+        val sourceDirectoryPath: String,
+        val archivePath: String,
+        val terminalState: String,
+        val evidenceState: String,
+        val lastSuccessStage: String,
+        val lastRecordedStage: String,
+        val errorCode: String,
+        val errorDetail: String,
+        val preferComplete: Boolean,
+        val capturedAtEpochMs: Long,
+        val capturedAtMonotonicNs: Long,
+        val archiveKind: String = "UNKNOWN",
+        val archiveBytes: Long = 0L,
+        val archiveSha256: String = "",
+        val copyDurationMs: Double? = null,
+        val deliveryState: String = "PACKAGE_PENDING",
+        val retryable: Boolean = true,
+    ) {
+        fun metadata(): OrbGlyphEvidenceExportMetadata = OrbGlyphEvidenceExportMetadata(
+            exportRequestId = requestId,
+            attemptId = attemptId,
+            terminalState = terminalState,
+            evidenceState = evidenceState,
+            lastSuccessStage = lastSuccessStage,
+            lastRecordedStage = lastRecordedStage,
+            errorCode = errorCode,
+            errorDetail = errorDetail,
+            retryable = retryable,
+            capturedAtEpochMs = capturedAtEpochMs,
+            capturedAtMonotonicNs = capturedAtMonotonicNs,
+        )
+
+        fun toJson(): JSONObject = JSONObject()
+            .put("schemaVersion", 1)
+            .put("requestId", requestId)
+            .put("attemptId", attemptId)
+            .put("sourceDirectoryPath", sourceDirectoryPath)
+            .put("archivePath", archivePath)
+            .put("terminalState", terminalState)
+            .put("evidenceState", evidenceState)
+            .put("lastSuccessStage", lastSuccessStage)
+            .put("lastRecordedStage", lastRecordedStage)
+            .put("errorCode", errorCode)
+            .put("errorDetail", errorDetail)
+            .put("preferComplete", preferComplete)
+            .put("capturedAtEpochMs", capturedAtEpochMs)
+            .put("capturedAtMonotonicNs", capturedAtMonotonicNs)
+            .put("archiveKind", archiveKind)
+            .put("archiveBytes", archiveBytes)
+            .put("archiveSha256", archiveSha256)
+            .put("copyDurationMs", copyDurationMs ?: JSONObject.NULL)
+            .put("deliveryState", deliveryState)
+            .put("retryable", retryable)
+
+        companion object {
+            fun fromJson(json: JSONObject): OrbGlyphEvidenceExportSession = OrbGlyphEvidenceExportSession(
+                requestId = json.getString("requestId"),
+                attemptId = json.getString("attemptId"),
+                sourceDirectoryPath = json.optString("sourceDirectoryPath"),
+                archivePath = json.getString("archivePath"),
+                terminalState = json.optString("terminalState", "UNKNOWN"),
+                evidenceState = json.optString("evidenceState", "PARTIAL"),
+                lastSuccessStage = json.optString("lastSuccessStage", "UNKNOWN"),
+                lastRecordedStage = json.optString("lastRecordedStage", "UNKNOWN"),
+                errorCode = json.optString("errorCode"),
+                errorDetail = json.optString("errorDetail"),
+                preferComplete = json.optBoolean("preferComplete"),
+                capturedAtEpochMs = json.optLong("capturedAtEpochMs", System.currentTimeMillis()),
+                capturedAtMonotonicNs = json.optLong("capturedAtMonotonicNs", 0L),
+                archiveKind = json.optString("archiveKind", "UNKNOWN"),
+                archiveBytes = json.optLong("archiveBytes"),
+                archiveSha256 = json.optString("archiveSha256"),
+                copyDurationMs = json.optDouble("copyDurationMs").takeUnless { json.isNull("copyDurationMs") || !it.isFinite() },
+                deliveryState = json.optString("deliveryState", "PACKAGE_PENDING"),
+                retryable = json.optBoolean("retryable", true),
+            )
+        }
+    }
     private val pendingAttemptJournalWrite = AtomicReference<PendingAttemptJournalWrite?>(null)
     private val attemptJournalDrainScheduled = AtomicBoolean(false)
     private val attemptWatchdogExecutor = ScheduledThreadPoolExecutor(1) { runnable ->
@@ -335,6 +420,7 @@ class WaterWorldPreviewActivity : Activity() {
     @Volatile private var activeAttemptEvidenceDirectory: File? = null
     @Volatile private var historicalAttemptEvidenceDirectory: File? = null
     @Volatile private var activeAttemptStage: String = "IDLE"
+    @Volatile private var activeAttemptLastSuccessfulStage: String = "NOT_RECORDED"
     @Volatile private var lastTransitionHeartbeatNs: Long = 0L
     @Volatile private var watchdogFailureReported: Boolean = false
     @Volatile private var watchdogTimeoutReported: Boolean = false
@@ -424,6 +510,7 @@ class WaterWorldPreviewActivity : Activity() {
         val onCreateTrace = WaterWorldR1_4Diagnostics.begin("A01_ACTIVITY_ON_CREATE")
         try {
         super.onCreate(savedInstanceState)
+        restoreOrbGlyphEvidenceExportSession(savedInstanceState)
         activityCreateNs = System.nanoTime()
         p01ActivityCreateNs = SystemClock.elapsedRealtimeNanos()
         p01ColdStartRunId = intent?.getStringExtra(EXTRA_P01_COLD_START_RUN_ID)
@@ -1047,10 +1134,13 @@ class WaterWorldPreviewActivity : Activity() {
         val baseLabel = getString(R.string.water_world_orb_glyph_trigger)
         val species = lastTriggeredSpecies
         val hasEvidence = latestOrbGlyphEvidenceZipFile?.isFile == true
+        val hasRetryableExport = pendingOrbGlyphEvidenceExportSession?.let { session ->
+            session.retryable && File(session.archivePath).isFile
+        } == true
         val hasCurrentAttempt = activeAttemptEvidenceDirectory?.isDirectory == true ||
             historicalAttemptEvidenceDirectory?.isDirectory == true
-        orbGlyphEvidenceExportButton.isEnabled = hasEvidence || hasCurrentAttempt
-        orbGlyphEvidenceExportButton.alpha = if (hasEvidence || hasCurrentAttempt) 1.0f else 0.5f
+        orbGlyphEvidenceExportButton.isEnabled = hasEvidence || hasCurrentAttempt || hasRetryableExport
+        orbGlyphEvidenceExportButton.alpha = if (hasEvidence || hasCurrentAttempt || hasRetryableExport) 1.0f else 0.5f
         val prewarm = transitionPrewarmStatus
         val prewarmCount = prewarm?.completedCaptureCount ?: 0
         val pageCanTrigger = currentPageState == PageState.READY &&
@@ -1346,6 +1436,7 @@ class WaterWorldPreviewActivity : Activity() {
         activeAttemptSeed = request.seed
         activeAttemptSpeciesKey = species.speciesKey
         activeAttemptStage = "ATTEMPT_READY_CONSUMED"
+        activeAttemptLastSuccessfulStage = "ATTEMPT_READY"
         reservedAttemptPreparationInProgress = false
         transitionPreparationSubmittedId = transitionId
         transitionCommitSubmittedId = transitionId
@@ -1740,6 +1831,7 @@ class WaterWorldPreviewActivity : Activity() {
                     glContextGeneration = transitionPrewarmStatus?.glContextGeneration?.takeIf { it > 0L },
                     errorCode = errorCode,
                     errorDetail = errorDetail,
+                    lastSuccessfulStage = activeAttemptLastSuccessfulStage.takeIf { attemptId == activeOrbGlyphTransitionId },
                     nativeHeapBytes = android.os.Debug.getNativeHeapAllocatedSize(),
                     javaHeapUsedBytes = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory(),
                 )
@@ -2083,6 +2175,11 @@ class WaterWorldPreviewActivity : Activity() {
     private fun onOrbGlyphTransitionStateChanged(status: OrbGlyphTransitionRenderer.TransitionStatusSnapshot) {
         val isCurrentTransition = status.transitionId != null && status.transitionId == activeOrbGlyphTransitionId
         if (isCurrentTransition) {
+            when (status.state) {
+                OrbGlyphTransitionController.TransitionState.RUNNING -> activeAttemptLastSuccessfulStage = "T0_PRESENT_CONFIRMED"
+                OrbGlyphTransitionController.TransitionState.COMPLETE -> activeAttemptLastSuccessfulStage = "ANIMATION_COMPLETE"
+                else -> Unit
+            }
             latestTransitionStatus = status
             if (status.state == OrbGlyphTransitionController.TransitionState.FAILED &&
                 status.errorMessage.orEmpty().contains("PREWARM_CACHE_MISS_AFTER_CLICK")
@@ -2273,6 +2370,215 @@ class WaterWorldPreviewActivity : Activity() {
         }
     }
 
+    private fun orbGlyphEvidenceExportRoot(): File = File(filesDir, "orb_glyph_exports")
+
+    private fun persistOrbGlyphEvidenceExportSession(session: OrbGlyphEvidenceExportSession) {
+        runCatching {
+            val root = orbGlyphEvidenceExportRoot()
+            check(root.mkdirs() || root.isDirectory) { "EXPORT_SESSION_DIRECTORY_FAILED" }
+            val json = session.toJson().put("updatedAtEpochMs", System.currentTimeMillis())
+            val historyFile = File(root, "${session.requestId}.json")
+            val historyTemp = File(root, "${historyFile.name}.tmp")
+            historyTemp.writeText(json.toString(2) + "\n")
+            if (historyFile.exists()) check(historyFile.delete()) { "EXPORT_SESSION_HISTORY_REPLACE_FAILED" }
+            check(historyTemp.renameTo(historyFile)) { "EXPORT_SESSION_HISTORY_COMMIT_FAILED" }
+            val pendingFile = File(root, "pending_session.json")
+            val pendingTemp = File(root, "${pendingFile.name}.tmp")
+            pendingTemp.writeText(json.toString(2) + "\n")
+            if (pendingFile.exists()) check(pendingFile.delete()) { "EXPORT_SESSION_PENDING_REPLACE_FAILED" }
+            check(pendingTemp.renameTo(pendingFile)) { "EXPORT_SESSION_PENDING_COMMIT_FAILED" }
+        }.onFailure { error ->
+            android.util.Log.e("WaterWorldPreview", "OrbGlyph export session persistence failed", error)
+        }
+    }
+
+    private fun restoreOrbGlyphEvidenceExportSession(savedInstanceState: Bundle?) {
+        val savedJson = savedInstanceState?.getString(STATE_ORB_GLYPH_EXPORT_SESSION)
+        val restored = runCatching {
+            when {
+                !savedJson.isNullOrBlank() -> OrbGlyphEvidenceExportSession.fromJson(JSONObject(savedJson))
+                File(orbGlyphEvidenceExportRoot(), "pending_session.json").isFile -> OrbGlyphEvidenceExportSession.fromJson(
+                    JSONObject(File(orbGlyphEvidenceExportRoot(), "pending_session.json").readText())
+                )
+                else -> null
+            }
+        }.onFailure { error ->
+            android.util.Log.e("WaterWorldPreview", "OrbGlyph export session restore failed", error)
+        }.getOrNull()
+        if (restored?.retryable == true &&
+            (File(restored.archivePath).isFile || File(restored.sourceDirectoryPath).isDirectory)
+        ) {
+            pendingOrbGlyphEvidenceExportSession = restored.copy(
+                deliveryState = if (restored.deliveryState == "PICKER_OPEN") "RETRY_READY" else restored.deliveryState,
+            )
+        }
+    }
+
+    private fun snapshotOrbGlyphEvidenceExportSession(): OrbGlyphEvidenceExportSession? {
+        val directory = activeAttemptEvidenceDirectory?.takeIf { it.isDirectory }
+            ?: historicalAttemptEvidenceDirectory?.takeIf { it.isDirectory }
+            ?: return null
+        val journal = runCatching { JSONObject(File(directory, "attempt_journal.json").readText()) }.getOrNull()
+        val journalAttemptId = journal?.optString("attemptId")?.takeIf(String::isNotBlank)
+        val attemptId = journalAttemptId ?: activeOrbGlyphTransitionId ?: directory.name
+        val status = latestTransitionStatus?.takeIf { it.transitionId == attemptId }
+        val terminalState = status?.state?.name
+            ?: journal?.optString("businessState")?.takeIf(String::isNotBlank)
+            ?: "UNKNOWN"
+        val evidenceState = status?.evidenceState
+            ?: journal?.optString("evidenceState")?.takeIf(String::isNotBlank)
+            ?: "PARTIAL"
+        val lastRecordedStage = journal?.optString("stageId")?.takeIf(String::isNotBlank) ?: "UNKNOWN"
+        val lastSuccessStage = journal?.optString("lastSuccessfulStage")?.takeIf(String::isNotBlank)
+            ?: if (terminalState == "COMPLETE") "COMPLETE" else "NOT_RECORDED"
+        val errorCode = status?.errorCode?.name
+            ?: journal?.optString("errorCode")?.takeIf(String::isNotBlank)
+            ?: ""
+        val errorDetail = status?.errorMessage ?: status?.evidenceErrorMessage
+            ?: journal?.optString("errorDetail")?.takeIf(String::isNotBlank)
+            ?: ""
+        val complete = terminalState == "COMPLETE" && evidenceState == "COMPLETE"
+        val requestId = UUID.randomUUID().toString()
+        val safeAttempt = attemptId.replace(Regex("[^A-Za-z0-9._-]"), "_").take(96).ifBlank { "unknown-attempt" }
+        val archive = File(orbGlyphEvidenceExportRoot(), "${safeAttempt}_${requestId}.zip")
+        return OrbGlyphEvidenceExportSession(
+            requestId = requestId,
+            attemptId = attemptId,
+            sourceDirectoryPath = directory.absolutePath,
+            archivePath = archive.absolutePath,
+            terminalState = terminalState,
+            evidenceState = evidenceState,
+            lastSuccessStage = lastSuccessStage,
+            lastRecordedStage = lastRecordedStage,
+            errorCode = errorCode,
+            errorDetail = errorDetail,
+            preferComplete = complete,
+            capturedAtEpochMs = System.currentTimeMillis(),
+            capturedAtMonotonicNs = System.nanoTime(),
+        )
+    }
+
+    private fun packageOrbGlyphEvidenceExportSession(session: OrbGlyphEvidenceExportSession) {
+        fun queueFailure(error: Throwable, errorCode: String) {
+            val failed = session.copy(
+                deliveryState = "PACKAGE_FAILED",
+                errorCode = errorCode,
+                errorDetail = error.message ?: error.javaClass.simpleName,
+                retryable = true,
+            )
+            pendingOrbGlyphEvidenceExportSession = failed
+            persistOrbGlyphEvidenceExportSession(failed)
+            runOnUiThread {
+                orbGlyphEvidenceExportInFlight = false
+                if (!isActivityDestroyed && !isFinishing) {
+                    Toast.makeText(this, "Evidence 打包任务无法启动，可重试同一 Attempt。", Toast.LENGTH_LONG).show()
+                    syncOrbGlyphButtonState()
+                }
+            }
+        }
+        val task = Runnable {
+            val source = File(session.sourceDirectoryPath)
+            val archive = File(session.archivePath)
+            val result = runCatching {
+                check(source.isDirectory) { "ATTEMPT_DIRECTORY_MISSING" }
+                check(archive.parentFile?.mkdirs() != false) { "EXPORT_ARCHIVE_DIRECTORY_FAILED" }
+                OrbGlyphEvidenceExporter.createExportZip(
+                    directory = source,
+                    outputFile = archive,
+                    preferComplete = session.preferComplete,
+                    metadata = session.metadata(),
+                )
+                val actualKind = ZipFile(archive).use { zip ->
+                    val summaryEntry = zip.getEntry("orb_glyph_export_summary.json")
+                    val summary = summaryEntry?.let {
+                        JSONObject(zip.getInputStream(it).bufferedReader().use { reader -> reader.readText() })
+                    }
+                    summary?.optString("evidenceKind")?.takeIf(String::isNotBlank) ?: "PARTIAL"
+                }
+                OrbGlyphEvidenceExporter.validateArchive(
+                    archive,
+                    expectedAttemptId = session.attemptId,
+                    requiredEntry = "orb_glyph_export_summary.json",
+                )
+                session.copy(
+                    archiveKind = actualKind,
+                    archiveBytes = archive.length(),
+                    archiveSha256 = sha256File(archive),
+                    deliveryState = "PACKAGE_READY",
+                    retryable = true,
+                )
+            }
+            result.onSuccess { ready ->
+                pendingOrbGlyphEvidenceExportSession = ready
+                persistOrbGlyphEvidenceExportSession(ready)
+                runOnUiThread {
+                    if (!isActivityDestroyed && !isFinishing) openOrbGlyphEvidenceSaf(ready)
+                }
+            }.onFailure { error ->
+                val failed = session.copy(
+                    deliveryState = "PACKAGE_FAILED",
+                    errorCode = error.javaClass.simpleName.ifBlank { "PACKAGE_FAILED" },
+                    errorDetail = error.message ?: "Evidence packaging failed",
+                    retryable = true,
+                )
+                pendingOrbGlyphEvidenceExportSession = failed
+                persistOrbGlyphEvidenceExportSession(failed)
+                runOnUiThread {
+                    orbGlyphEvidenceExportInFlight = false
+                    if (!isActivityDestroyed && !isFinishing) {
+                        Toast.makeText(
+                            this,
+                            "OrbGlyph Evidence 打包失败，可重试同一 Attempt：${failed.errorCode}",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        syncOrbGlyphButtonState()
+                    }
+                }
+                android.util.Log.e("WaterWorldPreview", "OrbGlyph evidence export failed", error)
+            }
+        }
+        try {
+            // Event and journal writes accepted before the click are drained before the snapshot starts.
+            attemptJournalExecutor.execute {
+                runCatching {
+                    val sourceDirectory = File(session.sourceDirectoryPath)
+                    check(sourceDirectory.isDirectory) { "ATTEMPT_DIRECTORY_MISSING_BEFORE_EXPORT_EVENT" }
+                    val event = JSONObject()
+                        .put("event", "EVIDENCE_EXPORT_REQUESTED")
+                        .put("attemptId", session.attemptId)
+                        .put("transitionId", session.attemptId)
+                        .put("requestId", session.requestId)
+                        .put("timestampMonotonicNs", session.capturedAtMonotonicNs)
+                        .put("timestampEpochMs", session.capturedAtEpochMs)
+                    File(sourceDirectory, "orb_click_runtime_events.jsonl")
+                        .appendText(event.toString() + "\n", Charsets.UTF_8)
+                }.onFailure { error ->
+                    android.util.Log.e("OrbGlyphClick", "Unable to persist EVIDENCE_EXPORT_REQUESTED", error)
+                }
+                try {
+                    evidencePackagingExecutor.execute(task)
+                } catch (error: java.util.concurrent.RejectedExecutionException) {
+                    queueFailure(error, "EXPORT_EXECUTOR_REJECTED")
+                }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            queueFailure(error, "ATTEMPT_LOG_FLUSH_BARRIER_REJECTED")
+        }
+    }
+
+    private fun sha256File(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buffer = ByteArray(16 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
+
     private fun writeOrbGlyphPreGlFailure(
         directory: File,
         transitionId: String,
@@ -2369,58 +2675,60 @@ class WaterWorldPreviewActivity : Activity() {
 
     internal fun launchSaveOrbGlyphEvidenceZipSaf() {
         if (orbGlyphEvidenceExportInFlight) return
-        val directory = activeAttemptEvidenceDirectory?.takeIf { it.isDirectory }
-            ?: historicalAttemptEvidenceDirectory
-        if (directory == null || !directory.isDirectory) {
-            val zipFile = latestOrbGlyphEvidenceZipFile
-            if (zipFile != null && zipFile.isFile) {
-                openOrbGlyphEvidenceSaf(zipFile)
-                return
+        orbGlyphEvidenceExportInFlight = true
+        val retrySession = pendingOrbGlyphEvidenceExportSession?.takeIf { it.retryable }
+        if (retrySession != null) {
+            if (File(retrySession.archivePath).isFile) {
+                openOrbGlyphEvidenceSaf(retrySession)
+            } else {
+                Toast.makeText(this, "按固定 Attempt 目录重建可重试 Evidence…", Toast.LENGTH_SHORT).show()
+                packageOrbGlyphEvidenceExportSession(retrySession)
             }
-            Toast.makeText(this, "当前没有可导出的 OrbGlyph 诊断目录。", Toast.LENGTH_SHORT).show()
             return
         }
-        orbGlyphEvidenceExportInFlight = true
-        Toast.makeText(this, "正在整理当前 OrbGlyph 诊断证据…", Toast.LENGTH_SHORT).show()
-        val status = latestTransitionStatus?.takeIf { it.transitionId == activeOrbGlyphTransitionId }
-        val isFull = status?.evidenceState == "COMPLETE" &&
-            status.state == OrbGlyphTransitionController.TransitionState.COMPLETE
-        val task = Runnable {
-            val result = runCatching {
-                if (isFull) OrbGlyphEvidenceExporter.createZip(directory)
-                else OrbGlyphEvidenceExporter.createPartialZip(directory)
-            }
-            runOnUiThread {
-                orbGlyphEvidenceExportInFlight = false
-                result.onSuccess { zip ->
-                    latestOrbGlyphEvidenceZipFile = zip
-                    pendingOrbGlyphEvidenceZipFile = zip
-                    openOrbGlyphEvidenceSaf(zip)
-                }.onFailure { error ->
-                    android.util.Log.e("WaterWorldPreview", "OrbGlyph evidence export failed", error)
-                    Toast.makeText(this, "OrbGlyph 诊断打包失败: ${error.message ?: error.javaClass.simpleName}", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-        try {
-            evidencePackagingExecutor.execute(task)
-        } catch (error: java.util.concurrent.RejectedExecutionException) {
+        val session = snapshotOrbGlyphEvidenceExportSession()
+        if (session == null) {
             orbGlyphEvidenceExportInFlight = false
-            Toast.makeText(this, "Evidence 打包任务无法启动: ${error.message ?: "executor stopped"}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "当前没有可导出的 OrbGlyph Attempt 目录。", Toast.LENGTH_SHORT).show()
+            return
         }
+        pendingOrbGlyphEvidenceExportSession = session
+        persistOrbGlyphEvidenceExportSession(session)
+        Toast.makeText(this, "正在整理 Attempt ${session.attemptId} 的 OrbGlyph 证据…", Toast.LENGTH_SHORT).show()
+        packageOrbGlyphEvidenceExportSession(session)
     }
 
-    private fun openOrbGlyphEvidenceSaf(zipFile: File) {
-        val fileName = if (zipFile.name.contains("Partial")) {
-            "AI-Orb-Demo-OrbGlyph-P0-${System.currentTimeMillis()}-Partial-Evidence.zip"
-        } else "AI-Orb-Demo-OrbGlyph-P0-${System.currentTimeMillis()}-Evidence.zip"
+    private fun openOrbGlyphEvidenceSaf(session: OrbGlyphEvidenceExportSession) {
+        val zipFile = File(session.archivePath)
+        if (!zipFile.isFile) {
+            val failed = session.copy(deliveryState = "ARCHIVE_MISSING", errorCode = "LOCAL_ARCHIVE_MISSING", retryable = true)
+            pendingOrbGlyphEvidenceExportSession = failed
+            persistOrbGlyphEvidenceExportSession(failed)
+            orbGlyphEvidenceExportInFlight = false
+            Toast.makeText(this, "本地 Evidence ZIP 已丢失；保留同一 Attempt，点击可重建。", Toast.LENGTH_LONG).show()
+            return
+        }
+        val kind = if (session.archiveKind == "COMPLETE") "Evidence" else "Partial-Evidence"
+        val safeAttempt = session.attemptId.replace(Regex("[^A-Za-z0-9._-]"), "_").take(48)
+        val fileName = "AI-Orb-Demo-OrbGlyph-${safeAttempt}-${session.requestId.take(8)}-$kind.zip"
         val intent = buildCreateEvidenceZipIntent(fileName)
+        val waiting = session.copy(deliveryState = "PICKER_OPEN", retryable = true)
+        pendingOrbGlyphEvidenceExportSession = waiting
+        persistOrbGlyphEvidenceExportSession(waiting)
         runCatching {
-            pendingOrbGlyphEvidenceZipFile = zipFile
             @Suppress("DEPRECATION")
             startActivityForResult(intent, REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP)
         }.onFailure { err ->
-            Toast.makeText(this, "无法打开系统文件选择器: ${err.message ?: err.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+            val failed = waiting.copy(
+                deliveryState = "PICKER_LAUNCH_FAILED",
+                errorCode = "SAF_PICKER_LAUNCH_FAILED",
+                errorDetail = err.message ?: err.javaClass.simpleName,
+                retryable = true,
+            )
+            pendingOrbGlyphEvidenceExportSession = failed
+            persistOrbGlyphEvidenceExportSession(failed)
+            orbGlyphEvidenceExportInFlight = false
+            Toast.makeText(this, "系统文件选择器未打开；点击可重试同一 Attempt。", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -2753,27 +3061,147 @@ class WaterWorldPreviewActivity : Activity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        pendingOrbGlyphEvidenceExportSession?.let { outState.putString(STATE_ORB_GLYPH_EXPORT_SESSION, it.toJson().toString()) }
+        super.onSaveInstanceState(outState)
+    }
+
     @Deprecated("Uses Activity.onActivityResult for zero-dependency Activity subclass SAF handling")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if ((requestCode == REQ_SAVE_EVIDENCE_ZIP || requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) && resultCode == RESULT_OK) {
+        if (requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) {
+            handleOrbGlyphEvidenceSafResult(resultCode, data)
+            return
+        }
+        if (requestCode == REQ_SAVE_EVIDENCE_ZIP && resultCode == RESULT_OK) {
             val uri: Uri = data?.data ?: return
-            val zipFile = if (requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) {
-                pendingOrbGlyphEvidenceZipFile ?: latestOrbGlyphEvidenceZipFile
-            } else latestEvidenceZipFile
-            if (zipFile == null || !zipFile.isFile) return
+            val zipFile = latestEvidenceZipFile ?: return
+            if (!zipFile.isFile) return
             runCatching {
                 contentResolver.openOutputStream(uri)?.use { out ->
                     FileInputStream(zipFile).use { it.copyTo(out) }
                 } ?: throw IllegalStateException("Unable to open SAF output stream")
             }.onSuccess {
                 Toast.makeText(this, "已通过系统文件管理器保存 Evidence ZIP (${zipFile.length() / 1024} KB)", Toast.LENGTH_LONG).show()
-                if (requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) pendingOrbGlyphEvidenceZipFile = null
             }.onFailure { err ->
                 Toast.makeText(this, "保存 Evidence ZIP 失败: ${err.message ?: err.javaClass.simpleName}", Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    private fun handleOrbGlyphEvidenceSafResult(resultCode: Int, data: Intent?) {
+        val session = pendingOrbGlyphEvidenceExportSession
+            ?: runCatching {
+                val pending = File(orbGlyphEvidenceExportRoot(), "pending_session.json")
+                if (pending.isFile) OrbGlyphEvidenceExportSession.fromJson(JSONObject(pending.readText())) else null
+            }.getOrNull()
+        if (session == null) {
+            orbGlyphEvidenceExportInFlight = false
+            Toast.makeText(this, "找不到本次 Attempt 的导出会话；没有复制其他 Attempt 的 ZIP。", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (resultCode == RESULT_CANCELED) {
+            val cancelled = session.copy(deliveryState = "PICKER_CANCELLED_BY_USER", retryable = true)
+            pendingOrbGlyphEvidenceExportSession = cancelled
+            persistOrbGlyphEvidenceExportSession(cancelled)
+            orbGlyphEvidenceExportInFlight = false
+            Toast.makeText(this, "已取消选择位置；再次点导出可重试同一 Attempt。", Toast.LENGTH_LONG).show()
+            syncOrbGlyphButtonState()
+            return
+        }
+        if (resultCode != RESULT_OK) {
+            markOrbGlyphExportRetryableFailure(session, "SAF_RESULT_${resultCode}", "文件选择器返回了非成功状态。")
+            return
+        }
+        val uri = data?.data
+        if (uri == null) {
+            markOrbGlyphExportRetryableFailure(session, "SAF_URI_MISSING", "选择器未返回目标 URI。")
+            return
+        }
+        val archive = File(session.archivePath)
+        if (!archive.isFile) {
+            markOrbGlyphExportRetryableFailure(session, "LOCAL_ARCHIVE_MISSING", "本地待复制 ZIP 已不存在。")
+            return
+        }
+        orbGlyphEvidenceExportInFlight = true
+        val writing = session.copy(deliveryState = "SAF_WRITE_RUNNING", retryable = true)
+        pendingOrbGlyphEvidenceExportSession = writing
+        persistOrbGlyphEvidenceExportSession(writing)
+        val task = Runnable {
+            val copyStartedNs = System.nanoTime()
+            val writeResult = runCatching {
+                val expectedKindEntry = if (session.archiveKind == "COMPLETE") {
+                    "orb_glyph_export_summary.json"
+                } else "partial_evidence_manifest.json"
+                OrbGlyphEvidenceExporter.validateArchive(archive, session.attemptId, expectedKindEntry)
+                val receipt = OrbGlyphEvidenceSafTransfer.transfer(
+                    source = archive,
+                    expectedBytes = session.archiveBytes,
+                    expectedSha256 = session.archiveSha256,
+                    openOutput = { contentResolver.openOutputStream(uri, "wt") },
+                    openReadback = { contentResolver.openInputStream(uri) },
+                )
+                (if (receipt.readbackVerified) "SAVED_VERIFIED" else "SAVED_UNVERIFIED") to receipt
+            }
+            runOnUiThread {
+                writeResult.onSuccess { (state, receipt) ->
+                    val retryable = state == "SAVED_UNVERIFIED"
+                    val delivered = writing.copy(
+                        deliveryState = state,
+                        errorCode = if (retryable) "SAF_READBACK_UNAVAILABLE" else "",
+                        errorDetail = receipt.readbackError ?: "",
+                        copyDurationMs = (System.nanoTime() - copyStartedNs).coerceAtLeast(0L) / 1_000_000.0,
+                        archiveBytes = receipt.bytesWritten,
+                        archiveSha256 = receipt.sha256,
+                        retryable = retryable,
+                    )
+                    pendingOrbGlyphEvidenceExportSession = if (retryable) delivered else null
+                    persistOrbGlyphEvidenceExportSession(delivered)
+                    orbGlyphEvidenceExportInFlight = false
+                    if (state == "SAVED_VERIFIED") {
+                        latestOrbGlyphEvidenceZipFile = archive
+                        Toast.makeText(this, "Evidence ZIP 已保存并回读校验（${delivered.archiveBytes / 1024} KB，${"%.1f".format(delivered.copyDurationMs)} ms）。", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "Evidence ZIP 已写入但未验证（${"%.1f".format(delivered.copyDurationMs)} ms）；再次点导出可重试同一 Attempt。", Toast.LENGTH_LONG).show()
+                    }
+                    syncOrbGlyphButtonState()
+                }.onFailure { error ->
+                    val failed = writing.copy(
+                        deliveryState = "SAF_WRITE_FAILED",
+                        errorCode = error.message?.takeIf(String::isNotBlank)?.take(96)
+                            ?: error.javaClass.simpleName.ifBlank { "SAF_WRITE_FAILED" },
+                        errorDetail = error.message ?: error.javaClass.name,
+                        copyDurationMs = (System.nanoTime() - copyStartedNs).coerceAtLeast(0L) / 1_000_000.0,
+                        retryable = true,
+                    )
+                    pendingOrbGlyphEvidenceExportSession = failed
+                    persistOrbGlyphEvidenceExportSession(failed)
+                    orbGlyphEvidenceExportInFlight = false
+                    Toast.makeText(this, "Evidence ZIP 写入失败；原 Attempt 与本地 ZIP 已保留，点击可重试。", Toast.LENGTH_LONG).show()
+                    syncOrbGlyphButtonState()
+                    android.util.Log.e("WaterWorldPreview", "OrbGlyph SAF write failed", error)
+                }
+            }
+        }
+        try {
+            evidencePackagingExecutor.execute(task)
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            markOrbGlyphExportRetryableFailure(writing, "SAF_COPY_EXECUTOR_REJECTED", error.message ?: "Evidence worker is unavailable")
+        }
+    }
+
+    private fun markOrbGlyphExportRetryableFailure(
+        session: OrbGlyphEvidenceExportSession,
+        errorCode: String,
+        detail: String,
+    ) {
+        val failed = session.copy(deliveryState = "SAF_WRITE_FAILED", errorCode = errorCode, errorDetail = detail, retryable = true)
+        pendingOrbGlyphEvidenceExportSession = failed
+        persistOrbGlyphEvidenceExportSession(failed)
+        orbGlyphEvidenceExportInFlight = false
+        Toast.makeText(this, "Evidence ZIP 保存失败（$errorCode）；点击可重试同一 Attempt。", Toast.LENGTH_LONG).show()
+        syncOrbGlyphButtonState()
     }
 
     internal fun writeEvidenceSha256Manifest(outputDir: File): Int {
