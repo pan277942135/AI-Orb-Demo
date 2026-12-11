@@ -161,6 +161,19 @@ def main() -> int:
     review_path = evidence / ("fish_good_bad_review.jpg" if legacy_bad else "fish_good_candidate_review.jpg")
     comparison_label = "BAD" if legacy_bad else "CANDIDATE"
     sheet_bytes = make_review_sheet(review_rows, review_path, comparison_label)
+    packaged_fish_meshes = {
+        run: [
+            {
+                "objectId": item["objectId"],
+                "meshPath": item.get("meshPath"),
+                "sha256": item.get("packagedMeshSha256"),
+                "vertexCount": item.get("packagedMeshVertexCount"),
+                "indexCount": item.get("packagedMeshIndexCount"),
+            }
+            for item in metadata["fishDraws"]
+        ]
+        for run, (metadata, _frames) in loaded.items()
+    }
     result = {
         "schema": "fourfish-endpoint-pixel-comparison/1.0",
         "status": "METRICS_ONLY_NO_AUTOMATIC_VISUAL_VERDICT",
@@ -169,6 +182,7 @@ def main() -> int:
         "captures": {key: str(value) for key, value in run_specs.items()},
         "renderer": loaded["good_1"][0].get("glRenderer"),
         "apiLevel": loaded["good_1"][0].get("apiLevel"),
+        "packagedFishMeshes": packaged_fish_meshes,
         "comparisons": comparisons,
         "reviewImage": review_path.name,
         "reviewImageBytes": len(sheet_bytes),

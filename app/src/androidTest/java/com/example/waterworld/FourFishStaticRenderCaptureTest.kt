@@ -17,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.lang.reflect.Field
+import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -76,7 +77,7 @@ class FourFishStaticRenderCaptureTest {
                             "FOURFISH_FISH_PASS_NOT_FOUND"
                         }
                         val allFishItems = ArrayList(fishItems)
-                        val fishIdentities = allFishItems.map { describeFishDraw(it) }
+                        val fishIdentities = allFishItems.map { describeFishDraw(it, context) }
                         check(fishIdentities.size == 4) { "FOURFISH_EXPECTED_4_DRAW_ITEMS:${fishIdentities.size}:$fishIdentities" }
 
                         val metadata = JSONObject()
@@ -160,19 +161,29 @@ class FourFishStaticRenderCaptureTest {
         assertEquals(6, metadata.getJSONArray("frames").length())
     }
 
-    private fun describeFishDraw(item: Any): JSONObject {
+    private fun describeFishDraw(item: Any, context: android.content.Context): JSONObject {
         val binding = requireNotNull(fieldValue(item, "binding"))
         val model = requireNotNull(fieldValue(binding, "model")) as FloatArray
+        val meshPath = fieldValue(binding, "meshPath").toString()
+        val packagedMeshBytes = context.assets.open("water_world_v2_1/$meshPath").use { it.readBytes() }
+        val packagedMesh = JSONObject(String(packagedMeshBytes, Charsets.UTF_8))
         return JSONObject()
             .put("objectId", fieldValue(binding, "objectId").toString())
             .put("materialName", fieldValue(binding, "materialName").toString())
-            .put("meshPath", fieldValue(binding, "meshPath").toString())
+            .put("meshPath", meshPath)
+            .put("packagedMeshSha256", sha256(packagedMeshBytes))
+            .put("packagedMeshVertexCount", packagedMesh.getJSONArray("vertices").length())
+            .put("packagedMeshIndexCount", packagedMesh.getJSONArray("indices").length())
             .put("texturePath", fieldValue(binding, "texturePath")?.toString() ?: JSONObject.NULL)
             .put("textureSha256", fieldValue(binding, "textureSha256")?.toString() ?: JSONObject.NULL)
             .put("sourceMeshSha256", runCatching { fieldValue(item, "sourceSha256")?.toString() }.getOrNull() ?: "NOT_EXPOSED_BY_THIS_REVISION")
             .put("textureId", fieldValue(item, "texture") as Int)
             .put("modelMatrix", JSONArray(model.toList()))
     }
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes)
+        .joinToString(separator = "") { byte -> "%02x".format(byte) }
 
     private fun glStateSnapshot(): JSONObject {
         val activeTexture = glInts(GLES30.GL_ACTIVE_TEXTURE)[0]
