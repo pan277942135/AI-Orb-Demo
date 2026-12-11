@@ -1,0 +1,92 @@
+name: Orb Round05 split review artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Source exact-head Orb Round05 workflow run ID
+        type: string
+        required: true
+      source_sha:
+        description: Expected Main source SHA from that run
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  split-review-artifacts:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download the exact run output on the hosted runner
+        uses: actions/download-artifact@v4
+        with:
+          name: orb-real-click-p0-01-round05-${{ inputs.source_sha }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source
+
+      - name: Verify build identity and create split manifests
+        run: |
+          set -euo pipefail
+          mkdir -p split/apk split/review
+          delivery=source/delivery
+          test -s "$delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk"
+          test -s "$delivery/BUILD_IDENTITY.json"
+          test -s source/reviewable/REVIEWABLE_EVIDENCE.zip
+          cp "$delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk" split/apk/
+          cp "$delivery/BUILD_IDENTITY.json" "$delivery/APK_SHA256" \
+            "$delivery/apk-badging.txt" "$delivery/apksigner-verify.txt" split/apk/
+          cp -a source/reviewable/. split/review/
+          python3 - "${{ inputs.source_run_id }}" "${{ inputs.source_sha }}" <<'PY'
+          import hashlib, json, pathlib, sys, zipfile
+          run_id, source_sha = sys.argv[1:]
+          identity_path = pathlib.Path("split/apk/BUILD_IDENTITY.json")
+          identity = json.loads(identity_path.read_text(encoding="utf-8"))
+          assert identity.get("buildRevision") == source_sha, "BUILD_SHA_MISMATCH"
+          assert identity.get("branch") == "main", "BUILD_BRANCH_MISMATCH"
+          debug = identity["artifacts"]["AI-Orb-Demo-Orb-Click-P0-debug.apk"]
+          assert "arm64-v8a" in debug.get("abis", []), "ARM64_APK_ABI_MISSING"
+          certificate = identity["signerCertificateSha256"].get("debug")
+          assert isinstance(certificate, str) and len(certificate) == 64, "APK_SIGNER_FINGERPRINT_MISSING"
+          apk = pathlib.Path("split/apk/AI-Orb-Demo-Orb-Click-P0-debug.apk")
+          assert apk.stat().st_size == debug["bytes"], "APK_SIZE_MISMATCH"
+          assert hashlib.sha256(apk.read_bytes()).hexdigest() == debug["sha256"], "APK_SHA256_MISMATCH"
+          review_zip = pathlib.Path("split/review/REVIEWABLE_EVIDENCE.zip")
+          with zipfile.ZipFile(review_zip) as archive:
+              assert archive.testzip() is None, "REVIEW_ARCHIVE_CRC_FAILURE"
+          manifest = {
+              "schema": "orb-round05-split-artifact-manifest/1.0",
+              "sourceRunId": run_id,
+              "sourceSha": source_sha,
+              "packageName": identity.get("packageName"),
+              "versionName": identity.get("versionName"),
+              "apk": {"file": apk.name, "bytes": apk.stat().st_size,
+                      "sha256": debug["sha256"], "abis": debug["abis"],
+                      "signerCertificateSha256": certificate},
+              "reviewableEvidence": {"file": review_zip.name, "bytes": review_zip.stat().st_size,
+                                     "sha256": hashlib.sha256(review_zip.read_bytes()).hexdigest()},
+          }
+          for folder in ("split/apk", "split/review"):
+              target = pathlib.Path(folder) / "REPACK_MANIFEST.json"
+              target.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Upload ARM64 APK and identity only
+        uses: actions/upload-artifact@v4
+        with:
+          name: orb-arm64-debug-apk-${{ inputs.source_sha }}
+          path: split/apk/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload directly reviewable visual evidence only
+        uses: actions/upload-artifact@v4
+        with:
+          name: orb-reviewable-evidence-${{ inputs.source_sha }}
+          path: split/review/
+          if-no-files-found: error
+          retention-days: 30
