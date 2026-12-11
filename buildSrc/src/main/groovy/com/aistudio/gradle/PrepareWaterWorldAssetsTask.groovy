@@ -19,6 +19,13 @@ import java.security.MessageDigest
 
 @CacheableTask
 abstract class PrepareWaterWorldAssetsTask extends DefaultTask {
+  private static final Map<String, String> ACCEPTED_FISH_V16_MESH_SHA256 = [
+    "WW_FISH_01": "33c871cf46be69f67e5bc039a4b76d12d32ee39f134dc9158516a9bc87152b15",
+    "WW_FISH_02": "9871831b649b9fd87daaf0005202661bb6a6637dd00f3ce7445aafef37bc0070",
+    "WW_FISH_03": "1d593499f53e6c97993830d9b73012198bd4d9fb4c741a0cf12b6551e440b5dd",
+    "WW_FISH_04": "2c63581c383ae223ee47f826d012bc7ca542023a3fa460eccdea6d0625382d68",
+  ].asImmutable()
+
   @InputDirectory
   @PathSensitive(PathSensitivity.RELATIVE)
   abstract DirectoryProperty getReusedAssetsDir()
@@ -146,7 +153,21 @@ abstract class PrepareWaterWorldAssetsTask extends DefaultTask {
       String meshNum = String.format("%02d", idx + 1)
       File srcMeshFile = new File(outReused, "05_FISH/meshes/fish_${meshNum}_mesh.json")
       Map fishMesh = buildFishMesh(slurper.parse(srcMeshFile) as Map, centerPx, scaleXY, rotDeg)
-      writeJsonIfMissing(new File(outGeom, "${fishId}_v16_mesh.json"), fishMesh)
+      File fishMeshFile = new File(outGeom, "${fishId}_v16_mesh.json")
+      writeJsonIfMissing(fishMeshFile, fishMesh)
+      Map stagedFishMesh = slurper.parse(fishMeshFile) as Map
+      int vertexCount = (stagedFishMesh.get("vertices") as List).size()
+      int indexCount = (stagedFishMesh.get("indices") as List).size()
+      String expectedFishMeshSha256 = ACCEPTED_FISH_V16_MESH_SHA256.get(fishId)
+      String actualFishMeshSha256 = computeSha256(fishMeshFile.bytes)
+      // Missing V16 meshes may be generated above, but the fallback is not accepted for
+      // production fish: it silently drops the detailed fin and contour triangles.
+      if (vertexCount != 119 || indexCount != 576 || actualFishMeshSha256 != expectedFishMeshSha256) {
+        throw new IllegalStateException(
+          "WATER_WORLD_FISH_MESH_MISMATCH: ${fishId} vertices=${vertexCount} indices=${indexCount} " +
+            "sha256=${actualFishMeshSha256} expected=119/576/${expectedFishMeshSha256}"
+        )
+      }
     }
 
     // Primary plants & rocks from master_ecology_geometry.json

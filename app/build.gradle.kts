@@ -108,9 +108,12 @@ val prepareWaterWorldAssets = tasks.register<PrepareWaterWorldAssetsTask>("prepa
       "releases/water-world-v2-v21/tab3_transition_p0_01_v1_3/02_SCENE_MANIFEST"
     )
   )
+  // Keep the accepted full V16 fish meshes in the staged output. The parallel raw
+  // source-closure geometry directory only contains reduced UV meshes and would trigger
+  // buildFishMesh()'s lower-detail fallback for all four fish.
   existingGeometryDir.set(
     rootProject.layout.projectDirectory.dir(
-      "releases/water-world-v2-v21/tab3_transition_p0_01_v1_3/03_SOURCE_ASSETS/source_closure/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry"
+      "releases/water-world-v2-v21/tab3_transition_p0_01_v1_3/03_SOURCE_ASSETS/source_closure/main_checkout/WATER_WORLD_V2_1/02_SUPPLEMENTED_ASSETS/geometry"
     )
   )
   fishGeometryFile.set(
