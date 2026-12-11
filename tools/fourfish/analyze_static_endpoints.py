@@ -55,6 +55,7 @@ def fit_image(image: Image.Image, size: tuple[int, int]) -> Image.Image:
 def make_review_sheet(
     fish_rows: list[tuple[str, Image.Image, Image.Image, tuple[int, int, int, int]]],
     output_path: Path,
+    comparison_label: str,
 ) -> bytes:
     panel_width = 275
     image_height = 148
@@ -69,7 +70,7 @@ def make_review_sheet(
 
     for index, (object_id, good, bad, box) in enumerate(fish_rows):
         y = gap + index * (row_height + gap)
-        for side, image, label in ((0, good, "GOOD"), (1, bad, "BAD")):
+        for side, image, label in ((0, good, "GOOD"), (1, bad, comparison_label)):
             x = gap + side * panel_width
             draw.text((x + 2, y + 2), f"Fish {index + 1} · {object_id} · {label}", fill=(245, 247, 250), font=font)
             crop = image.crop(box)
@@ -87,11 +88,17 @@ def make_review_sheet(
 
 def main() -> int:
     evidence = Path(sys.argv[1])
+    candidate_run_1 = evidence / "candidate_run_1"
+    candidate_run_2 = evidence / "candidate_run_2"
+    if not candidate_run_1.is_dir() or not candidate_run_2.is_dir():
+        # Read the already archived endpoint run format without relabeling its evidence.
+        candidate_run_1 = evidence / "known_bad_run_1"
+        candidate_run_2 = evidence / "known_bad_run_2"
     run_specs = {
         "good_1": evidence / "known_good_run_1",
         "good_2": evidence / "known_good_run_2",
-        "bad_1": evidence / "known_bad_run_1",
-        "bad_2": evidence / "known_bad_run_2",
+        "candidate_1": candidate_run_1,
+        "candidate_2": candidate_run_2,
     }
     loaded = {key: read_capture(path) for key, path in run_specs.items()}
     fish_ids = [item["objectId"] for item in loaded["good_1"][0]["fishDraws"]]
@@ -118,9 +125,9 @@ def main() -> int:
     review_rows = []
     for index, object_id in enumerate(fish_ids):
         good_count = counts["good_1"][object_id]
-        bad_count = counts["bad_1"][object_id]
+        candidate_count = counts["candidate_1"][object_id]
         good_repeat_iou = iou(masks["good_1"][object_id], masks["good_2"][object_id])
-        good_to_bad_iou = iou(masks["good_1"][object_id], masks["bad_1"][object_id])
+        good_to_candidate_iou = iou(masks["good_1"][object_id], masks["candidate_1"][object_id])
         good_box = boxes["good_1"][object_id]
         left, top, right, bottom = good_box
         width, height = loaded["good_1"][1]["fish_pass_all"].size
@@ -130,28 +137,30 @@ def main() -> int:
             min(width, right + margin), min(height, bottom + margin),
         )
         good_frames = loaded["good_1"][1]
-        bad_frames = loaded["bad_1"][1]
+        candidate_frames = loaded["candidate_1"][1]
         good_index = [item["objectId"] for item in loaded["good_1"][0]["fishDraws"]].index(object_id)
-        bad_index = [item["objectId"] for item in loaded["bad_1"][0]["fishDraws"]].index(object_id)
+        candidate_index = [item["objectId"] for item in loaded["candidate_1"][0]["fishDraws"]].index(object_id)
         good_frame = good_frames[fish_frame_name(good_index, object_id)]
-        bad_frame = bad_frames[fish_frame_name(bad_index, object_id)]
-        review_rows.append((object_id, good_frame, bad_frame, crop_box))
+        candidate_frame = candidate_frames[fish_frame_name(candidate_index, object_id)]
+        review_rows.append((object_id, good_frame, candidate_frame, crop_box))
         comparisons.append({
             "objectId": object_id,
             "goodPixels": good_count,
             "goodRepeat2Pixels": counts["good_2"][object_id],
-            "badPixels": bad_count,
-            "badRepeat2Pixels": counts["bad_2"][object_id],
+            "candidatePixels": candidate_count,
+            "candidateRepeat2Pixels": counts["candidate_2"][object_id],
             "goodRepeatMaskIoU": round(good_repeat_iou, 8),
-            "goodVsBadMaskIoU": round(good_to_bad_iou, 8),
-            "badVsGoodCoverageRatio": round(bad_count / good_count, 8) if good_count else None,
+            "goodVsCandidateMaskIoU": round(good_to_candidate_iou, 8),
+            "candidateVsGoodCoverageRatio": round(candidate_count / good_count, 8) if good_count else None,
             "goodPixelBounds": list(good_box),
-            "badPixelBounds": list(boxes["bad_1"][object_id]),
+            "candidatePixelBounds": list(boxes["candidate_1"][object_id]),
             "sharedCropBounds": list(crop_box),
         })
 
-    review_path = evidence / "fish_good_bad_review.jpg"
-    sheet_bytes = make_review_sheet(review_rows, review_path)
+    legacy_bad = candidate_run_1.name == "known_bad_run_1"
+    review_path = evidence / ("fish_good_bad_review.jpg" if legacy_bad else "fish_good_candidate_review.jpg")
+    comparison_label = "BAD" if legacy_bad else "CANDIDATE"
+    sheet_bytes = make_review_sheet(review_rows, review_path, comparison_label)
     result = {
         "schema": "fourfish-endpoint-pixel-comparison/1.0",
         "status": "METRICS_ONLY_NO_AUTOMATIC_VISUAL_VERDICT",

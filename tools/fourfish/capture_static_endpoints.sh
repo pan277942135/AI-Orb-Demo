@@ -72,14 +72,14 @@ PY
 
 capture_one known_good_run_1 "$FOURFISH_GOOD_SHA" "$FOURFISH_GOOD_APK" "$FOURFISH_GOOD_TEST_APK"
 capture_one known_good_run_2 "$FOURFISH_GOOD_SHA" "$FOURFISH_GOOD_APK" "$FOURFISH_GOOD_TEST_APK"
-capture_one known_bad_run_1 "$FOURFISH_BAD_SHA" "$FOURFISH_BAD_APK" "$FOURFISH_BAD_TEST_APK"
-capture_one known_bad_run_2 "$FOURFISH_BAD_SHA" "$FOURFISH_BAD_APK" "$FOURFISH_BAD_TEST_APK"
+capture_one candidate_run_1 "$FOURFISH_CANDIDATE_SHA" "$FOURFISH_CANDIDATE_APK" "$FOURFISH_CANDIDATE_TEST_APK"
+capture_one candidate_run_2 "$FOURFISH_CANDIDATE_SHA" "$FOURFISH_CANDIDATE_APK" "$FOURFISH_CANDIDATE_TEST_APK"
 
 python3 - "$evidence_root" <<'PY'
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 summary = {name: json.loads((root / name / "capture-result.json").read_text())
-           for name in ("known_good_run_1", "known_good_run_2", "known_bad_run_1", "known_bad_run_2")}
+           for name in ("known_good_run_1", "known_good_run_2", "candidate_run_1", "candidate_run_2")}
 summary["status"] = "ENDPOINT_CAPTURE_COMPLETE"
 (root / "endpoint-summary.json").write_text(json.dumps(summary, indent=2) + "\n")
 PY

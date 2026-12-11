@@ -8,8 +8,8 @@ on:
         required: true
         type: string
         default: 75929bff405e68c19a19151dae1bc1631638bb33
-      bad_sha:
-        description: Known-bad Main history endpoint
+      candidate_sha:
+        description: Comparison candidate (historical bisect midpoint or known-bad endpoint)
         required: true
         type: string
         default: fcfea236784d7c80750fe4d7ea4897f40743a158
@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 120
     env:
       FOURFISH_GOOD_SHA: ${{ inputs.good_sha }}
-      FOURFISH_BAD_SHA: ${{ inputs.bad_sha }}
+      FOURFISH_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       FOURFISH_EVIDENCE_ROOT: ${{ github.workspace }}/fourfish-evidence
 
     steps:
@@ -40,18 +40,17 @@ jobs:
           test "$GITHUB_REF" = refs/heads/main
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git cat-file -e "$FOURFISH_GOOD_SHA^{commit}"
-          git cat-file -e "$FOURFISH_BAD_SHA^{commit}"
-          git merge-base --is-ancestor "$FOURFISH_GOOD_SHA" "$FOURFISH_BAD_SHA"
-          git merge-base --is-ancestor "$FOURFISH_BAD_SHA" "$GITHUB_SHA"
-          commits=$(git rev-list --count "$FOURFISH_GOOD_SHA..$FOURFISH_BAD_SHA")
+          git cat-file -e "$FOURFISH_CANDIDATE_SHA^{commit}"
+          git merge-base --is-ancestor "$FOURFISH_GOOD_SHA" "$FOURFISH_CANDIDATE_SHA"
+          git merge-base --is-ancestor "$FOURFISH_CANDIDATE_SHA" "$GITHUB_SHA"
+          commits=$(git rev-list --count "$FOURFISH_GOOD_SHA..$FOURFISH_CANDIDATE_SHA")
           mkdir -p "$FOURFISH_EVIDENCE_ROOT/source" "$FOURFISH_EVIDENCE_ROOT/build" "$FOURFISH_EVIDENCE_ROOT/emulator"
           cat > "$FOURFISH_EVIDENCE_ROOT/source/endpoints.txt" <<EOF
           workflow_sha=$GITHUB_SHA
           known_good_sha=$FOURFISH_GOOD_SHA
-          known_bad_sha=$FOURFISH_BAD_SHA
+          comparison_candidate_sha=$FOURFISH_CANDIDATE_SHA
           commits_between=$commits
           EOF
-          test "$commits" = 97
 
       - name: Set isolated worktree path
         run: echo "FOURFISH_ROOT=$RUNNER_TEMP/fourfish-endpoint-worktrees" >> "$GITHUB_ENV"
@@ -102,12 +101,12 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build identical capture test at known-good and known-bad commits
+      - name: Build identical capture test at known-good and comparison candidate commits
         run: |
           set -euo pipefail
           mkdir -p "$FOURFISH_ROOT"
           git worktree add --detach "$FOURFISH_ROOT/good" "$FOURFISH_GOOD_SHA"
-          git worktree add --detach "$FOURFISH_ROOT/bad" "$FOURFISH_BAD_SHA"
+          git worktree add --detach "$FOURFISH_ROOT/candidate" "$FOURFISH_CANDIDATE_SHA"
           # The app's debug signing config points at rootDir/debug.keystore, which is
           # intentionally ignored and therefore absent from detached historical worktrees.
           # Use one throwaway key for both endpoint builds so installation uses the same signer.
@@ -120,14 +119,14 @@ jobs:
             -storepass android -alias androiddebugkey \
             | grep -E 'Alias name:|SHA256:' \
             > "$FOURFISH_EVIDENCE_ROOT/build/debug-signing-certificate.txt"
-          for label in good bad; do
+          for label in good candidate; do
             dir="$FOURFISH_ROOT/$label"
             cp "$FOURFISH_ROOT/fourfish-debug.keystore" "$dir/debug.keystore"
             mkdir -p "$dir/app/src/androidTest/java/com/example/waterworld"
             cp app/src/androidTest/java/com/example/waterworld/FourFishStaticRenderCaptureTest.kt \
               "$dir/app/src/androidTest/java/com/example/waterworld/"
             sha="$FOURFISH_GOOD_SHA"
-            test "$label" != bad || sha="$FOURFISH_BAD_SHA"
+            test "$label" != candidate || sha="$FOURFISH_CANDIDATE_SHA"
             set +e
             (
               cd "$dir"
@@ -155,8 +154,9 @@ jobs:
         env:
           FOURFISH_GOOD_APK: ${{ github.workspace }}/fourfish-evidence/build/good-app.apk
           FOURFISH_GOOD_TEST_APK: ${{ github.workspace }}/fourfish-evidence/build/good-androidTest.apk
-          FOURFISH_BAD_APK: ${{ github.workspace }}/fourfish-evidence/build/bad-app.apk
-          FOURFISH_BAD_TEST_APK: ${{ github.workspace }}/fourfish-evidence/build/bad-androidTest.apk
+          FOURFISH_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          FOURFISH_CANDIDATE_APK: ${{ github.workspace }}/fourfish-evidence/build/candidate-app.apk
+          FOURFISH_CANDIDATE_TEST_APK: ${{ github.workspace }}/fourfish-evidence/build/candidate-androidTest.apk
         run: |
           set -euo pipefail
           python3 tools/tab3_transition/api36_emulator_session.py \
@@ -167,6 +167,24 @@ jobs:
             --boot-timeout-seconds 600 \
             --workload-timeout-seconds 1500 -- \
             bash tools/fourfish/capture_static_endpoints.sh
+
+      - name: Set up Python for capture analysis
+        if: success()
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Analyze the captured production fish passes
+        if: success()
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check Pillow
+          python3 tools/fourfish/analyze_static_endpoints.py "$FOURFISH_EVIDENCE_ROOT" \
+            > "$FOURFISH_EVIDENCE_ROOT/analyzer.log"
+          sed -n '/FOURFISH_PIXEL_COMPARISON_BEGIN/,/FOURFISH_PIXEL_COMPARISON_END/p' \
+            "$FOURFISH_EVIDENCE_ROOT/analyzer.log"
+          sed -n '/FOURFISH_REVIEW_JPEG_BASE64_BEGIN/,/FOURFISH_REVIEW_JPEG_BASE64_END/p' \
+            "$FOURFISH_EVIDENCE_ROOT/analyzer.log"
 
       - name: Upload compact endpoint capture evidence
         if: always()
