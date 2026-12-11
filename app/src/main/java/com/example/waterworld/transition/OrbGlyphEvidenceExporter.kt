@@ -236,7 +236,7 @@ internal object OrbGlyphEvidenceExporter {
                     evidenceState = "PARTIAL",
                     errorCode = metadata.errorCode.ifBlank { "STRICT_COMPLETE_VALIDATION_FAILED" },
                     errorDetail = listOf(metadata.errorDetail, failure?.message ?: failure?.javaClass?.simpleName)
-                        .filter(String::isNotBlank).joinToString("; "),
+                        .filterNotNull().filter(String::isNotBlank).joinToString("; "),
                     retryable = true,
                 ),
                 packageErrorCode = "STRICT_COMPLETE_VALIDATION_FAILED",
@@ -332,7 +332,7 @@ internal object OrbGlyphEvidenceExporter {
             (0 until files.length()).any { files.getJSONObject(it).optString("path") == path }
         }
         val attemptId = metadata?.attemptId ?: readAttemptId(directory).orEmpty()
-        val manifestPayload = JSONObject()
+        return JSONObject()
             .put("schemaVersion", 2)
             .put("evidenceKind", evidenceKind)
             .put("exportRequestId", metadata?.exportRequestId ?: JSONObject.NULL)
