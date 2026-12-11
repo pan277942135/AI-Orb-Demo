@@ -153,6 +153,13 @@ jobs:
                       assert packed in names, packed
                       assert hashlib.sha256(z.read(packed)).digest() == hashlib.sha256(source.read(name)).digest(), packed
 
+          native_members = sorted(
+              name for name in names if name.startswith('lib/') and name.endswith('.so')
+          )
+          native_abis = sorted({name.split('/')[1] for name in native_members if len(name.split('/')) >= 3})
+          arm64_compatible = not native_members or 'arm64-v8a' in native_abis
+          assert arm64_compatible, f'APK native libraries are not ARM64-installable: {native_abis}'
+
           apk_sha = hashlib.sha256(work2_apk.read_bytes()).hexdigest()
           Path('app/build/outputs/apk/debug/AI-Orb-Demo-WaterWorld-V2.1-Work2-debug.apk.sha256').write_text(
               f'{apk_sha}  {work2_apk.name}\n'
@@ -212,6 +219,9 @@ jobs:
               'apk_file': orbglyph_apk.name,
               'apk_size': orbglyph_apk.stat().st_size,
               'apk_sha256': hashlib.sha256(orbglyph_apk.read_bytes()).hexdigest(),
+              'arm64_compatible': arm64_compatible,
+              'native_library_count': len(native_members),
+              'native_abi_directories': native_abis,
               'legacy_work2_apk_file': work2_apk.name,
               'orb_v3_asset_count': len(v3_entries),
               'water_world_reused_asset_count': 65,
