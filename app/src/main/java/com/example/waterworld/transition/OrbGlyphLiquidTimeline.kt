@@ -59,6 +59,12 @@ internal object OrbGlyphLiquidTimeline {
         OrbGlyphTransitionController.smoothstep(0f, 320f, elapsedMs) *
             (1f - OrbGlyphTransitionController.smoothstep(KF03_MS, KF05_MS, elapsedMs)) * 0.70f
 
-    fun finalMaterialSupportOpacity(elapsedMs: Float): Float =
-        if (elapsedMs >= KF05_MS) FINAL_MATERIAL_SUPPORT_OPACITY else 0f
+    /**
+     * The authored crucian tube meshes own that glyph silhouette from first reveal to KF06, so a
+     * complete mask must never fade in over them. Other species retain the existing dynamic-name
+     * fallback until they have authored volumetric stroke paths of their own.
+     */
+    fun finalMaterialSupportOpacity(elapsedMs: Float, authoredStrokeMeshOwnsGlyph: Boolean = false): Float =
+        if (authoredStrokeMeshOwnsGlyph) 0f
+        else if (elapsedMs >= KF05_MS) FINAL_MATERIAL_SUPPORT_OPACITY else 0f
 }

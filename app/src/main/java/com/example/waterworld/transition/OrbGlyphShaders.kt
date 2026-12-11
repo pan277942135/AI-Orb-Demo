@@ -393,6 +393,11 @@ internal object OrbGlyphShaders {
             float body = clamp(vWidth / 18.0, 0.15, 1.0);
             interior *= mix(0.78, 1.0, materialFill) * mix(0.82, 1.08, body);
             interior *= mix(0.62, 1.0, abs(vGeometryNormal.z));
+            // The authored tube coordinate distinguishes its broad faces from the narrow side
+            // walls. Darkening the wall gives the stroke body readable thickness without adding
+            // an outline or substituting a flat full-glyph layer.
+            float sideFace = 1.0 - smoothstep(0.86, 1.0, abs(vSide));
+            interior *= mix(0.68, 1.0, sideFace);
             interior += vec3(0.35, 0.86, 0.96) * (specular * uMaterialTuning.z + directionalField * authoredEdge * 0.22);
             interior += vec3(0.68, 0.88, 0.92) * bevel * uMaterialTuning.z * 0.22;
             interior = mix(interior, vec3(0.88, 0.59, 0.24), clamp(goldField * uAccentTuning.z, 0.0, 0.55));

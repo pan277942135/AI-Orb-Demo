@@ -25,6 +25,14 @@ internal class OrbGlyphStrokeMeshRenderer {
         val indexCount: Int,
     )
 
+    private data class PreparedGeometryKey(
+        val strokeCount: Int,
+        val formationStartMs: Float,
+        val formationEndMs: Float,
+        val strokeSignature: List<String>,
+        val liquidPathSignature: List<String>,
+    )
+
     private var program: WaterWorldProgram? = null
     private var vaoId = 0
     private var vboId = 0
@@ -34,7 +42,7 @@ internal class OrbGlyphStrokeMeshRenderer {
     private var uploadedVertices = 0
     private var uploadedIndices = 0
     private var preparedSet: OrbGlyphStrokeMeshBuilder.StrokeMeshSet? = null
-    private var preparedKey: Triple<Int, Float, Float>? = null
+    private var preparedKey: PreparedGeometryKey? = null
 
     val hasUploadedMeshes: Boolean
         get() = strokes.size == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT &&
@@ -48,6 +56,8 @@ internal class OrbGlyphStrokeMeshRenderer {
     val uploadedIndexBufferId: Int get() = iboId
     val uploadedProgramId: Int get() = program?.id ?: 0
     val strokeConnectionCount: Int get() = meshSet?.connections?.size ?: 0
+    val liquidContactCount: Int get() = meshSet?.liquidContactCount ?: 0
+    val flowConnectedStrokeCount: Int get() = meshSet?.flowConnectedStrokeCount ?: 0
     val shortStrokeCount: Int get() = meshSet?.shortStrokeCount ?: 0
     val strokeIds: List<String> get() = strokes.map { it.mesh.strokeId }
 
@@ -99,12 +109,14 @@ internal class OrbGlyphStrokeMeshRenderer {
         strokes: List<VisualGlyphStroke>,
         formationStartMs: Float,
         formationEndMs: Float,
+        liquidPaths: Collection<VisualEnergyPath> = emptyList(),
     ): Int {
-        if (hasPreparedGeometry && preparedKey == Triple(strokes.size, formationStartMs, formationEndMs)) {
+        val key = preparedGeometryKey(strokes, formationStartMs, formationEndMs, liquidPaths)
+        if (hasPreparedGeometry && preparedKey == key) {
             return preparedStrokeCount
         }
-        preparedSet = OrbGlyphStrokeMeshBuilder.build(strokes, formationStartMs, formationEndMs)
-        preparedKey = Triple(strokes.size, formationStartMs, formationEndMs)
+        preparedSet = OrbGlyphStrokeMeshBuilder.build(strokes, formationStartMs, formationEndMs, liquidPaths)
+        preparedKey = key
         return preparedStrokeCount
     }
 
@@ -112,10 +124,12 @@ internal class OrbGlyphStrokeMeshRenderer {
         strokes: List<VisualGlyphStroke>,
         formationStartMs: Float,
         formationEndMs: Float,
+        liquidPaths: Collection<VisualEnergyPath> = emptyList(),
     ) {
+        val key = preparedGeometryKey(strokes, formationStartMs, formationEndMs, liquidPaths)
         val set = preparedSet?.takeIf {
-            preparedKey == Triple(strokes.size, formationStartMs, formationEndMs)
-        } ?: OrbGlyphStrokeMeshBuilder.build(strokes, formationStartMs, formationEndMs)
+            preparedKey == key
+        } ?: OrbGlyphStrokeMeshBuilder.build(strokes, formationStartMs, formationEndMs, liquidPaths)
         require(set.meshCount == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT) {
             "GLYPH_STROKE_MESH_COUNT:${set.meshCount}/${OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT}"
         }
@@ -255,6 +269,66 @@ internal class OrbGlyphStrokeMeshRenderer {
         val set = meshSet ?: return 0
         return OrbGlyphStrokeMeshBuilder.formedCount(set.meshes, elapsedMs)
     }
+
+    /** Per-stroke geometry-to-liquid join receipts for the current production attempt. */
+    fun liquidFormationSnapshot(): List<Map<String, Any?>> = meshSet?.meshes
+        ?.sortedBy { it.formationOrder }
+        ?.map { mesh ->
+            val contact = mesh.liquidContact
+            mapOf(
+                "strokeId" to mesh.strokeId,
+                "formationOrder" to mesh.formationOrder,
+                "formationStartMs" to mesh.formationStartMs,
+                "formationEndMs" to mesh.formationEndMs,
+                "revealOriginT" to mesh.revealOriginT,
+                "flowConnectedToLiquid" to mesh.flowConnectedToLiquid,
+                "connectionCount" to mesh.connectionNodes.size,
+                "contactStreamId" to contact?.streamId,
+                "contactPathT" to contact?.pathT,
+                "contactStrokeT" to contact?.strokeT,
+                "contactGapPx" to contact?.distancePx,
+                "contactArrivalMs" to contact?.arrivalMs,
+            )
+        }
+        ?: emptyList()
+
+    private fun preparedGeometryKey(
+        strokes: List<VisualGlyphStroke>,
+        formationStartMs: Float,
+        formationEndMs: Float,
+        liquidPaths: Collection<VisualEnergyPath>,
+    ): PreparedGeometryKey = PreparedGeometryKey(
+        strokeCount = strokes.size,
+        formationStartMs = formationStartMs,
+        formationEndMs = formationEndMs,
+        strokeSignature = strokes.asSequence()
+            .sortedBy { it.formationOrder }
+            .map {
+                listOf(
+                    it.id,
+                    it.sourceGeometricPathId,
+                    it.sourceCharacterRegion,
+                    it.formationOrder.toString(),
+                    it.authoredCenterlinePointCount.toString(),
+                    it.centerlineScenePx.contentHashCode().toString(),
+                    it.widthProfilePx.contentHashCode().toString(),
+                ).joinToString(":")
+            }
+            .toList(),
+        liquidPathSignature = liquidPaths.asSequence()
+            .filter { it.streamId.startsWith("WATER_MAIN_") || it.streamId.startsWith("CYAN_WISP_") }
+            .sortedBy { it.streamId }
+            .map {
+                listOf(
+                    it.streamId,
+                    it.centerlinePx.contentHashCode().toString(),
+                    it.widthProfilePx.contentHashCode().toString(),
+                    it.releaseStartMs.toString(),
+                    it.releaseEndMs.toString(),
+                ).joinToString(":")
+            }
+            .toList(),
+    )
 
     /**
      * Releases attempt-scoped GPU buffers and uploaded meshes. The pre-built CPU stroke geometry

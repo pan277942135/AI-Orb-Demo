@@ -1,97 +1,92 @@
-# V3.1 Liquid Formation Renderer — Architecture Audit and Candidate
+# V3.1 Liquid Formation Renderer — Production Architecture Audit
 
 **Repository:** `pan277942135/AI-Orb-Demo`
-**Audited Main SHA:** `9d74ee76f81a09801ca87dc94f482021d9771136`
+
+**Current audited Main before this change:** `1a7abe82621ec74812e4f47f6a6b7508077bc5be`
+
 **Frozen visual master:** `app/src/main/assets/Water World：鲫鱼凝字六帧分镜.png`
+
 **Master SHA-256:** `9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8`
-**Status:** implementation candidate; build, runtime images, GPU and device gates have not passed in this checkout.
 
-## Existing production route (audited at Main)
+**Status:** targeted source refinement in progress; no visual or device pass claimed.
+
+## Production ownership and draw route
+
+The base scene remains the existing `WaterWorldRenderGraph`. Its background, resident layers, Orb glass, 3D water core, ecology, caustics, four fish meshes, camera and bindings are preserved. The V3.1 transition executes in the existing production overlay after the T0 scene/environment capture:
 
 ```mermaid
 flowchart LR
-  subgraph G[WaterWorldRenderGraph — same production scene]
-    BG[01 Background] --> RB[02 Resident back]
-    RB --> SB[03 Sphere back glass]
-    SB --> WI[04 Water interior + GL_TEXTURE_3D core]
-    WI --> FE[05 Far ecology]
-    FE --> LI[06 Caustics lighting]
-    LI --> FI[07 Four-fish meshes]
-    FI --> NE[08 Near ecology]
-    NE --> SF[09 Sphere front glass]
-    SF --> RF[10 Resident front]
-    RF --> FC[11 Final composite]
+  subgraph S[Existing WaterWorldRenderGraph — preserved]
+    B[Background] --> R[Resident layers]
+    R --> O[Orb glass + water core]
+    O --> E[Ecology + caustics]
+    E --> F[Four production fish meshes]
+    F --> C[Scene composite]
   end
-  FC --> SRC[T0 scene/environment capture]
-  SRC --> D[Stencil object dissolve on each original scene draw]
-  D --> P[Post-final overlay]
-  P --> ES[Energy paths: 38 instances, 2 vertices per sample]
-  P --> PT[Point sprites: 32,768 particles]
-  P --> ST[Crucian strokes: 43 planar 2-vertex strips]
-  P --> FG[Full-target glyph/material overlay]
+  C --> T[T0 source + environment capture]
+  T --> D[Existing object mask/dissolve passes]
+  D --> P[One controller elapsedMs]
+  P --> A[Particle accents]
+  P --> H[Deforming shell surface]
+  P --> W[Authored 8-sided water tubes]
+  W --> J[Water/cyan contact map]
+  J --> G[43 authored crystal stroke tubes + endpoint graph]
+  G --> M[Generic dynamic-name fallback for other species]
+  A --> X[Production final target]
+  H --> X
+  W --> X
+  G --> X
+  M --> X
 ```
 
-The graph already includes a glass shader, a water normal-distortion pass, a 32-slice 3D water core, caustics, separate fish draws, a final scene composite and an environment snapshot. Those pieces are real production resources and remain in use.
+The transition timeline remains `0/320/960/1760/2560/3200 ms`. `OrbGlyphLiquidTimeline` adapts the controller's existing clock; it does not own another clock. The four fish keep their production mesh path and remain whole through KF03 / 960ms before the transition dissolve window.
 
-The transition controller already owns one 3200ms clock with anchors `0/320/960/1760/2560/3200`. The limiting issue was the composition after the scene passes: object masks removed the original surfaces while independent particles, thin path strips, planar strokes and a full-target glyph layer were added later. The energy vertex format had tangent, normal and depth fields, but the builder emitted only a left/right pair per path sample. The stroke mesh also emitted a left/right pair at `z=0`. Metadata alone did not create a water volume or glyph body.
+## What changed in this refinement
 
-## Candidate production route
+- Stroke contact resolution uses only authored `WATER_MAIN_*` and `CYAN_WISP_*` paths. `GOLD_FLOW_*` stays a local highlight and cannot seed the main glyph body.
+- The CPU geometry builder checks tube-to-stroke envelope contact, stores path/stroke coordinates and authored arrival time, and uses the contact point as the stroke reveal origin. Authored stroke endpoint joins propagate that origin to connected strokes. Geometry is prepared with the scene assets before the click and keyed by source-path identity.
+- Per-frame overlay diagnostics now report contact count, connected-stroke count, mesh order and per-stroke contact receipts. The receipts identify their coordinate source as authored template paths; they are not a presented-frame confirmation.
+- The crystal stroke shader uses the tube-side coordinate to shade broad faces and side walls. It does not need a flat full-text overlay to create the authored crucian glyph silhouette.
+- For crucian, `OrbGlyphLiquidTimeline` returns no final full-mask support opacity after KF05. Other species retain the existing dynamic-name fallback while volumetric stroke paths for those names remain unimplemented.
+- Endpoint connections are unique per stroke pair and are attached to each stroke mesh for the liquid-formation graph.
 
-```mermaid
-flowchart LR
-  S[Unchanged WaterWorld scene and accepted fish meshes] --> T[One controller FrameParams.elapsedMs]
-  T --> TL[OrbGlyphLiquidTimeline]
-  TL --> PT[Secondary particle accents]
-  TL --> SH[Deforming shell surface in existing energy program]
-  TL --> WT[Closed 8-sided water-flow tubes from authored source paths]
-  TL --> FG[Fish dissolve, flow and particle release held until KF03 / 960ms]
-  TL --> GT[Authored glyph stroke order, KF04–KF05]
-  PT --> C[Production final target — particles under continuous surfaces]
-  SH --> C
-  WT --> C
-  FG --> C
-  GT --> C
-  C --> M[Low-opacity material support from KF05; formed mesh remains primary]
-```
+### Component responsibilities
 
-Candidate changes use the existing render target, environment snapshot, captured source identity, attempt data and GLES context. The production call remains `drawTransitionOverlay`; `drawFormation` submits the shell and authored water paths with the same elapsed value. No second animation clock or separate demo renderer was introduced.
-
-### Candidate ownership and rendering
-
-| Component | Candidate responsibility |
+| Component | Production responsibility |
 |---|---|
-| `OrbGlyphLiquidTimeline` | Shared KF boundaries, fish release window, particle/flow delay and shell visibility. It consumes the controller time; it does not advance a clock. |
-| `OrbGlyphEnergyMeshBuilder` | Resample each authored source path and emit an eight-sided, depth-bearing tube section with varying authored width, color and opacity. |
-| `OrbGlyphEnergyStreamRenderer.drawFormation` | In one call, draw the displaced shell surface against the captured environment, then the 38 source-bound flow instances and authored accent path. |
-| `OrbGlyphTransitionRenderer.drawSceneObject` | Preserve all fish source meshes through 960ms, then use the existing source dissolve/mask route through 1760ms. |
-| `OrbGlyphParticleRenderer.uploadParticles` | Preserve lineage validation on authored input, then change only uploaded fish release times to 960ms; the exported manifest records authored and GPU times. |
-| `OrbGlyphStrokeMeshBuilder` / `OrbGlyphStrokeMeshRenderer` | Emit eight-sided capped stroke volumes along the authored centerlines; preserve width profile, formation order and KF timing, shade their actual normals, and use a shallow camera tilt/depth buffer. |
-| `OrbGlyphFinalRenderer` | Starts after KF05 at 26% support opacity; it no longer supplies the only visible glyph body during KF04–KF05. |
+| `OrbGlyphLiquidTimeline` | Shared keyframe times, fish release gate and species-specific glyph-pass selection. |
+| `OrbGlyphEnergyMeshBuilder` | Convert authored energy centerlines into indexed 8-sided tubes with width, color, opacity and depth profiles. |
+| `OrbGlyphEnergyStreamRenderer.drawFormation` | Draw the shell membrane against the captured environment, then the production water paths using the same `elapsedMs`. |
+| `OrbGlyphStrokeMeshBuilder` | Build capped 3D stroke tubes, find water/cyan contact seeds, deduplicate authored stroke joins and propagate reveal origins through the glyph graph. |
+| `OrbGlyphStrokeMeshRenderer` | Prepare/validate the keyed geometry before READY, upload the attempt mesh, draw every authored stroke on the shared controller clock and expose contact receipts. |
+| `OrbGlyphTransitionRenderer.drawTransitionOverlay` | Preserve the existing production click route, draw accents below continuous surfaces, draw authored crucian tubes, keep generic dynamic names for other species, and restore GL state. |
+| `OrbGlyphFinalRenderer` | Supplies the existing mask/material resources and non-crucian fallback; it is not composited as a complete low-opacity crucian word after KF05. |
 
-The accepted four-fish static mesh, topology, mesh binding, camera and static draw path are untouched by this candidate. Dynamic fish meshes use the original production draw path; their release timing is adjusted only while the transition is active.
+The dynamic overlay snapshots and restores texture units 0–11. The frozen four-fish mesh resources, static renderer, mesh binding, camera and draw path are outside the source diff.
 
-The overlay snapshots and restores every touched texture unit (0–11), including the new shell environment sampler on unit 9 and the existing final-material samplers on units 10–11. Draw order is emitted in the per-frame visual diagnostic record so a production capture can confirm the continuous surfaces remain above the particle accents.
+## Limits that remain
 
-## Known candidate limits and open gates
+- The shell is still a displaced projected membrane surface with environment/Fresnel/specular shading. It is not a watertight, two-sided, mass-conserving Orb volume and its opening is not yet a physically continuous shell-to-sheet remesh.
+- Water remains driven by authored paths, not a real-time fluid solve. Contact seeds are resolved against the frozen authored path and glyph coordinate assets; the dynamic per-attempt centerline can move with captured source anchors. A real frame must confirm the seeded geometry still meets visually at T0.
+- Water tubes and glyph tubes are separate meshes that overlap at authored contacts. The new reveal origin makes the draw sequence contact-aware, but does not weld the surfaces into one volume or conserve liquid mass.
+- The volumetric authored stroke set is specific to 「鲫鱼」. Other species still use the legacy dynamic-name fallback and have not met the V2.0 volumetric glyph requirement.
+- No six-frame image, continuous 3200ms recording or Huawei GPU result has been reviewed for this refinement. API36 software GLES must not be counted as real GPU or device acceptance.
 
-- The shell is a displaced triangulated membrane with an opening wedge, T0 environment sampling and Fresnel/specular shading. It is not yet a two-sided thick liquid volume and does not simulate surface tension or conservation of fluid mass.
-- Flow uses the frozen authored centerlines and their release fronts. The tube geometry adds true cross-sectional depth, but the centerlines themselves are not generated by a real-time fluid solve or deformed from a shell boundary.
-- Glyph strokes are capped 3D tubes around the authored stroke centerlines. The generic full-glyph material still supplies supporting fill at low opacity; a measured comparison is needed to tune its role and establish whether more continuous flow-to-stroke geometry is needed.
-- No frame, video, APK or GPU result is claimed for this candidate. The local Gradle wrapper could not download Gradle (`UnknownHostException: services.gradle.org`); no `gradle`, `kotlinc`, `adb` or Android emulator command is available in this environment. The Cloud desktop inventory also contains no Android Studio/emulator.
-- The accepted Huawei static four-fish result is user-reported and remains the protected baseline. It does not qualify this candidate's transition fish or the new shell/volume shaders.
+## Evidence and gate state
 
-## Gate status
+The prior exact-head run for `1a7abe82621ec74812e4f47f6a6b7508077bc5be` was `48793486821` ([GitHub run](https://github.com/pan277942135/AI-Orb-Demo/actions/runs/48793486821)). Its decoded job log records **371 JVM tests, 2 failures, 1 skipped**. The two failures were the new per-pair junction assertion and the stale tube-side shader assertion addressed in this source refinement. The exact-head API36 session result was not a pass; its artifact exists as ID `16527263258` (101,473,871 bytes; SHA-256 `a7213c95e9f80fa04ef674cd570c7ec49689c7812afd09814937671015cb17a4`). Artifact extraction from this environment returned HTTP 403 twice, so the screenshot/recording contents remain unread. No Android frame verdict is inferred from the artifact's existence.
 
-| Gate | Status |
+| Gate | Current status |
 |---|---|
-| Main and frozen master identity | `PASS_SOURCE_AUDIT` |
-| Static four-fish renderer and mesh assets unchanged in candidate diff | `PASS_DIFF_AUDIT` |
-| Shared KF timeline and KF03 fish gate in CPU code | `IMPLEMENTED_NOT_BUILT` |
-| Energy and glyph volume mesh contracts | `IMPLEMENTED_NOT_BUILT` |
-| Focused unit tests | `NOT_RUN` — Gradle unavailable in environment |
-| Candidate Android build and ARM64 APK | `NOT_RUN` |
-| Six actual production frames and continuous 3200ms video | `NOT_RUN` |
-| API36 / real GPU | `NOT_RUN` |
-| Huawei CMS-AL20 transition visual QA | `DEVICE_VISUAL_QA_PENDING` |
+| Main/master/static-fish source identity | `PASS_SOURCE_AUDIT` |
+| Static four-fish renderer/resource diff | `PASS_DIFF_AUDIT` |
+| Shared 3200ms clock / KF03 fish hold | `IMPLEMENTED; prior unit coverage exists` |
+| Water-to-authored-stroke contact topology | `IMPLEMENTED IN SOURCE; exact-head tests pending` |
+| Crucian full-word alpha support after KF05 | `REMOVED IN SOURCE; exact-head tests pending` |
+| Candidate build and unit regression | `NOT_RUN FOR THIS REFINEMENT` |
+| API36 software GLES visual run | `NOT_ESTABLISHED` |
+| Readable production KF01–KF06 plus continuous video | `L2_VISUAL_BLOCKED` |
+| Real GPU / Huawei CMS-AL20 | `DEVICE_VISUAL_QA_PENDING` |
+| OrbGlyph SAF end-to-end on Huawei provider | `NOT_RUN` |
 
-The V3.1 acceptance contract remains unchanged. This audit is a traceable candidate checkpoint, not Goal completion or a high-fidelity visual pass.
+This audit is a traceable engineering checkpoint. The V3.1 acceptance contract, four-fish Huawei baseline and final user visual acceptance responsibility remain unchanged. Neither unit success nor APK assembly can complete the Goal.

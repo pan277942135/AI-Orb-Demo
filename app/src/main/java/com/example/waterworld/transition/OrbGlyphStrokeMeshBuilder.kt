@@ -23,6 +23,7 @@ internal object OrbGlyphStrokeMeshBuilder {
     private const val MIN_SAMPLES = 6
     private const val MAX_SAMPLES = 160
     private const val ENDPOINT_TOLERANCE_PX = 2.5f
+    private const val LIQUID_CONTACT_MARGIN_PX = 2f
     const val TUBE_SIDES = 8
     const val VERTICES_PER_RING = TUBE_SIDES + 1
     private const val DEPTH_RADIUS_SCALE = 0.36f
@@ -39,7 +40,19 @@ internal object OrbGlyphStrokeMeshBuilder {
         val formationEndMs: Float,
         val lengthPx: Float,
         val expandedShortStroke: Boolean,
+        val revealOriginT: Float,
+        val liquidContact: LiquidStrokeContact?,
+        val flowConnectedToLiquid: Boolean,
         val connectionNodes: List<StrokeConnection>,
+    )
+
+    /** Earliest authored water or cyan path point that reaches a glyph stroke tube. */
+    data class LiquidStrokeContact(
+        val streamId: String,
+        val pathT: Float,
+        val strokeT: Float,
+        val distancePx: Float,
+        val arrivalMs: Float,
     )
 
     /** A verified geometric junction between two authored strokes. */
@@ -57,6 +70,8 @@ internal object OrbGlyphStrokeMeshBuilder {
         val shortStrokeCount: Int,
         val totalVertices: Int,
         val totalIndices: Int,
+        val liquidContactCount: Int,
+        val flowConnectedStrokeCount: Int,
     ) {
         val meshCount: Int get() = meshes.size
     }
@@ -70,6 +85,7 @@ internal object OrbGlyphStrokeMeshBuilder {
         strokes: List<VisualGlyphStroke>,
         formationStartMs: Float,
         formationEndMs: Float,
+        liquidPaths: Collection<VisualEnergyPath> = emptyList(),
     ): StrokeMeshSet {
         require(strokes.isNotEmpty()) { "GLYPH_STROKE_SET_EMPTY" }
         val ordered = strokes.sortedBy { it.formationOrder }
@@ -77,16 +93,28 @@ internal object OrbGlyphStrokeMeshBuilder {
             "GLYPH_STROKE_FORMATION_ORDER_DUPLICATED"
         }
         val windows = formationWindows(ordered.size, formationStartMs, formationEndMs)
+        val connections = resolveStrokeConnections(ordered)
+        val liquidContacts = resolveLiquidContacts(ordered, liquidPaths, formationEndMs)
+        val revealPlan = resolveRevealOrigins(ordered, connections, liquidContacts)
         val meshes = ordered.mapIndexed { index, stroke ->
-            buildStroke(stroke, windows[index])
+            buildStroke(
+                stroke = stroke,
+                window = windows[index],
+                revealOriginT = revealPlan.origins.getValue(stroke.id),
+                liquidContact = liquidContacts[stroke.id],
+                flowConnectedToLiquid = stroke.id in revealPlan.flowConnectedStrokeIds,
+            ).copy(connectionNodes = connections.filter {
+                it.fromStrokeId == stroke.id || it.toStrokeId == stroke.id
+            })
         }
-        val connections = resolveConnections(meshes)
         return StrokeMeshSet(
             meshes = meshes,
             connections = connections,
             shortStrokeCount = ordered.count { it.authoredCenterlinePointCount in 1..2 },
             totalVertices = meshes.sumOf { it.vertexCount },
             totalIndices = meshes.sumOf { it.indexCount },
+            liquidContactCount = liquidContacts.size,
+            flowConnectedStrokeCount = revealPlan.flowConnectedStrokeIds.size,
         )
     }
 
@@ -102,7 +130,13 @@ internal object OrbGlyphStrokeMeshBuilder {
         }
     }
 
-    private fun buildStroke(stroke: VisualGlyphStroke, window: Pair<Float, Float>): StrokeMesh {
+    private fun buildStroke(
+        stroke: VisualGlyphStroke,
+        window: Pair<Float, Float>,
+        revealOriginT: Float,
+        liquidContact: LiquidStrokeContact?,
+        flowConnectedToLiquid: Boolean,
+    ): StrokeMesh {
         val rawPoints = stroke.centerlineScenePx
         val rawPointCount = rawPoints.size / 2
         require(rawPointCount >= 2) { "GLYPH_STROKE_CENTERLINE_INVALID:${stroke.id}" }
@@ -159,7 +193,7 @@ internal object OrbGlyphStrokeMeshBuilder {
                 vertices[offset + 5] = radialZ
                 vertices[offset + 6] = vertices[offset] / OrbGlyphVisualExecutionResources.CANVAS_SIZE
                 vertices[offset + 7] = vertices[offset + 1] / OrbGlyphVisualExecutionResources.CANVAS_SIZE
-                vertices[offset + 8] = t
+                vertices[offset + 8] = revealCoordinate(t, revealOriginT)
                 vertices[offset + 9] = halfWidth * 2f
                 vertices[offset + 10] = across
                 vertices[offset + 11] = stroke.formationOrder.toFloat()
@@ -195,8 +229,8 @@ internal object OrbGlyphStrokeMeshBuilder {
             vertices[offset + 10] = 0f
             vertices[offset + 11] = stroke.formationOrder.toFloat()
         }
-        writeCap(startCapVertex, firstX, firstY, -startTx, -startTy, 0f, vertices[9])
-        writeCap(endCapVertex, lastX, lastY, endTx, endTy, 1f, vertices[lastRing + 9])
+        writeCap(startCapVertex, firstX, firstY, -startTx, -startTy, revealCoordinate(0f, revealOriginT), vertices[9])
+        writeCap(endCapVertex, lastX, lastY, endTx, endTy, revealCoordinate(1f, revealOriginT), vertices[lastRing + 9])
         cursor = endCapVertex + 1
 
         val quadCount = sampleCount - 1
@@ -238,6 +272,9 @@ internal object OrbGlyphStrokeMeshBuilder {
             formationEndMs = window.second,
             lengthPx = length,
             expandedShortStroke = expanded,
+            revealOriginT = revealOriginT,
+            liquidContact = liquidContact,
+            flowConnectedToLiquid = flowConnectedToLiquid,
             connectionNodes = emptyList(),
         )
     }
@@ -309,9 +346,153 @@ internal object OrbGlyphStrokeMeshBuilder {
     }
 
     /**
-     * Derives real junctions between authored strokes: an endpoint of one stroke that lands on the
-     * centreline (or endpoint) of another within [ENDPOINT_TOLERANCE_PX]. This replaces the empty
-     * `connectionNodes` arrays in the frozen resource without editing it.
+     * Finds the nearest authored water/cyan tube that reaches each stroke's 3D tube envelope.
+     * Gold paths remain local highlights and cannot seed the main glyph formation.
+     */
+    fun resolveLiquidContacts(
+        strokes: List<VisualGlyphStroke>,
+        paths: Collection<VisualEnergyPath>,
+        latestContactMs: Float = Float.POSITIVE_INFINITY,
+    ): Map<String, LiquidStrokeContact> {
+        val liquidPaths = paths.asSequence()
+            .filter { it.streamId.startsWith("WATER_MAIN_") || it.streamId.startsWith("CYAN_WISP_") }
+            .sortedBy { it.streamId }
+            .toList()
+        if (liquidPaths.isEmpty()) return emptyMap()
+        val contacts = LinkedHashMap<String, LiquidStrokeContact>()
+        for (stroke in strokes.sortedBy { it.formationOrder }) {
+            val points = stroke.centerlineScenePx
+            val pointCount = points.size / 2
+            if (pointCount < 2) continue
+            val cumulative = FloatArray(pointCount)
+            for (index in 1 until pointCount) {
+                cumulative[index] = cumulative[index - 1] + hypot(
+                    points[index * 2] - points[(index - 1) * 2],
+                    points[index * 2 + 1] - points[(index - 1) * 2 + 1],
+                )
+            }
+            val strokeLength = cumulative.last().coerceAtLeast(1e-4f)
+            var best: LiquidStrokeContact? = null
+            for (path in liquidPaths) {
+                val pathCount = path.sampleCount
+                for (pathIndex in 0 until pathCount) {
+                    val pathT = pathIndex.toFloat() / (pathCount - 1).coerceAtLeast(1)
+                    val px = path.centerlinePx[pathIndex * 2]
+                    val py = path.centerlinePx[pathIndex * 2 + 1]
+                    val pathHalfWidth = path.sampleWidth(pathT) * 0.5f
+                    val arrivalMs = path.releaseStartMs + pathT * (path.releaseEndMs - path.releaseStartMs)
+                    if (arrivalMs > latestContactMs) continue
+                    for (segment in 0 until pointCount - 1) {
+                        val ax = points[segment * 2]
+                        val ay = points[segment * 2 + 1]
+                        val dx = points[(segment + 1) * 2] - ax
+                        val dy = points[(segment + 1) * 2 + 1] - ay
+                        val segmentLengthSquared = dx * dx + dy * dy
+                        val fraction = if (segmentLengthSquared <= 1e-8f) 0f else (
+                            ((px - ax) * dx + (py - ay) * dy) / segmentLengthSquared
+                        ).coerceIn(0f, 1f)
+                        val closestX = ax + dx * fraction
+                        val closestY = ay + dy * fraction
+                        val distance = hypot(px - closestX, py - closestY)
+                        val segmentLength = kotlin.math.sqrt(segmentLengthSquared)
+                        val strokeT = ((cumulative[segment] + segmentLength * fraction) / strokeLength)
+                            .coerceIn(0f, 1f)
+                        val strokeHalfWidth = sampleProfileAt(stroke.widthProfilePx, strokeT) * 0.5f
+                        val tubeReach = pathHalfWidth + strokeHalfWidth + LIQUID_CONTACT_MARGIN_PX
+                        if (distance <= tubeReach && (
+                                best == null || arrivalMs < best.arrivalMs ||
+                                    (arrivalMs == best.arrivalMs && distance < best.distancePx)
+                            )
+                        ) {
+                            best = LiquidStrokeContact(
+                                streamId = path.streamId,
+                                pathT = pathT,
+                                strokeT = strokeT,
+                                distancePx = distance,
+                                arrivalMs = arrivalMs,
+                            )
+                        }
+                    }
+                }
+            }
+            if (best != null) contacts[stroke.id] = best
+        }
+        return contacts
+    }
+
+    private data class RevealPlan(
+        val origins: Map<String, Float>,
+        val flowConnectedStrokeIds: Set<String>,
+    )
+
+    private fun resolveRevealOrigins(
+        strokes: List<VisualGlyphStroke>,
+        connections: List<StrokeConnection>,
+        liquidContacts: Map<String, LiquidStrokeContact>,
+    ): RevealPlan {
+        val origins = LinkedHashMap<String, Float>()
+        liquidContacts.forEach { (strokeId, contact) -> origins[strokeId] = contact.strokeT }
+        val flowConnected = LinkedHashSet<String>().apply { addAll(liquidContacts.keys) }
+
+        fun walk(seedIds: Collection<String>, propagateFlow: Boolean) {
+            val queue = java.util.ArrayDeque<String>()
+            seedIds.forEach(queue::addLast)
+            while (queue.isNotEmpty()) {
+                val current = queue.removeFirst()
+                connections.forEach { connection ->
+                    val nextId: String
+                    val nextIsStart: Boolean
+                    when (current) {
+                        connection.fromStrokeId -> {
+                            nextId = connection.toStrokeId
+                            nextIsStart = connection.toIsStart
+                        }
+                        connection.toStrokeId -> {
+                            nextId = connection.fromStrokeId
+                            nextIsStart = connection.fromIsStart
+                        }
+                        else -> return@forEach
+                    }
+                    if (nextId !in origins) {
+                        origins[nextId] = if (nextIsStart) 0f else 1f
+                        if (propagateFlow) flowConnected += nextId
+                        queue.addLast(nextId)
+                    }
+                }
+            }
+        }
+
+        walk(liquidContacts.keys, propagateFlow = true)
+        // Preserve the authored left-to-right drawing direction for any isolated path component
+        // that has no water/cyan contact in the frozen resource geometry.
+        strokes.sortedBy { it.formationOrder }.forEach { stroke ->
+            if (stroke.id !in origins) {
+                origins[stroke.id] = 0f
+                walk(listOf(stroke.id), propagateFlow = false)
+            }
+        }
+        return RevealPlan(origins, flowConnected)
+    }
+
+    private fun sampleProfileAt(values: FloatArray, normalizedT: Float): Float {
+        if (values.isEmpty()) return 0f
+        val position = normalizedT.coerceIn(0f, 1f) * (values.size - 1)
+        val first = position.toInt().coerceIn(0, values.lastIndex)
+        val second = (first + 1).coerceAtMost(values.lastIndex)
+        return values[first] + (values[second] - values[first]) * (position - first)
+    }
+
+    private fun revealCoordinate(normalizedT: Float, originT: Float): Float {
+        val t = normalizedT.coerceIn(0f, 1f)
+        val origin = originT.coerceIn(0f, 1f)
+        if (origin <= 0.001f) return t
+        if (origin >= 0.999f) return 1f - t
+        return (kotlin.math.abs(t - origin) / max(origin, 1f - origin)).coerceIn(0f, 1f)
+    }
+
+    /**
+     * Resolves actual authored endpoint joins between strokes. The returned edge list is also used
+     * to propagate flow entry through connected glyph strokes, not just for reporting.
      */
     fun resolveConnections(meshes: List<StrokeMesh>): List<StrokeConnection> {
         val endpoints = meshes.map { mesh ->
@@ -323,12 +504,26 @@ internal object OrbGlyphStrokeMeshBuilder {
             Endpoint(mesh.strokeId, true, mesh.vertices[first], mesh.vertices[first + 1]) to
                 Endpoint(mesh.strokeId, false, mesh.vertices[last], mesh.vertices[last + 1])
         }
+        return resolveEndpointConnections(endpoints)
+    }
+
+    private fun resolveStrokeConnections(strokes: List<VisualGlyphStroke>): List<StrokeConnection> =
+        resolveEndpointConnections(strokes.map { stroke ->
+            val points = stroke.centerlineScenePx
+            val last = points.size - 2
+            Endpoint(stroke.id, true, points[0], points[1]) to
+                Endpoint(stroke.id, false, points[last], points[last + 1])
+        })
+
+    private fun resolveEndpointConnections(
+        endpoints: List<Pair<Endpoint, Endpoint>>,
+    ): List<StrokeConnection> {
         val connections = ArrayList<StrokeConnection>()
-        endpoints.forEachIndexed { index, (start, end) ->
-            listOf(start, end).forEach { endpoint ->
-                endpoints.forEachIndexed { otherIndex, (otherStart, otherEnd) ->
-                    if (otherIndex == index) return@forEachIndexed
-                    listOf(otherStart, otherEnd).forEach { other ->
+        for (index in endpoints.indices) {
+            for (endpoint in listOf(endpoints[index].first, endpoints[index].second)) {
+                for (otherIndex in endpoints.indices) {
+                    if (otherIndex == index) continue
+                    for (other in listOf(endpoints[otherIndex].first, endpoints[otherIndex].second)) {
                         val gap = hypot(endpoint.x - other.x, endpoint.y - other.y)
                         if (gap <= ENDPOINT_TOLERANCE_PX) {
                             connections += StrokeConnection(
@@ -343,10 +538,13 @@ internal object OrbGlyphStrokeMeshBuilder {
                 }
             }
         }
-        return connections.distinctBy {
-            listOf(it.fromStrokeId, it.toStrokeId).sorted().joinToString("|") +
-                "|" + listOf(it.fromIsStart, it.toIsStart).sorted().joinToString(",")
-        }.sortedWith(compareBy({ it.fromStrokeId }, { it.toStrokeId }))
+        // Runtime diagnostics and the liquid-formation graph use one representative join per
+        // stroke pair. Keep the closest endpoint match so a second near-coincident endpoint does
+        // not create duplicate graph edges for the same authored strokes.
+        return connections
+            .sortedWith(compareBy<StrokeConnection>({ it.gapPx }, { it.fromStrokeId }, { it.toStrokeId }))
+            .distinctBy { listOf(it.fromStrokeId, it.toStrokeId).sorted().joinToString("|") }
+            .sortedWith(compareBy({ it.fromStrokeId }, { it.toStrokeId }))
     }
 
     private data class Endpoint(val strokeId: String, val isStart: Boolean, val x: Float, val y: Float)

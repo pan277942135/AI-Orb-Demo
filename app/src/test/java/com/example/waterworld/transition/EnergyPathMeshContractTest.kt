@@ -185,6 +185,13 @@ class EnergyPathMeshContractTest {
         assertEquals(1f, OrbGlyphLiquidTimeline.shellDeformationProgress(960f), 0f)
         assertTrue(OrbGlyphLiquidTimeline.shellOpacity(960f) > 0f)
         assertEquals(0f, OrbGlyphLiquidTimeline.shellOpacity(2560f), 0f)
+        // The authored crucian stroke mesh owns the glyph through KF06; do not Alpha-fade the
+        // complete text mask over its forming and crystal-settling phases.
+        assertEquals(0f, OrbGlyphLiquidTimeline.finalMaterialSupportOpacity(2560f, true), 0f)
+        assertEquals(0f, OrbGlyphLiquidTimeline.finalMaterialSupportOpacity(3200f, true), 0f)
+        // Other fish species keep their existing dynamic-name fallback until volumetric paths exist.
+        assertEquals(OrbGlyphLiquidTimeline.FINAL_MATERIAL_SUPPORT_OPACITY,
+            OrbGlyphLiquidTimeline.finalMaterialSupportOpacity(2560f, false), 0f)
     }
 
     @Test

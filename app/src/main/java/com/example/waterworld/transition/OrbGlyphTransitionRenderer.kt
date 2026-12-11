@@ -678,10 +678,14 @@ internal class OrbGlyphTransitionRenderer {
                         check(objectDissolveRenderer.hasUploadedCurveLut) { "PREWARM_OBJECT_CURVE_LUT_UPLOAD_FAILED" }
                         // P0-3: build the 43 stroke meshes inside the prewarm budget so the click never
                         // pays for calligraphy geometry construction.
+                        val visualResourcesForStrokes = checkNotNull(request.visualExecutionResources) {
+                            "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING"
+                        }
                         val preparedStrokes = strokeMeshRenderer.prepareGeometry(
-                            request.visualExecutionResources.requireForCrucian(),
-                            request.visualExecutionResources.crucianStrokeFormationStartMs,
-                            request.visualExecutionResources.crucianStrokeFormationEndMs,
+                            visualResourcesForStrokes.requireForCrucian(),
+                            visualResourcesForStrokes.crucianStrokeFormationStartMs,
+                            visualResourcesForStrokes.crucianStrokeFormationEndMs,
+                            visualResourcesForStrokes.pathsById.values,
                         )
                         check(preparedStrokes == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT) {
                             "PREWARM_GLYPH_STROKE_GEOMETRY_COUNT:$preparedStrokes"
@@ -1800,6 +1804,7 @@ internal class OrbGlyphTransitionRenderer {
                                         resources.requireForCrucian(),
                                         resources.crucianStrokeFormationStartMs,
                                         resources.crucianStrokeFormationEndMs,
+                                        resources.pathsById.values,
                                     )
                                     check(strokeMeshRenderer.hasUploadedMeshes) { "GLYPH_STROKE_MESH_UPLOAD_FAILED" }
                                 }
@@ -2057,10 +2062,7 @@ internal class OrbGlyphTransitionRenderer {
         finalGlyphRenderer.releaseAttemptResources()
     }
 
-    /**
-     * Stroke opacity ramp: strokes are fully opaque while forming and settle slightly as the final
-     * crystal text takes over, so the finished 「鲫鱼」 keeps the text as the visual subject.
-     */
+    /** Stroke bodies stay the glyph silhouette through the terminal frame and gain crystal light. */
     private fun strokeOpacity(frame: OrbGlyphTransitionController.FrameParams): Float {
         val elapsed = frame.elapsedMs
         if (elapsed < STROKE_OPACITY_START_MS) return 0f
@@ -2113,9 +2115,10 @@ internal class OrbGlyphTransitionRenderer {
                 sphereRadiusPx = opt.sphereOuterRadiusPx,
                 environmentTextureId = environment,
             )
-            if ((frame.elapsedMs >= 1210f || frame.glyphCompletionProgress > 0.001f) &&
-                activeRequest?.species?.speciesKey == CRUCIAN_CARP_SPECIES_KEY
-            ) {
+            val authoredStrokeMeshOwnsGlyph = activeRequest?.species?.speciesKey == CRUCIAN_CARP_SPECIES_KEY
+            val authoredStrokeDrawn = authoredStrokeMeshOwnsGlyph &&
+                (frame.elapsedMs >= 1210f || frame.glyphCompletionProgress > 0.001f)
+            if (authoredStrokeDrawn) {
                 // The stroke mesh has a real shallow 3D cross-section. A depth buffer is local to
                 // this overlay only; clearing it leaves the already-composited scene colour intact.
                 GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT)
@@ -2135,7 +2138,10 @@ internal class OrbGlyphTransitionRenderer {
                 GLES30.glDisable(GLES30.GL_DEPTH_TEST)
                 GLES30.glDepthMask(false)
             }
-            val materialSupportOpacity = OrbGlyphLiquidTimeline.finalMaterialSupportOpacity(frame.elapsedMs)
+            val materialSupportOpacity = OrbGlyphLiquidTimeline.finalMaterialSupportOpacity(
+                elapsedMs = frame.elapsedMs,
+                authoredStrokeMeshOwnsGlyph = authoredStrokeMeshOwnsGlyph,
+            )
             if (materialSupportOpacity > 0f) {
                 finalGlyphRenderer.draw(
                     fullscreenVao = fullscreenVao,
@@ -2158,8 +2164,23 @@ internal class OrbGlyphTransitionRenderer {
                         "environmentTextureId" to environment,
                         "destinationTextureId" to pool.finalTarget.texture,
                         "feedbackAssertionPassed" to true,
-                        "overlayDrawOrder" to listOf("PARTICLE_ACCENTS", "DEFORMING_ORB_SHELL", "VOLUMETRIC_WATER_FLOWS", "CRYSTAL_STROKES", "FINAL_GLYPH_SUPPORT"),
-                        "glyphDrawn" to (frame.elapsedMs >= OrbGlyphTransitionController.KeyframeId.KF05.timeMs),
+                        "overlayDrawOrder" to buildList {
+                            add("PARTICLE_ACCENTS")
+                            add("DEFORMING_ORB_SHELL")
+                            add("VOLUMETRIC_WATER_FLOWS")
+                            if (authoredStrokeMeshOwnsGlyph) add("CRYSTAL_STROKES")
+                            else if (materialSupportOpacity > 0f) add("GENERIC_DYNAMIC_GLYPH")
+                        },
+                        "glyphDrawn" to (
+                            authoredStrokeDrawn || materialSupportOpacity > 0f
+                        ),
+                        "strokeMeshDrawn" to authoredStrokeDrawn,
+                        "strokeMeshCount" to strokeMeshRenderer.uploadedStrokeCount,
+                        "strokeConnectionCount" to strokeMeshRenderer.strokeConnectionCount,
+                        "liquidContactCount" to strokeMeshRenderer.liquidContactCount,
+                        "flowConnectedStrokeCount" to strokeMeshRenderer.flowConnectedStrokeCount,
+                        "strokeMeshTubeSides" to OrbGlyphStrokeMeshBuilder.TUBE_SIDES,
+                        "liquidStrokeFormation" to strokeMeshRenderer.liquidFormationSnapshot(),
                         "crystalMaterialActive" to finalGlyphRenderer.isCrucianMaterialActive,
                         "sourceGroupCount" to energyStreamRenderer.uploadedStreamCount,
                         "liquidShellProgress" to energyStreamRenderer.shellDeformationProgress(frame.elapsedMs),

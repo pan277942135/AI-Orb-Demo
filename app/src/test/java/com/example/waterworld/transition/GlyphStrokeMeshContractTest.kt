@@ -32,6 +32,7 @@ class GlyphStrokeMeshContractTest {
             resources.requireForCrucian(),
             resources.crucianStrokeFormationStartMs,
             resources.crucianStrokeFormationEndMs,
+            resources.pathsById.values,
         )
     }
 
@@ -197,9 +198,21 @@ class GlyphStrokeMeshContractTest {
         val set = meshSet()
         assertNotNull(set.connections)
         assertTrue("at least one junction expected", set.connections.isNotEmpty())
+        assertTrue("authored water/cyan paths must contact stroke tubes", set.liquidContactCount >= 12)
+        assertTrue("contacts must propagate through the authored stroke graph", set.flowConnectedStrokeCount >= 35)
         set.connections.forEach { connection ->
             assertTrue("gap ${connection.gapPx}", connection.gapPx <= 2.5f)
             assertTrue(connection.fromStrokeId != connection.toStrokeId)
+        }
+        set.meshes.forEach { mesh ->
+            assertEquals(
+                "${mesh.strokeId} retains every actual graph edge",
+                set.connections.count { it.fromStrokeId == mesh.strokeId || it.toStrokeId == mesh.strokeId },
+                mesh.connectionNodes.size,
+            )
+            if (mesh.liquidContact != null) {
+                assertEquals(mesh.liquidContact.strokeT, mesh.revealOriginT, 0f)
+            }
         }
         // Connection list must be de-duplicated per stroke pair.
         val pairs = set.connections.map { listOf(it.fromStrokeId, it.toStrokeId).sorted().joinToString("|") }
@@ -254,8 +267,27 @@ class GlyphStrokeMeshContractTest {
         assertTrue(fragment.contains("smoothstep(uStrokeProgress - 0.02, uStrokeProgress + 0.02, vAlongT)"))
         assertTrue(fragment.contains("if (revealEdge >= 0.999) discard"))
         // Real geometry implies a per-vertex side coordinate, not a texture pop-in.
-        assertTrue(fragment.contains("1.0 - smoothstep(0.86, 1.0, abs(vSide))"))
+        assertTrue(fragment.contains("float sideFace = 1.0 - smoothstep(0.86, 1.0, abs(vSide));"))
+        assertTrue(fragment.contains("interior *= mix(0.68, 1.0, sideFace);"))
         assertFalse(fragment.contains("uStrokeProgressTex"))
+    }
+
+    @Test
+    fun waterAndCyanContactsBecomePerStrokeRevealOrigins() {
+        val set = meshSet()
+        val contacted = set.meshes.filter { it.liquidContact != null }
+        assertTrue("at least twelve authored strokes physically meet liquid tubes", contacted.size >= 12)
+        contacted.forEach { mesh ->
+            val contact = requireNotNull(mesh.liquidContact)
+            assertTrue(contact.streamId.startsWith("WATER_MAIN_") || contact.streamId.startsWith("CYAN_WISP_"))
+            assertTrue(contact.pathT in 0f..1f)
+            assertTrue(contact.strokeT in 0f..1f)
+            assertTrue(contact.distancePx >= 0f)
+            assertTrue(contact.arrivalMs in 0f..OrbGlyphLiquidTimeline.KF06_MS)
+            assertEquals(contact.strokeT, mesh.revealOriginT, 0f)
+        }
+        // Their endpoints continue through the authored join graph on the same controller clock.
+        assertTrue(set.flowConnectedStrokeCount >= 35)
     }
 
     @Test
