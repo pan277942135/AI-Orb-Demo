@@ -82,6 +82,32 @@ jobs:
             --tests "com.example.waterworld.OrbGlyphEvidenceExporterRobolectricTest" \
             --tests "com.example.waterworld.OrbGlyphTransitionContractTest" :app:lintDebug \
             --no-daemon --console=plain 2>&1 | tee artifacts/p0-v2.0/logs/ci-filtered-tests-and-lint.log
+      - name: Print focused test failures when validation fails
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          reports = sorted(Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          failures = 0
+          for report in reports:
+              root = ET.parse(report).getroot()
+              for case in root.iter('testcase'):
+                  for node in list(case.findall('failure')) + list(case.findall('error')):
+                      failures += 1
+                      print(
+                          f"TEST_FAILURE suite={root.attrib.get('name', report.stem)} "
+                          f"class={case.attrib.get('classname', '')} test={case.attrib.get('name', '')} "
+                          f"type={node.attrib.get('type', '')} message={node.attrib.get('message', '')}"
+                      )
+                      stack = (node.text or '').strip()
+                      print(stack[-24000:] if stack else 'TEST_FAILURE_STACKTRACE_MISSING')
+          if not reports:
+              print('TEST_FAILURE_REPORTS_MISSING')
+          elif failures == 0:
+              print('TEST_FAILURES_NOT_FOUND_IN_XML')
+          PY
       - name: Verify merged Debug manifest, packaged APK internals, record Exact-HEAD SHA256 and bundle Evidence ZIPs
         run: |
           python - <<'PY'
