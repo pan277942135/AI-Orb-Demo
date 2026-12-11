@@ -1,0 +1,143 @@
+name: Four Fish Static Capture Artifact Review
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Completed endpoint-capture run containing the full artifact
+        required: true
+        type: string
+        default: '48737934416'
+      source_artifact_name:
+        description: Exact uploaded artifact name
+        required: true
+        type: string
+        default: fourfish-static-endpoints-66e3b98ff92418ef22a4aaf9b7718136a61b2a3e
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  compact-and-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout review helper
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install image analysis dependency
+        run: python -m pip install --disable-pip-version-check Pillow
+
+      - name: Download completed endpoint artifact on GitHub runner
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.source_artifact_name }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/fourfish-source
+
+      - name: Analyze real endpoint captures and package readable evidence
+        env:
+          SOURCE_DIR: ${{ runner.temp }}/fourfish-source
+          COMPACT_DIR: ${{ github.workspace }}/fourfish-compact
+          ANALYZER_LOG: ${{ runner.temp }}/fourfish-analyzer.log
+        run: |
+          set -euo pipefail
+          python tools/fourfish/analyze_static_endpoints.py "$SOURCE_DIR" > "$ANALYZER_LOG"
+          sed -n '/FOURFISH_PIXEL_COMPARISON_BEGIN/,/FOURFISH_PIXEL_COMPARISON_END/p' "$ANALYZER_LOG"
+          sed -n '/FOURFISH_REVIEW_JPEG_BASE64_BEGIN/,/FOURFISH_REVIEW_JPEG_BASE64_END/p' "$ANALYZER_LOG"
+          mkdir -p "$COMPACT_DIR"
+          python3 - "$SOURCE_DIR" "$COMPACT_DIR" <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import shutil
+          import sys
+
+          source = pathlib.Path(sys.argv[1])
+          compact = pathlib.Path(sys.argv[2])
+          selected = [
+              "source/endpoints.txt",
+              "build/debug-signing-certificate.txt",
+              "build/good-build-result.txt",
+              "build/bad-build-result.txt",
+              "build/good-apk-sha256.txt",
+              "build/bad-apk-sha256.txt",
+              "emulator/kvm-preflight.log",
+              "endpoint-summary.json",
+              "pixel-comparison.json",
+              "fish_good_bad_review.jpg",
+          ]
+          run_names = (
+              "known_good_run_1", "known_good_run_2",
+              "known_bad_run_1", "known_bad_run_2",
+          )
+          for run_name in run_names:
+              selected.extend([
+                  f"{run_name}/capture-result.json",
+                  f"{run_name}/capture/capture.json",
+                  f"{run_name}/instrumentation.log",
+                  f"{run_name}/instrumentation-exit.txt",
+                  f"{run_name}/display-size.txt",
+                  f"{run_name}/display-density.txt",
+                  f"{run_name}/device-fingerprint.txt",
+              ])
+              selected.extend(
+                  f"{run_name}/capture/{path.name}"
+                  for path in sorted((source / run_name / "capture").glob("*.png"))
+              )
+          copied = []
+          for relative in selected:
+              original = source / relative
+              if not original.is_file():
+                  continue
+              destination = compact / relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(original, destination)
+              data = destination.read_bytes()
+              copied.append({
+                  "path": relative,
+                  "bytes": len(data),
+                  "sha256": hashlib.sha256(data).hexdigest(),
+              })
+          (compact / "COMPACT_EVIDENCE_MANIFEST.json").write_text(
+              json.dumps({
+                  "sourceRunId": "${{ inputs.source_run_id }}",
+                  "sourceArtifactName": "${{ inputs.source_artifact_name }}",
+                  "entries": copied,
+              }, indent=2) + "\n"
+          )
+          readme = (
+              "# Four Fish Static Endpoint Evidence\n\n"
+              "Contains API36 swangle production-renderer endpoint captures, PNG hashes, "
+              "per-fish FISH-pass metrics, and a Good/Bad contact sheet. Metrics are "
+              "descriptive only; they do not automatically decide visual quality. The full "
+              "source artifact remains preserved in its original run.\n"
+          )
+          (compact / "README.md").write_text(readme)
+          print(f"COMPACT_EVIDENCE_FILES={len(copied)}")
+          print(f"COMPACT_EVIDENCE_BYTES={sum(entry['bytes'] for entry in copied)}")
+          PY
+          (cd "$COMPACT_DIR" && zip -qr "$GITHUB_WORKSPACE/fourfish-static-compact-evidence.zip" .)
+          sha256sum "$GITHUB_WORKSPACE/fourfish-static-compact-evidence.zip"
+          stat -c 'COMPACT_ZIP_BYTES=%s' "$GITHUB_WORKSPACE/fourfish-static-compact-evidence.zip"
+
+      - name: Upload compact visual evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourfish-static-compact-review-${{ inputs.source_run_id }}
+          path: |
+            fourfish-static-compact-evidence.zip
+            fourfish-compact/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
