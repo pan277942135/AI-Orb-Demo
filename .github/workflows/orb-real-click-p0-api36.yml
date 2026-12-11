@@ -288,19 +288,19 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Require the exact-head API36 visual result
+      - name: Require the selected exact-head API36 gate
         if: always()
         run: |
           set -euo pipefail
           test "${{ steps.build.outcome }}" = success
           test -s "p0-01-evidence/api36/${{ inputs.test_round }}/session_result.json"
-          python3 "p0-01-evidence/api36/${{ inputs.test_round }}/session_result.json" p0-01-evidence/api36-session-exit.txt <<'PY'
+          python3 - "p0-01-evidence/api36/${{ inputs.test_round }}/session_result.json" p0-01-evidence/api36-session-exit.txt <<'PY'
           import json, pathlib, sys
           result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
           unit = json.loads(pathlib.Path("p0-01-evidence/tests/unit/unit-test-summary.json").read_text(encoding="utf-8"))
           session = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
           if "exit_code=0" not in session or result.get("pass") is not True:
-              raise SystemExit("ORB_REAL_CLICK_DISSOLVE_PASS_NOT_ESTABLISHED")
+              raise SystemExit("API36_SELECTED_PRODUCTION_GATE_NOT_ESTABLISHED")
           if unit.get("result") != "PASS" or unit.get("fullGradleExitCode") != 0:
               raise SystemExit("EXACT_HEAD_FULL_GRADLE_OR_UNIT_TEST_GATE_FAILED")
           print("API36_SELECTED_PRODUCTION_GATE_PASS")
