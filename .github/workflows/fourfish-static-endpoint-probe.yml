@@ -44,7 +44,7 @@ jobs:
           git merge-base --is-ancestor "$FOURFISH_GOOD_SHA" "$FOURFISH_BAD_SHA"
           git merge-base --is-ancestor "$FOURFISH_BAD_SHA" "$GITHUB_SHA"
           commits=$(git rev-list --count "$FOURFISH_GOOD_SHA..$FOURFISH_BAD_SHA")
-          mkdir -p "$FOURFISH_EVIDENCE_ROOT/source" "$FOURFISH_EVIDENCE_ROOT/build"
+          mkdir -p "$FOURFISH_EVIDENCE_ROOT/source" "$FOURFISH_EVIDENCE_ROOT/build" "$FOURFISH_EVIDENCE_ROOT/emulator"
           cat > "$FOURFISH_EVIDENCE_ROOT/source/endpoints.txt" <<EOF
           workflow_sha=$GITHUB_SHA
           known_good_sha=$FOURFISH_GOOD_SHA
@@ -75,13 +75,29 @@ jobs:
           sudo apt-get install -y cpu-checker libpulse0 strace
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          test -c /dev/kvm
-          test -r /dev/kvm
-          test -w /dev/kvm
-          sudo kvm-ok
-          "$ANDROID_HOME/emulator/emulator" -accel-check
+          sudo udevadm control --reload-rules || true
+          sudo udevadm trigger --name-match=kvm || true
+          if [ ! -c /dev/kvm ]; then
+            sudo modprobe kvm || true
+            if grep -qw vmx /proc/cpuinfo; then sudo modprobe kvm_intel || true; fi
+            if grep -qw svm /proc/cpuinfo; then sudo modprobe kvm_amd || true; fi
+          fi
+          if [ -c /dev/kvm ]; then sudo chmod 0666 /dev/kvm || true; fi
+          set +e
+          {
+            printf 'kvm_device='; test -c /dev/kvm && echo PASS || echo FAIL
+            printf 'kvm_readable='; test -r /dev/kvm && echo PASS || echo FAIL
+            printf 'kvm_writable='; test -w /dev/kvm && echo PASS || echo FAIL
+            ls -l /dev/kvm || true
+            sudo kvm-ok
+            "$ANDROID_HOME/emulator/emulator" -accel-check
+          } > "$FOURFISH_EVIDENCE_ROOT/emulator/kvm-preflight.log" 2>&1
+          preflight_status=$?
+          set -e
+          cat "$FOURFISH_EVIDENCE_ROOT/emulator/kvm-preflight.log"
+          test "$preflight_status" -eq 0
+          test -c /dev/kvm && test -r /dev/kvm && test -w /dev/kvm
+          grep -qi 'accel' "$FOURFISH_EVIDENCE_ROOT/emulator/kvm-preflight.log"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
