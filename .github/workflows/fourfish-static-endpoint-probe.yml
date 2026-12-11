@@ -108,8 +108,21 @@ jobs:
           mkdir -p "$FOURFISH_ROOT"
           git worktree add --detach "$FOURFISH_ROOT/good" "$FOURFISH_GOOD_SHA"
           git worktree add --detach "$FOURFISH_ROOT/bad" "$FOURFISH_BAD_SHA"
+          # The app's debug signing config points at rootDir/debug.keystore, which is
+          # intentionally ignored and therefore absent from detached historical worktrees.
+          # Use one throwaway key for both endpoint builds so installation uses the same signer.
+          keytool -genkeypair -noprompt \
+            -keystore "$FOURFISH_ROOT/fourfish-debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+          keytool -list -v -keystore "$FOURFISH_ROOT/fourfish-debug.keystore" \
+            -storepass android -alias androiddebugkey \
+            | grep -E 'Alias name:|SHA256:' \
+            > "$FOURFISH_EVIDENCE_ROOT/build/debug-signing-certificate.txt"
           for label in good bad; do
             dir="$FOURFISH_ROOT/$label"
+            cp "$FOURFISH_ROOT/fourfish-debug.keystore" "$dir/debug.keystore"
             mkdir -p "$dir/app/src/androidTest/java/com/example/waterworld"
             cp app/src/androidTest/java/com/example/waterworld/FourFishStaticRenderCaptureTest.kt \
               "$dir/app/src/androidTest/java/com/example/waterworld/"
