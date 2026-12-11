@@ -109,7 +109,9 @@ jobs:
             printf 'exit_code=%s\nsource_sha=%s\n' "$status" "$sha" \
               > "$FOURFISH_EVIDENCE_ROOT/build/$label-build-result.txt"
             if [ "$status" -ne 0 ]; then
-              tail -n 100 "$FOURFISH_EVIDENCE_ROOT/build/$label-gradle.log"
+              grep -n -E '(^e: |^error:|^FAILURE:|What went wrong|Execution failed for task|^> Task .* FAILED|Unresolved reference|Could not resolve|Could not determine)' \
+                "$FOURFISH_EVIDENCE_ROOT/build/$label-gradle.log" | tail -n 100 || true
+              tail -n 160 "$FOURFISH_EVIDENCE_ROOT/build/$label-gradle.log"
               exit "$status"
             fi
             cp "$dir/app/build/outputs/apk/debug/app-debug.apk" "$FOURFISH_EVIDENCE_ROOT/build/$label-app.apk"
