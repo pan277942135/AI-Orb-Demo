@@ -81,7 +81,7 @@ class FourFishStaticRenderCaptureTest {
 
                         val metadata = JSONObject()
                             .put("schema", "fourfish-static-production-capture/1.0")
-                            .put("sourceSha", instrumentation.arguments.getString("sourceSha") ?: "NOT_PROVIDED")
+                            .put("sourceSha", InstrumentationRegistry.getArguments().getString("sourceSha") ?: "NOT_PROVIDED")
                             .put("packageName", context.packageName)
                             .put("versionName", context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "UNKNOWN")
                             .put("deviceManufacturer", Build.MANUFACTURER)
