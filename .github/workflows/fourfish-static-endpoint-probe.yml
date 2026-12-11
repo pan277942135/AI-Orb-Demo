@@ -1,0 +1,145 @@
+name: Four Fish Static Production Renderer Endpoint Probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      good_sha:
+        description: Known-good Main history endpoint
+        required: true
+        type: string
+        default: 75929bff405e68c19a19151dae1bc1631638bb33
+      bad_sha:
+        description: Known-bad Main history endpoint
+        required: true
+        type: string
+        default: fcfea236784d7c80750fe4d7ea4897f40743a158
+
+permissions:
+  contents: read
+
+jobs:
+  static-renderer-endpoints:
+    name: Same API36 swangle build and production capture at both endpoints
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      FOURFISH_GOOD_SHA: ${{ inputs.good_sha }}
+      FOURFISH_BAD_SHA: ${{ inputs.bad_sha }}
+      FOURFISH_ROOT: ${{ runner.temp }}/fourfish-endpoint-worktrees
+      FOURFISH_EVIDENCE_ROOT: ${{ github.workspace }}/fourfish-evidence
+
+    steps:
+      - name: Checkout diagnostics from Main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Verify source and endpoint history
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git cat-file -e "$FOURFISH_GOOD_SHA^{commit}"
+          git cat-file -e "$FOURFISH_BAD_SHA^{commit}"
+          git merge-base --is-ancestor "$FOURFISH_GOOD_SHA" "$FOURFISH_BAD_SHA"
+          git merge-base --is-ancestor "$FOURFISH_BAD_SHA" "$GITHUB_SHA"
+          commits=$(git rev-list --count "$FOURFISH_GOOD_SHA..$FOURFISH_BAD_SHA")
+          mkdir -p "$FOURFISH_EVIDENCE_ROOT/source" "$FOURFISH_EVIDENCE_ROOT/build"
+          cat > "$FOURFISH_EVIDENCE_ROOT/source/endpoints.txt" <<EOF
+          workflow_sha=$GITHUB_SHA
+          known_good_sha=$FOURFISH_GOOD_SHA
+          known_bad_sha=$FOURFISH_BAD_SHA
+          commits_between=$commits
+          EOF
+          test "$commits" = 97
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up API36 emulator and build tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;36.0.0 platforms;android-36 emulator system-images;android-36;google_apis;x86_64'
+          log-accepted-android-sdk-licenses: false
+
+      - name: Prepare hosted KVM
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y cpu-checker libpulse0 strace
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          test -r /dev/kvm
+          test -w /dev/kvm
+          sudo kvm-ok
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build identical capture test at known-good and known-bad commits
+        run: |
+          set -euo pipefail
+          mkdir -p "$FOURFISH_ROOT"
+          git worktree add --detach "$FOURFISH_ROOT/good" "$FOURFISH_GOOD_SHA"
+          git worktree add --detach "$FOURFISH_ROOT/bad" "$FOURFISH_BAD_SHA"
+          for label in good bad; do
+            dir="$FOURFISH_ROOT/$label"
+            mkdir -p "$dir/app/src/androidTest/java/com/example/waterworld"
+            cp app/src/androidTest/java/com/example/waterworld/FourFishStaticRenderCaptureTest.kt \
+              "$dir/app/src/androidTest/java/com/example/waterworld/"
+            sha="$FOURFISH_GOOD_SHA"
+            test "$label" != bad || sha="$FOURFISH_BAD_SHA"
+            set +e
+            (
+              cd "$dir"
+              GITHUB_SHA="$sha" ./gradlew :app:assembleDebug :app:assembleAndroidTest --stacktrace
+            ) > "$FOURFISH_EVIDENCE_ROOT/build/$label-gradle.log" 2>&1
+            status=$?
+            set -e
+            printf 'exit_code=%s\nsource_sha=%s\n' "$status" "$sha" \
+              > "$FOURFISH_EVIDENCE_ROOT/build/$label-build-result.txt"
+            if [ "$status" -ne 0 ]; then
+              tail -n 100 "$FOURFISH_EVIDENCE_ROOT/build/$label-gradle.log"
+              exit "$status"
+            fi
+            cp "$dir/app/build/outputs/apk/debug/app-debug.apk" "$FOURFISH_EVIDENCE_ROOT/build/$label-app.apk"
+            cp "$dir/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" \
+              "$FOURFISH_EVIDENCE_ROOT/build/$label-androidTest.apk"
+            sha256sum "$FOURFISH_EVIDENCE_ROOT/build/$label-app.apk" \
+              "$FOURFISH_EVIDENCE_ROOT/build/$label-androidTest.apk" \
+              > "$FOURFISH_EVIDENCE_ROOT/build/$label-apk-sha256.txt"
+          done
+
+      - name: Capture both endpoints through the production GLES renderer
+        env:
+          FOURFISH_GOOD_APK: ${{ github.workspace }}/fourfish-evidence/build/good-app.apk
+          FOURFISH_GOOD_TEST_APK: ${{ github.workspace }}/fourfish-evidence/build/good-androidTest.apk
+          FOURFISH_BAD_APK: ${{ github.workspace }}/fourfish-evidence/build/bad-app.apk
+          FOURFISH_BAD_TEST_APK: ${{ github.workspace }}/fourfish-evidence/build/bad-androidTest.apk
+        run: |
+          set -euo pipefail
+          python3 tools/tab3_transition/api36_emulator_session.py \
+            --gpu-renderer swangle \
+            --avd-name fourfish-static-api36 \
+            --evidence-dir "$FOURFISH_EVIDENCE_ROOT/emulator-session" \
+            --session-id "fourfish-endpoints-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --boot-timeout-seconds 600 \
+            --workload-timeout-seconds 1500 -- \
+            bash tools/fourfish/capture_static_endpoints.sh
+
+      - name: Upload compact endpoint capture evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourfish-static-endpoints-${{ github.sha }}
+          path: fourfish-evidence/
+          if-no-files-found: error
+          retention-days: 30
