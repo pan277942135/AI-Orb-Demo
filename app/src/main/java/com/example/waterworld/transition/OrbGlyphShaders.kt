@@ -153,6 +153,7 @@ internal object OrbGlyphShaders {
         uniform float uShellRadius;
         uniform float uShellProgress;
         uniform float uShellOpacity;
+        uniform vec2 uShellBridgeOffset;
         out float vPathT;
         out float vFlowFront;
         out float vSide;
@@ -172,16 +173,21 @@ internal object OrbGlyphShaders {
                 vec2 local = aPosition.xy;
                 float angle = atan(local.y, local.x);
                 float time = uElapsedMs / 1000.0;
+                float localRadius = clamp(length(local), 0.0, 1.0);
                 float surfaceWave = sin(angle * 3.0 + time * 2.15) * 0.072 +
-                    sin(angle * 7.0 - time * 1.55) * 0.024;
+                    sin(angle * 7.0 - time * 1.55) * 0.024 +
+                    sin(localRadius * 17.0 - time * 5.0) * 0.018;
                 float radial = 1.0 + uShellProgress * surfaceWave;
                 vec2 shaped = local * radial;
                 shaped.x *= 1.0 + uShellProgress * 0.46;
                 shaped.y *= 1.0 - uShellProgress * 0.28;
-                float localRadius = clamp(length(local), 0.0, 1.0);
-                float dome = sqrt(max(0.0, 1.0 - localRadius * localRadius));
+                float dome = clamp(aPosition.z, 0.0, 1.0);
+                float peelBand = smoothstep(0.42, 0.98, localRadius) * uShellProgress;
+                vec2 tangent = normalize(vec2(-local.y, local.x) + vec2(0.00001));
+                shaped += tangent * sin(localRadius * 8.0 + time * 2.4) * peelBand * 0.045;
                 float depth = dome * mix(0.38, 0.105, uShellProgress) +
-                    sin(angle * 4.0 + time * 2.8) * uShellProgress * 0.055 * localRadius;
+                    sin(angle * 4.0 + time * 2.8) * uShellProgress * 0.055 * localRadius +
+                    peelBand * (0.12 + 0.04 * sin(time * 3.0 + angle * 2.0));
                 vec2 screenPx = uShellCenter + shaped * uShellRadius;
                 screenPx.y -= depth * uShellRadius * 0.14;
                 gl_Position = vec4(
@@ -193,8 +199,7 @@ internal object OrbGlyphShaders {
                 vShellLocal = local;
                 vScreenUv = screenPx / uCanvas;
                 vShellOpacity = uShellOpacity;
-                vShellNormal = normalize(vec3(-local.x * (0.52 + uShellProgress * 0.28),
-                    -local.y * (0.52 + uShellProgress * 0.28), dome + 0.12));
+                vShellNormal = normalize(vec3(local.x, local.y, dome + 0.08));
                 vPathT = 0.0;
                 vFlowFront = 0.0;
                 vSide = 0.0;
@@ -210,6 +215,13 @@ internal object OrbGlyphShaders {
             // Spatial motion: the spine breathes in depth and twists laterally along the ribbon,
             // so the stream occupies a real 3D volume instead of a flat z = 0 quad strip.
             vec3 pos = aPosition;
+            // The first ring is attached to the live Orb seam. The per-attempt bridge vector is
+            // zero for non-fish streams and tapers continuously to the unchanged glyph endpoint.
+            float sourceWeight = 1.0 - clamp(aUv.y, 0.0, 1.0);
+            sourceWeight *= sourceWeight;
+            pos.xy += uShellBridgeOffset * sourceWeight;
+            float membraneFlare = (1.0 - smoothstep(0.0, 0.14, aUv.y)) * length(uShellBridgeOffset) * 0.018;
+            pos += aNormal * membraneFlare;
             pos.z += sin(aPhase * 6.2831853 + time * 2.7 + aUv.y * 9.0) * 1.6 + uDepthLayer * 2.0;
             pos += binormal * sin(time * 1.9 + aPhase * 12.566 + aUv.y * 4.0) * 0.9;
             float depth = clamp((pos.z + uDepthLayer * 4.0) / max(uDepthRange * 8.0, 1.0), 0.0, 1.0);
@@ -256,8 +268,12 @@ internal object OrbGlyphShaders {
                 float radius = length(vShellLocal);
                 if (radius > 1.0 || vShellOpacity <= 0.001) discard;
                 float shellAngle = atan(vShellLocal.y, vShellLocal.x);
-                float openingHalfAngle = uShellProgress * 0.82;
-                float openingDistance = abs(atan(sin(shellAngle), cos(shellAngle)));
+                // The four authored fish paths meet the Orb on its left perimeter. Open that
+                // seam so the first water rings share the membrane boundary instead of pointing
+                // away from it as the previous right-facing slit did.
+                float seamCenter = 3.34;
+                float openingHalfAngle = uShellProgress * 0.98;
+                float openingDistance = abs(atan(sin(shellAngle - seamCenter), cos(shellAngle - seamCenter)));
                 if (uShellProgress > 0.08 && radius > 0.28 && openingDistance < openingHalfAngle) discard;
                 vec3 normal = normalize(vShellNormal);
                 float edge = smoothstep(0.58, 1.0, radius);

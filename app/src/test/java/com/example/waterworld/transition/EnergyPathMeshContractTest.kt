@@ -164,7 +164,7 @@ class EnergyPathMeshContractTest {
     }
 
     @Test
-    fun shellSurfaceIsAnIndexedDiscAndUsesTheFrozenTimeline() {
+    fun shellSurfaceIsAnIndexedHemisphereAndUsesTheFrozenTimeline() {
         val resources = resources()
         val reference = OrbGlyphEnergyMeshBuilder.accentStream(resources.unboundAccentPaths.single())
         val mesh = OrbGlyphEnergyStreamRenderer().buildShellSurface(reference)
@@ -179,12 +179,18 @@ class EnergyPathMeshContractTest {
             assertTrue("shell unit-disc x", x in -1f..1f)
             assertTrue("shell unit-disc y", y in -1f..1f)
             assertTrue("shell unit-disc radius", x * x + y * y <= 1.0001f)
+            val z = mesh.vertices[vertex * stride + 2]
+            assertTrue("shell stores analytic hemisphere height", z in 0f..1f)
+            assertEquals("hemisphere lies on unit sphere", 1f, x * x + y * y + z * z, 0.0002f)
         }
+        assertEquals("front pole has real depth", 1f, mesh.vertices[2], 0f)
         assertEquals(0f, OrbGlyphLiquidTimeline.shellOpacity(0f), 0f)
         assertTrue(OrbGlyphLiquidTimeline.shellOpacity(320f) > 0f)
         assertEquals(1f, OrbGlyphLiquidTimeline.shellDeformationProgress(960f), 0f)
         assertTrue(OrbGlyphLiquidTimeline.shellOpacity(960f) > 0f)
         assertEquals(0f, OrbGlyphLiquidTimeline.shellOpacity(2560f), 0f)
+        assertEquals(0f, OrbGlyphLiquidTimeline.shellConnectionProgress(320f), 0f)
+        assertEquals(1f, OrbGlyphLiquidTimeline.shellConnectionProgress(960f), 0f)
         // The authored crucian stroke mesh owns the glyph through KF06; do not Alpha-fade the
         // complete text mask over its forming and crystal-settling phases.
         assertEquals(0f, OrbGlyphLiquidTimeline.finalMaterialSupportOpacity(2560f, true), 0f)
@@ -192,6 +198,34 @@ class EnergyPathMeshContractTest {
         // Other fish species keep their existing dynamic-name fallback until volumetric paths exist.
         assertEquals(OrbGlyphLiquidTimeline.FINAL_MATERIAL_SUPPORT_OPACITY,
             OrbGlyphLiquidTimeline.finalMaterialSupportOpacity(2560f, false), 0f)
+    }
+
+    @Test
+    fun fishFlowBridgeTerminatesOnTheSharedShellSeam() {
+        val centerX = 626.5f
+        val centerY = 596.3f
+        val radius = 422.3f
+        val sourceX = 235f
+        val sourceY = 690f
+        val offset = OrbGlyphLiquidTimeline.shellBridgeOffset(
+            sourceX, sourceY, centerX, centerY, radius, progress = 1f,
+        )
+        val bridgedX = sourceX + offset[0]
+        val bridgedY = sourceY + offset[1]
+        val dx = sourceX - centerX
+        val dy = sourceY - centerY
+        val d = kotlin.math.hypot(dx, dy)
+        val seamRadius = radius * 0.96f / kotlin.math.sqrt(
+            (dx / d) * (dx / d) / (1.46f * 1.46f) +
+                (dy / d) * (dy / d) / (0.72f * 0.72f),
+        )
+        assertEquals(seamRadius, kotlin.math.hypot(bridgedX - centerX, bridgedY - centerY), 0.001f)
+        assertEquals(0f, OrbGlyphLiquidTimeline.shellBridgeOffset(
+            sourceX, sourceY, centerX, centerY, radius, progress = 0f,
+        ).sum(), 0f)
+        assertEquals(0f, OrbGlyphLiquidTimeline.shellBridgeOffset(
+            sourceX, sourceY, centerX, centerY, 0f, progress = 1f,
+        ).sum(), 0f)
     }
 
     @Test

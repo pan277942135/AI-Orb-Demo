@@ -57,6 +57,11 @@ internal class OrbGlyphEnergyStreamRenderer {
     private var accentStreams: List<TransitionEnergyStream> = emptyList()
     private var shellFirstIndex = 0
     private var shellIndexCount = 0
+    private val shellBridgeOffsetScratch = FloatArray(2)
+    var lastShellBridgeSourceCount: Int = 0
+        private set
+    var lastShellBridgeMaxOffsetPx: Float = 0f
+        private set
 
     /**
      * True when the complete production draw set is uploaded: 38 source-bound instances + 1 accent
@@ -100,7 +105,7 @@ internal class OrbGlyphEnergyStreamRenderer {
         val required = listOf(
             "uCanvas", "uElapsedMs", "uFrontStartMs", "uFrontEndMs", "uPhaseOpacity", "uFlowOpacity",
             "uDepthRange", "uDepthLayer", "uRenderMode", "uShellCenter", "uShellRadius",
-            "uShellProgress", "uShellOpacity", "uEnvironmentTex",
+            "uShellProgress", "uShellOpacity", "uShellBridgeOffset", "uEnvironmentTex",
         )
         val samplerBindings = mapOf("uEnvironmentTex" to ENVIRONMENT_TEXTURE_UNIT)
         val prepared = program ?: OrbGlyphShaders.compileProgram(
@@ -214,7 +219,7 @@ internal class OrbGlyphEnergyStreamRenderer {
     }
 
     fun draw(canvasSize: Float, targetRect: OrbGlyphParticleData.TargetRect, elapsedMs: Float) {
-        drawStreams(canvasSize, elapsedMs)
+        drawStreams(canvasSize, elapsedMs, 0f, 0f, 0f)
     }
 
     /** One frame-clock entry for the deforming Orb shell and its spatial water-flow surfaces. */
@@ -248,10 +253,16 @@ internal class OrbGlyphEnergyStreamRenderer {
         )
         GLES30.glBindVertexArray(0)
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0)
-        drawStreams(canvasSize, elapsedMs)
+        drawStreams(canvasSize, elapsedMs, sphereCenterX, sphereCenterY, sphereRadiusPx)
     }
 
-    private fun drawStreams(canvasSize: Float, elapsedMs: Float) {
+    private fun drawStreams(
+        canvasSize: Float,
+        elapsedMs: Float,
+        sphereCenterX: Float,
+        sphereCenterY: Float,
+        sphereRadiusPx: Float,
+    ) {
         if (instances.isEmpty() || uploadedIndices == 0) return
         val shader = checkNotNull(program)
         shader.use()
@@ -261,12 +272,38 @@ internal class OrbGlyphEnergyStreamRenderer {
         GLES30.glUniform1i(shader.uniform("uRenderMode"), 0)
         GLES30.glBindVertexArray(vaoId)
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, iboId)
+        lastShellBridgeSourceCount = 0
+        lastShellBridgeMaxOffsetPx = 0f
         instances.sortedBy { if (it.isAccent) 1 else 0 }.forEach { instance ->
             val stream = instance.stream
             val fishStream = OrbGlyphLiquidTimeline.isFishSource(stream.sourceObjectId, stream.sourceGroupId)
             val flowWindow = OrbGlyphLiquidTimeline.flowWindow(fishStream, stream.frontStartMs, stream.frontEndMs)
+            if (fishStream) {
+                OrbGlyphLiquidTimeline.fillShellBridgeOffset(
+                    sourceX = stream.sourcePositionX,
+                    sourceY = stream.sourcePositionY,
+                    shellCenterX = sphereCenterX,
+                    shellCenterY = sphereCenterY,
+                    shellRadius = sphereRadiusPx,
+                    progress = OrbGlyphLiquidTimeline.shellConnectionProgress(elapsedMs),
+                    output = shellBridgeOffsetScratch,
+                )
+            } else {
+                shellBridgeOffsetScratch[0] = 0f
+                shellBridgeOffsetScratch[1] = 0f
+            }
+            val bridgeLength = kotlin.math.hypot(
+                shellBridgeOffsetScratch[0].toDouble(), shellBridgeOffsetScratch[1].toDouble(),
+            ).toFloat()
+            if (fishStream && bridgeLength > 0.01f) {
+                lastShellBridgeSourceCount++
+                lastShellBridgeMaxOffsetPx = max(lastShellBridgeMaxOffsetPx, bridgeLength)
+            }
             val frontStartMs = flowWindow.first
             val frontEndMs = flowWindow.second
+            GLES30.glUniform2f(
+                shader.uniform("uShellBridgeOffset"), shellBridgeOffsetScratch[0], shellBridgeOffsetScratch[1],
+            )
             GLES30.glUniform1f(shader.uniform("uFrontStartMs"), frontStartMs)
             GLES30.glUniform1f(shader.uniform("uFrontEndMs"), frontEndMs)
             GLES30.glUniform1f(
@@ -291,7 +328,9 @@ internal class OrbGlyphEnergyStreamRenderer {
             val offset = cursor * FLOATS_PER_VERTEX
             vertices[offset] = x
             vertices[offset + 1] = y
-            vertices[offset + 2] = 0f
+            // The ring topology projects a true unit hemisphere; the vertex shader consumes its
+            // analytic spherical height/normal instead of reconstructing a dome over a flat disk.
+            vertices[offset + 2] = kotlin.math.sqrt(max(0f, 1f - x * x - y * y))
             vertices[offset + 3] = 1f
             vertices[offset + 4] = 0f
             vertices[offset + 5] = 0f

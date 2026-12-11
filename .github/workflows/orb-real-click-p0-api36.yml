@@ -137,7 +137,7 @@ jobs:
             cp -a app/build/test-results/testDebugUnitTest/. p0-01-evidence/tests/unit/junit/
           fi
           python3 - "$GITHUB_SHA" "$gradle_status" <<'PY'
-          import hashlib, json, pathlib, subprocess, sys
+          import hashlib, json, pathlib, re, subprocess, sys, zipfile
           revision = sys.argv[1]
           gradle_status = int(sys.argv[2])
           root = pathlib.Path("p0-01-evidence/delivery")
@@ -147,7 +147,16 @@ jobs:
           rows = {}
           for name in ("AI-Orb-Demo-Orb-Click-P0-debug.apk", "AI-Orb-Demo-Orb-Click-P0-androidTest.apk"):
               path = root / name
-              rows[name] = {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size}
+              with zipfile.ZipFile(path) as apk:
+                  abis = sorted({match.group(1) for item in apk.namelist()
+                                 if (match := re.match(r"lib/([^/]+)/[^/]+\.so$", item))})
+              rows[name] = {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size, "abis": abis}
+          badging = (root / "apk-badging.txt").read_text(encoding="utf-8")
+          package_match = re.search(r"^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'", badging, re.M)
+          if not package_match:
+              raise SystemExit("APK_PACKAGE_METADATA_MISSING")
+          if "arm64-v8a" not in rows["AI-Orb-Demo-Orb-Click-P0-debug.apk"]["abis"]:
+              raise SystemExit("ARM64_APK_ABI_MISSING")
           certificates = {}
           for name, report in (("debug", "apksigner-verify.txt"), ("androidTest", "androidtest-apksigner-verify.txt")):
               text = (root / report).read_text(encoding="utf-8")
@@ -155,7 +164,8 @@ jobs:
               certificates[name] = next((line.split(marker, 1)[1].strip() for line in text.splitlines() if marker in line), None)
           build = {"schema":"orb-real-click-p0-build-identity/1.0", "buildRevision":revision,
                    "branch":"main", "builtAtUtc":__import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
-                   "artifacts":rows, "signerCertificateSha256":certificates}
+                   "packageName":package_match.group(1), "versionCode":package_match.group(2),
+                   "versionName":package_match.group(3), "artifacts":rows, "signerCertificateSha256":certificates}
           (root / "BUILD_IDENTITY.json").write_text(json.dumps(build, indent=2) + "\n", encoding="utf-8")
           (root / "APK_SHA256").write_text(f"{rows['AI-Orb-Demo-Orb-Click-P0-debug.apk']['sha256']}  AI-Orb-Demo-Orb-Click-P0-debug.apk\n", encoding="utf-8")
           (root / "ANDROIDTEST_APK_SHA256").write_text(f"{rows['AI-Orb-Demo-Orb-Click-P0-androidTest.apk']['sha256']}  AI-Orb-Demo-Orb-Click-P0-androidTest.apk\n", encoding="utf-8")
@@ -278,6 +288,14 @@ jobs:
           PY
           (cd p0-01-evidence && zip -qr FINAL_EVIDENCE.zip . -x FINAL_EVIDENCE.zip)
           sha256sum p0-01-evidence/FINAL_EVIDENCE.zip > p0-01-evidence/FINAL_EVIDENCE.zip.sha256
+
+      - name: Pack small reviewable frames and per-attempt records
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 tools/tab3_transition/create_orb_round_review_bundle.py \
+            --evidence p0-01-evidence \
+            --round "${{ inputs.test_round }}"
 
       - name: Upload APKs, runtime evidence, screenshots, and recording
         if: always()

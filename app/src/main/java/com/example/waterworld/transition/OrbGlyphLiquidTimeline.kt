@@ -55,9 +55,64 @@ internal object OrbGlyphLiquidTimeline {
     fun shellDeformationProgress(elapsedMs: Float): Float =
         OrbGlyphTransitionController.smoothstep(0f, KF03_MS, elapsedMs)
 
+    /**
+     * Extends a fish-bound liquid path to the same spherical boundary used by the Orb membrane.
+     * The sign is intentional: anchors inside the shell extend outward, while anchors outside
+     * settle inward to the seam. A zero radius disables the bridge for non-shell callers.
+     */
+    fun shellBridgeOffset(
+        sourceX: Float,
+        sourceY: Float,
+        shellCenterX: Float,
+        shellCenterY: Float,
+        shellRadius: Float,
+        progress: Float,
+    ): FloatArray = FloatArray(2).also { output ->
+        fillShellBridgeOffset(
+            sourceX, sourceY, shellCenterX, shellCenterY, shellRadius, progress, output,
+        )
+    }
+
+    fun fillShellBridgeOffset(
+        sourceX: Float,
+        sourceY: Float,
+        shellCenterX: Float,
+        shellCenterY: Float,
+        shellRadius: Float,
+        progress: Float,
+        output: FloatArray,
+    ) {
+        require(output.size >= 2) { "SHELL_BRIDGE_OUTPUT_TOO_SMALL:${output.size}" }
+        output[0] = 0f
+        output[1] = 0f
+        if (shellRadius <= 0f || progress <= 0f) return
+        val dx = sourceX - shellCenterX
+        val dy = sourceY - shellCenterY
+        val distance = kotlin.math.hypot(dx, dy)
+        if (distance <= 1e-4f) return
+        val p = progress.coerceIn(0f, 1f)
+        // Match the same horizontal stretch and vertical compression applied to the shell mesh.
+        val scaleX = 1f + SHELL_X_STRETCH * p
+        val scaleY = 1f - SHELL_Y_COMPRESSION * p
+        val dirX = dx / distance
+        val dirY = dy / distance
+        val ellipseScale = kotlin.math.sqrt(dirX * dirX / (scaleX * scaleX) + dirY * dirY / (scaleY * scaleY))
+        val seamDistance = shellRadius * SHELL_FLOW_SEAM_RADIUS / ellipseScale
+        val extension = (seamDistance - distance) * p
+        output[0] = dirX * extension
+        output[1] = dirY * extension
+    }
+
+    fun shellConnectionProgress(elapsedMs: Float): Float =
+        OrbGlyphTransitionController.smoothstep(320f, KF03_MS, elapsedMs)
+
     fun shellOpacity(elapsedMs: Float): Float =
         OrbGlyphTransitionController.smoothstep(0f, 320f, elapsedMs) *
             (1f - OrbGlyphTransitionController.smoothstep(KF03_MS, KF05_MS, elapsedMs)) * 0.70f
+
+    private const val SHELL_FLOW_SEAM_RADIUS = 0.96f
+    private const val SHELL_X_STRETCH = 0.46f
+    private const val SHELL_Y_COMPRESSION = 0.28f
 
     /**
      * The authored crucian tube meshes own that glyph silhouette from first reveal to KF06, so a
