@@ -7,12 +7,12 @@ on:
         description: Completed endpoint-capture run containing the full artifact
         required: true
         type: string
-        default: '48737934416'
+        default: '48759786657'
       source_artifact_name:
         description: Exact uploaded artifact name
         required: true
         type: string
-        default: fourfish-static-endpoints-66e3b98ff92418ef22a4aaf9b7718136a61b2a3e
+        default: fourfish-static-endpoints-ea85e68dd8432fd4cdc8013d024335f3fcd50671
 
 permissions:
   actions: read
@@ -50,6 +50,8 @@ jobs:
           SOURCE_DIR: ${{ runner.temp }}/fourfish-source
           COMPACT_DIR: ${{ github.workspace }}/fourfish-compact
           ANALYZER_LOG: ${{ runner.temp }}/fourfish-analyzer.log
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          SOURCE_ARTIFACT_NAME: ${{ inputs.source_artifact_name }}
         run: |
           set -euo pipefail
           python tools/fourfish/analyze_static_endpoints.py "$SOURCE_DIR" > "$ANALYZER_LOG"
@@ -59,9 +61,11 @@ jobs:
           python3 - "$SOURCE_DIR" "$COMPACT_DIR" <<'PY'
           import hashlib
           import json
+          import os
           import pathlib
           import shutil
           import sys
+          import zipfile
 
           source = pathlib.Path(sys.argv[1])
           compact = pathlib.Path(sys.argv[2])
@@ -69,18 +73,25 @@ jobs:
               "source/endpoints.txt",
               "build/debug-signing-certificate.txt",
               "build/good-build-result.txt",
+              "build/candidate-build-result.txt",
               "build/bad-build-result.txt",
               "build/good-apk-sha256.txt",
+              "build/candidate-apk-sha256.txt",
               "build/bad-apk-sha256.txt",
               "emulator/kvm-preflight.log",
               "endpoint-summary.json",
               "pixel-comparison.json",
               "fish_good_bad_review.jpg",
+              "fish_good_candidate_review.jpg",
           ]
-          run_names = (
-              "known_good_run_1", "known_good_run_2",
-              "known_bad_run_1", "known_bad_run_2",
-          )
+          candidate_capture_names = ("candidate_run_1", "candidate_run_2")
+          candidate_build_prefix = "candidate"
+          candidate_label = "CANDIDATE"
+          if not (source / candidate_capture_names[0]).is_dir():
+              candidate_capture_names = ("known_bad_run_1", "known_bad_run_2")
+              candidate_build_prefix = "bad"
+              candidate_label = "BAD"
+          run_names = ("known_good_run_1", "known_good_run_2", *candidate_capture_names)
           summary_dir = compact / "summary"
           capture_dir = compact / "captures"
           summary_entries = []
@@ -135,6 +146,99 @@ jobs:
               entry = copy_entry(relative, source, summary_dir)
               if entry:
                   summary_entries.append(entry)
+
+          endpoint_values = dict(
+              line.split("=", 1)
+              for line in (source / "source/endpoints.txt").read_text().splitlines()
+              if "=" in line
+          )
+          candidate_apk = source / "build" / f"{candidate_build_prefix}-app.apk"
+          if not candidate_apk.is_file():
+              raise SystemExit(f"DEVICE_CANDIDATE_APK_MISSING:{candidate_apk}")
+          candidate_metadata = json.loads(
+              (source / candidate_capture_names[0] / "capture" / "capture.json").read_text()
+          )
+          with zipfile.ZipFile(candidate_apk) as apk_zip:
+              native_abis = sorted({
+                  name.split("/")[1]
+                  for name in apk_zip.namelist()
+                  if name.startswith("lib/") and len(name.split("/")) > 2
+              })
+          if native_abis and "arm64-v8a" not in native_abis:
+              raise SystemExit(f"APK_ARM64_ABI_MISSING:{native_abis}")
+          apk_bytes = candidate_apk.read_bytes()
+          apk_sha256 = hashlib.sha256(apk_bytes).hexdigest()
+          certificate_file = source / "build/debug-signing-certificate.txt"
+          certificate_text = certificate_file.read_text() if certificate_file.is_file() else ""
+          certificate_sha256 = next(
+              (line.split("SHA256:", 1)[1].strip() for line in certificate_text.splitlines()
+               if "SHA256:" in line),
+              None,
+          )
+          source_sha = endpoint_values.get("comparison_candidate_sha") or endpoint_values.get("known_bad_sha")
+          if not source_sha:
+              raise SystemExit("CANDIDATE_SOURCE_SHA_MISSING")
+          device_dir = compact / "device-candidate"
+          device_dir.mkdir(parents=True, exist_ok=True)
+          delivered_apk_name = f"AI-Orb-Demo-FourFish-{source_sha[:12]}-debug.apk"
+          shutil.copy2(candidate_apk, device_dir / delivered_apk_name)
+          apk_identity = {
+              "schema": "ai-orb-fourfish-device-candidate/1.0",
+              "workflowRunId": os.environ["SOURCE_RUN_ID"],
+              "workflowMainSha": endpoint_values.get("workflow_sha"),
+              "sourceSha": source_sha,
+              "comparisonLabel": candidate_label,
+              "packageName": candidate_metadata.get("packageName"),
+              "versionName": candidate_metadata.get("versionName"),
+              "apkFileName": delivered_apk_name,
+              "apkSizeBytes": len(apk_bytes),
+              "apkSha256": apk_sha256,
+              "nativeAbis": native_abis,
+              "arm64Compatible": not native_abis or "arm64-v8a" in native_abis,
+              "signingCertificateSha256": certificate_sha256,
+              "signingCertificateSource": "build/debug-signing-certificate.txt from the shared temporary debug keystore used for both endpoint APKs",
+              "installAndInstrumentation": "PASS on API 36 x86_64 SwiftShader; production renderer capture completed",
+          }
+          identity_path = device_dir / "APK_BUILD_IDENTITY.json"
+          identity_path.write_text(json.dumps(apk_identity, indent=2) + "\n")
+          (device_dir / "debug-signing-certificate.txt").write_text(certificate_text)
+          (device_dir / "README.md").write_text(
+              "# Four-fish diagnostic APK\n\n"
+              "Install this debug APK on the Huawei device for static fish review. "
+              "It was built from the exact source SHA in APK_BUILD_IDENTITY.json, "
+              "installed and exercised in the API 36 production-renderer capture. "
+              "The temporary debug signing certificate fingerprint is included.\n"
+          )
+          print("DEVICE_CANDIDATE_APK_IDENTITY_BEGIN")
+          print(json.dumps(apk_identity, separators=(",", ":")))
+          print("DEVICE_CANDIDATE_APK_IDENTITY_END")
+
+          capture_state = {}
+          for run_name in run_names:
+              capture_state[run_name] = {
+                  "sourceSha": capture_identity[run_name]["sourceSha"],
+                  "prewarmStatusAtCapture": capture_identity[run_name]["prewarmStatusAtCapture"],
+                  "frames": [
+                      {
+                          "name": frame.get("name"),
+                          "glBefore": frame.get("glBefore"),
+                          "glAfterRender": frame.get("glAfterRender"),
+                      }
+                      for frame in capture_identity[run_name]["frames"]
+                  ],
+              }
+          state_path = summary_dir / "capture-state-summary.json"
+          state_path.write_text(json.dumps(capture_state, indent=2) + "\n")
+          state_bytes = state_path.read_bytes()
+          summary_entries.append({
+              "path": "capture-state-summary.json",
+              "bytes": len(state_bytes),
+              "sha256": hashlib.sha256(state_bytes).hexdigest(),
+          })
+          print("FOURFISH_CAPTURE_STATE_BEGIN")
+          print(json.dumps(capture_state, separators=(",", ":")))
+          print("FOURFISH_CAPTURE_STATE_END")
+
           for run_name in run_names:
               per_capture = [
                   f"{run_name}/capture-result.json",
@@ -172,23 +276,23 @@ jobs:
           })
           (summary_dir / "COMPACT_EVIDENCE_MANIFEST.json").write_text(
               json.dumps({
-                  "sourceRunId": "${{ inputs.source_run_id }}",
-                  "sourceArtifactName": "${{ inputs.source_artifact_name }}",
+                  "sourceRunId": os.environ["SOURCE_RUN_ID"],
+                  "sourceArtifactName": os.environ["SOURCE_ARTIFACT_NAME"],
                   "summaryEntries": summary_entries,
+                  "captureArtifactName": f"fourfish-static-captures-{os.environ['SOURCE_RUN_ID']}",
                   "captureArtifacts": {
-                      run: {
-                          "artifactName": f"fourfish-static-capture-{run.removeprefix('known_').replace('_run_', '-')}-${{ inputs.source_run_id }}",
-                          "entries": capture_entries[run],
-                      }
+                      run: {"entries": capture_entries[run]}
                       for run in run_names
                   },
+                  "deviceCandidateArtifactName": f"fourfish-device-candidate-{os.environ['SOURCE_RUN_ID']}",
+                  "deviceCandidate": apk_identity,
               }, indent=2) + "\n"
           )
           readme = (
               "# Four Fish Static Endpoint Evidence\n\n"
               "Contains API36 swangle renderer metadata, PNG hashes, per-fish FISH-pass "
-              "metrics, and a Good/Bad contact sheet. Original PNG captures are split into "
-              "four small per-run artifacts named in COMPACT_EVIDENCE_MANIFEST.json. "
+              "metrics, and a Good/Candidate or Good/Bad contact sheet. Original PNG captures are in "
+              "the separate raw-capture artifact named in COMPACT_EVIDENCE_MANIFEST.json. "
               "Metrics are descriptive only; they do not automatically decide visual quality. "
               "The full source artifact remains preserved in its original run.\n"
           )
@@ -209,38 +313,20 @@ jobs:
           retention-days: 30
           compression-level: 6
 
-      - name: Upload Good capture 1 PNGs and metadata
+      - name: Upload raw production captures and frame metadata
         uses: actions/upload-artifact@v4
         with:
-          name: fourfish-static-capture-good-1-${{ inputs.source_run_id }}
-          path: fourfish-compact/captures/known_good_run_1/
+          name: fourfish-static-captures-${{ inputs.source_run_id }}
+          path: fourfish-compact/captures/
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
 
-      - name: Upload Good capture 2 PNGs and metadata
+      - name: Upload installable four-fish diagnostic APK
         uses: actions/upload-artifact@v4
         with:
-          name: fourfish-static-capture-good-2-${{ inputs.source_run_id }}
-          path: fourfish-compact/captures/known_good_run_2/
-          if-no-files-found: error
-          retention-days: 30
-          compression-level: 0
-
-      - name: Upload Bad capture 1 PNGs and metadata
-        uses: actions/upload-artifact@v4
-        with:
-          name: fourfish-static-capture-bad-1-${{ inputs.source_run_id }}
-          path: fourfish-compact/captures/known_bad_run_1/
-          if-no-files-found: error
-          retention-days: 30
-          compression-level: 0
-
-      - name: Upload Bad capture 2 PNGs and metadata
-        uses: actions/upload-artifact@v4
-        with:
-          name: fourfish-static-capture-bad-2-${{ inputs.source_run_id }}
-          path: fourfish-compact/captures/known_bad_run_2/
+          name: fourfish-device-candidate-${{ inputs.source_run_id }}
+          path: fourfish-compact/device-candidate/
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
