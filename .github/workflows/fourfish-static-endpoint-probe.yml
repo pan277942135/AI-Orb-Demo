@@ -25,7 +25,6 @@ jobs:
     env:
       FOURFISH_GOOD_SHA: ${{ inputs.good_sha }}
       FOURFISH_BAD_SHA: ${{ inputs.bad_sha }}
-      FOURFISH_ROOT: ${{ runner.temp }}/fourfish-endpoint-worktrees
       FOURFISH_EVIDENCE_ROOT: ${{ github.workspace }}/fourfish-evidence
 
     steps:
@@ -53,6 +52,9 @@ jobs:
           commits_between=$commits
           EOF
           test "$commits" = 97
+
+      - name: Set isolated worktree path
+        run: echo "FOURFISH_ROOT=$RUNNER_TEMP/fourfish-endpoint-worktrees" >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
