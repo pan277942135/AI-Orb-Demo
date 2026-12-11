@@ -245,6 +245,7 @@ class R14RealCaptureEvidenceReplayTest {
                                 height = glyph.height,
                                 coverageStatus = glyph.glyphCoverageStatus,
                                 fontSha256ByName = glyph.glyphFontSha256,
+                                glyphMaskIdentitySha256 = glyph.identitySha256(),
                             )
                             assertTrue(
                                 "${species.speciesKey}/$seedIndex ReadyBundle CPU contract",

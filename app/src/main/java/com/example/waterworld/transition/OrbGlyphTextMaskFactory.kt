@@ -46,6 +46,72 @@ internal object OrbGlyphTextMaskFactory {
         val targetSamples: FloatArray get() = glyphFillSamples
         val sampleCount: Int get() = glyphFillSamples.size / 2
 
+        /** Stable content identity for the exact mask and derived geometry staged for one attempt. */
+        fun identitySha256(): String {
+            check(!bitmap.isRecycled) { "GLYPH_MASK_IDENTITY_BITMAP_RECYCLED" }
+            require(width > 0 && height > 0 && bitmap.width == width && bitmap.height == height) {
+                "GLYPH_MASK_IDENTITY_DIMENSIONS_INVALID"
+            }
+            require(glyphAlphaMask.size == width * height && glyphSdf.size == width * height) {
+                "GLYPH_MASK_IDENTITY_PIXEL_ARRAY_INVALID"
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+
+            fun updateInt(value: Int) {
+                digest.update(ByteBuffer.allocate(4).putInt(value).array())
+            }
+
+            fun updateBytes(value: ByteArray) {
+                updateInt(value.size)
+                digest.update(value)
+            }
+
+            fun updateText(value: String) = updateBytes(value.toByteArray(Charsets.UTF_8))
+            fun updateFloat(value: Float) = updateInt(value.toRawBits())
+
+            fun updateFloats(values: FloatArray) {
+                val buffer = ByteBuffer.allocate(values.size * 4).order(ByteOrder.LITTLE_ENDIAN)
+                values.forEach { buffer.putFloat(it) }
+                updateBytes(buffer.array())
+            }
+
+            fun updateStringMap(values: Map<String, String>) {
+                updateInt(values.size)
+                values.toSortedMap().forEach { (key, value) ->
+                    updateText(key)
+                    updateText(value)
+                }
+            }
+
+            updateText("orb-glyph-mask-identity/1")
+            updateInt(width)
+            updateInt(height)
+            updateInt(bitmap.rowBytes)
+            updateText(bitmap.config?.name ?: "UNKNOWN")
+            updateInt(glyphBounds.left)
+            updateInt(glyphBounds.top)
+            updateInt(glyphBounds.right)
+            updateInt(glyphBounds.bottom)
+            updateFloat(aspectRatio)
+            updateFloat(glyphStrokeWidth)
+            updateText(glyphCoverageStatus)
+
+            val bitmapPixels = ByteBuffer.allocate(bitmap.rowBytes * bitmap.height)
+            bitmap.copyPixelsToBuffer(bitmapPixels)
+            updateBytes(bitmapPixels.array())
+            updateBytes(glyphAlphaMask)
+            updateBytes(glyphSdf)
+            updateInt(if (glyphStrokeProgress == null) 0 else 1)
+            glyphStrokeProgress?.let(::updateBytes)
+            updateFloats(glyphSkeletonSamples)
+            updateFloats(glyphFillSamples)
+            updateStringMap(glyphFontMapping)
+            updateStringMap(glyphFontSha256)
+            updateStringMap(glyphCodepoints)
+
+            return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        }
+
         fun recycle() {
             if (!bitmap.isRecycled) bitmap.recycle()
         }

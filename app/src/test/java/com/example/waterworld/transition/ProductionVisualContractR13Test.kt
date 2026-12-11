@@ -81,6 +81,7 @@ class ProductionVisualContractR13Test {
                     height = glyph.height,
                     coverageStatus = glyph.glyphCoverageStatus,
                     fontSha256ByName = glyph.glyphFontSha256,
+                    glyphMaskIdentitySha256 = glyph.identitySha256(),
                 )
                 assertTrue(
                     "${species.speciesKey}: ReadyBundle CPU payload",

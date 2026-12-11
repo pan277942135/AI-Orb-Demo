@@ -31,6 +31,7 @@ internal class OrbGlyphTransitionRenderer {
         val species: DemoSpeciesCatalog.DemoSpecies,
         val glyphMask: OrbGlyphTextMaskFactory.GlyphMask,
         val seed: Long,
+        val glyphMaskIdentitySha256: String,
         val evidenceDirectory: File,
         val transitionId: String,
         val attemptStartedNs: Long = System.nanoTime(),
@@ -1842,6 +1843,7 @@ internal class OrbGlyphTransitionRenderer {
                         height = request.glyphMask.height,
                         coverageStatus = request.glyphMask.glyphCoverageStatus,
                         fontSha256ByName = request.glyphMask.glyphFontSha256.toMap(),
+                        glyphMaskIdentitySha256 = request.glyphMaskIdentitySha256,
                     )
                     val gpuReceipt = TransitionGpuResourceReceipt(
                         atlasTextureIds = objectDissolveRenderer.uploadedAtlasTextureIds,
@@ -1918,8 +1920,13 @@ internal class OrbGlyphTransitionRenderer {
                     )
                     val gateResult = OrbGlyphReadyBundleGate.evaluate(gates)
                     val readyBundle = if (gateResult.passed) TransitionReadyBundle(
-                        attemptId = request.transitionId,
-                        attemptGeneration = request.attemptGeneration,
+                        attemptIdentity = TransitionReadyAttemptIdentity(
+                            transitionId = request.transitionId,
+                            attemptGeneration = request.attemptGeneration,
+                            speciesKey = request.species.speciesKey,
+                            seed = request.seed,
+                            glyphMaskIdentitySha256 = request.glyphMaskIdentitySha256,
+                        ),
                         prewarmIdentity = checkNotNull(prewarm),
                         sceneSnapshot = scene,
                         sources = sources,
@@ -1945,7 +1952,15 @@ internal class OrbGlyphTransitionRenderer {
                     runtimeDiagnostics?.record(
                         "READY_BUNDLE_PUBLISHED",
                         nowNs,
-                        mapOf("readyBundleIdentitySha256" to readyBundle.identitySha256, "valid" to readyBundle.isValidFor(request, scene.sceneGeneration, scene.glContextGeneration)),
+                        mapOf(
+                            "readyBundleIdentitySha256" to readyBundle.identitySha256,
+                            "transitionId" to request.transitionId,
+                            "attemptGeneration" to request.attemptGeneration,
+                            "speciesKey" to request.species.speciesKey,
+                            "seed" to request.seed,
+                            "glyphMaskIdentitySha256" to request.glyphMaskIdentitySha256,
+                            "valid" to readyBundle.isValidFor(request, scene.sceneGeneration, scene.glContextGeneration),
+                        ),
                     )
                     if (request.preparedBeforeUserClick) {
                         controller.markAttemptReady(nowNs)
@@ -1955,7 +1970,13 @@ internal class OrbGlyphTransitionRenderer {
                         runtimeDiagnostics?.record(
                             "ATTEMPT_READY",
                             nowNs,
-                            mapOf("readyBundleIdentitySha256" to readyBundle.identitySha256, "preparedBeforeClick" to true),
+                            mapOf(
+                                "readyBundleIdentitySha256" to readyBundle.identitySha256,
+                                "speciesKey" to request.species.speciesKey,
+                                "seed" to request.seed,
+                                "glyphMaskIdentitySha256" to request.glyphMaskIdentitySha256,
+                                "preparedBeforeClick" to true,
+                            ),
                         )
                         writePhase2State("ATTEMPT_READY", null, nowNs = nowNs)
                         notifyPrewarmListener(force = true)

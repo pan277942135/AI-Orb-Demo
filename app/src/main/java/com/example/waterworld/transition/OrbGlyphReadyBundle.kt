@@ -54,9 +54,42 @@ internal data class TransitionGlyphReadyReceipt(
     val height: Int,
     val coverageStatus: String,
     val fontSha256ByName: Map<String, String>,
+    val glyphMaskIdentitySha256: String,
 ) {
     val isValid: Boolean get() = width > 0 && height > 0 && coverageStatus == "FULL" &&
-        fontSha256ByName.isNotEmpty() && fontSha256ByName.values.all { it.matches(Regex("[0-9a-f]{64}")) }
+        fontSha256ByName.isNotEmpty() && fontSha256ByName.values.all { it.matches(Regex("[0-9a-f]{64}")) } &&
+        glyphMaskIdentitySha256.matches(Regex("[0-9a-f]{64}"))
+}
+
+/** Explicit identity of the selected, fully prepared attempt inputs held by ATTEMPT_READY. */
+internal data class TransitionReadyAttemptIdentity(
+    val transitionId: String,
+    val attemptGeneration: Long,
+    val speciesKey: String,
+    val seed: Long,
+    val glyphMaskIdentitySha256: String,
+) {
+    fun matches(request: OrbGlyphTransitionRenderer.TransitionRequest): Boolean = matches(
+        transitionId = request.transitionId,
+        attemptGeneration = request.attemptGeneration,
+        speciesKey = request.species.speciesKey,
+        seed = request.seed,
+        glyphMaskIdentitySha256 = request.glyphMaskIdentitySha256,
+    )
+
+    fun matches(
+        transitionId: String,
+        attemptGeneration: Long,
+        speciesKey: String,
+        seed: Long,
+        glyphMaskIdentitySha256: String,
+    ): Boolean = this.transitionId.isNotBlank() &&
+        this.transitionId == transitionId &&
+        this.attemptGeneration > 0L && this.attemptGeneration == attemptGeneration &&
+        this.speciesKey.isNotBlank() && this.speciesKey == speciesKey &&
+        this.seed == seed &&
+        this.glyphMaskIdentitySha256.matches(Regex("[0-9a-f]{64}")) &&
+        this.glyphMaskIdentitySha256 == glyphMaskIdentitySha256
 }
 
 /** CPU-only ReadyBundle payload contract. GPU receipts remain outside this check and need a real GL context. */
@@ -111,8 +144,7 @@ internal object TransitionReadyBundleCpuContract {
 
 /** Immutable, attempt-scoped receipt for every resource required before T0 may be frozen. */
 internal data class TransitionReadyBundle(
-    val attemptId: String,
-    val attemptGeneration: Long,
+    val attemptIdentity: TransitionReadyAttemptIdentity,
     val prewarmIdentity: TransitionPrewarmIdentity,
     val sceneSnapshot: TransitionSceneSnapshot,
     val sources: TransitionSourceCaptureBundle,
@@ -127,7 +159,9 @@ internal data class TransitionReadyBundle(
     val identitySha256: String by lazy {
         MessageDigest.getInstance("SHA-256").digest(
             listOf(
-                attemptId, attemptGeneration, prewarmIdentity.prewarmId,
+                attemptIdentity.transitionId, attemptIdentity.attemptGeneration,
+                attemptIdentity.speciesKey, attemptIdentity.seed, attemptIdentity.glyphMaskIdentitySha256,
+                glyph.glyphMaskIdentitySha256, prewarmIdentity.prewarmId,
                 sceneSnapshot.sceneGeneration, sceneSnapshot.glContextGeneration,
                 sceneSnapshot.snapshotFingerprint, sources.assetFingerprintSha256,
                 lineageReceipt.validationSha256, gpuResources.hashCode(), passedGateNames.joinToString(","), createdAtNs,
@@ -142,14 +176,15 @@ internal data class TransitionReadyBundle(
         request: OrbGlyphTransitionRenderer.TransitionRequest,
         currentSceneGeneration: Long,
         currentGlContextGeneration: Long,
-    ): Boolean = attemptId == request.transitionId && attemptGeneration == request.attemptGeneration &&
+    ): Boolean = attemptIdentity.matches(request) &&
+        glyph.glyphMaskIdentitySha256 == request.glyphMaskIdentitySha256 &&
         prewarmIdentity.prewarmId == request.prewarmId &&
         sceneSnapshot.sceneGeneration == currentSceneGeneration &&
         sceneSnapshot.glContextGeneration == currentGlContextGeneration &&
         sceneSnapshot.snapshotFingerprint == request.preparationSceneSnapshot?.snapshotFingerprint &&
         sources.assetFingerprintSha256 == request.assetFingerprintSha256 &&
         passedGateNames == OrbGlyphReadyBundleGate.gateNames &&
-        lineageReceipt.attemptId == attemptId &&
+        lineageReceipt.attemptId == attemptIdentity.transitionId &&
         TransitionReadyBundleCpuContract.isValid(sources, glyph, particleData, lineageReceipt, request.visualExecutionResources) &&
         shaderReadinessReceipts.size == OrbGlyphShaderIdentity.COUNT &&
         shaderReadinessReceipts.map { it.programLabel }.toSet() == OrbGlyphShaderIdentity.ALL_LABELS.toSet() &&
@@ -170,6 +205,12 @@ internal data class TransitionReadyBundle(
         }
         return JSONObject()
             .put("schema", "orb-glyph-p01-ready-resource-summary/1.0")
+            .put("attempt", JSONObject()
+                .put("transitionId", attemptIdentity.transitionId)
+                .put("attemptGeneration", attemptIdentity.attemptGeneration)
+                .put("speciesKey", attemptIdentity.speciesKey)
+                .put("seed", attemptIdentity.seed)
+                .put("glyphMaskIdentitySha256", attemptIdentity.glyphMaskIdentitySha256))
             .put("source", JSONObject()
                 .put("maskCaptureCount", sources.sourceMaskCount)
                 .put("drawBindingCount", sources.drawBindingCount)

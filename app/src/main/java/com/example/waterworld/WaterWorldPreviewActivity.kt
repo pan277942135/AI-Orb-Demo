@@ -1380,7 +1380,8 @@ class WaterWorldPreviewActivity : Activity() {
                 .put("readyBundleIdentitySha256", acceptedPrewarm.readyBundleIdentitySha256)
                 .put("preparedBeforeClick", true)
                 .put("speciesKey", species.speciesKey)
-                .put("seed", request.seed),
+                .put("seed", request.seed)
+                .put("glyphMaskIdentitySha256", request.glyphMaskIdentitySha256),
         )
         startAttemptWatchdog(transitionId, species)
         persistAttemptJournal(
@@ -1496,12 +1497,14 @@ class WaterWorldPreviewActivity : Activity() {
                     val glyphStartedNs = System.nanoTime()
                     val crucianStrokes = if (species.speciesKey == "crucian_carp") visualResources.requireForCrucian() else null
                     mask = resolveClickGlyphMask(species, transitionId, crucianStrokes)
+                    val glyphMaskIdentitySha256 = checkNotNull(mask).identitySha256()
                     val glyphCompletedNs = System.nanoTime()
                     val glyphBuildNs = (glyphCompletedNs - glyphStartedNs).coerceAtLeast(0L)
                     val request = OrbGlyphTransitionRenderer.TransitionRequest(
                         species = species,
                         glyphMask = checkNotNull(mask),
                         seed = seed,
+                        glyphMaskIdentitySha256 = glyphMaskIdentitySha256,
                         evidenceDirectory = evidenceDirectory,
                         transitionId = transitionId,
                         attemptStartedNs = preparationRequestedNs,
