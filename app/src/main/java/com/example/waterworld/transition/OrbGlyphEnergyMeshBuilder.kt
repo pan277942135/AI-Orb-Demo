@@ -13,6 +13,8 @@ import kotlin.math.min
  *
  * Layout per vertex (18 floats / 72 bytes):
  * position.xyz | tangent.xyz | normal.xyz | uv.xy | width | alpha | color.rgb | depthLayer | phase
+ * Each path sample emits a closed 8-sided cross-section. The old 2-vertex strip carried depth
+ * metadata but had no depth-bearing geometry, so it could only shade as a sheet.
  */
 internal object OrbGlyphEnergyMeshBuilder {
     const val FLOATS_PER_VERTEX = 18
@@ -22,6 +24,9 @@ internal object OrbGlyphEnergyMeshBuilder {
     private const val MIN_SAMPLES = 8
     private const val MAX_SAMPLES = 240
     private const val DEPTH_ARC_PX = 3.2f
+    const val TUBE_SIDES = 8
+    const val VERTICES_PER_RING = TUBE_SIDES + 1
+    private const val DEPTH_RADIUS_SCALE = 0.46f
 
     data class MeshData(
         val stream: TransitionEnergyStream,
@@ -45,7 +50,7 @@ internal object OrbGlyphEnergyMeshBuilder {
         val phase = phaseOf(stream)
         val samples = adaptiveSamples(centerline, sourcePointCount)
         val sampleCount = samples.size / 3
-        val vertices = FloatArray(sampleCount * 2 * FLOATS_PER_VERTEX)
+        val vertices = FloatArray(sampleCount * VERTICES_PER_RING * FLOATS_PER_VERTEX)
         var cursor = 0
         val colorProfile = stream.authoredColorProfile
         for (sampleIndex in 0 until sampleCount) {
@@ -60,33 +65,44 @@ internal object OrbGlyphEnergyMeshBuilder {
             val tLength = max(1e-4f, kotlin.math.sqrt(tx * tx + ty * ty + tz * tz))
             tx /= tLength; ty /= tLength; tz /= tLength
             val planarLength = max(1e-4f, hypot(tx, ty))
-            val bx = -ty / planarLength
-            val by = tx / planarLength
-            // Surface normal = cross(binormal, tangent), a genuine out-of-plane normal.
-            var nx = by * tz
-            var ny = -bx * tz
-            var nz = bx * ty - by * tx
-            val nLength = max(1e-4f, kotlin.math.sqrt(nx * nx + ny * ny + nz * nz))
-            nx /= nLength; ny /= nLength; nz /= nLength
+            val nx = -ty / planarLength
+            val ny = tx / planarLength
+            val nz = 0f
+            var bx = ty * nz - tz * ny
+            var by = tz * nx - tx * nz
+            var bz = tx * ny - ty * nx
+            val bLength = max(1e-4f, kotlin.math.sqrt(bx * bx + by * by + bz * bz))
+            bx /= bLength; by /= bLength; bz /= bLength
             val t = sampleIndex.toFloat() / (sampleCount - 1).coerceAtLeast(1)
             val profileIndex = (t * (stream.authoredWidthProfilePx.size - 1)).toInt()
                 .coerceIn(0, stream.authoredWidthProfilePx.lastIndex)
             val halfWidth = (stream.authoredWidthProfilePx[profileIndex] * 0.5f).coerceAtLeast(0.75f)
             val alpha = stream.authoredOpacityProfile[profileIndex].coerceIn(0f, 1f)
             val colorIndex = (profileIndex * 3).coerceIn(0, max(0, colorProfile.size - 3))
-            for (sideIndex in 0..1) {
-                val side = if (sideIndex == 0) -1f else 1f
+            for (sideIndex in 0..TUBE_SIDES) {
+                val angle = sideIndex.toFloat() / TUBE_SIDES * (2f * Math.PI.toFloat())
+                val cosAngle = kotlin.math.cos(angle)
+                val sinAngle = kotlin.math.sin(angle)
+                val radialX = nx * cosAngle + bx * sinAngle
+                val radialY = ny * cosAngle + by * sinAngle
+                val radialZ = nz * cosAngle + bz * sinAngle
+                val normalLength = max(1e-4f, kotlin.math.sqrt(
+                    radialX * radialX + radialY * radialY + radialZ * radialZ,
+                ))
+                val normalX = radialX / normalLength
+                val normalY = radialY / normalLength
+                val normalZ = radialZ / normalLength
                 val offset = cursor * FLOATS_PER_VERTEX
-                vertices[offset] = px + bx * halfWidth * side
-                vertices[offset + 1] = py + by * halfWidth * side
-                vertices[offset + 2] = pz
+                vertices[offset] = px + normalX * halfWidth
+                vertices[offset + 1] = py + normalY * halfWidth
+                vertices[offset + 2] = pz + normalZ * halfWidth * DEPTH_RADIUS_SCALE
                 vertices[offset + 3] = tx
                 vertices[offset + 4] = ty
                 vertices[offset + 5] = tz
-                vertices[offset + 6] = nx
-                vertices[offset + 7] = ny
-                vertices[offset + 8] = nz
-                vertices[offset + 9] = if (sideIndex == 0) 0f else 1f
+                vertices[offset + 6] = normalX
+                vertices[offset + 7] = normalY
+                vertices[offset + 8] = normalZ
+                vertices[offset + 9] = sideIndex.toFloat() / TUBE_SIDES
                 vertices[offset + 10] = t
                 vertices[offset + 11] = halfWidth * 2f
                 vertices[offset + 12] = alpha
@@ -99,19 +115,21 @@ internal object OrbGlyphEnergyMeshBuilder {
             }
         }
         val quadCount = sampleCount - 1
-        val indices = ShortArray(quadCount * 6)
+        val indices = ShortArray(quadCount * TUBE_SIDES * 6)
         var indexCursor = 0
-        for (quad in 0 until quadCount) {
-            val left = (quad * 2).toShort()
-            val right = (quad * 2 + 1).toShort()
-            val nextLeft = ((quad + 1) * 2).toShort()
-            val nextRight = ((quad + 1) * 2 + 1).toShort()
-            indices[indexCursor++] = left
-            indices[indexCursor++] = right
-            indices[indexCursor++] = nextLeft
-            indices[indexCursor++] = right
-            indices[indexCursor++] = nextRight
-            indices[indexCursor++] = nextLeft
+        for (sample in 0 until quadCount) {
+            for (side in 0 until TUBE_SIDES) {
+                val currentA = sample * VERTICES_PER_RING + side
+                val currentB = currentA + 1
+                val nextA = (sample + 1) * VERTICES_PER_RING + side
+                val nextB = nextA + 1
+                indices[indexCursor++] = currentA.toShort()
+                indices[indexCursor++] = currentB.toShort()
+                indices[indexCursor++] = nextA.toShort()
+                indices[indexCursor++] = currentB.toShort()
+                indices[indexCursor++] = nextB.toShort()
+                indices[indexCursor++] = nextA.toShort()
+            }
         }
         return MeshData(stream, vertices, indices, cursor, indices.size)
     }

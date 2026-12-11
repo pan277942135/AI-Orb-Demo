@@ -1054,11 +1054,19 @@ internal class OrbGlyphTransitionRenderer {
             block()
             return
         }
+        val fishTrack = if (OrbGlyphLiquidTimeline.isFishSource(sourceObjectId)) {
+            particleData.objectDissolves.singleOrNull { it.sourceObjectId == sourceObjectId }
+        } else null
+        val effectiveTracks = if (fishTrack != null) {
+            // Keep the accepted four-fish silhouette intact for all of KF01–KF03. The transition
+            // can release it only after the 960ms anchor, and it finishes as the KF04 pen motion begins.
+            listOf(OrbGlyphLiquidTimeline.effectiveDissolve(fishTrack))
+        } else particleData.objectDissolves
         objectDissolveRenderer.drawObject(
             target = target,
             sourceObjectId = sourceObjectId,
             elapsedMs = frame.elapsedMs,
-            dissolves = particleData.objectDissolves,
+            dissolves = effectiveTracks,
             fullscreenVao = fullscreenVao,
             block = block,
         )
@@ -1501,7 +1509,7 @@ internal class OrbGlyphTransitionRenderer {
         ) {
             recordFrame(frame, pool)
             try {
-                drawTransitionOverlay(pool, fullscreenVao, frame)
+                drawTransitionOverlay(pool, fullscreenVao, frame, opt)
                 if (controller.state == OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING &&
                     finalPresentPendingAfterFrameId == null
                 ) {
@@ -2065,11 +2073,15 @@ internal class OrbGlyphTransitionRenderer {
         pool: WaterWorldRenderTargetPool,
         fullscreenVao: Int,
         frame: OrbGlyphTransitionController.FrameParams,
+        opt: WaterWorldSceneBindings.OpticalConfig,
     ) {
         val source = pool.transitionSource.texture
         val environment = pool.transitionEnvironment.texture
         pool.assertNoFeedback(listOf(source, environment), pool.finalTarget, "orb_glyph_overlay")
-        val state = TransitionGlStateSnapshot.capture()
+        // This overlay uses energy on unit 9, crystal materials on units 0–8, and the final
+        // material pass on units 0–11. Include the full range so the production scene sees its
+        // original texture bindings after the overlay returns.
+        val state = TransitionGlStateSnapshot.capture(additionalTextureUnits = (5..11).toSet())
         try {
             pool.finalTarget.bind()
             GLES30.glDisable(GLES30.GL_DEPTH_TEST)
@@ -2081,11 +2093,8 @@ internal class OrbGlyphTransitionRenderer {
                 GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
             )
 
-            energyStreamRenderer.draw(
-                canvasSize = pool.fullSize.toFloat(),
-                targetRect = checkNotNull(activeTargetRect),
-                elapsedMs = frame.elapsedMs,
-            )
+            // Particles remain the secondary material layer. Draw them first so the continuous
+            // water surfaces and the deforming shell read as connected geometry over the motes.
             if (frame.particleAlpha > 0.001f) {
                 particleRenderer.draw(
                     canvasSize = pool.fullSize.toFloat(),
@@ -2095,9 +2104,24 @@ internal class OrbGlyphTransitionRenderer {
                     pointAlpha = frame.particleAlpha,
                 )
             }
+            energyStreamRenderer.drawFormation(
+                canvasSize = pool.fullSize.toFloat(),
+                targetRect = checkNotNull(activeTargetRect),
+                elapsedMs = frame.elapsedMs,
+                sphereCenterX = opt.sphereCenterPx[0],
+                sphereCenterY = opt.sphereCenterPx[1],
+                sphereRadiusPx = opt.sphereOuterRadiusPx,
+                environmentTextureId = environment,
+            )
             if ((frame.elapsedMs >= 1210f || frame.glyphCompletionProgress > 0.001f) &&
                 activeRequest?.species?.speciesKey == CRUCIAN_CARP_SPECIES_KEY
             ) {
+                // The stroke mesh has a real shallow 3D cross-section. A depth buffer is local to
+                // this overlay only; clearing it leaves the already-composited scene colour intact.
+                GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT)
+                GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+                GLES30.glDepthFunc(GLES30.GL_LEQUAL)
+                GLES30.glDepthMask(true)
                 strokeMeshRenderer.draw(
                     canvasSize = pool.fullSize.toFloat(),
                     targetRect = checkNotNull(activeTargetRect),
@@ -2108,15 +2132,19 @@ internal class OrbGlyphTransitionRenderer {
                     environmentTextureId = environment,
                     materialPreset = activeRequest?.visualExecutionResources?.materialPreset,
                 )
+                GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+                GLES30.glDepthMask(false)
             }
-            if (frame.glyphCompletionProgress > 0.001f) {
+            val materialSupportOpacity = OrbGlyphLiquidTimeline.finalMaterialSupportOpacity(frame.elapsedMs)
+            if (materialSupportOpacity > 0f) {
                 finalGlyphRenderer.draw(
                     fullscreenVao = fullscreenVao,
                     canvasSize = pool.fullSize.toFloat(),
                     targetRect = checkNotNull(activeTargetRect),
-                    glyphCompletionProgress = frame.glyphCompletionProgress,
+                    glyphCompletionProgress = 1f,
                     environmentTextureId = environment,
                     destinationTextureId = pool.finalTarget.texture,
+                    overlayOpacity = materialSupportOpacity,
                 )
             }
             OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphTransitionRenderer.draw")
@@ -2130,9 +2158,15 @@ internal class OrbGlyphTransitionRenderer {
                         "environmentTextureId" to environment,
                         "destinationTextureId" to pool.finalTarget.texture,
                         "feedbackAssertionPassed" to true,
-                        "glyphDrawn" to (frame.glyphCompletionProgress > 0.001f),
+                        "overlayDrawOrder" to listOf("PARTICLE_ACCENTS", "DEFORMING_ORB_SHELL", "VOLUMETRIC_WATER_FLOWS", "CRYSTAL_STROKES", "FINAL_GLYPH_SUPPORT"),
+                        "glyphDrawn" to (frame.elapsedMs >= OrbGlyphTransitionController.KeyframeId.KF05.timeMs),
                         "crystalMaterialActive" to finalGlyphRenderer.isCrucianMaterialActive,
                         "sourceGroupCount" to energyStreamRenderer.uploadedStreamCount,
+                        "liquidShellProgress" to energyStreamRenderer.shellDeformationProgress(frame.elapsedMs),
+                        "liquidShellOpacity" to energyStreamRenderer.shellOpacity(frame.elapsedMs),
+                        "waterTubeSides" to OrbGlyphEnergyMeshBuilder.TUBE_SIDES,
+                        "fishParticleReleaseOverrides" to particleRenderer.currentDelayedFishParticleCount,
+                        "fishReleaseEnabled" to (frame.elapsedMs >= OrbGlyphLiquidTimeline.KF03_MS),
                         "uploadedBoundInstanceCount" to energyStreamRenderer.uploadedBoundInstanceCount,
                         "uploadedInstanceCount" to energyStreamRenderer.uploadedInstanceCount,
                         "uploadedBoundPathCount" to energyStreamRenderer.uploadedBoundPathCount,
@@ -2161,18 +2195,25 @@ internal class OrbGlyphTransitionRenderer {
         val glError = GLES30.glGetError()
         val objectProgress = JSONObject().apply {
             activeParticleData?.objectDissolves?.forEach { dissolve ->
+                val effective = OrbGlyphLiquidTimeline.effectiveDissolve(dissolve)
                 put(dissolve.sourceObjectId, OrbGlyphTransitionController.smoothstep(
-                    dissolve.releaseStartMs,
-                    dissolve.releaseStartMs + dissolve.dissolveDurationMs,
+                    effective.releaseStartMs,
+                    effective.releaseStartMs + effective.dissolveDurationMs,
                     frame.elapsedMs,
                 ).toDouble())
             }
         }
         val energyProgress = JSONObject().apply {
             activeParticleData?.streams?.forEach { stream ->
-                put(stream.streamId, OrbGlyphTransitionController.smoothstep(
+                val fish = OrbGlyphLiquidTimeline.isFishSource(stream.sourceObjectId, stream.sourceGroupId)
+                val window = OrbGlyphLiquidTimeline.flowWindow(
+                    fish,
                     stream.releaseStartMs,
                     stream.releaseStartMs + stream.travelDurationMs,
+                )
+                put(stream.streamId, OrbGlyphTransitionController.smoothstep(
+                    window.first,
+                    window.second,
                     frame.elapsedMs,
                 ).toDouble())
             }
@@ -2193,6 +2234,11 @@ internal class OrbGlyphTransitionRenderer {
             .put("glyphSkeletonProgress", frame.glyphSkeletonProgress.toDouble())
             .put("glyphFillProgress", frame.glyphFillProgress.toDouble())
             .put("glyphOpacity", frame.glyphOpacity.toDouble())
+            .put("liquidShellProgress", OrbGlyphLiquidTimeline.shellDeformationProgress(frame.elapsedMs).toDouble())
+            .put("liquidShellOpacity", OrbGlyphLiquidTimeline.shellOpacity(frame.elapsedMs).toDouble())
+            .put("fourFishPreservedThroughMs", OrbGlyphLiquidTimeline.KF03_MS.toDouble())
+            .put("fourFishReleaseEnabled", frame.elapsedMs >= OrbGlyphLiquidTimeline.KF03_MS)
+            .put("fishParticleReleaseOverrides", particleRenderer.currentDelayedFishParticleCount)
             .put("sourceDissolveProgress", objectProgress)
             .put("energyTravelProgress", energyProgress)
             .put("finalFboStatus", framebufferStatus(pool.finalTarget.framebuffer))
@@ -2575,6 +2621,10 @@ internal class OrbGlyphTransitionRenderer {
                     .put("sourceSliceIndex", particle.sourceSliceIndex ?: JSONObject.NULL)
                     .put("source", JSONArray(listOf(particle.sourceX, particle.sourceY, particle.sourceZ)))
                     .put("targetGlyph", JSONArray(listOf(particle.targetGlyphX, particle.targetGlyphY)))
+                    .put("authoredReleaseTimeMs", particle.releaseTimeMs.toDouble())
+                    .put("gpuReleaseTimeMs", OrbGlyphLiquidTimeline.particleReleaseMs(
+                        particle.sourceObjectId, particle.releaseTimeMs,
+                    ).toDouble())
                     .put("deterministicSeed", particle.deterministicSeed)
                     .toString())
             }
@@ -2621,17 +2671,20 @@ internal class OrbGlyphTransitionRenderer {
         val layers = activeSourceBundle?.objectMaskAtlas?.layersByObjectId.orEmpty()
         val rows = JSONArray()
         data.objectDissolves.forEach { dissolve ->
+            val effective = OrbGlyphLiquidTimeline.effectiveDissolve(dissolve)
             val layer = layers[dissolve.sourceObjectId]
             rows.put(JSONObject()
                 .put("sourceObjectId", dissolve.sourceObjectId)
                 .put("sourceGroupId", dissolve.sourceGroupId)
                 .put("sourceSegmentId", dissolve.sourceSegmentId ?: JSONObject.NULL)
                 .put("sourceMaskId", dissolve.sourceMaskId)
-                .put("releaseStartMs", dissolve.releaseStartMs.toDouble())
-                .put("dissolveDurationMs", dissolve.dissolveDurationMs.toDouble())
+                .put("releaseStartMs", effective.releaseStartMs.toDouble())
+                .put("dissolveDurationMs", effective.dissolveDurationMs.toDouble())
+                .put("authoredReleaseStartMs", dissolve.releaseStartMs.toDouble())
+                .put("authoredDissolveDurationMs", dissolve.dissolveDurationMs.toDouble())
                 .put("progress", OrbGlyphTransitionController.smoothstep(
-                    dissolve.releaseStartMs,
-                    dissolve.releaseStartMs + dissolve.dissolveDurationMs,
+                    effective.releaseStartMs,
+                    effective.releaseStartMs + effective.dissolveDurationMs,
                     elapsedMs,
                 ).toDouble())
                 .put("terminalState", terminalState)
@@ -2647,6 +2700,7 @@ internal class OrbGlyphTransitionRenderer {
             .put("schemaVersion", 1)
             .put("objectCount", data.objectDissolves.size)
             .put("progressSource", "INDEPENDENT_OBJECT_DISSOLVE_TRACK")
+            .put("fourFishTimelineGate", "HOLD_FULL_THROUGH_960MS_THEN_RELEASE_TO_1760MS")
             .put("elapsedMs", elapsedMs.toDouble())
             .put("objects", rows)
     }

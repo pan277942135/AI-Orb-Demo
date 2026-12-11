@@ -161,19 +161,21 @@ internal class OrbGlyphFinalRenderer {
         glyphCompletionProgress: Float,
         environmentTextureId: Int,
         destinationTextureId: Int,
+        overlayOpacity: Float = glyphCompletionProgress,
     ) {
         if (!hasTexture) return
         if (materialEnabled && environmentTextureId > 0) {
             check(environmentTextureId != destinationTextureId) { "FINAL_GLYPH_ENVIRONMENT_FBO_FEEDBACK" }
         }
         val completion = glyphCompletionProgress.coerceIn(0f, 1f)
-        if (completion <= 0.001f) return
+        val opacity = overlayOpacity.coerceIn(0f, 1f)
+        if (completion <= 0.001f || opacity <= 0.001f) return
 
         val prog = checkNotNull(program) { "Final glyph program not initialized" }
         prog.use()
         GLES30.glUniform2f(prog.uniform("uCanvas"), canvasSize, canvasSize)
         GLES30.glUniform4f(prog.uniform("uTargetRect"), targetRect.left, targetRect.top, targetRect.right, targetRect.bottom)
-        GLES30.glUniform1f(prog.uniform("uGlyphOpacity"), completion)
+        GLES30.glUniform1f(prog.uniform("uGlyphOpacity"), opacity)
         GLES30.glUniform1f(prog.uniform("uCrystalProgress"), completion)
         GLES30.glUniform1f(prog.uniform("uStrokeRevealProgress"), completion)
         GLES30.glUniform1f(prog.uniform("uStrokePhaseOpacity"), completion)

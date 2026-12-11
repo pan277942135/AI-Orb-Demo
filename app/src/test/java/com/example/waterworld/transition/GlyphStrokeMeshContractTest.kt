@@ -47,7 +47,13 @@ class GlyphStrokeMeshContractTest {
         set.meshes.forEach { mesh ->
             assertTrue("${mesh.strokeId} vertexCount", mesh.vertexCount >= 12)
             assertEquals(mesh.vertexCount * OrbGlyphStrokeMeshBuilder.FLOATS_PER_VERTEX, mesh.vertices.size)
-            assertEquals((mesh.vertexCount / 2 - 1) * 6, mesh.indexCount)
+            val ringCount = (mesh.vertexCount - 2) / OrbGlyphStrokeMeshBuilder.VERTICES_PER_RING
+            assertEquals(2, mesh.vertexCount % OrbGlyphStrokeMeshBuilder.VERTICES_PER_RING)
+            assertEquals(
+                (ringCount - 1) * OrbGlyphStrokeMeshBuilder.TUBE_SIDES * 6 +
+                    OrbGlyphStrokeMeshBuilder.TUBE_SIDES * 6,
+                mesh.indexCount,
+            )
             mesh.indices.forEach { index ->
                 assertTrue("${mesh.strokeId} index $index", index >= 0 && index < mesh.vertexCount)
             }
@@ -82,13 +88,15 @@ class GlyphStrokeMeshContractTest {
             val startY = stroke.centerlineScenePx[1]
             val endX = stroke.centerlineScenePx[stroke.centerlineScenePx.size - 2]
             val endY = stroke.centerlineScenePx[stroke.centerlineScenePx.size - 1]
-            // First and last centreline rows are the left/right pair of the first/last sample.
-            val firstLeft = 0
-            val lastLeft = (mesh.vertexCount - 2) * stride
-            assertEquals(startX, (mesh.vertices[firstLeft] + mesh.vertices[firstLeft + stride]) * 0.5f, 0.6f)
-            assertEquals(startY, (mesh.vertices[firstLeft + 1] + mesh.vertices[firstLeft + stride + 1]) * 0.5f, 0.6f)
-            assertEquals(endX, (mesh.vertices[lastLeft] + mesh.vertices[lastLeft + stride]) * 0.5f, 0.6f)
-            assertEquals(endY, (mesh.vertices[lastLeft + 1] + mesh.vertices[lastLeft + stride + 1]) * 0.5f, 0.6f)
+            // The fourth circumference vertex points along depth and keeps the authored XY centerline.
+            val ringCount = (mesh.vertexCount - 2) / OrbGlyphStrokeMeshBuilder.VERTICES_PER_RING
+            val centerlineSide = OrbGlyphStrokeMeshBuilder.TUBE_SIDES / 4
+            val first = centerlineSide * stride
+            val last = ((ringCount - 1) * OrbGlyphStrokeMeshBuilder.VERTICES_PER_RING + centerlineSide) * stride
+            assertEquals(startX, mesh.vertices[first], 0.6f)
+            assertEquals(startY, mesh.vertices[first + 1], 0.6f)
+            assertEquals(endX, mesh.vertices[last], 0.6f)
+            assertEquals(endY, mesh.vertices[last + 1], 0.6f)
             assertEquals(
                 "authored chord length",
                 hypot(endX - startX, endY - startY),
@@ -127,8 +135,10 @@ class GlyphStrokeMeshContractTest {
         val set = meshSet()
         resources.requireForCrucian().forEach { stroke ->
             val mesh = set.meshes.single { it.strokeId == stroke.id }
-            val sampleCount = mesh.vertexCount / 2
-            val widths = (0 until sampleCount).map { mesh.vertices[it * 2 * OrbGlyphStrokeMeshBuilder.FLOATS_PER_VERTEX + 9] }
+            val sampleCount = (mesh.vertexCount - 2) / OrbGlyphStrokeMeshBuilder.VERTICES_PER_RING
+            val widths = (0 until sampleCount).map {
+                mesh.vertices[it * OrbGlyphStrokeMeshBuilder.VERTICES_PER_RING * OrbGlyphStrokeMeshBuilder.FLOATS_PER_VERTEX + 9]
+            }
             assertTrue("${stroke.id} widths positive", widths.all { it > 0f })
             assertTrue("${stroke.id} width range", widths.max() - widths.min() > 0.2f)
             // The mesh must follow the authored width profile, not a constant brush.

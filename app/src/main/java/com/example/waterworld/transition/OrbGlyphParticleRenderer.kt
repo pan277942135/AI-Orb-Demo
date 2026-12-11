@@ -9,14 +9,18 @@ import java.nio.ByteOrder
 
 /** Static VAO/VBO for the mask-sampled, per-source 32768 particle population. */
 internal class OrbGlyphParticleRenderer {
+    private companion object { const val PARTICLE_RELEASE_OFFSET = 11 }
+
     private var program: WaterWorldProgram? = null
     private var vaoId = 0
     private var vboId = 0
     private var particleCount = 0
     private var bufferCapacityBytes = 0
     private var uploadCount = 0
+    private var delayedFishParticleCount = 0
 
     val currentUploadCount: Int get() = uploadCount
+    val currentDelayedFishParticleCount: Int get() = delayedFishParticleCount
     val hasUploadedBuffer: Boolean get() = vaoId != 0 && vboId != 0 && particleCount > 0
     val uploadedVaoId: Int get() = vaoId
     val uploadedBufferId: Int get() = vboId
@@ -69,6 +73,23 @@ internal class OrbGlyphParticleRenderer {
             val byteSize = data.vertexFloats.size * 4
             val buffer = ByteBuffer.allocateDirect(byteSize).order(ByteOrder.nativeOrder()).asFloatBuffer()
             buffer.put(data.vertexFloats).position(0)
+            delayedFishParticleCount = 0
+            if (data.particleLineage.size == data.particleCount) {
+                data.particleLineage.forEachIndexed { particleIndex, lineage ->
+                    if (OrbGlyphLiquidTimeline.isFishSource(lineage.sourceObjectId)) {
+                        val releaseOffset = particleIndex * TransitionParticleBufferData.FLOATS_PER_PARTICLE + PARTICLE_RELEASE_OFFSET
+                        val delayed = OrbGlyphLiquidTimeline.particleReleaseMs(
+                            lineage.sourceObjectId,
+                            data.vertexFloats[releaseOffset],
+                        )
+                        if (delayed > data.vertexFloats[releaseOffset]) {
+                            buffer.put(releaseOffset, delayed)
+                            delayedFishParticleCount++
+                        }
+                    }
+                }
+            }
+            buffer.position(0)
             GLES30.glBindVertexArray(vaoId)
             GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vboId)
             if (bufferCapacityBytes != byteSize) {
@@ -137,6 +158,7 @@ internal class OrbGlyphParticleRenderer {
         if (vaoId != 0) { GLES30.glDeleteVertexArrays(1, intArrayOf(vaoId), 0); vaoId = 0 }
         particleCount = 0
         bufferCapacityBytes = 0
+        delayedFishParticleCount = 0
     }
 
     /** True when the A18-admitted program is still valid for the given GL context generation. */
@@ -155,5 +177,6 @@ internal class OrbGlyphParticleRenderer {
         vboId = 0
         particleCount = 0
         bufferCapacityBytes = 0
+        delayedFishParticleCount = 0
     }
 }

@@ -55,6 +55,8 @@ internal class OrbGlyphEnergyStreamRenderer {
     private var uniquePathCount = 0
     private var uploadedDepthRange = 1f
     private var accentStreams: List<TransitionEnergyStream> = emptyList()
+    private var shellFirstIndex = 0
+    private var shellIndexCount = 0
 
     /**
      * True when the complete production draw set is uploaded: 38 source-bound instances + 1 accent
@@ -64,7 +66,7 @@ internal class OrbGlyphEnergyStreamRenderer {
     val hasUploadedStreams: Boolean
         get() = instances.size == OrbGlyphEnergyIdentity.TOTAL_DRAW_INSTANCES &&
             instances.count { it.isAccent } == OrbGlyphEnergyIdentity.ACCENT_INSTANCES &&
-            vaoId != 0 && vboId != 0 && iboId != 0
+            vaoId != 0 && vboId != 0 && iboId != 0 && shellIndexCount > 0
 
     /** Number of source groups (must be 38). */
     val uploadedStreamCount: Int get() = streams.size
@@ -97,17 +99,24 @@ internal class OrbGlyphEnergyStreamRenderer {
     fun beginProgramAdmission(glContextGeneration: Long): ShaderProgramReadinessAdmission {
         val required = listOf(
             "uCanvas", "uElapsedMs", "uFrontStartMs", "uFrontEndMs", "uPhaseOpacity", "uFlowOpacity",
-            "uDepthRange", "uDepthLayer",
+            "uDepthRange", "uDepthLayer", "uRenderMode", "uShellCenter", "uShellRadius",
+            "uShellProgress", "uShellOpacity", "uEnvironmentTex",
         )
+        val samplerBindings = mapOf("uEnvironmentTex" to ENVIRONMENT_TEXTURE_UNIT)
         val prepared = program ?: OrbGlyphShaders.compileProgram(
             vertexSource = OrbGlyphShaders.ENERGY_STREAM_VERTEX,
             fragmentSource = OrbGlyphShaders.ENERGY_STREAM_FRAGMENT,
             programLabel = "OrbGlyph.EnergyStream",
             glContextGeneration = glContextGeneration,
             requiredUniforms = required,
+            samplerUnitBindings = samplerBindings,
             validateReadiness = false,
         ).also { program = it }
-        return prepared.beginReadinessAdmission(glContextGeneration, requiredUniforms = required)
+        return prepared.beginReadinessAdmission(
+            glContextGeneration,
+            requiredUniforms = required,
+            samplerUnitBindings = samplerBindings,
+        )
     }
 
     fun upload(streams: List<TransitionEnergyStream>, accentPaths: List<VisualEnergyPath> = emptyList()) {
@@ -131,8 +140,9 @@ internal class OrbGlyphEnergyStreamRenderer {
         }
         val meshes = ordered.map { stream -> OrbGlyphEnergyMeshBuilder.build(stream) } +
             accentStreams.map { stream -> OrbGlyphEnergyMeshBuilder.build(stream) }
-        val totalVertices = meshes.sumOf { it.vertexCount }
-        val totalIndices = meshes.sumOf { it.indexCount }
+        val shellMesh = buildShellSurface(ordered.first())
+        val totalVertices = meshes.sumOf { it.vertexCount } + shellMesh.vertexCount
+        val totalIndices = meshes.sumOf { it.indexCount } + shellMesh.indexCount
         require(totalVertices < 65536 * 1) { "ENERGY_MESH_VERTEX_BUDGET_EXCEEDED:$totalVertices" }
         val vertices = FloatArray(totalVertices * FLOATS_PER_VERTEX)
         val indices = ShortArray(totalIndices)
@@ -151,6 +161,13 @@ internal class OrbGlyphEnergyStreamRenderer {
             vertexCursor += mesh.vertexCount
             indexCursor += mesh.indices.size
         }
+        val nextShellFirstIndex = indexCursor
+        System.arraycopy(shellMesh.vertices, 0, vertices, vertexCursor * FLOATS_PER_VERTEX, shellMesh.vertices.size)
+        shellMesh.indices.forEachIndexed { index, value ->
+            indices[indexCursor + index] = (value + vertexCursor).toShort()
+        }
+        vertexCursor += shellMesh.vertexCount
+        indexCursor += shellMesh.indexCount
         check(vertexCursor == totalVertices && indexCursor == totalIndices)
 
         ensureInitialized()
@@ -181,6 +198,8 @@ internal class OrbGlyphEnergyStreamRenderer {
             OrbGlyphShaders.checkGlErrorOrThrow("OrbGlyphEnergyStreamRenderer.upload")
         } catch (error: Throwable) {
             releaseBuffers()
+            shellFirstIndex = 0
+            shellIndexCount = 0
             throw error
         }
         this.streams = ordered
@@ -188,26 +207,71 @@ internal class OrbGlyphEnergyStreamRenderer {
         instances = instanceUploads
         uploadedVertices = totalVertices
         uploadedIndices = totalIndices
+        shellFirstIndex = nextShellFirstIndex
+        shellIndexCount = shellMesh.indexCount
         uniquePathCount = ordered.mapNotNull { it.authoredPathId }.distinct().size
         uploadedDepthRange = max(1f, ordered.maxOf { it.authoredDepthOrder.toFloat() } + 1f)
     }
 
     fun draw(canvasSize: Float, targetRect: OrbGlyphParticleData.TargetRect, elapsedMs: Float) {
+        drawStreams(canvasSize, elapsedMs)
+    }
+
+    /** One frame-clock entry for the deforming Orb shell and its spatial water-flow surfaces. */
+    fun drawFormation(
+        canvasSize: Float,
+        targetRect: OrbGlyphParticleData.TargetRect,
+        elapsedMs: Float,
+        sphereCenterX: Float,
+        sphereCenterY: Float,
+        sphereRadiusPx: Float,
+        environmentTextureId: Int,
+    ) {
+        if (instances.isEmpty() || shellIndexCount == 0) return
+        val shader = checkNotNull(program)
+        shader.use()
+        GLES30.glUniform2f(shader.uniform("uCanvas"), canvasSize, canvasSize)
+        GLES30.glUniform1f(shader.uniform("uElapsedMs"), elapsedMs)
+        GLES30.glUniform1i(shader.uniform("uEnvironmentTex"), ENVIRONMENT_TEXTURE_UNIT)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + ENVIRONMENT_TEXTURE_UNIT)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, environmentTextureId)
+        GLES30.glUniform1i(shader.uniform("uRenderMode"), 1)
+        GLES30.glUniform2f(shader.uniform("uShellCenter"), sphereCenterX, sphereCenterY)
+        GLES30.glUniform1f(shader.uniform("uShellRadius"), sphereRadiusPx)
+        GLES30.glUniform1f(shader.uniform("uShellProgress"), shellDeformationProgress(elapsedMs))
+        GLES30.glUniform1f(shader.uniform("uShellOpacity"), shellOpacity(elapsedMs))
+        GLES30.glBindVertexArray(vaoId)
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, iboId)
+        GLES30.glDrawElements(
+            GLES30.GL_TRIANGLES, shellIndexCount, GLES30.GL_UNSIGNED_SHORT,
+            shellFirstIndex * Short.SIZE_BYTES,
+        )
+        GLES30.glBindVertexArray(0)
+        GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0)
+        drawStreams(canvasSize, elapsedMs)
+    }
+
+    private fun drawStreams(canvasSize: Float, elapsedMs: Float) {
         if (instances.isEmpty() || uploadedIndices == 0) return
         val shader = checkNotNull(program)
         shader.use()
         GLES30.glUniform2f(shader.uniform("uCanvas"), canvasSize, canvasSize)
         GLES30.glUniform1f(shader.uniform("uElapsedMs"), elapsedMs)
         GLES30.glUniform1f(shader.uniform("uDepthRange"), uploadedDepthRange)
+        GLES30.glUniform1i(shader.uniform("uRenderMode"), 0)
         GLES30.glBindVertexArray(vaoId)
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, iboId)
         instances.sortedBy { if (it.isAccent) 1 else 0 }.forEach { instance ->
             val stream = instance.stream
-            GLES30.glUniform1f(shader.uniform("uFrontStartMs"), stream.frontStartMs)
-            GLES30.glUniform1f(shader.uniform("uFrontEndMs"), stream.frontEndMs)
+            val fishStream = OrbGlyphLiquidTimeline.isFishSource(stream.sourceObjectId, stream.sourceGroupId)
+            val flowWindow = OrbGlyphLiquidTimeline.flowWindow(fishStream, stream.frontStartMs, stream.frontEndMs)
+            val frontStartMs = flowWindow.first
+            val frontEndMs = flowWindow.second
+            GLES30.glUniform1f(shader.uniform("uFrontStartMs"), frontStartMs)
+            GLES30.glUniform1f(shader.uniform("uFrontEndMs"), frontEndMs)
             GLES30.glUniform1f(
                 shader.uniform("uPhaseOpacity"),
-                phaseVisibility(stream.authoredPhaseVisibility, elapsedMs),
+                OrbGlyphLiquidTimeline.energyPhaseVisibility(stream, elapsedMs),
             )
             GLES30.glUniform1f(shader.uniform("uFlowOpacity"), stream.flowOpacity.coerceIn(0f, 1f))
             GLES30.glUniform1f(shader.uniform("uDepthLayer"), stream.authoredDepthOrder.toFloat())
@@ -220,6 +284,77 @@ internal class OrbGlyphEnergyStreamRenderer {
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0)
     }
 
+    internal fun buildShellSurface(referenceStream: TransitionEnergyStream): OrbGlyphEnergyMeshBuilder.MeshData {
+        val vertices = FloatArray(SHELL_VERTEX_COUNT * FLOATS_PER_VERTEX)
+        var cursor = 0
+        fun writeVertex(x: Float, y: Float) {
+            val offset = cursor * FLOATS_PER_VERTEX
+            vertices[offset] = x
+            vertices[offset + 1] = y
+            vertices[offset + 2] = 0f
+            vertices[offset + 3] = 1f
+            vertices[offset + 4] = 0f
+            vertices[offset + 5] = 0f
+            vertices[offset + 6] = 0f
+            vertices[offset + 7] = 0f
+            vertices[offset + 8] = 1f
+            vertices[offset + 9] = (x + 1f) * 0.5f
+            vertices[offset + 10] = (y + 1f) * 0.5f
+            vertices[offset + 11] = 1f
+            vertices[offset + 12] = 1f
+            vertices[offset + 13] = 0.02f
+            vertices[offset + 14] = 0.54f
+            vertices[offset + 15] = 0.64f
+            vertices[offset + 16] = 0f
+            vertices[offset + 17] = 0f
+            cursor++
+        }
+        writeVertex(0f, 0f)
+        for (ring in 1..SHELL_RING_COUNT) {
+            val radius = ring.toFloat() / SHELL_RING_COUNT
+            for (segment in 0 until SHELL_SEGMENT_COUNT) {
+                val angle = segment.toFloat() / SHELL_SEGMENT_COUNT * (2f * Math.PI.toFloat())
+                writeVertex(kotlin.math.cos(angle) * radius, kotlin.math.sin(angle) * radius)
+            }
+        }
+        val indices = ShortArray(
+            SHELL_SEGMENT_COUNT * 3 + (SHELL_RING_COUNT - 1) * SHELL_SEGMENT_COUNT * 6,
+        )
+        var index = 0
+        for (segment in 0 until SHELL_SEGMENT_COUNT) {
+            val current = 1 + segment
+            val next = 1 + (segment + 1) % SHELL_SEGMENT_COUNT
+            indices[index++] = 0
+            indices[index++] = current.toShort()
+            indices[index++] = next.toShort()
+        }
+        for (ring in 1 until SHELL_RING_COUNT) {
+            val innerBase = 1 + (ring - 1) * SHELL_SEGMENT_COUNT
+            val outerBase = 1 + ring * SHELL_SEGMENT_COUNT
+            for (segment in 0 until SHELL_SEGMENT_COUNT) {
+                val next = (segment + 1) % SHELL_SEGMENT_COUNT
+                val innerA = innerBase + segment
+                val innerB = innerBase + next
+                val outerA = outerBase + segment
+                val outerB = outerBase + next
+                indices[index++] = innerA.toShort()
+                indices[index++] = outerA.toShort()
+                indices[index++] = innerB.toShort()
+                indices[index++] = innerB.toShort()
+                indices[index++] = outerA.toShort()
+                indices[index++] = outerB.toShort()
+            }
+        }
+        check(index == indices.size)
+        return OrbGlyphEnergyMeshBuilder.MeshData(
+            stream = referenceStream,
+            vertices = vertices,
+            indices = indices,
+            vertexCount = cursor,
+            indexCount = indices.size,
+        )
+    }
+
     private fun ensureInitialized() {
         check(program != null) { "ORB_GLYPH_ENERGY_STREAM_SHADER_NOT_ADMITTED" }
         if (vaoId == 0) vaoId = IntArray(1).also { GLES30.glGenVertexArrays(1, it, 0) }[0]
@@ -228,23 +363,17 @@ internal class OrbGlyphEnergyStreamRenderer {
         check(vaoId != 0 && vboId != 0 && iboId != 0) { "ENERGY_STREAM_BUFFER_FAILED" }
     }
 
-    private fun phaseVisibility(values: FloatArray, elapsedMs: Float): Float {
-        if (values.isEmpty()) return 0f
-        val keys = floatArrayOf(0f, 320f, 960f, 1760f, 2560f, 3200f)
-        if (elapsedMs <= keys.first()) return values.first()
-        if (elapsedMs >= keys.last()) return values.last()
-        for (index in 0 until keys.lastIndex) if (elapsedMs <= keys[index + 1]) {
-            val t = (elapsedMs - keys[index]) / (keys[index + 1] - keys[index])
-            return values[index] + (values[index + 1] - values[index]) * t
-        }
-        return values.last()
-    }
+    internal fun shellDeformationProgress(elapsedMs: Float): Float =
+        OrbGlyphLiquidTimeline.shellDeformationProgress(elapsedMs)
+
+    internal fun shellOpacity(elapsedMs: Float): Float = OrbGlyphLiquidTimeline.shellOpacity(elapsedMs)
 
     /** Releases attempt-scoped GPU buffers and per-attempt stream data; keeps the context program. */
     fun releaseAttemptResources() {
         releaseBuffers()
         streams = emptyList(); instances = emptyList(); accentStreams = emptyList()
         uploadedVertices = 0; uploadedIndices = 0; uniquePathCount = 0
+        shellFirstIndex = 0; shellIndexCount = 0
     }
 
     /** True when the A18-admitted program is still valid for the given GL context generation. */
@@ -261,6 +390,7 @@ internal class OrbGlyphEnergyStreamRenderer {
         program = null; vaoId = 0; vboId = 0; iboId = 0
         streams = emptyList(); instances = emptyList(); accentStreams = emptyList()
         uploadedVertices = 0; uploadedIndices = 0; uniquePathCount = 0
+        shellFirstIndex = 0; shellIndexCount = 0
     }
 
     private fun releaseBuffers() {
@@ -276,6 +406,10 @@ internal class OrbGlyphEnergyStreamRenderer {
         /** Authoritative vertex layout: 18 floats / 72 bytes per vertex (owned by the mesh builder). */
         const val FLOATS_PER_VERTEX = OrbGlyphEnergyMeshBuilder.FLOATS_PER_VERTEX
         const val STRIDE_BYTES = OrbGlyphEnergyMeshBuilder.STRIDE_BYTES
+        const val ENVIRONMENT_TEXTURE_UNIT = 9
+        private const val SHELL_RING_COUNT = 32
+        private const val SHELL_SEGMENT_COUNT = 96
+        private const val SHELL_VERTEX_COUNT = 1 + SHELL_RING_COUNT * SHELL_SEGMENT_COUNT
 
         val ATTRIBUTES: List<Attribute> = listOf(
             Attribute(0, 3, 0),

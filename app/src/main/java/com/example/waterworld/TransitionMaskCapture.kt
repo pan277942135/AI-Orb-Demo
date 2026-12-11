@@ -338,7 +338,7 @@ internal data class TransitionGlStateSnapshot(
     }
 
     companion object {
-        fun capture(): TransitionGlStateSnapshot {
+        fun capture(additionalTextureUnits: Set<Int> = emptySet()): TransitionGlStateSnapshot {
             check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Pre-existing GL error before mask-state snapshot" }
             fun ints(name: Int, count: Int): List<Int> = IntArray(count).also { GLES30.glGetIntegerv(name, it, 0) }.toList()
             fun int(name: Int): Int = ints(name, 1).single()
@@ -347,7 +347,11 @@ internal data class TransitionGlStateSnapshot(
             val activeTextureIndex = activeTexture - GLES30.GL_TEXTURE0
             val maxTextureUnits = int(GLES30.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS)
             check(maxTextureUnits >= 5) { "GLES context exposes fewer than five combined texture units" }
-            val touchedTextureUnits = (0..4).toSet() + activeTextureIndex
+            require(additionalTextureUnits.all { it >= 0 }) { "Negative texture unit requested for GL state snapshot" }
+            val touchedTextureUnits = (0..4).toSet() + activeTextureIndex + additionalTextureUnits
+            check(touchedTextureUnits.all { it < maxTextureUnits }) {
+                "GL state snapshot requested a texture unit outside the GLES context: $touchedTextureUnits/$maxTextureUnits"
+            }
             val textureBindingsByUnit = touchedTextureUnits.associateWith { unit ->
                 GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + unit)
                 listOf(int(GLES30.GL_TEXTURE_BINDING_2D), int(GLES30.GL_TEXTURE_BINDING_3D))

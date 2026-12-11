@@ -148,6 +148,11 @@ internal object OrbGlyphShaders {
         uniform float uFrontEndMs;
         uniform float uDepthRange;
         uniform float uDepthLayer;
+        uniform int uRenderMode;
+        uniform vec2 uShellCenter;
+        uniform float uShellRadius;
+        uniform float uShellProgress;
+        uniform float uShellOpacity;
         out float vPathT;
         out float vFlowFront;
         out float vSide;
@@ -156,7 +161,50 @@ internal object OrbGlyphShaders {
         out vec3 vNormal;
         out float vDepth;
         out float vWidth;
+        out vec2 vShellLocal;
+        out vec2 vScreenUv;
+        out float vShellOpacity;
+        out vec3 vShellNormal;
+        flat out int vRenderMode;
         void main() {
+            vRenderMode = uRenderMode;
+            if (uRenderMode == 1) {
+                vec2 local = aPosition.xy;
+                float angle = atan(local.y, local.x);
+                float time = uElapsedMs / 1000.0;
+                float surfaceWave = sin(angle * 3.0 + time * 2.15) * 0.072 +
+                    sin(angle * 7.0 - time * 1.55) * 0.024;
+                float radial = 1.0 + uShellProgress * surfaceWave;
+                vec2 shaped = local * radial;
+                shaped.x *= 1.0 + uShellProgress * 0.46;
+                shaped.y *= 1.0 - uShellProgress * 0.28;
+                float localRadius = clamp(length(local), 0.0, 1.0);
+                float dome = sqrt(max(0.0, 1.0 - localRadius * localRadius));
+                float depth = dome * mix(0.38, 0.105, uShellProgress) +
+                    sin(angle * 4.0 + time * 2.8) * uShellProgress * 0.055 * localRadius;
+                vec2 screenPx = uShellCenter + shaped * uShellRadius;
+                screenPx.y -= depth * uShellRadius * 0.14;
+                gl_Position = vec4(
+                    screenPx.x / uCanvas.x * 2.0 - 1.0,
+                    1.0 - screenPx.y / uCanvas.y * 2.0,
+                    0.0,
+                    1.0
+                );
+                vShellLocal = local;
+                vScreenUv = screenPx / uCanvas;
+                vShellOpacity = uShellOpacity;
+                vShellNormal = normalize(vec3(-local.x * (0.52 + uShellProgress * 0.28),
+                    -local.y * (0.52 + uShellProgress * 0.28), dome + 0.12));
+                vPathT = 0.0;
+                vFlowFront = 0.0;
+                vSide = 0.0;
+                vProfileOpacity = 0.0;
+                vColor = vec3(0.0);
+                vNormal = vShellNormal;
+                vDepth = 0.0;
+                vWidth = 0.0;
+                return;
+            }
             float time = uElapsedMs / 1000.0;
             vec3 binormal = normalize(cross(aNormal, aTangent) + vec3(0.00001, 0.00001, 0.00001));
             // Spatial motion: the spine breathes in depth and twists laterally along the ribbon,
@@ -192,24 +240,57 @@ internal object OrbGlyphShaders {
         in vec3 vNormal;
         in float vDepth;
         in float vWidth;
+        in vec2 vShellLocal;
+        in vec2 vScreenUv;
+        in float vShellOpacity;
+        in vec3 vShellNormal;
+        flat in int vRenderMode;
+        uniform float uElapsedMs;
+        uniform float uShellProgress;
         uniform float uPhaseOpacity;
         uniform float uFlowOpacity;
+        uniform sampler2D uEnvironmentTex;
         out vec4 fragColor;
         void main() {
+            if (vRenderMode == 1) {
+                float radius = length(vShellLocal);
+                if (radius > 1.0 || vShellOpacity <= 0.001) discard;
+                float shellAngle = atan(vShellLocal.y, vShellLocal.x);
+                float openingHalfAngle = uShellProgress * 0.82;
+                float openingDistance = abs(atan(sin(shellAngle), cos(shellAngle)));
+                if (uShellProgress > 0.08 && radius > 0.28 && openingDistance < openingHalfAngle) discard;
+                vec3 normal = normalize(vShellNormal);
+                float edge = smoothstep(0.58, 1.0, radius);
+                float fresnel = pow(1.0 - clamp(normal.z, 0.0, 1.0), 2.2);
+                vec2 refraction = normal.xy * (0.0025 + 0.007 * uShellProgress);
+                vec3 environment = texture(uEnvironmentTex, clamp(vScreenUv + refraction, vec2(0.0), vec2(1.0))).rgb;
+                vec3 lightDirection = normalize(vec3(-0.38, -0.52, 0.76));
+                float specular = pow(max(dot(normal, lightDirection), 0.0), 24.0);
+                float caustic = 0.5 + 0.5 * sin(vShellLocal.x * 17.0 + vShellLocal.y * 13.0 + uElapsedMs * 0.004);
+                vec3 water = mix(vec3(0.012, 0.11, 0.16), vec3(0.02, 0.43, 0.54),
+                    clamp(0.24 + fresnel * 0.58 + caustic * 0.12, 0.0, 1.0));
+                vec3 color = mix(water, environment, 0.18 + fresnel * 0.22);
+                color += vec3(0.34, 0.78, 0.88) * specular * 0.52;
+                float goldGlint = edge * specular * 0.10;
+                color += vec3(0.82, 0.56, 0.20) * goldGlint;
+                float alpha = vShellOpacity * (0.16 + edge * 0.26 + fresnel * 0.24 + specular * 0.20);
+                fragColor = vec4(color, clamp(alpha, 0.0, 0.74));
+                return;
+            }
             float behindFront = smoothstep(vPathT - 0.008, vPathT + 0.018, vFlowFront);
             float front = exp(-abs(vPathT - vFlowFront) * 44.0);
-            float edge = 1.0 - smoothstep(0.72, 1.0, abs(vSide));
-            // Cylindrical shading across the extruded cross-section plus a depth-aware falloff.
-            float across = 1.0 - vSide * vSide;
+            float edge = 1.0;
             float lambert = clamp(dot(normalize(vNormal), normalize(vec3(-0.35, -0.55, 0.75))), 0.0, 1.0);
-            float specular = pow(lambert, 22.0);
+            float fresnel = pow(1.0 - abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 2.0);
+            float specular = pow(lambert, 22.0) + fresnel * 0.12;
             float depthFade = mix(0.78, 1.12, vDepth);
             float alpha = behindFront * (0.46 + front * 0.40) * edge * vProfileOpacity * uFlowOpacity * uPhaseOpacity;
-            alpha *= mix(0.82, 1.0, across) * depthFade;
+            alpha *= (0.80 + fresnel * 0.20) * depthFade;
             if (alpha <= 0.002) discard;
             vec3 color = mix(vColor, vec3(0.82, 0.98, 0.95), front * 0.26);
             color *= 0.82 + lambert * 0.34;
             color += vec3(0.42, 0.86, 0.92) * specular * 0.35;
+            color += vec3(0.42, 0.86, 0.92) * fresnel * 0.18;
             fragColor = vec4(color * (0.92 + front * 0.28), alpha);
         }
     """.trimIndent()
@@ -229,11 +310,15 @@ internal object OrbGlyphShaders {
         out float vSide;
         out float vWidth;
         out float vFormationOrder;
+        out vec3 vGeometryNormal;
         void main() {
+            // A shallow off-axis camera exposes the tube side wall while preserving the authored
+            // 2D calligraphy silhouette and target alignment.
+            float screenY = aPosition.y + aPosition.z * 0.18;
             gl_Position = vec4(
                 aPosition.x / uCanvas.x * 2.0 - 1.0,
-                1.0 - aPosition.y / uCanvas.y * 2.0,
-                0.0,
+                1.0 - screenY / uCanvas.y * 2.0,
+                clamp(-aPosition.z / 120.0, -0.3, 0.3),
                 1.0
             );
             vCanvasUv = aUv;
@@ -241,6 +326,7 @@ internal object OrbGlyphShaders {
             vSide = aSide;
             vWidth = aWidth;
             vFormationOrder = aFormationOrder;
+            vGeometryNormal = normalize(aNormal);
         }
     """.trimIndent()
 
@@ -251,6 +337,7 @@ internal object OrbGlyphShaders {
         in float vSide;
         in float vWidth;
         in float vFormationOrder;
+        in vec3 vGeometryNormal;
         uniform sampler2D uMaterialFillTex;
         uniform sampler2D uMaterialSdfTex;
         uniform sampler2D uMaterialHeightTex;
@@ -277,8 +364,7 @@ internal object OrbGlyphShaders {
             // never retracts once formed (progress is clamped to 1 by the renderer).
             float revealEdge = smoothstep(uStrokeProgress - 0.02, uStrokeProgress + 0.02, vAlongT);
             if (revealEdge >= 0.999) discard;
-            float edge = 1.0 - smoothstep(0.86, 1.0, abs(vSide));
-            if (edge <= 0.001) discard;
+            float edge = 1.0;
             vec2 px = vCanvasUv * uCanvas;
             vec2 rectSize = max(uTargetRect.zw - uTargetRect.xy, vec2(1.0));
             vec2 uv = (px - uTargetRect.xy) / rectSize;
@@ -288,7 +374,7 @@ internal object OrbGlyphShaders {
             float heightField = texture(uMaterialHeightTex, uv).r;
             vec3 mappedNormal = texture(uMaterialNormalTex, uv).rgb * 2.0 - 1.0;
             mappedNormal.xy *= 0.72;
-            vec3 normal = normalize(mappedNormal);
+            vec3 normal = normalize(mappedNormal * 0.62 + vGeometryNormal * 0.88);
             float bevelField = texture(uMaterialBevelTex, uv).r;
             float directionalField = texture(uDirectionalHighlightTex, uv).r;
             float goldField = texture(uGoldEdgeTex, uv).r;
@@ -306,6 +392,7 @@ internal object OrbGlyphShaders {
             // shaded as a solid crystal volume rather than a single outline.
             float body = clamp(vWidth / 18.0, 0.15, 1.0);
             interior *= mix(0.78, 1.0, materialFill) * mix(0.82, 1.08, body);
+            interior *= mix(0.62, 1.0, abs(vGeometryNormal.z));
             interior += vec3(0.35, 0.86, 0.96) * (specular * uMaterialTuning.z + directionalField * authoredEdge * 0.22);
             interior += vec3(0.68, 0.88, 0.92) * bevel * uMaterialTuning.z * 0.22;
             interior = mix(interior, vec3(0.88, 0.59, 0.24), clamp(goldField * uAccentTuning.z, 0.0, 0.55));

@@ -1,0 +1,64 @@
+package com.example.waterworld.transition
+
+/**
+ * Shared time gates for the production Orb → liquid surface → glyph composition.
+ *
+ * All methods consume the controller's existing 3200ms clock. This is intentionally a visual
+ * schedule adapter; it does not start or own a second animation clock.
+ */
+internal object OrbGlyphLiquidTimeline {
+    const val KF03_MS = 960f
+    const val KF04_MS = 1760f
+    const val KF05_MS = 2560f
+    const val KF06_MS = 3200f
+    const val FISH_SOURCE_PREFIX = "WW_FISH_"
+    const val FINAL_MATERIAL_SUPPORT_OPACITY = 0.26f
+
+    fun isFishSource(sourceObjectId: String, sourceGroupId: String = ""): Boolean =
+        sourceObjectId.contains(FISH_SOURCE_PREFIX) || sourceGroupId.contains(FISH_SOURCE_PREFIX)
+
+    fun fishReleaseWindow(): Pair<Float, Float> = KF03_MS to (KF04_MS - KF03_MS)
+
+    fun effectiveDissolve(track: TransitionObjectDissolve): TransitionObjectDissolve {
+        if (!isFishSource(track.sourceObjectId)) return track
+        val release = fishReleaseWindow()
+        return track.copy(releaseStartMs = release.first, dissolveDurationMs = release.second)
+    }
+
+    fun flowWindow(sourceIsFish: Boolean, startMs: Float, endMs: Float): Pair<Float, Float> {
+        if (!sourceIsFish) return startMs to endMs
+        val delayedStart = maxOf(startMs, KF03_MS)
+        return delayedStart to maxOf(endMs, delayedStart + 320f)
+    }
+
+    fun particleReleaseMs(sourceObjectId: String, authoredReleaseMs: Float): Float =
+        if (isFishSource(sourceObjectId)) maxOf(authoredReleaseMs, KF03_MS) else authoredReleaseMs
+
+    fun phaseVisibility(values: FloatArray, elapsedMs: Float): Float {
+        if (values.isEmpty()) return 0f
+        val keys = OrbGlyphTransitionController.KeyframeId.entries.map { it.timeMs.toFloat() }
+        if (elapsedMs <= keys.first()) return values.first()
+        if (elapsedMs >= keys.last()) return values.last()
+        for (index in 0 until keys.lastIndex) if (elapsedMs <= keys[index + 1]) {
+            val t = (elapsedMs - keys[index]) / (keys[index + 1] - keys[index])
+            return values[index] + (values[index + 1] - values[index]) * t
+        }
+        return values.last()
+    }
+
+    fun energyPhaseVisibility(stream: TransitionEnergyStream, elapsedMs: Float): Float {
+        val isFish = isFishSource(stream.sourceObjectId, stream.sourceGroupId)
+        if (isFish && elapsedMs < KF03_MS) return 0f
+        return phaseVisibility(stream.authoredPhaseVisibility, elapsedMs)
+    }
+
+    fun shellDeformationProgress(elapsedMs: Float): Float =
+        OrbGlyphTransitionController.smoothstep(0f, KF03_MS, elapsedMs)
+
+    fun shellOpacity(elapsedMs: Float): Float =
+        OrbGlyphTransitionController.smoothstep(0f, 320f, elapsedMs) *
+            (1f - OrbGlyphTransitionController.smoothstep(KF03_MS, KF05_MS, elapsedMs)) * 0.70f
+
+    fun finalMaterialSupportOpacity(elapsedMs: Float): Float =
+        if (elapsedMs >= KF05_MS) FINAL_MATERIAL_SUPPORT_OPACITY else 0f
+}

@@ -23,6 +23,9 @@ internal object OrbGlyphStrokeMeshBuilder {
     private const val MIN_SAMPLES = 6
     private const val MAX_SAMPLES = 160
     private const val ENDPOINT_TOLERANCE_PX = 2.5f
+    const val TUBE_SIDES = 8
+    const val VERTICES_PER_RING = TUBE_SIDES + 1
+    private const val DEPTH_RADIUS_SCALE = 0.36f
 
     data class StrokeMesh(
         val strokeId: String,
@@ -117,7 +120,7 @@ internal object OrbGlyphStrokeMeshBuilder {
         val widths = resampleProfile(stroke.widthProfilePx, centerline.size / 2)
         val samples = resampleArcLength(centerline)
         val sampleCount = samples.size / 3
-        val vertices = FloatArray(sampleCount * 2 * FLOATS_PER_VERTEX)
+        val vertices = FloatArray((sampleCount * VERTICES_PER_RING + 2) * FLOATS_PER_VERTEX)
         var cursor = 0
         var length = 0f
         for (sampleIndex in 0 until sampleCount) {
@@ -140,38 +143,88 @@ internal object OrbGlyphStrokeMeshBuilder {
             val t = sampleIndex.toFloat() / (sampleCount - 1).coerceAtLeast(1)
             val widthIndex = (t * (widths.size - 1)).toInt().coerceIn(0, widths.lastIndex)
             val halfWidth = (widths[widthIndex] * 0.5f).coerceAtLeast(0.6f)
-            for (sideIndex in 0..1) {
-                val side = if (sideIndex == 0) -1f else 1f
+            for (sideIndex in 0..TUBE_SIDES) {
+                val angle = sideIndex.toFloat() / TUBE_SIDES * (2f * Math.PI.toFloat())
+                val across = kotlin.math.cos(angle)
+                val depth = kotlin.math.sin(angle)
+                val radialX = normalX * across
+                val radialY = normalY * across
+                val radialZ = depth
                 val offset = cursor * FLOATS_PER_VERTEX
-                vertices[offset] = px + normalX * halfWidth * side
-                vertices[offset + 1] = py + normalY * halfWidth * side
-                vertices[offset + 2] = 0f
-                vertices[offset + 3] = 0f
-                vertices[offset + 4] = 0f
-                vertices[offset + 5] = 1f
-                vertices[offset + 6] = (px + normalX * halfWidth * side) / OrbGlyphVisualExecutionResources.CANVAS_SIZE
-                vertices[offset + 7] = (py + normalY * halfWidth * side) / OrbGlyphVisualExecutionResources.CANVAS_SIZE
+                vertices[offset] = px + radialX * halfWidth
+                vertices[offset + 1] = py + radialY * halfWidth
+                vertices[offset + 2] = radialZ * halfWidth * DEPTH_RADIUS_SCALE
+                vertices[offset + 3] = radialX
+                vertices[offset + 4] = radialY
+                vertices[offset + 5] = radialZ
+                vertices[offset + 6] = vertices[offset] / OrbGlyphVisualExecutionResources.CANVAS_SIZE
+                vertices[offset + 7] = vertices[offset + 1] / OrbGlyphVisualExecutionResources.CANVAS_SIZE
                 vertices[offset + 8] = t
                 vertices[offset + 9] = halfWidth * 2f
-                vertices[offset + 10] = side
+                vertices[offset + 10] = across
                 vertices[offset + 11] = stroke.formationOrder.toFloat()
                 cursor++
             }
         }
+        val startCapVertex = sampleCount * VERTICES_PER_RING
+        val endCapVertex = startCapVertex + 1
+        val firstX = samples[0]
+        val firstY = samples[1]
+        val lastSampleOffset = (sampleCount - 1) * 3
+        val lastX = samples[lastSampleOffset]
+        val lastY = samples[lastSampleOffset + 1]
+        val firstNextSample = 3
+        val previousEndSample = (sampleCount - 2) * 3
+        val lastRing = (sampleCount - 1) * VERTICES_PER_RING * FLOATS_PER_VERTEX
+        val startTx = samples[firstNextSample] - firstX
+        val startTy = samples[firstNextSample + 1] - firstY
+        val endTx = lastX - samples[previousEndSample]
+        val endTy = lastY - samples[previousEndSample + 1]
+        fun writeCap(vertexIndex: Int, x: Float, y: Float, tangentX: Float, tangentY: Float, along: Float, width: Float) {
+            val offset = vertexIndex * FLOATS_PER_VERTEX
+            vertices[offset] = x
+            vertices[offset + 1] = y
+            vertices[offset + 2] = 0f
+            vertices[offset + 3] = tangentX
+            vertices[offset + 4] = tangentY
+            vertices[offset + 5] = 0f
+            vertices[offset + 6] = x / OrbGlyphVisualExecutionResources.CANVAS_SIZE
+            vertices[offset + 7] = y / OrbGlyphVisualExecutionResources.CANVAS_SIZE
+            vertices[offset + 8] = along
+            vertices[offset + 9] = width
+            vertices[offset + 10] = 0f
+            vertices[offset + 11] = stroke.formationOrder.toFloat()
+        }
+        writeCap(startCapVertex, firstX, firstY, -startTx, -startTy, 0f, vertices[9])
+        writeCap(endCapVertex, lastX, lastY, endTx, endTy, 1f, vertices[lastRing + 9])
+        cursor = endCapVertex + 1
+
         val quadCount = sampleCount - 1
-        val indices = ShortArray(quadCount * 6)
+        val indices = ShortArray(quadCount * TUBE_SIDES * 6 + TUBE_SIDES * 3 * 2)
         var indexCursor = 0
-        for (quad in 0 until quadCount) {
-            val left = (quad * 2).toShort()
-            val right = (quad * 2 + 1).toShort()
-            val nextLeft = ((quad + 1) * 2).toShort()
-            val nextRight = ((quad + 1) * 2 + 1).toShort()
-            indices[indexCursor++] = left
-            indices[indexCursor++] = right
-            indices[indexCursor++] = nextLeft
-            indices[indexCursor++] = right
-            indices[indexCursor++] = nextRight
-            indices[indexCursor++] = nextLeft
+        for (sample in 0 until quadCount) {
+            for (side in 0 until TUBE_SIDES) {
+                val currentA = sample * VERTICES_PER_RING + side
+                val currentB = currentA + 1
+                val nextA = (sample + 1) * VERTICES_PER_RING + side
+                val nextB = nextA + 1
+                indices[indexCursor++] = currentA.toShort()
+                indices[indexCursor++] = currentB.toShort()
+                indices[indexCursor++] = nextA.toShort()
+                indices[indexCursor++] = currentB.toShort()
+                indices[indexCursor++] = nextB.toShort()
+                indices[indexCursor++] = nextA.toShort()
+            }
+        }
+        for (side in 0 until TUBE_SIDES) {
+            indices[indexCursor++] = startCapVertex.toShort()
+            indices[indexCursor++] = (side + 1).toShort()
+            indices[indexCursor++] = side.toShort()
+
+            val endRingBase = (sampleCount - 1) * VERTICES_PER_RING
+            indices[indexCursor++] = endCapVertex.toShort()
+            indices[indexCursor++] = (endRingBase + side).toShort()
+            indices[indexCursor++] = (endRingBase + side + 1).toShort()
         }
         return StrokeMesh(
             strokeId = stroke.id,
@@ -263,8 +316,10 @@ internal object OrbGlyphStrokeMeshBuilder {
     fun resolveConnections(meshes: List<StrokeMesh>): List<StrokeConnection> {
         val endpoints = meshes.map { mesh ->
             val stride = FLOATS_PER_VERTEX
-            val first = 0
-            val last = (mesh.vertexCount - 2) * stride
+            val ringCount = (mesh.vertexCount - 2) / VERTICES_PER_RING
+            val centerlineSide = TUBE_SIDES / 4
+            val first = centerlineSide * stride
+            val last = ((ringCount - 1) * VERTICES_PER_RING + centerlineSide) * stride
             Endpoint(mesh.strokeId, true, mesh.vertices[first], mesh.vertices[first + 1]) to
                 Endpoint(mesh.strokeId, false, mesh.vertices[last], mesh.vertices[last + 1])
         }

@@ -92,7 +92,12 @@ class EnergyPathMeshContractTest {
         meshes.forEach { mesh ->
             assertTrue("vertexCount", mesh.vertexCount >= 16)
             assertEquals(mesh.vertexCount * OrbGlyphEnergyMeshBuilder.FLOATS_PER_VERTEX, mesh.vertices.size)
-            assertEquals((mesh.vertexCount / 2 - 1) * 6, mesh.indexCount)
+            val ringCount = mesh.vertexCount / OrbGlyphEnergyMeshBuilder.VERTICES_PER_RING
+            assertEquals(0, mesh.vertexCount % OrbGlyphEnergyMeshBuilder.VERTICES_PER_RING)
+            assertEquals(
+                (ringCount - 1) * OrbGlyphEnergyMeshBuilder.TUBE_SIDES * 6,
+                mesh.indexCount,
+            )
             assertEquals(mesh.indexCount, mesh.indices.size)
             // Every index must reference a real vertex inside this instance.
             mesh.indices.forEach { index ->
@@ -135,13 +140,85 @@ class EnergyPathMeshContractTest {
             val z = mesh.vertices[offset + 2]
             minZ = kotlin.math.min(minZ, z)
             maxZ = kotlin.math.max(maxZ, z)
-            assertEquals("side uv @$vertex", vertex % 2.toFloat(), mesh.vertices[offset + 9], 0f)
+            val ringSide = vertex % OrbGlyphEnergyMeshBuilder.VERTICES_PER_RING
+            assertEquals(
+                "circumference uv @$vertex",
+                ringSide.toFloat() / OrbGlyphEnergyMeshBuilder.TUBE_SIDES,
+                mesh.vertices[offset + 9],
+                1e-6f,
+            )
             assertEquals("depth layer @$vertex", path.depthOrder.toFloat(), mesh.vertices[offset + 16], 0f)
         }
         assertTrue("mesh must have depth variation, not z = 0", maxZ - minZ > 1f)
-        // Ribbon width must vary along the authored width profile.
-        val widths = (0 until mesh.vertexCount step 2).map { mesh.vertices[it * stride + 11] }
+        // Tube cross-section must carry visible depth thickness in addition to path depth.
+        val firstRing = 0
+        val zValues = (firstRing until firstRing + OrbGlyphEnergyMeshBuilder.VERTICES_PER_RING)
+            .map { mesh.vertices[it * stride + 2] }
+        assertTrue("tube cross-section must have depth thickness", zValues.max() - zValues.min() > 1f)
+        // Authored width profile is sampled once per ring and remains variable.
+        val ringCount = mesh.vertexCount / OrbGlyphEnergyMeshBuilder.VERTICES_PER_RING
+        val widths = (0 until ringCount).map {
+            mesh.vertices[it * OrbGlyphEnergyMeshBuilder.VERTICES_PER_RING * stride + 11]
+        }
         assertTrue("width profile must not be constant", widths.max() - widths.min() > 0.01f)
+    }
+
+    @Test
+    fun shellSurfaceIsAnIndexedDiscAndUsesTheFrozenTimeline() {
+        val resources = resources()
+        val reference = OrbGlyphEnergyMeshBuilder.accentStream(resources.unboundAccentPaths.single())
+        val mesh = OrbGlyphEnergyStreamRenderer().buildShellSurface(reference)
+        assertEquals(1 + 32 * 96, mesh.vertexCount)
+        assertEquals(96 * 3 + 31 * 96 * 6, mesh.indexCount)
+        assertEquals(mesh.vertexCount * OrbGlyphEnergyMeshBuilder.FLOATS_PER_VERTEX, mesh.vertices.size)
+        assertTrue(mesh.indices.all { it.toInt() >= 0 && it.toInt() < mesh.vertexCount })
+        val stride = OrbGlyphEnergyMeshBuilder.FLOATS_PER_VERTEX
+        for (vertex in 1 until mesh.vertexCount) {
+            val x = mesh.vertices[vertex * stride]
+            val y = mesh.vertices[vertex * stride + 1]
+            assertTrue("shell unit-disc x", x in -1f..1f)
+            assertTrue("shell unit-disc y", y in -1f..1f)
+            assertTrue("shell unit-disc radius", x * x + y * y <= 1.0001f)
+        }
+        assertEquals(0f, OrbGlyphLiquidTimeline.shellOpacity(0f), 0f)
+        assertTrue(OrbGlyphLiquidTimeline.shellOpacity(320f) > 0f)
+        assertEquals(1f, OrbGlyphLiquidTimeline.shellDeformationProgress(960f), 0f)
+        assertTrue(OrbGlyphLiquidTimeline.shellOpacity(960f) > 0f)
+        assertEquals(0f, OrbGlyphLiquidTimeline.shellOpacity(2560f), 0f)
+    }
+
+    @Test
+    fun fourFishSourcesStayGatedThroughKf03AcrossParticlesAndEnergyFlows() {
+        val fishIds = (1..4).map { "WW_FISH_${it.toString().padStart(2, '0')}" }
+        val fishPath = OrbGlyphEnergyMeshBuilder.accentStream(resources().pathsById.getValue("WATER_MAIN_01"))
+        val authoredTrack = TransitionObjectDissolve(
+            sourceObjectId = fishIds.first(),
+            sourceGroupId = "four_fish:${fishIds.first()}",
+            sourceMaskId = "fish-mask",
+            sourceSegmentId = null,
+            objectIndex = 0,
+            renderOrder = 0,
+            depthTest = true,
+            depthWrite = false,
+            blendMode = "ALPHA",
+            releaseStartMs = 460f,
+            dissolveDurationMs = 420f,
+        )
+        val effectiveTrack = OrbGlyphLiquidTimeline.effectiveDissolve(authoredTrack)
+        assertEquals(960f, effectiveTrack.releaseStartMs, 0f)
+        assertEquals(800f, effectiveTrack.dissolveDurationMs, 0f)
+        fishIds.forEach { fishId ->
+            assertEquals(960f, OrbGlyphLiquidTimeline.particleReleaseMs(fishId, 460f), 0f)
+            assertEquals(960f to 800f, OrbGlyphLiquidTimeline.fishReleaseWindow())
+            assertEquals(0f, OrbGlyphLiquidTimeline.energyPhaseVisibility(
+                fishPath.copy(
+                    sourceObjectId = fishId,
+                    sourceGroupId = "four_fish:$fishId",
+                    authoredPhaseVisibility = floatArrayOf(0f, 0.2f, 0.48f, 0.66f, 0.8f, 0.9f),
+                ),
+                959f,
+            ), 0f)
+        }
     }
 
     @Test
