@@ -81,8 +81,26 @@ jobs:
               "known_good_run_1", "known_good_run_2",
               "known_bad_run_1", "known_bad_run_2",
           )
+          summary_dir = compact / "summary"
+          capture_dir = compact / "captures"
+          summary_entries = []
+          capture_entries = {}
+          capture_identity = {}
+          def copy_entry(relative: str, base: pathlib.Path, target_base: pathlib.Path):
+              original = base / relative
+              if not original.is_file():
+                  return None
+              destination = target_base / relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(original, destination)
+              data = destination.read_bytes()
+              return {
+                  "path": str(destination.relative_to(target_base)),
+                  "bytes": len(data),
+                  "sha256": hashlib.sha256(data).hexdigest(),
+              }
           for run_name in run_names:
-              selected.extend([
+              summary_selected = [
                   f"{run_name}/capture-result.json",
                   f"{run_name}/capture/capture.json",
                   f"{run_name}/instrumentation.log",
@@ -90,44 +108,95 @@ jobs:
                   f"{run_name}/display-size.txt",
                   f"{run_name}/display-density.txt",
                   f"{run_name}/device-fingerprint.txt",
-              ])
-              selected.extend(
+              ]
+              for relative in summary_selected:
+                  entry = copy_entry(relative, source, summary_dir)
+                  if entry:
+                      summary_entries.append(entry)
+              capture_metadata_path = source / run_name / "capture" / "capture.json"
+              capture_metadata = json.loads(capture_metadata_path.read_text())
+              capture_identity[run_name] = {
+                  "sourceSha": capture_metadata.get("sourceSha"),
+                  "packageName": capture_metadata.get("packageName"),
+                  "versionName": capture_metadata.get("versionName"),
+                  "deviceManufacturer": capture_metadata.get("deviceManufacturer"),
+                  "deviceModel": capture_metadata.get("deviceModel"),
+                  "apiLevel": capture_metadata.get("apiLevel"),
+                  "glVendor": capture_metadata.get("glVendor"),
+                  "glRenderer": capture_metadata.get("glRenderer"),
+                  "glVersion": capture_metadata.get("glVersion"),
+                  "pageState": capture_metadata.get("pageState"),
+                  "captureMode": capture_metadata.get("captureMode"),
+                  "prewarmStatusAtCapture": capture_metadata.get("prewarmStatusAtCapture"),
+                  "fishDraws": capture_metadata.get("fishDraws"),
+                  "frames": capture_metadata.get("frames"),
+              }
+          for relative in selected:
+              entry = copy_entry(relative, source, summary_dir)
+              if entry:
+                  summary_entries.append(entry)
+          for run_name in run_names:
+              per_capture = [
+                  f"{run_name}/capture-result.json",
+                  f"{run_name}/capture/capture.json",
+                  f"{run_name}/instrumentation.log",
+                  f"{run_name}/instrumentation-exit.txt",
+                  f"{run_name}/display-size.txt",
+                  f"{run_name}/display-density.txt",
+                  f"{run_name}/device-fingerprint.txt",
+              ]
+              per_capture.extend(
                   f"{run_name}/capture/{path.name}"
                   for path in sorted((source / run_name / "capture").glob("*.png"))
               )
-          copied = []
-          for relative in selected:
-              original = source / relative
-              if not original.is_file():
-                  continue
-              destination = compact / relative
-              destination.parent.mkdir(parents=True, exist_ok=True)
-              shutil.copy2(original, destination)
-              data = destination.read_bytes()
-              copied.append({
-                  "path": relative,
-                  "bytes": len(data),
-                  "sha256": hashlib.sha256(data).hexdigest(),
-              })
-          (compact / "COMPACT_EVIDENCE_MANIFEST.json").write_text(
+              capture_entries[run_name] = []
+              for relative in per_capture:
+                  per_run_relative = relative.removeprefix(run_name + "/")
+                  entry = copy_entry(
+                      per_run_relative,
+                      source / run_name,
+                      capture_dir / run_name,
+                  )
+                  if entry:
+                      capture_entries[run_name].append(entry)
+              run_bytes = sum(entry["bytes"] for entry in capture_entries[run_name])
+              print(f"CAPTURE_ARTIFACT_BYTES_{run_name}={run_bytes}")
+          (summary_dir / "capture-identity-and-gl.json").write_text(
+              json.dumps(capture_identity, indent=2) + "\n"
+          )
+          metadata_bytes = (summary_dir / "capture-identity-and-gl.json").read_bytes()
+          summary_entries.append({
+              "path": "capture-identity-and-gl.json",
+              "bytes": len(metadata_bytes),
+              "sha256": hashlib.sha256(metadata_bytes).hexdigest(),
+          })
+          (summary_dir / "COMPACT_EVIDENCE_MANIFEST.json").write_text(
               json.dumps({
                   "sourceRunId": "${{ inputs.source_run_id }}",
                   "sourceArtifactName": "${{ inputs.source_artifact_name }}",
-                  "entries": copied,
+                  "summaryEntries": summary_entries,
+                  "captureArtifacts": {
+                      run: {
+                          "artifactName": f"fourfish-static-capture-{run.removeprefix('known_').replace('_run_', '-')}-${{ inputs.source_run_id }}",
+                          "entries": capture_entries[run],
+                      }
+                      for run in run_names
+                  },
               }, indent=2) + "\n"
           )
           readme = (
               "# Four Fish Static Endpoint Evidence\n\n"
-              "Contains API36 swangle production-renderer endpoint captures, PNG hashes, "
-              "per-fish FISH-pass metrics, and a Good/Bad contact sheet. Metrics are "
-              "descriptive only; they do not automatically decide visual quality. The full "
-              "source artifact remains preserved in its original run.\n"
+              "Contains API36 swangle renderer metadata, PNG hashes, per-fish FISH-pass "
+              "metrics, and a Good/Bad contact sheet. Original PNG captures are split into "
+              "four small per-run artifacts named in COMPACT_EVIDENCE_MANIFEST.json. "
+              "Metrics are descriptive only; they do not automatically decide visual quality. "
+              "The full source artifact remains preserved in its original run.\n"
           )
-          (compact / "README.md").write_text(readme)
-          print(f"COMPACT_EVIDENCE_FILES={len(copied)}")
-          print(f"COMPACT_EVIDENCE_BYTES={sum(entry['bytes'] for entry in copied)}")
+          (summary_dir / "README.md").write_text(readme)
+          print(f"SUMMARY_EVIDENCE_FILES={len(summary_entries)}")
+          print(f"SUMMARY_EVIDENCE_BYTES={sum(entry['bytes'] for entry in summary_entries)}")
           PY
-          (cd "$COMPACT_DIR" && zip -qr "$GITHUB_WORKSPACE/fourfish-static-compact-evidence.zip" .)
+          (cd "$COMPACT_DIR/summary" && zip -qr "$GITHUB_WORKSPACE/fourfish-static-compact-evidence.zip" .)
           sha256sum "$GITHUB_WORKSPACE/fourfish-static-compact-evidence.zip"
           stat -c 'COMPACT_ZIP_BYTES=%s' "$GITHUB_WORKSPACE/fourfish-static-compact-evidence.zip"
 
@@ -135,9 +204,43 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: fourfish-static-compact-review-${{ inputs.source_run_id }}
-          path: |
-            fourfish-static-compact-evidence.zip
-            fourfish-compact/
+          path: fourfish-static-compact-evidence.zip
           if-no-files-found: error
           retention-days: 30
           compression-level: 6
+
+      - name: Upload Good capture 1 PNGs and metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourfish-static-capture-good-1-${{ inputs.source_run_id }}
+          path: fourfish-compact/captures/known_good_run_1/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Upload Good capture 2 PNGs and metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourfish-static-capture-good-2-${{ inputs.source_run_id }}
+          path: fourfish-compact/captures/known_good_run_2/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Upload Bad capture 1 PNGs and metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourfish-static-capture-bad-1-${{ inputs.source_run_id }}
+          path: fourfish-compact/captures/known_bad_run_1/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Upload Bad capture 2 PNGs and metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: fourfish-static-capture-bad-2-${{ inputs.source_run_id }}
+          path: fourfish-compact/captures/known_bad_run_2/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
