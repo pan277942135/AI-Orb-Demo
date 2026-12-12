@@ -469,6 +469,421 @@ class OrbGlyphP0R1_2Api36RoundTest {
         stopRoundScreenRecording(device)
     }
 
+    /**
+     * Runtime/production-frame capture deliberately stops before the SAF picker path. This lets
+     * the renderer's click, present receipts, six sampled frames, and uninterrupted recording be
+     * evaluated without an export failure masking the first runtime failure.
+     */
+    @Test
+    fun round06RuntimeAndSixFramesIndependentOfSaf() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val external = requireNotNull(context.getExternalFilesDir(null))
+        val journal = Round06StageJournal(BuildConfig.BUILD_REVISION)
+        val round06StartNs = System.nanoTime()
+        journal.begin("S03")
+        try {
+            withPageReady { scenario, prewarmEvidence ->
+                journal.pass("S03", JSONObject().put("pageState", "READY"))
+
+                journal.begin("S04")
+                val prewarm = awaitPrewarmReady(scenario, timeoutMs = 900_000L)
+                journal.pass("S04", JSONObject()
+                    .put("prewarmId", prewarm.prewarmId)
+                    .put("captureCount", prewarm.completedCaptureCount)
+                    .put("glContextGeneration", prewarm.glContextGeneration))
+
+                journal.begin("S05")
+                val ready = awaitAttemptReady(scenario, timeoutMs = 900_000L)
+                val attemptReadyNs = System.nanoTime()
+                val readyId = requireNotNull(ready.preparedAttemptId)
+                val readyBundleIdentity = requireNotNull(ready.readyBundleIdentitySha256)
+                var attemptSeed: Long? = null
+                scenario.onActivity { activity -> attemptSeed = activity.orbGlyphPreparedSeedForTest }
+                journal.pass("S05", JSONObject()
+                    .put("attemptId", readyId)
+                    .put("readyBundleIdentitySha256", readyBundleIdentity)
+                    .put("sceneGeneration", ready.sceneGeneration)
+                    .put("glContextGeneration", ready.glContextGeneration))
+
+                val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                val visual = File(external, "round06_visual").apply { mkdirs() }
+                val before = File(visual, "orb_before_click.png")
+                val beforeCaptured = runCatching { captureDeviceScreenshotOneShot(device, before) }.getOrDefault(false)
+                val surfaceGeometry = JSONObject()
+                scenario.onActivity { activity ->
+                    surfaceGeometry.put("surface", activity.orbGlyphSurfaceGeometryForTest())
+                    surfaceGeometry.put("prewarmId", activity.orbGlyphPrewarmStatusSnapshot?.prewarmId ?: JSONObject.NULL)
+                    surfaceGeometry.put("snapshotFingerprint", activity.orbGlyphPrewarmStatusSnapshot?.snapshotFingerprint ?: JSONObject.NULL)
+                }
+                File(visual, "surface_geometry.json").writeText(surfaceGeometry.toString(2) + "\n")
+                val rendererBackend = runCatching {
+                    val shader = readShaderReport(prewarmEvidence, prewarm.prewarmId)
+                    shader.getJSONArray("programs").getJSONObject(0).optString("glRenderer", "UNKNOWN")
+                }.getOrDefault("NOT_CAPTURED")
+                val recordingPath = "/sdcard/Movies/ai_orb_v3_1_round06.mp4"
+                val recordingStarted = runCatching { startRoundScreenRecording(device, 6) }.isSuccess
+                val captureRows = JSONArray()
+                var captureThread: Thread? = null
+                var recordingStopped = false
+                try {
+                    val trigger = awaitEnabledTrigger(device)
+                    journal.begin("S06")
+                    val clickNs = System.nanoTime()
+                    trigger.click()
+                    val acceptedDiagnostics = awaitRuntimeDiagnostics(scenario) { json ->
+                        diagnosticEvents(json).any { it.optString("event") == "ORB_TRIGGER_ACCEPTED" }
+                    }
+                    val accepted = diagnosticEvents(acceptedDiagnostics).first {
+                        it.optString("event") == "ORB_TRIGGER_ACCEPTED"
+                    }
+                    val transitionId = accepted.optString("attemptId").ifBlank { accepted.optString("transitionId") }
+                    assertEquals("click consumes the prepared Attempt", readyId, transitionId)
+                    journal.pass("S06", JSONObject()
+                        .put("attemptId", transitionId)
+                        .put("clickTimestampMonotonicNs", clickNs)
+                        .put("acceptedTimestampMonotonicNs", accepted.getLong("timestampMonotonicNs"))
+                        .put("clickToAcceptedMs", (accepted.getLong("timestampMonotonicNs") - clickNs).coerceAtLeast(0L) / 1_000_000.0))
+
+                    journal.begin("S07")
+                    val running = awaitTransition(scenario) {
+                        it.transitionId == transitionId && it.state == OrbGlyphTransitionController.TransitionState.RUNNING
+                    }
+                    val runningDiagnostics = awaitRuntimeDiagnostics(scenario) { json ->
+                        diagnosticEvents(json).any { it.optString("event") == "RUNNING" } &&
+                            diagnosticEvents(json).any { it.optString("event") == "T0_PRESENT_CONFIRMED" }
+                    }
+                    val runningEvent = diagnosticEvents(runningDiagnostics).first { it.optString("event") == "RUNNING" }
+                    val t0Event = diagnosticEvents(runningDiagnostics).first { it.optString("event") == "T0_PRESENT_CONFIRMED" }
+                    assertEquals(transitionId, running.transitionId)
+                    journal.pass("S07", JSONObject()
+                        .put("attemptId", transitionId)
+                        .put("runningTimestampMonotonicNs", runningEvent.getLong("timestampMonotonicNs"))
+                        .put("t0PresentConfirmedTimestampMonotonicNs", t0Event.getLong("timestampMonotonicNs")))
+
+                    val targetFrames = listOf(
+                        "KF01" to 0L, "KF02" to 320L, "KF03" to 960L,
+                        "KF04" to 1760L, "KF05" to 2560L, "KF06" to 3200L,
+                    )
+                    val t0Ns = t0Event.getLong("timestampMonotonicNs")
+                    captureThread = Thread({
+                        for ((keyframe, targetMs) in targetFrames) {
+                            if (Thread.currentThread().isInterrupted) break
+                            val targetNs = t0Ns + targetMs * 1_000_000L
+                            while (true) {
+                                if (Thread.currentThread().isInterrupted) break
+                                val remainingNs = targetNs - System.nanoTime()
+                                if (remainingNs <= 0L) break
+                                try {
+                                    Thread.sleep((remainingNs / 1_000_000L).coerceAtMost(8L).coerceAtLeast(1L))
+                                } catch (_: InterruptedException) {
+                                    Thread.currentThread().interrupt()
+                                    break
+                                }
+                            }
+                            if (Thread.currentThread().isInterrupted) break
+                            val file = File(visual, "$keyframe.png")
+                            var captured = false
+                            var captureError: String? = null
+                            try {
+                                captured = captureDeviceScreenshotOneShot(device, file)
+                                if (!captured) captureError = "SCREENSHOT_EMPTY_OR_UNAVAILABLE"
+                            } catch (error: Throwable) {
+                                captureError = error.javaClass.name + ":" + (error.message ?: "")
+                            }
+                            val captureNs = System.nanoTime()
+                            var bitmap = if (captured) BitmapFactory.decodeFile(file.absolutePath) else null
+                            if (captured && bitmap == null) {
+                                captured = false
+                                captureError = "SCREENSHOT_PNG_DECODE_FAILED"
+                                file.delete()
+                            }
+                            synchronized(captureRows) {
+                                captureRows.put(JSONObject()
+                                    .put("keyframe", keyframe)
+                                    .put("transitionId", transitionId)
+                                    .put("frameId", JSONObject.NULL)
+                                    .put("targetElapsedMs", targetMs)
+                                    .put("actualElapsedMs", (captureNs - t0Ns).coerceAtLeast(0L) / 1_000_000.0)
+                                    .put("presentedTimestampNs", JSONObject.NULL)
+                                    .put("captureTimestampNs", captureNs)
+                                    .put("sourceSha", BuildConfig.BUILD_REVISION)
+                                    .put("rendererBackend", rendererBackend)
+                                    .put("resolution", if (bitmap == null) JSONObject.NULL else "${bitmap.width}x${bitmap.height}")
+                                    .put("captureMethod", "UIAUTOMATION_DEVICE_SCREENSHOT")
+                                    .put("path", file.name)
+                                    .put("captured", captured)
+                                    .put("sha256", if (captured) sha256(file) else JSONObject.NULL)
+                                    .put("error", captureError ?: JSONObject.NULL))
+                            }
+                            bitmap?.recycle()
+                        }
+                    }, "orb-round06-frame-capture").apply { isDaemon = true }
+                    captureThread.start()
+
+                    journal.begin("S08")
+                    val firstPresentedDiagnostics = awaitRuntimeDiagnostics(scenario) { json ->
+                        diagnosticEvents(json).any { it.optString("event") == "FIRST_ANIMATION_FRAME_PRESENTED" }
+                    }
+                    val firstPresented = diagnosticEvents(firstPresentedDiagnostics).first {
+                        it.optString("event") == "FIRST_ANIMATION_FRAME_PRESENTED"
+                    }
+                    journal.pass("S08", JSONObject()
+                        .put("attemptId", transitionId)
+                        .put("presentedFrameId", firstPresented.optLong("presentedFrameId", -1L))
+                        .put("presentedTimestampMonotonicNs", firstPresented.getLong("timestampMonotonicNs")))
+
+                    journal.begin("S09")
+                    val complete = awaitTransition(scenario) {
+                        it.transitionId == transitionId && it.state == OrbGlyphTransitionController.TransitionState.COMPLETE
+                    }
+                    assertEquals("production animation duration remains 3200ms", 3200L, complete.elapsedMs)
+                    journal.pass("S09", JSONObject()
+                        .put("attemptId", transitionId)
+                        .put("animationElapsedMs", complete.elapsedMs)
+                        .put("evidenceStateObserved", complete.evidenceState))
+                    journal.begin("S10")
+                    val finalDiagnostics = awaitRuntimeDiagnostics(scenario) { json ->
+                        diagnosticEvents(json).any { it.optString("event") == "FINAL_PRESENT_CONFIRMED" } &&
+                            diagnosticEvents(json).any { it.optString("event") == "COMPLETE" }
+                    }
+                    val finalPresented = diagnosticEvents(finalDiagnostics).first {
+                        it.optString("event") == "FINAL_PRESENT_CONFIRMED"
+                    }
+                    journal.pass("S10", JSONObject()
+                        .put("attemptId", transitionId)
+                        .put("presentedFrameId", finalPresented.optLong("presentedFrameId", -1L))
+                        .put("presentedTimestampMonotonicNs", finalPresented.getLong("timestampMonotonicNs")))
+                    val attemptEvidence = complete.evidenceDirectory?.let(::File)
+                    var evidenceState = complete.evidenceState
+                    val evidenceDeadline = System.currentTimeMillis() + 15_000L
+                    while (evidenceState !in setOf("COMPLETE", "FAILED", "PARTIAL") &&
+                        System.currentTimeMillis() < evidenceDeadline
+                    ) {
+                        scenario.onActivity { activity ->
+                            evidenceState = activity.orbGlyphTransitionStatus?.evidenceState ?: evidenceState
+                        }
+                        if (evidenceState !in setOf("COMPLETE", "FAILED", "PARTIAL")) Thread.sleep(100L)
+                    }
+                    journal.record(
+                        "S11",
+                        when (evidenceState) {
+                            "COMPLETE" -> "PASS"
+                            "FAILED" -> "FAIL"
+                            else -> "BLOCKED"
+                        },
+                        JSONObject()
+                            .put("evidenceStateAfterBoundedWait", evidenceState)
+                            .put("waitLimitMs", 15_000)
+                            .put("independentFromSafExport", true),
+                    )
+                    val attemptEvidenceCopyRows = JSONArray()
+                    val attemptEvidenceNames = listOf(
+                        "transition_scene_snapshot.json",
+                        "transition_runtime_log_${transitionId}.json",
+                        "transition_runtime_diagnostics.json",
+                        "attempt_journal.json",
+                        "orb_click_runtime_events.jsonl",
+                    )
+                    for (name in attemptEvidenceNames) {
+                        val source = attemptEvidence?.let { File(it, name) }
+                        val destination = File(visual, name)
+                        val copyResult = runCatching {
+                            if (source?.isFile != true) {
+                                "MISSING"
+                            } else {
+                                source.copyTo(destination, overwrite = true)
+                                "COPIED"
+                            }
+                        }
+                        attemptEvidenceCopyRows.put(JSONObject()
+                            .put("name", name)
+                            .put("status", copyResult.getOrElse { "COPY_FAILED" })
+                            .put("bytes", if (destination.isFile) destination.length() else 0L)
+                            .put("sha256", if (destination.isFile) sha256(destination) else JSONObject.NULL)
+                            .put("error", copyResult.exceptionOrNull()?.let { it.javaClass.name + ":" + (it.message ?: "") } ?: JSONObject.NULL))
+                    }
+                    val attemptEvidenceFilesComplete = (0 until attemptEvidenceCopyRows.length()).all {
+                        attemptEvidenceCopyRows.getJSONObject(it).optString("status") == "COPIED"
+                    }
+                    File(visual, "attempt_evidence_copy_status.json").writeText(JSONObject()
+                        .put("schema", "round06-attempt-evidence-copy-status/1.0")
+                        .put("sourceSha", BuildConfig.BUILD_REVISION)
+                        .put("transitionId", transitionId)
+                        .put("evidenceDirectory", attemptEvidence?.absolutePath ?: JSONObject.NULL)
+                        .put("complete", attemptEvidenceFilesComplete)
+                        .put("files", attemptEvidenceCopyRows)
+                        .toString(2) + "\n")
+                    journal.record(
+                        "G_ATTEMPT_EVIDENCE_FILES",
+                        if (attemptEvidenceFilesComplete) "PASS" else "BLOCKED",
+                        JSONObject()
+                            .put("transitionId", transitionId)
+                            .put("expectedFileCount", attemptEvidenceNames.size)
+                            .put("copiedFileCount", (0 until attemptEvidenceCopyRows.length()).count {
+                                attemptEvidenceCopyRows.getJSONObject(it).optString("status") == "COPIED"
+                            })
+                            .put("files", attemptEvidenceCopyRows),
+                    )
+                    val buildIdentityFile = attemptEvidence?.let { File(it, "build_identity.json") }
+                    val identityDeadline = System.currentTimeMillis() + 3_000L
+                    var buildIdentity: JSONObject? = null
+                    while (System.currentTimeMillis() < identityDeadline && buildIdentity == null) {
+                        buildIdentity = runCatching {
+                            if (buildIdentityFile?.isFile == true) JSONObject(buildIdentityFile.readText()) else null
+                        }.getOrNull()
+                        if (buildIdentity == null) Thread.sleep(100L)
+                    }
+                    val installedApk = File(context.applicationInfo.sourceDir)
+                    val installedApkSha = if (installedApk.isFile) sha256(installedApk) else null
+                    val attemptIdentityValid = buildIdentity?.let {
+                        it.optString("buildRevision") == BuildConfig.BUILD_REVISION &&
+                            it.optString("attemptId") == transitionId &&
+                            it.optString("apkSha256") == installedApkSha
+                    } == true
+                    if (buildIdentity != null && buildIdentityFile != null) {
+                        runCatching { buildIdentityFile.copyTo(File(visual, "build_identity.json"), overwrite = true) }
+                    }
+                    val prewarmManifest = runCatching {
+                        JSONObject(File(prewarmEvidence, "prewarm_runtime_manifest.json").readText())
+                    }.getOrNull()
+                    val glyphManifestFile = attemptEvidence?.let { File(it, "glyph_font_runtime_manifest.json") }
+                    val glyphFingerprint = if (glyphManifestFile?.isFile == true) runCatching { sha256(glyphManifestFile) }.getOrNull() else null
+                    if (glyphManifestFile?.isFile == true) {
+                        runCatching { glyphManifestFile.copyTo(File(visual, glyphManifestFile.name), overwrite = true) }
+                    }
+                    val glyphValidationFile = attemptEvidence?.let { File(it, "glyph_runtime_validation.json") }
+                    if (glyphValidationFile?.isFile == true) {
+                        runCatching { glyphValidationFile.copyTo(File(visual, glyphValidationFile.name), overwrite = true) }
+                    }
+                    journal.record(
+                        "G_ATTEMPT_IDENTITY",
+                        if (attemptIdentityValid) "PASS" else "BLOCKED",
+                        JSONObject()
+                            .put("attemptId", transitionId)
+                            .put("buildIdentityFilePresent", buildIdentity != null)
+                            .put("installedApkSha256", installedApkSha ?: JSONObject.NULL)
+                            .put("attemptIdentityMatchesInstalledApk", attemptIdentityValid),
+                    )
+
+                    captureThread.join(15_000L)
+                    if (captureThread.isAlive) captureThread.interrupt()
+                    val frameEvents = diagnosticEvents(finalDiagnostics).filter {
+                        it.optString("event") == "FRAME_PRESENT_CONFIRMED"
+                    }
+                    val indexedFrames = JSONArray()
+                    val capturedRowsSnapshot = JSONArray()
+                    synchronized(captureRows) {
+                        for (index in 0 until captureRows.length()) {
+                            capturedRowsSnapshot.put(captureRows.getJSONObject(index))
+                        }
+                    }
+                    for (index in 0 until capturedRowsSnapshot.length()) {
+                        val row = capturedRowsSnapshot.getJSONObject(index)
+                        val captureNs = row.optLong("captureTimestampNs")
+                        val nearest = frameEvents.minByOrNull { event ->
+                            abs(event.optLong("timestampMonotonicNs") - captureNs)
+                        }
+                        if (nearest != null && row.optBoolean("captured")) {
+                            row.put("frameId", nearest.optLong("presentedFrameId", -1L))
+                                .put("presentedTimestampNs", nearest.optLong("timestampMonotonicNs"))
+                                .put("presentedElapsedMs", nearest.optDouble("elapsedMs", -1.0))
+                                .put("captureToPresentedDeltaMs", (captureNs - nearest.optLong("timestampMonotonicNs")) / 1_000_000.0)
+                        }
+                        indexedFrames.put(row)
+                    }
+                    File(visual, "runtime_frame_index.json").writeText(JSONObject()
+                        .put("schema", "round06-production-frame-index/1.0")
+                        .put("sourceSha", BuildConfig.BUILD_REVISION)
+                        .put("transitionId", transitionId)
+                        .put("t0PresentedTimestampNs", t0Ns)
+                        .put("rendererBackend", rendererBackend)
+                        .put("keyframes", indexedFrames)
+                        .toString(2) + "\n")
+
+                    runCatching { stopRoundScreenRecording(device) }
+                    recordingStopped = true
+                    val videoPresentOnDevice = recordingStarted &&
+                        runCatching { device.executeShellCommand("test -s $recordingPath && echo PASS").contains("PASS") }
+                            .getOrDefault(false)
+                    val firstVisible = diagnosticEvents(finalDiagnostics).firstOrNull {
+                        it.optString("event") == "FIRST_ANIMATION_FRAME_PRESENTED"
+                    }
+                    val runtimeSummary = JSONObject()
+                        .put("schema", "round06-production-runtime-summary/1.0")
+                        .put("sourceSha", BuildConfig.BUILD_REVISION)
+                        .put("packageName", context.packageName)
+                        .put("versionCode", buildIdentity?.optInt("versionCode", -1) ?: -1)
+                        .put("versionName", buildIdentity?.optString("versionName", "UNKNOWN") ?: "UNKNOWN")
+                        .put("transitionId", transitionId)
+                        .put("fishSpeciesKey", running.species?.speciesKey ?: "NOT_CAPTURED")
+                        .put("fishDisplayNameZh", running.species?.displayNameZh ?: "NOT_CAPTURED")
+                        .put("seed", attemptSeed ?: JSONObject.NULL)
+                        .put("deviceModel", prewarmManifest?.optString("deviceModel", "NOT_CAPTURED") ?: "NOT_CAPTURED")
+                        .put("apiLevel", prewarmManifest?.optInt("apiLevel", -1) ?: -1)
+                        .put("glVendor", prewarmManifest?.optString("glVendor", "NOT_CAPTURED") ?: "NOT_CAPTURED")
+                        .put("glVersion", runCatching {
+                            readShaderReport(prewarmEvidence, prewarm.prewarmId)
+                                .getJSONArray("programs").getJSONObject(0).optString("glVersion", "NOT_CAPTURED")
+                        }.getOrDefault("NOT_CAPTURED"))
+                        .put("prewarmId", prewarm.prewarmId)
+                        .put("sceneGeneration", ready.sceneGeneration)
+                        .put("glContextGeneration", ready.glContextGeneration)
+                        .put("readyBundleIdentitySha256", readyBundleIdentity)
+                        .put("assetFingerprintSha256", prewarmManifest?.optString("assetFingerprintSha256", "NOT_CAPTURED") ?: "NOT_CAPTURED")
+                        .put("glyphFingerprintSha256", glyphFingerprint ?: "NOT_CAPTURED")
+                        .put("installedApkSha256", installedApkSha ?: JSONObject.NULL)
+                        .put("attemptBuildIdentityValid", attemptIdentityValid)
+                        .put("rendererBackend", rendererBackend)
+                        .put("clickTimestampMonotonicNs", clickNs)
+                        .put("startupToAttemptReadyMs", (attemptReadyNs - round06StartNs).coerceAtLeast(0L) / 1_000_000.0)
+                        .put("attemptReadyWithin5000Ms", attemptReadyNs - round06StartNs <= 5_000_000_000L)
+                        .put("t0PresentedTimestampNs", t0Ns)
+                        .put("firstPresentedFrameTimestampNs", firstVisible?.optLong("timestampMonotonicNs") ?: JSONObject.NULL)
+                        .put(
+                            "clickToFirstVisibleFrameMs",
+                            firstVisible?.let { (it.optLong("timestampMonotonicNs") - clickNs).coerceAtLeast(0L) / 1_000_000.0 }
+                                ?: JSONObject.NULL,
+                        )
+                        .put(
+                            "clickToFirstVisibleWithin100Ms",
+                            firstVisible?.let { it.optLong("timestampMonotonicNs") - clickNs <= 100_000_000L } ?: false,
+                        )
+                        .put("actualAnimationElapsedMs", complete.elapsedMs)
+                        .put("finalPresentConfirmed", true)
+                        .put("screenRecordingDevicePath", recordingPath)
+                        .put("screenRecordingPresentOnDevice", videoPresentOnDevice)
+                        .put("beforeClickScreenshotPresent", beforeCaptured)
+                        .put("keyframes", indexedFrames)
+                        .put("safExportStatus", "NOT_RUN_IN_ROUND06_RUNTIME_TEST")
+                        .put("runtimePass", true)
+                    runCatching {
+                        File(visual, "orb_click_runtime.json").writeText(runtimeSummary.toString(2) + "\n")
+                        File(visual, "transition_runtime_diagnostics.json").writeText(finalDiagnostics.toString(2) + "\n")
+                        File(visual, "surface_geometry.json").writeText(surfaceGeometry.toString(2) + "\n")
+                    }
+                    val capturedAll = indexedFrames.length() == 6 && (0 until indexedFrames.length()).all {
+                        indexedFrames.getJSONObject(it).optBoolean("captured")
+                    }
+                    journal.record("G_VISUAL_CAPTURE", if (capturedAll && videoPresentOnDevice) "PASS" else "BLOCKED",
+                        JSONObject()
+                            .put("capturedFrameCount", (0 until indexedFrames.length()).count { indexedFrames.getJSONObject(it).optBoolean("captured") })
+                            .put("expectedFrameCount", 6)
+                            .put("videoPresentOnDevice", videoPresentOnDevice)
+                            .put("formalVisualAcceptance", "NOT_ESTABLISHED_SOFTWARE_GLES"))
+                } finally {
+                    captureThread?.let { if (it.isAlive) it.interrupt(); it.join(2_000L) }
+                    if (!recordingStopped) runCatching { stopRoundScreenRecording(device) }
+                }
+            }
+        } catch (error: Throwable) {
+            journal.failActive(error)
+            throw error
+        } finally {
+            val report = journal.toJson()
+            File(external, "round06_stage_receipts.json").writeText(report.toString(2) + "\n")
+        }
+    }
+
     @Test
     fun round05Full3200MsAnimationAndEvidenceZipPass() = withReadyPrewarm { scenario, _ ->
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -906,10 +1321,107 @@ class OrbGlyphP0R1_2Api36RoundTest {
         error("FIRST_VOLUME_SLICE_TIMEOUT:progress=$lastProgress")
     }
 
+    private fun captureDeviceScreenshotOneShot(device: UiDevice, file: File): Boolean {
+        file.parentFile?.mkdirs()
+        file.delete()
+        return device.takeScreenshot(file) && file.isFile && file.length() > 8L
+    }
+
+    private class Round06StageJournal(private val sourceSha: String) {
+        private val stageIds = listOf(
+            "S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S12", "S13", "S14", "S15",
+            "G_ATTEMPT_IDENTITY", "G_ATTEMPT_EVIDENCE_FILES", "G_VISUAL_CAPTURE",
+        )
+        private val rows = mutableListOf<JSONObject>()
+        private var activeId: String? = null
+        private var activeStartNs: Long = 0L
+
+        fun begin(id: String) {
+            check(activeId == null) { "ROUND06_STAGE_ALREADY_ACTIVE:$activeId" }
+            require(id in stageIds) { "ROUND06_UNKNOWN_STAGE:$id" }
+            activeId = id
+            activeStartNs = System.nanoTime()
+        }
+
+        fun pass(id: String, details: JSONObject = JSONObject()) {
+            finish(id, "PASS", details)
+        }
+
+        fun record(id: String, status: String, details: JSONObject = JSONObject()) {
+            require(status in setOf("PASS", "FAIL", "BLOCKED", "NOT_RUN")) { "ROUND06_INVALID_STAGE_STATUS:$status" }
+            val nowNs = System.nanoTime()
+            val started = if (activeId == id) activeStartNs else nowNs
+            rows += JSONObject()
+                .put("stageId", id)
+                .put("status", status)
+                .put("startTimestampMonotonicNs", started)
+                .put("endTimestampMonotonicNs", nowNs)
+                .put("durationMs", (nowNs - started).coerceAtLeast(0L) / 1_000_000.0)
+                .put("sourceSha", sourceSha)
+                .put("details", details)
+            if (activeId == id) activeId = null
+        }
+
+        fun failActive(error: Throwable) {
+            val id = activeId ?: "ROUND06_TEST"
+            val nowNs = System.nanoTime()
+            val started = if (activeId == null) nowNs else activeStartNs
+            rows += JSONObject()
+                .put("stageId", id)
+                .put("status", "FAIL")
+                .put("startTimestampMonotonicNs", started)
+                .put("endTimestampMonotonicNs", nowNs)
+                .put("durationMs", (nowNs - started).coerceAtLeast(0L) / 1_000_000.0)
+                .put("sourceSha", sourceSha)
+                .put("exceptionType", error.javaClass.name)
+                .put("message", error.message ?: "")
+                .put("topStackFrame", error.stackTrace.firstOrNull()?.toString() ?: "NOT_CAPTURED")
+                .put("stackTrace", error.stackTraceToString().take(8_000))
+            activeId = null
+        }
+
+        fun toJson(): JSONObject {
+            val recorded = rows.map { it.optString("stageId") }.toSet()
+            stageIds.filterNot { it in recorded }.forEach { id ->
+                record(id, "NOT_RUN", JSONObject().put("reason", when (id) {
+                    "S11" -> "INTERNAL_EVIDENCE_GENERATION_NOT_A_ROUND06_RUNTIME_GATE"
+                    "S12", "S13", "S14", "S15" -> "SAF_EXPORT_VALIDATED_IN_SEPARATE_ROUND"
+                    "G_ATTEMPT_EVIDENCE_FILES" -> "ATTEMPT_SCENE_OR_RUNTIME_FILES_NOT_COPIED"
+                    "G_VISUAL_CAPTURE" -> "CAPTURE_STAGE_NOT_REACHED"
+                    "G_ATTEMPT_IDENTITY" -> "ATTEMPT_BUILD_IDENTITY_NOT_CAPTURED"
+                    else -> "UPSTREAM_STAGE_NOT_REACHED"
+                }))
+            }
+            val failed = rows.firstOrNull { it.optString("status") == "FAIL" }
+            val passed = rows.lastOrNull { it.optString("status") == "PASS" }
+            val stages = JSONArray().also { array -> rows.forEach(array::put) }
+            return JSONObject()
+                .put("schema", "round06-stage-receipts/1.0")
+                .put("sourceSha", sourceSha)
+                .put("firstFailedStage", failed?.optString("stageId") ?: JSONObject.NULL)
+                .put("lastSuccessfulStage", passed?.optString("stageId") ?: JSONObject.NULL)
+                .put("stages", stages)
+        }
+
+        private fun finish(id: String, status: String, details: JSONObject) {
+            check(activeId == id) { "ROUND06_STAGE_NOT_ACTIVE:$id:$activeId" }
+            val nowNs = System.nanoTime()
+            rows += JSONObject()
+                .put("stageId", id)
+                .put("status", status)
+                .put("startTimestampMonotonicNs", activeStartNs)
+                .put("endTimestampMonotonicNs", nowNs)
+                .put("durationMs", (nowNs - activeStartNs).coerceAtLeast(0L) / 1_000_000.0)
+                .put("sourceSha", sourceSha)
+                .put("details", details)
+            activeId = null
+        }
+    }
+
     private fun startRoundScreenRecording(device: UiDevice, round: Int, runIndex: Int? = null): String {
         val stem = when (round) {
             5 -> "ai_orb_r1_3_round05_ci"
-            6 -> "ai_orb_r1_3_round06_run${requireNotNull(runIndex)}"
+            6 -> if (runIndex == null) "ai_orb_v3_1_round06" else "ai_orb_r1_3_round06_run$runIndex"
             else -> "ai_orb_r1_3_round_${round.toString().padStart(2, '0')}"
         }
         val path = "/sdcard/Movies/$stem.mp4"

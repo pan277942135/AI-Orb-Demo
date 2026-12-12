@@ -55,6 +55,35 @@ internal data class TransitionSceneSnapshot(
                 rows.put(JSONObject().put("objectId", id).put("modelMatrix", JSONArray(matrix)))
             }
         })
+        .put("fishMotionStateCount", frame.fishStates.size)
+        .put("fishMotionStates", JSONArray().also { rows ->
+            frame.fishStates.toSortedMap().forEach { (id, fish) ->
+                val matchingBindings = bindingTransforms.toSortedMap().filterKeys { bindingId ->
+                    bindingId == id || bindingId.contains(id) ||
+                        bindingId == fish.drawId || bindingId.contains(fish.drawId)
+                }
+                rows.put(JSONObject()
+                    .put("fishId", fish.id)
+                    .put("drawId", fish.drawId)
+                    .put("pivotPx", JSONArray(listOf(fish.pivotX.toDouble(), fish.pivotY.toDouble())))
+                    .put("offsetPx", JSONArray(listOf(fish.offsetX.toDouble(), fish.offsetY.toDouble(), fish.offsetZ.toDouble())))
+                    .put("pitchRad", fish.pitchRad.toDouble())
+                    .put("facingScaleX", fish.facingScaleX.toDouble())
+                    .put("depthScale", fish.depthScale.toDouble())
+                    .put("tailPhaseRad", fish.tailPhaseRad.toDouble())
+                    .put("tailAmpPx", fish.tailAmpPx.toDouble())
+                    .put("finPhaseRad", fish.finPhaseRad.toDouble())
+                    .put("finAmpPx", fish.finAmpPx.toDouble())
+                    .put("pathProgress", fish.pathProgress.toDouble())
+                    .put("drawBindings", JSONArray().also { bindingRows ->
+                        matchingBindings.forEach { (bindingId, matrix) ->
+                            bindingRows.put(JSONObject()
+                                .put("objectId", bindingId)
+                                .put("modelMatrix", JSONArray(matrix)))
+                        }
+                    }))
+            }
+        })
         .put("motion", frame.toTimelineJson())
         .put("elements", frame.toElementStatesJson())
         .put("dependencies", frame.toDependencyExecutionJson())

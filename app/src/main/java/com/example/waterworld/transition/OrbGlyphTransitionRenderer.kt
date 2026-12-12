@@ -681,11 +681,13 @@ internal class OrbGlyphTransitionRenderer {
                         val visualResourcesForStrokes = checkNotNull(request.visualExecutionResources) {
                             "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING"
                         }
+                        val prewarmFlowWindows = liquidFrontWindowsByPath(visualResourcesForStrokes)
                         val preparedStrokes = strokeMeshRenderer.prepareGeometry(
                             visualResourcesForStrokes.requireForCrucian(),
                             visualResourcesForStrokes.crucianStrokeFormationStartMs,
                             visualResourcesForStrokes.crucianStrokeFormationEndMs,
                             visualResourcesForStrokes.pathsById.values,
+                            liquidFrontWindowsByPath = prewarmFlowWindows,
                         )
                         check(preparedStrokes == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT) {
                             "PREWARM_GLYPH_STROKE_GEOMETRY_COUNT:$preparedStrokes"
@@ -1800,11 +1802,13 @@ internal class OrbGlyphTransitionRenderer {
                                     val resources = checkNotNull(request.visualExecutionResources) {
                                         "PRODUCTION_VISUAL_EXECUTION_RESOURCES_MISSING"
                                     }
+                                    val liveFrontWindows = liquidFrontWindowsByPath(resources)
                                     strokeMeshRenderer.upload(
                                         resources.requireForCrucian(),
                                         resources.crucianStrokeFormationStartMs,
                                         resources.crucianStrokeFormationEndMs,
                                         resources.pathsById.values,
+                                        liquidFrontWindowsByPath = liveFrontWindows,
                                     )
                                     check(strokeMeshRenderer.hasUploadedMeshes) { "GLYPH_STROKE_MESH_UPLOAD_FAILED" }
                                 }
@@ -2188,6 +2192,12 @@ internal class OrbGlyphTransitionRenderer {
                         "shellToFishFlowSeam" to "LEFT_PERIMETER_SHARED_RUNTIME_ANCHOR",
                         "shellFlowBridgeSourceCount" to energyStreamRenderer.lastShellBridgeSourceCount,
                         "shellFlowBridgeMaxOffsetPx" to energyStreamRenderer.lastShellBridgeMaxOffsetPx,
+                        "shellFlowBridgeConnections" to energyStreamRenderer.shellBridgeGeometrySnapshot(
+                            elapsedMs = frame.elapsedMs,
+                            sphereCenterX = opt.sphereCenterPx[0],
+                            sphereCenterY = opt.sphereCenterPx[1],
+                            sphereRadiusPx = opt.sphereOuterRadiusPx,
+                        ),
                         "shellFlowConnectionProgress" to OrbGlyphLiquidTimeline.shellConnectionProgress(frame.elapsedMs),
                         "waterTubeSides" to OrbGlyphEnergyMeshBuilder.TUBE_SIDES,
                         "fishParticleReleaseOverrides" to particleRenderer.currentDelayedFishParticleCount,
@@ -2205,6 +2215,26 @@ internal class OrbGlyphTransitionRenderer {
             state.restore()
         }
     }
+
+    /** Exact source-bound path front windows shared by prewarm and attempt upload. */
+    private fun liquidFrontWindowsByPath(
+        resources: OrbGlyphVisualExecutionResources,
+    ): Map<String, List<Pair<Float, Float>>> = resources.bindingsByGroupId.values
+        .asSequence()
+        .filter { it.pathId.startsWith("WATER_MAIN_") || it.pathId.startsWith("CYAN_WISP_") }
+        .groupBy { it.pathId }
+        .mapValues { (pathId, bindings) ->
+            val path = resources.pathsById[pathId]
+                ?: error("VISUAL_AUTHORED_PATH_MISSING:$pathId")
+            bindings.sortedBy { it.sourceGroupId }.map { binding ->
+                val fishSource = binding.sourceObjectIds.any { sourceObjectId ->
+                    OrbGlyphLiquidTimeline.isFishSource(sourceObjectId, binding.sourceGroupId)
+                }
+                OrbGlyphLiquidTimeline.flowWindow(
+                    fishSource, path.releaseStartMs, path.releaseEndMs,
+                )
+            }
+        }
 
     private fun recordFrame(frame: OrbGlyphTransitionController.FrameParams, pool: WaterWorldRenderTargetPool) {
         if (frame.state in setOf(

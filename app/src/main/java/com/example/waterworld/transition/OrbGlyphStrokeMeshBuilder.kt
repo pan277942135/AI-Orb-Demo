@@ -42,6 +42,7 @@ internal object OrbGlyphStrokeMeshBuilder {
         val expandedShortStroke: Boolean,
         val revealOriginT: Float,
         val liquidContact: LiquidStrokeContact?,
+        val formationTimingSource: String,
         val flowConnectedToLiquid: Boolean,
         val connectionNodes: List<StrokeConnection>,
     )
@@ -53,6 +54,7 @@ internal object OrbGlyphStrokeMeshBuilder {
         val strokeT: Float,
         val distancePx: Float,
         val arrivalMs: Float,
+        val frontWindowSource: String,
     )
 
     /** A verified geometric junction between two authored strokes. */
@@ -86,22 +88,30 @@ internal object OrbGlyphStrokeMeshBuilder {
         formationStartMs: Float,
         formationEndMs: Float,
         liquidPaths: Collection<VisualEnergyPath> = emptyList(),
+        liquidFrontWindowsByPath: Map<String, List<Pair<Float, Float>>> = emptyMap(),
     ): StrokeMeshSet {
         require(strokes.isNotEmpty()) { "GLYPH_STROKE_SET_EMPTY" }
         val ordered = strokes.sortedBy { it.formationOrder }
         require(ordered.map { it.formationOrder }.distinct().size == ordered.size) {
             "GLYPH_STROKE_FORMATION_ORDER_DUPLICATED"
         }
-        val windows = formationWindows(ordered.size, formationStartMs, formationEndMs)
+        val authoredWindows = formationWindows(ordered.size, formationStartMs, formationEndMs)
         val connections = resolveStrokeConnections(ordered)
-        val liquidContacts = resolveLiquidContacts(ordered, liquidPaths, formationEndMs)
+        val liquidContacts = resolveLiquidContacts(
+            ordered, liquidPaths, formationEndMs, liquidFrontWindowsByPath,
+        )
         val revealPlan = resolveRevealOrigins(ordered, connections, liquidContacts)
+        val timingPlan = resolveContactDrivenWindows(
+            ordered, connections, liquidContacts, authoredWindows, formationEndMs,
+        )
         val meshes = ordered.mapIndexed { index, stroke ->
+            val timing = timingPlan.getValue(stroke.id)
             buildStroke(
                 stroke = stroke,
-                window = windows[index],
+                window = timing.window,
                 revealOriginT = revealPlan.origins.getValue(stroke.id),
                 liquidContact = liquidContacts[stroke.id],
+                formationTimingSource = timing.source,
                 flowConnectedToLiquid = stroke.id in revealPlan.flowConnectedStrokeIds,
             ).copy(connectionNodes = connections.filter {
                 it.fromStrokeId == stroke.id || it.toStrokeId == stroke.id
@@ -135,6 +145,7 @@ internal object OrbGlyphStrokeMeshBuilder {
         window: Pair<Float, Float>,
         revealOriginT: Float,
         liquidContact: LiquidStrokeContact?,
+        formationTimingSource: String,
         flowConnectedToLiquid: Boolean,
     ): StrokeMesh {
         val rawPoints = stroke.centerlineScenePx
@@ -274,9 +285,72 @@ internal object OrbGlyphStrokeMeshBuilder {
             expandedShortStroke = expanded,
             revealOriginT = revealOriginT,
             liquidContact = liquidContact,
+            formationTimingSource = formationTimingSource,
             flowConnectedToLiquid = flowConnectedToLiquid,
             connectionNodes = emptyList(),
         )
+    }
+
+    private data class ContactDrivenWindow(val window: Pair<Float, Float>, val source: String)
+
+    /**
+     * Delays an authored stroke window until the live energy front reaches its geometric contact.
+     * Strokes without a direct contact inherit the earliest contact time in their connected glyph
+     * component; disconnected fallback strokes retain their authored interval and are reported as
+     * such. The controller remains the only clock and all windows remain within its frozen interval.
+     */
+    private fun resolveContactDrivenWindows(
+        strokes: List<VisualGlyphStroke>,
+        connections: List<StrokeConnection>,
+        contacts: Map<String, LiquidStrokeContact>,
+        authoredWindows: List<Pair<Float, Float>>,
+        formationEndMs: Float,
+    ): Map<String, ContactDrivenWindow> {
+        val windows = authoredWindows.associateByIndex(strokes)
+        val neighbors = strokes.associate { it.id to LinkedHashSet<String>() }
+        connections.forEach { connection ->
+            neighbors[connection.fromStrokeId]?.add(connection.toStrokeId)
+            neighbors[connection.toStrokeId]?.add(connection.fromStrokeId)
+        }
+        val componentArrivalById = HashMap<String, Float>()
+        val visited = HashSet<String>()
+        for (stroke in strokes.sortedBy { it.formationOrder }) {
+            if (!visited.add(stroke.id)) continue
+            val component = ArrayList<String>()
+            val queue = java.util.ArrayDeque<String>()
+            queue.addLast(stroke.id)
+            while (queue.isNotEmpty()) {
+                val id = queue.removeFirst()
+                component += id
+                neighbors[id].orEmpty().forEach { neighbor ->
+                    if (visited.add(neighbor)) queue.addLast(neighbor)
+                }
+            }
+            val earliest = component.mapNotNull { contacts[it]?.arrivalMs }.minOrNull()
+            if (earliest != null) component.forEach { componentArrivalById[it] = earliest }
+        }
+
+        return strokes.associate { stroke ->
+            val authored = checkNotNull(windows[stroke.id])
+            val direct = contacts[stroke.id]
+            val contactArrival = direct?.arrivalMs ?: componentArrivalById[stroke.id]
+            if (contactArrival == null) {
+                stroke.id to ContactDrivenWindow(authored, "AUTHORED_FALLBACK_NO_LIQUID_CONTACT")
+            } else {
+                val source = if (direct != null) "LIVE_PATH_FRONT_CONTACT" else "CONNECTED_COMPONENT_CONTACT"
+                val start = max(authored.first, contactArrival)
+                val duration = (authored.second - authored.first).coerceAtLeast(1f)
+                val end = min(formationEndMs, start + duration)
+                // A front that arrives at the interval boundary cannot be credited with a visible
+                // stroke; preserve the boundary in the record and leave the animation incomplete.
+                stroke.id to ContactDrivenWindow(start to max(end, start + 1f), source)
+            }
+        }
+    }
+
+    private fun List<Pair<Float, Float>>.associateByIndex(strokes: List<VisualGlyphStroke>): Map<String, Pair<Float, Float>> {
+        require(size == strokes.size) { "GLYPH_FORMATION_WINDOW_COUNT_MISMATCH:$size/${strokes.size}" }
+        return strokes.mapIndexed { index, stroke -> stroke.id to this[index] }.toMap()
     }
 
     /**
@@ -353,6 +427,7 @@ internal object OrbGlyphStrokeMeshBuilder {
         strokes: List<VisualGlyphStroke>,
         paths: Collection<VisualEnergyPath>,
         latestContactMs: Float = Float.POSITIVE_INFINITY,
+        frontWindowsByPath: Map<String, List<Pair<Float, Float>>> = emptyMap(),
     ): Map<String, LiquidStrokeContact> {
         val liquidPaths = paths.asSequence()
             .filter { it.streamId.startsWith("WATER_MAIN_") || it.streamId.startsWith("CYAN_WISP_") }
@@ -375,12 +450,20 @@ internal object OrbGlyphStrokeMeshBuilder {
             var best: LiquidStrokeContact? = null
             for (path in liquidPaths) {
                 val pathCount = path.sampleCount
+                val boundWindows = frontWindowsByPath[path.streamId]
+                    ?.takeIf { it.isNotEmpty() }
+                val frontWindows = boundWindows ?: listOf(path.releaseStartMs to path.releaseEndMs)
+                val frontWindowSource = if (boundWindows == null) {
+                    "AUTHORED_PATH_SCHEDULE"
+                } else {
+                    "LIVE_BOUND_STREAM_WINDOWS"
+                }
                 for (pathIndex in 0 until pathCount) {
                     val pathT = pathIndex.toFloat() / (pathCount - 1).coerceAtLeast(1)
                     val px = path.centerlinePx[pathIndex * 2]
                     val py = path.centerlinePx[pathIndex * 2 + 1]
                     val pathHalfWidth = path.sampleWidth(pathT) * 0.5f
-                    val arrivalMs = path.releaseStartMs + pathT * (path.releaseEndMs - path.releaseStartMs)
+                    val arrivalMs = frontWindows.minOf { (startMs, endMs) -> startMs + pathT * (endMs - startMs) }
                     if (arrivalMs > latestContactMs) continue
                     for (segment in 0 until pointCount - 1) {
                         val ax = points[segment * 2]
@@ -410,6 +493,7 @@ internal object OrbGlyphStrokeMeshBuilder {
                                 strokeT = strokeT,
                                 distancePx = distance,
                                 arrivalMs = arrivalMs,
+                                frontWindowSource = frontWindowSource,
                             )
                         }
                     }

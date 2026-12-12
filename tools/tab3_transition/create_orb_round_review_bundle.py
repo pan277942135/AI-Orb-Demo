@@ -9,15 +9,16 @@ import zipfile
 from pathlib import Path
 
 
-FRAMES = (
+ROUND04_05_FRAMES = (
     "orb_before_click.png", "orb_t0.png", "orb_t320.png", "orb_t960.png",
     "orb_t1760.png", "orb_t2560.png", "orb_t3200.png",
 )
-REPORTS = (
+ROUND04_05_REPORTS = (
     "orb_click_runtime.json", "transition_runtime_diagnostics.json",
     "orb_click_runtime_events.jsonl", "surface_geometry.json",
     "round05_saf_export_e2e.json", "screenshot_capture_diagnostic.json",
 )
+ROUND06_FRAMES = tuple(f"KF{index:02d}.png" for index in range(1, 7))
 
 
 def digest(path: Path) -> str:
@@ -40,8 +41,20 @@ def create(evidence: Path, round_name: str) -> dict:
         return True
 
     visual_root = root / "visual"
-    frame_status = {name: add(visual_root / name, f"frames/{name}") for name in FRAMES}
-    report_status = {name: add(visual_root / name, f"runtime/{name}") for name in REPORTS}
+    if round_name == "round06":
+        frame_status = {
+            name: add(visual_root / "round06" / name, f"frames/{name}") for name in ROUND06_FRAMES
+        }
+        round06_reports = (
+            "orb_click_runtime.json", "transition_runtime_diagnostics.json",
+            "runtime_frame_index.json", "surface_geometry.json",
+        )
+        report_status = {
+            name: add(visual_root / "round06" / name, f"runtime/{name}") for name in round06_reports
+        }
+    else:
+        frame_status = {name: add(visual_root / name, f"frames/{name}") for name in ROUND04_05_FRAMES}
+        report_status = {name: add(visual_root / name, f"runtime/{name}") for name in ROUND04_05_REPORTS}
     add(visual_root / "orb_click_transition.mp4", "runtime/orb_click_transition.mp4")
     add(root / "api36" / round_name / "session_result.json", "runtime/session_result.json")
     add(root / "api36" / round_name / "session.txt", "runtime/session.txt")
@@ -82,8 +95,9 @@ def create(evidence: Path, round_name: str) -> dict:
             session = json.loads(session_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             session = {}
+    required_runtime_frames = ROUND06_FRAMES if round_name == "round06" else ROUND04_05_FRAMES[1:]
     runtime_state = "CAPTURED_DIAGNOSTIC_ONLY" if all(
-        frame_status[name] for name in FRAMES[1:]
+        frame_status[name] for name in required_runtime_frames
     ) else "INCOMPLETE_OR_NOT_RUN"
     export_path = output_dir / "runtime/round05_saf_export_e2e.json"
     if export_path.is_file():
@@ -124,7 +138,7 @@ def create(evidence: Path, round_name: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence", required=True)
-    parser.add_argument("--round", required=True, choices=("round04", "round05"))
+    parser.add_argument("--round", required=True, choices=("round04", "round05", "round06"))
     args = parser.parse_args()
     create(Path(args.evidence), args.round)
     return 0

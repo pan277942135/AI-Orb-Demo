@@ -57,7 +57,8 @@ internal class OrbGlyphEnergyStreamRenderer {
     private var accentStreams: List<TransitionEnergyStream> = emptyList()
     private var shellFirstIndex = 0
     private var shellIndexCount = 0
-    private val shellBridgeOffsetScratch = FloatArray(2)
+    // offset.xy + matching deformed shell surface point.xy; reused on the GL thread per draw.
+    private val shellBridgeGeometryScratch = FloatArray(4)
     var lastShellBridgeSourceCount: Int = 0
         private set
     var lastShellBridgeMaxOffsetPx: Float = 0f
@@ -277,32 +278,36 @@ internal class OrbGlyphEnergyStreamRenderer {
         instances.sortedBy { if (it.isAccent) 1 else 0 }.forEach { instance ->
             val stream = instance.stream
             val fishStream = OrbGlyphLiquidTimeline.isFishSource(stream.sourceObjectId, stream.sourceGroupId)
+            val shellFeedStream = OrbGlyphLiquidTimeline.isShellFeedSource(stream.sourceObjectId, stream.sourceGroupId)
             val flowWindow = OrbGlyphLiquidTimeline.flowWindow(fishStream, stream.frontStartMs, stream.frontEndMs)
-            if (fishStream) {
-                OrbGlyphLiquidTimeline.fillShellBridgeOffset(
-                    sourceX = stream.sourcePositionX,
-                    sourceY = stream.sourcePositionY,
+            if (shellFeedStream) {
+                OrbGlyphLiquidTimeline.fillDeformedShellBridge(
+                    // The GPU moves aPosition, so the bridge must start at the first uploaded path
+                    // vertex rather than the independently sampled source-mask centroid.
+                    flowStartX = stream.authoredCenterlinePx[0],
+                    flowStartY = stream.authoredCenterlinePx[1],
                     shellCenterX = sphereCenterX,
                     shellCenterY = sphereCenterY,
                     shellRadius = sphereRadiusPx,
                     progress = OrbGlyphLiquidTimeline.shellConnectionProgress(elapsedMs),
-                    output = shellBridgeOffsetScratch,
+                    elapsedMs = elapsedMs,
+                    output = shellBridgeGeometryScratch,
                 )
             } else {
-                shellBridgeOffsetScratch[0] = 0f
-                shellBridgeOffsetScratch[1] = 0f
+                shellBridgeGeometryScratch[0] = 0f
+                shellBridgeGeometryScratch[1] = 0f
             }
             val bridgeLength = kotlin.math.hypot(
-                shellBridgeOffsetScratch[0].toDouble(), shellBridgeOffsetScratch[1].toDouble(),
+                shellBridgeGeometryScratch[0].toDouble(), shellBridgeGeometryScratch[1].toDouble(),
             ).toFloat()
-            if (fishStream && bridgeLength > 0.01f) {
+            if (shellFeedStream && bridgeLength > 0.01f) {
                 lastShellBridgeSourceCount++
                 lastShellBridgeMaxOffsetPx = max(lastShellBridgeMaxOffsetPx, bridgeLength)
             }
             val frontStartMs = flowWindow.first
             val frontEndMs = flowWindow.second
             GLES30.glUniform2f(
-                shader.uniform("uShellBridgeOffset"), shellBridgeOffsetScratch[0], shellBridgeOffsetScratch[1],
+                shader.uniform("uShellBridgeOffset"), shellBridgeGeometryScratch[0], shellBridgeGeometryScratch[1],
             )
             GLES30.glUniform1f(shader.uniform("uFrontStartMs"), frontStartMs)
             GLES30.glUniform1f(shader.uniform("uFrontEndMs"), frontEndMs)
@@ -319,6 +324,54 @@ internal class OrbGlyphEnergyStreamRenderer {
         }
         GLES30.glBindVertexArray(0)
         GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0)
+    }
+
+    /** Keyframe-only geometry receipts; this method performs no per-frame file I/O. */
+    internal fun shellBridgeGeometrySnapshot(
+        elapsedMs: Float,
+        sphereCenterX: Float,
+        sphereCenterY: Float,
+        sphereRadiusPx: Float,
+    ): List<Map<String, Any?>> {
+        val connectionProgress = OrbGlyphLiquidTimeline.shellConnectionProgress(elapsedMs)
+        return streams.asSequence()
+            .filter { OrbGlyphLiquidTimeline.isShellFeedSource(it.sourceObjectId, it.sourceGroupId) }
+            .map { stream ->
+                val pathStartX = stream.authoredCenterlinePx[0]
+                val pathStartY = stream.authoredCenterlinePx[1]
+                OrbGlyphLiquidTimeline.fillDeformedShellBridge(
+                    flowStartX = pathStartX,
+                    flowStartY = pathStartY,
+                    shellCenterX = sphereCenterX,
+                    shellCenterY = sphereCenterY,
+                    shellRadius = sphereRadiusPx,
+                    progress = connectionProgress,
+                    elapsedMs = elapsedMs,
+                    output = shellBridgeGeometryScratch,
+                )
+                val bridgedX = pathStartX + shellBridgeGeometryScratch[0]
+                val bridgedY = pathStartY + shellBridgeGeometryScratch[1]
+                mapOf(
+                    "streamId" to stream.streamId,
+                    "sourceGroupId" to stream.sourceGroupId,
+                    "sourceObjectId" to stream.sourceObjectId,
+                    "sourceRole" to if (OrbGlyphLiquidTimeline.isFishSource(stream.sourceObjectId, stream.sourceGroupId)) "FISH" else "ORB_SHELL_FEED",
+                    "sourceMaskCentroidPx" to listOf(stream.sourcePositionX, stream.sourcePositionY),
+                    "uploadedPathStartPx" to listOf(pathStartX, pathStartY),
+                    "deformedShellBoundaryPx" to listOf(shellBridgeGeometryScratch[2], shellBridgeGeometryScratch[3]),
+                    "pathStartAfterBridgePx" to listOf(bridgedX, bridgedY),
+                    "centroidToPathStartPx" to kotlin.math.hypot(
+                        (pathStartX - stream.sourcePositionX).toDouble(),
+                        (pathStartY - stream.sourcePositionY).toDouble(),
+                    ),
+                    "shellBoundaryGapAfterBridgePx" to kotlin.math.hypot(
+                        (bridgedX - shellBridgeGeometryScratch[2]).toDouble(),
+                        (bridgedY - shellBridgeGeometryScratch[3]).toDouble(),
+                    ),
+                    "connectionProgress" to connectionProgress,
+                )
+            }
+            .toList()
     }
 
     internal fun buildShellSurface(referenceStream: TransitionEnergyStream): OrbGlyphEnergyMeshBuilder.MeshData {

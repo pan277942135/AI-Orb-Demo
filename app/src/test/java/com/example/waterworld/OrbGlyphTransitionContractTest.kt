@@ -342,6 +342,22 @@ class OrbGlyphTransitionContractTest {
         assertNotEquals(snapshot.glContextGeneration, otherContext.glContextGeneration)
         assertNotEquals(snapshot.bindingFingerprint, otherBindingSet.bindingFingerprint)
         assertEquals(56, snapshot.bindingTransforms.size)
+        val fishStates = snapshot.toJson().getJSONArray("fishMotionStates")
+        assertEquals(frame.fishStates.size, snapshot.toJson().getInt("fishMotionStateCount"))
+        assertEquals(4, fishStates.length())
+        assertEquals(
+            listOf("WW_FISH_01", "WW_FISH_02", "WW_FISH_03", "WW_FISH_04"),
+            (0 until fishStates.length()).map { fishStates.getJSONObject(it).getString("fishId") },
+        )
+        for (index in 0 until fishStates.length()) {
+            val fish = fishStates.getJSONObject(index)
+            assertEquals(2, fish.getJSONArray("pivotPx").length())
+            assertEquals(3, fish.getJSONArray("offsetPx").length())
+            assertTrue(fish.has("pitchRad"))
+            assertTrue(fish.has("tailAmpPx"))
+            assertTrue(fish.has("finAmpPx"))
+            assertTrue(fish.has("drawBindings"))
+        }
     }
 
     @Test

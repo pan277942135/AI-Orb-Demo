@@ -229,8 +229,68 @@ class EnergyPathMeshContractTest {
     }
 
     @Test
+    fun productionFishBridgeTargetsTheTimeDeformedShellFromTheUploadedPathVertex() {
+        val centerX = 626.5f
+        val centerY = 596.3f
+        val radius = 422.3f
+        // This authored path start intentionally differs from the sampled source centroid. The
+        // production vertex shader offsets aPosition, so its bridge origin must be the path vertex.
+        val pathStartX = 238.4f
+        val pathStartY = 688.2f
+        val bridge = FloatArray(4)
+        OrbGlyphLiquidTimeline.fillDeformedShellBridge(
+            flowStartX = pathStartX,
+            flowStartY = pathStartY,
+            shellCenterX = centerX,
+            shellCenterY = centerY,
+            shellRadius = radius,
+            progress = 1f,
+            elapsedMs = 640f,
+            output = bridge,
+        )
+        assertEquals(bridge[2], pathStartX + bridge[0], 0.0001f)
+        assertEquals(bridge[3], pathStartY + bridge[1], 0.0001f)
+        assertTrue(bridge.all(Float::isFinite))
+
+        val otherTime = FloatArray(4)
+        OrbGlyphLiquidTimeline.fillDeformedShellBridge(
+            flowStartX = pathStartX,
+            flowStartY = pathStartY,
+            shellCenterX = centerX,
+            shellCenterY = centerY,
+            shellRadius = radius,
+            progress = 1f,
+            elapsedMs = 920f,
+            output = otherTime,
+        )
+        assertTrue("the seam follows the production deformation clock",
+            kotlin.math.hypot(
+                (bridge[2] - otherTime[2]).toDouble(),
+                (bridge[3] - otherTime[3]).toDouble(),
+            ) > 0.01)
+
+        val noConnection = FloatArray(4)
+        OrbGlyphLiquidTimeline.fillDeformedShellBridge(
+            flowStartX = pathStartX,
+            flowStartY = pathStartY,
+            shellCenterX = centerX,
+            shellCenterY = centerY,
+            shellRadius = radius,
+            progress = 0f,
+            elapsedMs = 640f,
+            output = noConnection,
+        )
+        assertEquals(0f, noConnection[0], 0f)
+        assertEquals(0f, noConnection[1], 0f)
+    }
+
+    @Test
     fun fourFishSourcesStayGatedThroughKf03AcrossParticlesAndEnergyFlows() {
         val fishIds = (1..4).map { "WW_FISH_${it.toString().padStart(2, '0')}" }
+        assertTrue(OrbGlyphLiquidTimeline.isShellFeedSource("WW_FISH_01", "four_fish:WW_FISH_01"))
+        assertTrue(OrbGlyphLiquidTimeline.isShellFeedSource("sphere_front", "orb_core:sphere_front"))
+        assertTrue(OrbGlyphLiquidTimeline.isShellFeedSource("water", "orb_core:water"))
+        assertFalse(OrbGlyphLiquidTimeline.isShellFeedSource("plant_left", "orb_core:plant_left"))
         val fishPath = OrbGlyphEnergyMeshBuilder.accentStream(resources().pathsById.getValue("WATER_MAIN_01"))
         val authoredTrack = TransitionObjectDissolve(
             sourceObjectId = fishIds.first(),

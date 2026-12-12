@@ -17,6 +17,13 @@ internal object OrbGlyphLiquidTimeline {
     fun isFishSource(sourceObjectId: String, sourceGroupId: String = ""): Boolean =
         sourceObjectId.contains(FISH_SOURCE_PREFIX) || sourceGroupId.contains(FISH_SOURCE_PREFIX)
 
+    /** Fish plus the production Orb/water draw bindings whose authored streams leave the shell. */
+    fun isShellFeedSource(sourceObjectId: String, sourceGroupId: String = ""): Boolean =
+        isFishSource(sourceObjectId, sourceGroupId) ||
+            sourceObjectId == "sphere_back" || sourceObjectId == "sphere_front" || sourceObjectId == "water" ||
+            sourceGroupId == "orb_core:sphere_back" || sourceGroupId == "orb_core:sphere_front" ||
+            sourceGroupId == "orb_core:water"
+
     fun fishReleaseWindow(): Pair<Float, Float> = KF03_MS to (KF04_MS - KF03_MS)
 
     fun effectiveDissolve(track: TransitionObjectDissolve): TransitionObjectDissolve {
@@ -103,6 +110,65 @@ internal object OrbGlyphLiquidTimeline {
         output[1] = dirY * extension
     }
 
+    /**
+     * Mirrors the production shell vertex shader at the shared fish-flow seam and moves the
+     * actual first authored path vertex toward that same deformed surface point. Output layout is
+     * offset.xy followed by target surface point.xy. At KF03 the flow endpoint and shell point
+     * coincide; earlier frames ease the connection in with the existing shell connection clock.
+     */
+    fun fillDeformedShellBridge(
+        flowStartX: Float,
+        flowStartY: Float,
+        shellCenterX: Float,
+        shellCenterY: Float,
+        shellRadius: Float,
+        progress: Float,
+        elapsedMs: Float,
+        output: FloatArray,
+    ) {
+        require(output.size >= 4) { "DEFORMED_SHELL_BRIDGE_OUTPUT_TOO_SMALL:${output.size}" }
+        output[0] = 0f
+        output[1] = 0f
+        output[2] = flowStartX
+        output[3] = flowStartY
+        if (shellRadius <= 0f) return
+
+        val p = progress.coerceIn(0f, 1f)
+        val dx = flowStartX - shellCenterX
+        val dy = flowStartY - shellCenterY
+        val distance = kotlin.math.hypot(dx, dy)
+        if (distance <= 1e-4f) return
+        val angle = kotlin.math.atan2(dy, dx)
+        val time = elapsedMs / 1000f
+        val localRadius = SHELL_FLOW_SEAM_RADIUS
+        val localX = kotlin.math.cos(angle) * localRadius
+        val localY = kotlin.math.sin(angle) * localRadius
+        val surfaceWave = kotlin.math.sin(angle * 3f + time * 2.15f) * 0.072f +
+            kotlin.math.sin(angle * 7f - time * 1.55f) * 0.024f +
+            kotlin.math.sin(localRadius * 17f - time * 5f) * 0.018f
+        val radial = 1f + p * surfaceWave
+        var shapedX = localX * radial * (1f + SHELL_X_STRETCH * p)
+        var shapedY = localY * radial * (1f - SHELL_Y_COMPRESSION * p)
+        val peelBand = smoothstep(0.42f, 0.98f, localRadius) * p
+        val tangentLength = kotlin.math.hypot(localX, localY).coerceAtLeast(1e-4f)
+        val tangentX = -localY / tangentLength
+        val tangentY = localX / tangentLength
+        val tangentDisplacement = kotlin.math.sin(localRadius * 8f + time * 2.4f) * peelBand * 0.045f
+        shapedX += tangentX * tangentDisplacement
+        shapedY += tangentY * tangentDisplacement
+
+        val dome = kotlin.math.sqrt((1f - localRadius * localRadius).coerceAtLeast(0f))
+        val depth = dome * (0.38f + (0.105f - 0.38f) * p) +
+            kotlin.math.sin(angle * 4f + time * 2.8f) * p * 0.055f * localRadius +
+            peelBand * (0.12f + 0.04f * kotlin.math.sin(time * 3f + angle * 2f))
+        val surfaceX = shellCenterX + shapedX * shellRadius
+        val surfaceY = shellCenterY + shapedY * shellRadius - depth * shellRadius * 0.14f
+        output[0] = (surfaceX - flowStartX) * p
+        output[1] = (surfaceY - flowStartY) * p
+        output[2] = surfaceX
+        output[3] = surfaceY
+    }
+
     fun shellConnectionProgress(elapsedMs: Float): Float =
         OrbGlyphTransitionController.smoothstep(320f, KF03_MS, elapsedMs)
 
@@ -113,6 +179,11 @@ internal object OrbGlyphLiquidTimeline {
     private const val SHELL_FLOW_SEAM_RADIUS = 0.96f
     private const val SHELL_X_STRETCH = 0.46f
     private const val SHELL_Y_COMPRESSION = 0.28f
+
+    private fun smoothstep(edge0: Float, edge1: Float, value: Float): Float {
+        val t = ((value - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
 
     /**
      * The authored crucian tube meshes own that glyph silhouette from first reveal to KF06, so a

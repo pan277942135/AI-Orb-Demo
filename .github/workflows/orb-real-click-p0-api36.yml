@@ -9,6 +9,7 @@ on:
         options:
           - round04
           - round05
+          - round06
         required: true
         default: round04
 
@@ -17,7 +18,7 @@ permissions:
 
 jobs:
   real-click-api36:
-    name: Exact Main API36 real click, GPU visual evidence, and APKs
+    name: Exact Main API36 runtime stages, production captures, and APKs
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -267,6 +268,8 @@ jobs:
               state = "ORB_REAL_CLICK_DISSOLVE_PASS"
           elif result and result.get("pass") is True and unit_pass and test_round == "round05":
               state = "ORB_REAL_CLICK_SAF_EXPORT_E2E_PASS"
+          elif result and result.get("pass") is True and unit_pass and test_round == "round06":
+              state = "ROUND06_RUNTIME_PASS_L2_VISUAL_AND_DEVICE_QA_PENDING"
           elif infra_blocked:
               state = "INFRA_BLOCKED"
           elif (result is not None and result.get("pass") is not True) or (result is not None and not unit_pass) or build_root_cause:
@@ -296,6 +299,35 @@ jobs:
           python3 tools/tab3_transition/create_orb_round_review_bundle.py \
             --evidence p0-01-evidence \
             --round "${{ inputs.test_round }}"
+
+      - name: Build separate Round06 runtime and visual evidence packages
+        if: ${{ always() && inputs.test_round == 'round06' }}
+        run: |
+          set -euo pipefail
+          python3 tools/tab3_transition/summarize_round06_runtime.py \
+            --evidence p0-01-evidence \
+            --source-sha "$GITHUB_SHA"
+          python3 tools/tab3_transition/create_round06_visual_evidence.py \
+            --evidence p0-01-evidence \
+            --repo . \
+            --source-sha "$GITHUB_SHA"
+
+      - name: Upload directly readable Round06 diagnostic ZIPs
+        if: ${{ always() && inputs.test_round == 'round06' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: orb-round06-reviewable-${{ github.sha }}
+          path: |
+            p0-01-evidence/round06/ROUND06_RUNTIME_DIAGNOSTICS.zip
+            p0-01-evidence/round06/ROUND06_RUNTIME_DIAGNOSTICS.zip.sha256
+            p0-01-evidence/round06/ROUND06_RUNTIME_DIAGNOSTICS.json
+            p0-01-evidence/round06/ROUND06_PRODUCTION_VISUAL_EVIDENCE.zip
+            p0-01-evidence/round06/ROUND06_PRODUCTION_VISUAL_EVIDENCE.zip.sha256
+            p0-01-evidence/round06/ROUND06_PRODUCTION_VISUAL_EVIDENCE.json
+            p0-01-evidence/round06/VISUAL_DIFF_REPORT.json
+            p0-01-evidence/round06/KF01_KF06_COMPARISON_BOARD.png
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload APKs, runtime evidence, screenshots, and recording
         if: always()

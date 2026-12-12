@@ -31,6 +31,7 @@ internal class OrbGlyphStrokeMeshRenderer {
         val formationEndMs: Float,
         val strokeSignature: List<String>,
         val liquidPathSignature: List<String>,
+        val liquidFrontWindowSignature: List<String>,
     )
 
     private var program: WaterWorldProgram? = null
@@ -110,12 +111,15 @@ internal class OrbGlyphStrokeMeshRenderer {
         formationStartMs: Float,
         formationEndMs: Float,
         liquidPaths: Collection<VisualEnergyPath> = emptyList(),
+        liquidFrontWindowsByPath: Map<String, List<Pair<Float, Float>>> = emptyMap(),
     ): Int {
-        val key = preparedGeometryKey(strokes, formationStartMs, formationEndMs, liquidPaths)
+        val key = preparedGeometryKey(strokes, formationStartMs, formationEndMs, liquidPaths, liquidFrontWindowsByPath)
         if (hasPreparedGeometry && preparedKey == key) {
             return preparedStrokeCount
         }
-        preparedSet = OrbGlyphStrokeMeshBuilder.build(strokes, formationStartMs, formationEndMs, liquidPaths)
+        preparedSet = OrbGlyphStrokeMeshBuilder.build(
+            strokes, formationStartMs, formationEndMs, liquidPaths, liquidFrontWindowsByPath,
+        )
         preparedKey = key
         return preparedStrokeCount
     }
@@ -125,11 +129,14 @@ internal class OrbGlyphStrokeMeshRenderer {
         formationStartMs: Float,
         formationEndMs: Float,
         liquidPaths: Collection<VisualEnergyPath> = emptyList(),
+        liquidFrontWindowsByPath: Map<String, List<Pair<Float, Float>>> = emptyMap(),
     ) {
-        val key = preparedGeometryKey(strokes, formationStartMs, formationEndMs, liquidPaths)
+        val key = preparedGeometryKey(strokes, formationStartMs, formationEndMs, liquidPaths, liquidFrontWindowsByPath)
         val set = preparedSet?.takeIf {
             preparedKey == key
-        } ?: OrbGlyphStrokeMeshBuilder.build(strokes, formationStartMs, formationEndMs, liquidPaths)
+        } ?: OrbGlyphStrokeMeshBuilder.build(
+            strokes, formationStartMs, formationEndMs, liquidPaths, liquidFrontWindowsByPath,
+        )
         require(set.meshCount == OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT) {
             "GLYPH_STROKE_MESH_COUNT:${set.meshCount}/${OrbGlyphVisualExecutionResources.EXPECTED_GLYPH_STROKE_COUNT}"
         }
@@ -280,6 +287,7 @@ internal class OrbGlyphStrokeMeshRenderer {
                 "formationOrder" to mesh.formationOrder,
                 "formationStartMs" to mesh.formationStartMs,
                 "formationEndMs" to mesh.formationEndMs,
+                "formationTimingSource" to mesh.formationTimingSource,
                 "revealOriginT" to mesh.revealOriginT,
                 "flowConnectedToLiquid" to mesh.flowConnectedToLiquid,
                 "connectionCount" to mesh.connectionNodes.size,
@@ -288,6 +296,7 @@ internal class OrbGlyphStrokeMeshRenderer {
                 "contactStrokeT" to contact?.strokeT,
                 "contactGapPx" to contact?.distancePx,
                 "contactArrivalMs" to contact?.arrivalMs,
+                "contactFrontWindowSource" to contact?.frontWindowSource,
             )
         }
         ?: emptyList()
@@ -297,6 +306,7 @@ internal class OrbGlyphStrokeMeshRenderer {
         formationStartMs: Float,
         formationEndMs: Float,
         liquidPaths: Collection<VisualEnergyPath>,
+        liquidFrontWindowsByPath: Map<String, List<Pair<Float, Float>>>,
     ): PreparedGeometryKey = PreparedGeometryKey(
         strokeCount = strokes.size,
         formationStartMs = formationStartMs,
@@ -328,6 +338,9 @@ internal class OrbGlyphStrokeMeshRenderer {
                 ).joinToString(":")
             }
             .toList(),
+        liquidFrontWindowSignature = liquidFrontWindowsByPath.toSortedMap().flatMap { (pathId, windows) ->
+            windows.map { (start, end) -> "$pathId:$start:$end" }
+        },
     )
 
     /**

@@ -28,6 +28,20 @@ class OrbRoundReviewBundleTest(unittest.TestCase):
                 self.assertIn("SUMMARY.json", zipped.namelist())
                 self.assertNotIn("frames/orb_t320.png", zipped.namelist())
 
+    def test_round06_missing_production_frames_are_not_run(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with contextlib.redirect_stdout(io.StringIO()):
+                result = create(root, "round06")
+            summary = json.loads((root / "reviewable/SUMMARY.json").read_text())
+            self.assertEqual("INCOMPLETE_OR_NOT_RUN", summary["runtimeCaptureStatus"])
+            self.assertEqual("NOT_RUN", summary["exportStatus"])
+            self.assertEqual(6, len(summary["frames"]))
+            self.assertTrue(all(not present for present in summary["frames"].values()))
+            with zipfile.ZipFile(result["archive"]) as zipped:
+                self.assertIsNone(zipped.testzip())
+                self.assertNotIn("frames/KF01.png", zipped.namelist())
+
 
 if __name__ == "__main__":
     unittest.main()
