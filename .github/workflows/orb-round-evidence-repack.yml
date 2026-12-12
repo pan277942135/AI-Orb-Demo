@@ -1,4 +1,4 @@
-name: Orb Round05 split review artifacts
+name: Orb split APK and review artifacts
 
 on:
   workflow_dispatch:
@@ -11,6 +11,14 @@ on:
         description: Expected Main source SHA from that run
         type: string
         required: true
+      source_round:
+        description: Source evidence round
+        type: choice
+        options:
+          - round05
+          - round06
+        required: true
+        default: round06
 
 permissions:
   actions: read
@@ -23,7 +31,7 @@ jobs:
       - name: Download the exact run output on the hosted runner
         uses: actions/download-artifact@v4
         with:
-          name: orb-real-click-p0-01-round05-${{ inputs.source_sha }}
+          name: ${{ inputs.source_round == 'round06' && format('orb-device-diagnostic-candidate-round06-{0}', inputs.source_sha) || format('orb-real-click-p0-01-round05-{0}', inputs.source_sha) }}
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: source
@@ -35,18 +43,38 @@ jobs:
           delivery=source/delivery
           test -s "$delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk"
           test -s "$delivery/BUILD_IDENTITY.json"
-          test -s source/reviewable/REVIEWABLE_EVIDENCE.zip
           cp "$delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk" split/apk/
           cp "$delivery/BUILD_IDENTITY.json" "$delivery/APK_SHA256" \
             "$delivery/apk-badging.txt" "$delivery/apksigner-verify.txt" split/apk/
-          cp -a source/reviewable/. split/review/
-          python3 - "${{ inputs.source_run_id }}" "${{ inputs.source_sha }}" <<'PY'
+          if [ "${{ inputs.source_round }}" = "round05" ]; then
+            test -s source/reviewable/REVIEWABLE_EVIDENCE.zip
+            cp -a source/reviewable/. split/review/
+          else
+            review=source/round06
+            for file in \
+              ROUND06_RUNTIME_DIAGNOSTICS.zip ROUND06_RUNTIME_DIAGNOSTICS.zip.sha256 ROUND06_RUNTIME_DIAGNOSTICS.json \
+              ROUND06_PRODUCTION_VISUAL_EVIDENCE.zip ROUND06_PRODUCTION_VISUAL_EVIDENCE.zip.sha256 ROUND06_PRODUCTION_VISUAL_EVIDENCE.json \
+              VISUAL_DIFF_REPORT.json KF01_KF06_COMPARISON_BOARD.png; do
+              test -s "$review/$file"
+              cp "$review/$file" split/review/
+            done
+            cp source/tests/unit/unit-test-summary.json split/apk/
+            cp source/FINAL_STATUS.json split/apk/
+          fi
+          python3 - "${{ inputs.source_run_id }}" "${{ inputs.source_sha }}" "${{ inputs.source_round }}" <<'PY'
           import hashlib, json, pathlib, sys, zipfile
-          run_id, source_sha = sys.argv[1:]
+          run_id, source_sha, source_round = sys.argv[1:]
           identity_path = pathlib.Path("split/apk/BUILD_IDENTITY.json")
           identity = json.loads(identity_path.read_text(encoding="utf-8"))
           assert identity.get("buildRevision") == source_sha, "BUILD_SHA_MISMATCH"
           assert identity.get("branch") == "main", "BUILD_BRANCH_MISMATCH"
+          if source_round == "round06":
+              unit = json.loads(pathlib.Path("split/apk/unit-test-summary.json").read_text(encoding="utf-8"))
+              status = json.loads(pathlib.Path("split/apk/FINAL_STATUS.json").read_text(encoding="utf-8"))
+              assert unit.get("result") == "PASS" and unit.get("fullGradleExitCode") == 0, "UNIT_GATE_NOT_PASSED"
+              assert status.get("executionMode") == "build_only", "SOURCE_NOT_BUILD_ONLY"
+              assert status.get("sourceSha") == source_sha, "FINAL_STATUS_SHA_MISMATCH"
+              assert status.get("status") == "DEVICE_DIAGNOSTIC_CANDIDATE_BUILD_PASS_L2_VISUAL_BLOCKED", "CANDIDATE_GATE_NOT_PASSED"
           debug = identity["artifacts"]["AI-Orb-Demo-Orb-Click-P0-debug.apk"]
           assert "arm64-v8a" in debug.get("abis", []), "ARM64_APK_ABI_MISSING"
           certificate = identity["signerCertificateSha256"].get("debug")
@@ -54,20 +82,29 @@ jobs:
           apk = pathlib.Path("split/apk/AI-Orb-Demo-Orb-Click-P0-debug.apk")
           assert apk.stat().st_size == debug["bytes"], "APK_SIZE_MISMATCH"
           assert hashlib.sha256(apk.read_bytes()).hexdigest() == debug["sha256"], "APK_SHA256_MISMATCH"
-          review_zip = pathlib.Path("split/review/REVIEWABLE_EVIDENCE.zip")
-          with zipfile.ZipFile(review_zip) as archive:
-              assert archive.testzip() is None, "REVIEW_ARCHIVE_CRC_FAILURE"
+          with zipfile.ZipFile(apk) as archive:
+              assert archive.testzip() is None, "APK_CRC_FAILURE"
+          review_files = sorted(pathlib.Path("split/review").iterdir())
+          review_archives = [path for path in review_files if path.suffix == ".zip"]
+          assert review_archives, "REVIEW_EVIDENCE_ARCHIVE_MISSING"
+          for review_zip in review_archives:
+              with zipfile.ZipFile(review_zip) as archive:
+                  assert archive.testzip() is None, f"REVIEW_ARCHIVE_CRC_FAILURE:{review_zip.name}"
+          evidence = {path.name: {"bytes": path.stat().st_size,
+                                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                      for path in review_files if path.is_file()}
+          schema_round = "round06" if source_round == "round06" else "round05"
           manifest = {
-              "schema": "orb-round05-split-artifact-manifest/1.0",
+              "schema": f"orb-{schema_round}-split-artifact-manifest/1.0",
               "sourceRunId": run_id,
               "sourceSha": source_sha,
+              "sourceRound": source_round,
               "packageName": identity.get("packageName"),
               "versionName": identity.get("versionName"),
               "apk": {"file": apk.name, "bytes": apk.stat().st_size,
                       "sha256": debug["sha256"], "abis": debug["abis"],
                       "signerCertificateSha256": certificate},
-              "reviewableEvidence": {"file": review_zip.name, "bytes": review_zip.stat().st_size,
-                                     "sha256": hashlib.sha256(review_zip.read_bytes()).hexdigest()},
+              "reviewableEvidence": evidence,
           }
           for folder in ("split/apk", "split/review"):
               target = pathlib.Path(folder) / "REPACK_MANIFEST.json"
@@ -78,15 +115,15 @@ jobs:
       - name: Upload ARM64 APK and identity only
         uses: actions/upload-artifact@v4
         with:
-          name: orb-arm64-debug-apk-${{ inputs.source_sha }}
+          name: ${{ inputs.source_round == 'round06' && format('orb-arm64-diagnostic-apk-{0}', inputs.source_sha) || format('orb-arm64-debug-apk-{0}', inputs.source_sha) }}
           path: split/apk/
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload directly reviewable visual evidence only
+      - name: Upload directly reviewable evidence only
         uses: actions/upload-artifact@v4
         with:
-          name: orb-reviewable-evidence-${{ inputs.source_sha }}
+          name: ${{ inputs.source_round == 'round06' && format('orb-round06-evidence-{0}', inputs.source_sha) || format('orb-reviewable-evidence-{0}', inputs.source_sha) }}
           path: split/review/
           if-no-files-found: error
           retention-days: 30
