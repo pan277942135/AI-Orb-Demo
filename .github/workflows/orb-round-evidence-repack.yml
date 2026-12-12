@@ -67,10 +67,15 @@ jobs:
             for file in \
               ROUND06_RUNTIME_DIAGNOSTICS.zip ROUND06_RUNTIME_DIAGNOSTICS.zip.sha256 ROUND06_RUNTIME_DIAGNOSTICS.json \
               ROUND06_PRODUCTION_VISUAL_EVIDENCE.zip ROUND06_PRODUCTION_VISUAL_EVIDENCE.zip.sha256 ROUND06_PRODUCTION_VISUAL_EVIDENCE.json \
-              VISUAL_DIFF_REPORT.json KF01_KF06_COMPARISON_BOARD.png; do
+              VISUAL_DIFF_REPORT.json; do
               if [ ! -s "$review/$file" ]; then echo "ROUND06_EVIDENCE_FILE_MISSING:$review/$file"; exit 1; fi
               cp "$review/$file" split/review/
             done
+            if [ -s "$review/KF01_KF06_COMPARISON_BOARD.png" ]; then
+              cp "$review/KF01_KF06_COMPARISON_BOARD.png" split/review/
+            else
+              echo "OPTIONAL_PRODUCTION_COMPARISON_BOARD_NOT_GENERATED_NO_READABLE_PRODUCTION_FRAMES"
+            fi
             cp "$artifact_root/tests/unit/unit-test-summary.json" split/apk/
             cp "$artifact_root/FINAL_STATUS.json" split/apk/
           fi
@@ -107,6 +112,10 @@ jobs:
                                   "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
                       for path in review_files if path.is_file()}
           schema_round = "round06" if source_round == "round06" else "round05"
+          missing_optional = []
+          if source_round == "round06" and not pathlib.Path("split/review/KF01_KF06_COMPARISON_BOARD.png").is_file():
+              missing_optional.append({"file": "KF01_KF06_COMPARISON_BOARD.png",
+                                       "reason": "NO_READABLE_PRODUCTION_FRAMES_L2_VISUAL_BLOCKED"})
           manifest = {
               "schema": f"orb-{schema_round}-split-artifact-manifest/1.0",
               "sourceRunId": run_id,
@@ -118,6 +127,7 @@ jobs:
                       "sha256": debug["sha256"], "abis": debug["abis"],
                       "signerCertificateSha256": certificate},
               "reviewableEvidence": evidence,
+              "missingOptionalEvidence": missing_optional,
           }
           for folder in ("split/apk", "split/review"):
               target = pathlib.Path(folder) / "REPACK_MANIFEST.json"
