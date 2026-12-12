@@ -12,6 +12,14 @@ on:
           - round06
         required: true
         default: round04
+      execution_mode:
+        description: Run the selected API36 runtime gate or build a diagnostic APK after JVM tests
+        type: choice
+        options:
+          - full_api36
+          - build_only
+        required: true
+        default: full_api36
 
 permissions:
   contents: read
@@ -50,13 +58,14 @@ jobs:
       - name: Set up API36 Android SDK and emulator
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools build-tools;36.0.0 platforms;android-36 emulator system-images;android-36;google_apis;x86_64'
+          packages: ${{ inputs.execution_mode == 'full_api36' && 'platform-tools build-tools;36.0.0 platforms;android-36 emulator system-images;android-36;google_apis;x86_64' || 'platform-tools build-tools;36.0.0 platforms;android-36' }}
           log-accepted-android-sdk-licenses: false
 
       - name: Add Android build tools to PATH
         run: echo "${ANDROID_HOME}/build-tools/36.0.0" >> "$GITHUB_PATH"
 
       - name: Prepare hosted KVM
+        if: ${{ inputs.execution_mode == 'full_api36' }}
         run: |
           set -euo pipefail
           # The runner image may include Microsoft's optional package feed. It is not
@@ -115,6 +124,7 @@ jobs:
             --stacktrace 2>&1 | tee p0-01-evidence/quality/build.log
           gradle_status=${PIPESTATUS[0]}
           printf 'full_gradle_exit_code=%s\n' "$gradle_status" > p0-01-evidence/quality/gradle-status.txt
+          printf 'full_gradle_exit_code=%s\n' "$gradle_status" >> "$GITHUB_OUTPUT"
           apk=app/build/outputs/apk/debug/app-debug.apk
           test_apk=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if [ ! -s "$apk" ] || [ ! -s "$test_apk" ]; then
@@ -196,7 +206,7 @@ jobs:
 
       - name: Run selected exact-head API36 production gate
         id: api36
-        if: ${{ steps.build.outcome == 'success' }}
+        if: ${{ inputs.execution_mode == 'full_api36' && steps.build.outcome == 'success' && steps.build.outputs.full_gradle_exit_code == '0' }}
         run: |
           set +e
           set -uo pipefail
@@ -272,6 +282,7 @@ jobs:
           unit_pass = bool(unit and unit.get("result") == "PASS" and unit.get("fullGradleExitCode") == 0)
           build_log = (root / "quality/build.log").read_text(encoding="utf-8", errors="replace") if (root / "quality/build.log").is_file() else ""
           build_root_cause = not build_ok and "BUILD FAILED" in build_log
+          execution_mode = "${{ inputs.execution_mode }}"
           if result and result.get("pass") is True and unit_pass and test_round == "round04":
               state = "ORB_REAL_CLICK_DISSOLVE_PASS"
           elif result and result.get("pass") is True and unit_pass and test_round == "round05":
@@ -280,8 +291,10 @@ jobs:
               state = "ROUND06_RUNTIME_PASS_L2_VISUAL_AND_DEVICE_QA_PENDING"
           elif infra_blocked:
               state = "INFRA_BLOCKED"
-          elif (result is not None and result.get("pass") is not True) or (result is not None and not unit_pass) or build_root_cause:
+          elif (result is not None and result.get("pass") is not True) or not unit_pass or build_root_cause:
               state = "BLOCKED_ROOT_CAUSE_CONFIRMED"
+          elif execution_mode == "build_only" and build_ok:
+              state = "DEVICE_DIAGNOSTIC_CANDIDATE_BUILD_PASS_L2_VISUAL_BLOCKED"
           elif build_ok:
               state = "CODE_BUILD_PASS_DEVICE_VISUAL_PENDING"
           else:
@@ -289,6 +302,8 @@ jobs:
           status = {"schema":"orb-real-click-p0-final-status/1.0", "status":state,
                     "sourceSha":"${{ github.sha }}", "api36Session":result,
                     "testRound":test_round, "renderer":"SOFTWARE_GLES_SWANGLE",
+                    "executionMode":execution_mode,
+                    "runtimeGateStatus":"NOT_RUN_BUILD_ONLY" if execution_mode == "build_only" else ("PASS" if result and result.get("pass") is True else "FAIL_OR_NOT_ESTABLISHED"),
                     "productionVisualState":"L2_VISUAL_BLOCKED",
                     "unitTestSummary":unit, "buildRootCauseConfirmed":build_root_cause}
           (root / "FINAL_STATUS.json").write_text(json.dumps(status, indent=2) + "\n", encoding="utf-8")
@@ -341,16 +356,34 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: orb-real-click-p0-01-${{ inputs.test_round }}-${{ github.sha }}
+          name: ${{ inputs.execution_mode == 'build_only' && 'orb-device-diagnostic-candidate' || 'orb-real-click-p0-01' }}-${{ inputs.test_round }}-${{ github.sha }}
           path: p0-01-evidence/
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Require the selected exact-head API36 gate
+      - name: Require the selected exact-head API36 or build-only candidate gate
         if: always()
         run: |
           set -euo pipefail
           test "${{ steps.build.outcome }}" = success
+          test "${{ steps.build.outputs.full_gradle_exit_code }}" = 0
+          if [ "${{ inputs.execution_mode }}" = "build_only" ]; then
+            python3 - <<'PY'
+            import json, pathlib
+            root = pathlib.Path("p0-01-evidence")
+            identity = json.loads((root / "delivery/BUILD_IDENTITY.json").read_text(encoding="utf-8"))
+            unit = json.loads((root / "tests/unit/unit-test-summary.json").read_text(encoding="utf-8"))
+            apk = identity["artifacts"]["AI-Orb-Demo-Orb-Click-P0-debug.apk"]
+            assert unit.get("result") == "PASS" and unit.get("fullGradleExitCode") == 0, "UNIT_TEST_GATE_FAILED"
+            assert "arm64-v8a" in apk.get("abis", []), "ARM64_APK_ABI_MISSING"
+            assert apk.get("sha256") and apk.get("bytes", 0) > 0, "APK_IDENTITY_INCOMPLETE"
+            assert identity.get("signerCertificateSha256", {}).get("debug"), "APK_SIGNER_IDENTITY_MISSING"
+            print("DEVICE_DIAGNOSTIC_CANDIDATE_BUILD_PASS")
+            print(json.dumps({"sourceSha": identity.get("buildRevision"), "apk": apk,
+                              "signerCertificateSha256": identity["signerCertificateSha256"]["debug"]}, indent=2))
+            PY
+            exit 0
+          fi
           test -s "p0-01-evidence/api36/${{ inputs.test_round }}/session_result.json"
           python3 - "p0-01-evidence/api36/${{ inputs.test_round }}/session_result.json" p0-01-evidence/api36-session-exit.txt <<'PY'
           import json, pathlib, sys

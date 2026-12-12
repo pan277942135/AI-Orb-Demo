@@ -44,7 +44,7 @@ internal data class TransitionSceneSnapshot(
         .put("timeSeconds", frame.globalTimeSeconds)
         .put("staticReferenceMode", frame.staticReferenceMode)
         .put("frameId", frame.frameId)
-        .put("sphereCenterPx", JSONArray(sphereCenterPx))
+        .put("sphereCenterPx", floatArrayJson(sphereCenterPx))
         .put("sphereRadiusPx", sphereRadiusPx.toDouble())
         .put("canvasSize", canvasSize)
         .put("presentViewport", presentViewport?.let { viewport ->
@@ -52,41 +52,51 @@ internal data class TransitionSceneSnapshot(
         } ?: JSONObject.NULL)
         .put("drawBindings", JSONArray().also { rows ->
             bindingTransforms.toSortedMap().forEach { (id, matrix) ->
-                rows.put(JSONObject().put("objectId", id).put("modelMatrix", JSONArray(matrix)))
+                rows.put(JSONObject().put("objectId", id).put("modelMatrix", floatArrayJson(matrix)))
             }
         })
         .put("fishMotionStateCount", frame.fishStates.size)
-        .put("fishMotionStates", JSONArray().also { rows ->
-            frame.fishStates.toSortedMap().forEach { (id, fish) ->
-                val matchingBindings = bindingTransforms.toSortedMap().filterKeys { bindingId ->
-                    bindingId == id || bindingId.contains(id) ||
-                        bindingId == fish.drawId || bindingId.contains(fish.drawId)
-                }
-                rows.put(JSONObject()
-                    .put("fishId", fish.id)
-                    .put("drawId", fish.drawId)
-                    .put("pivotPx", JSONArray(listOf(fish.pivotX.toDouble(), fish.pivotY.toDouble())))
-                    .put("offsetPx", JSONArray(listOf(fish.offsetX.toDouble(), fish.offsetY.toDouble(), fish.offsetZ.toDouble())))
-                    .put("pitchRad", fish.pitchRad.toDouble())
-                    .put("facingScaleX", fish.facingScaleX.toDouble())
-                    .put("depthScale", fish.depthScale.toDouble())
-                    .put("tailPhaseRad", fish.tailPhaseRad.toDouble())
-                    .put("tailAmpPx", fish.tailAmpPx.toDouble())
-                    .put("finPhaseRad", fish.finPhaseRad.toDouble())
-                    .put("finAmpPx", fish.finAmpPx.toDouble())
-                    .put("pathProgress", fish.pathProgress.toDouble())
-                    .put("drawBindings", JSONArray().also { bindingRows ->
-                        matchingBindings.forEach { (bindingId, matrix) ->
-                            bindingRows.put(JSONObject()
-                                .put("objectId", bindingId)
-                                .put("modelMatrix", JSONArray(matrix)))
-                        }
-                    }))
-            }
-        })
+        .put("fishMotionStates", fishMotionStatesJson())
         .put("motion", frame.toTimelineJson())
         .put("elements", frame.toElementStatesJson())
         .put("dependencies", frame.toDependencyExecutionJson())
+
+    private fun floatArrayJson(values: Iterable<Float>): JSONArray = JSONArray().also { array ->
+        values.forEach { array.put(it.toDouble()) }
+    }
+
+    private fun fishMotionStatesJson(): JSONArray {
+        val rows = JSONArray()
+        frame.fishStates.values.sortedBy { it.id }.forEach { fish ->
+            val row = JSONObject()
+                .put("fishId", fish.id)
+                .put("drawId", fish.drawId)
+                .put("pivotPx", JSONArray().put(fish.pivotX.toDouble()).put(fish.pivotY.toDouble()))
+                .put("offsetPx", JSONArray().put(fish.offsetX.toDouble())
+                    .put(fish.offsetY.toDouble()).put(fish.offsetZ.toDouble()))
+                .put("pitchRad", fish.pitchRad.toDouble())
+                .put("facingScaleX", fish.facingScaleX.toDouble())
+                .put("depthScale", fish.depthScale.toDouble())
+                .put("tailPhaseRad", fish.tailPhaseRad.toDouble())
+                .put("tailAmpPx", fish.tailAmpPx.toDouble())
+                .put("finPhaseRad", fish.finPhaseRad.toDouble())
+                .put("finAmpPx", fish.finAmpPx.toDouble())
+                .put("pathProgress", fish.pathProgress.toDouble())
+            val bindings = JSONArray()
+            bindingTransforms.toSortedMap().forEach { (bindingId, matrix) ->
+                if (bindingId == fish.id || bindingId.contains(fish.id) ||
+                    bindingId == fish.drawId || bindingId.contains(fish.drawId)
+                ) {
+                    val modelMatrix = JSONArray()
+                    matrix.forEach { modelMatrix.put(it.toDouble()) }
+                    bindings.put(JSONObject().put("objectId", bindingId).put("modelMatrix", modelMatrix))
+                }
+            }
+            row.put("drawBindings", bindings)
+            rows.put(row)
+        }
+        return rows
+    }
 
     companion object {
         const val RESOURCE_VERSION = "water-world-v2-1"

@@ -330,22 +330,29 @@ internal object OrbGlyphStrokeMeshBuilder {
             if (earliest != null) component.forEach { componentArrivalById[it] = earliest }
         }
 
-        return strokes.associate { stroke ->
+        val result = LinkedHashMap<String, ContactDrivenWindow>()
+        var previousStartMs = Float.NEGATIVE_INFINITY
+        for (stroke in strokes.sortedBy { it.formationOrder }) {
             val authored = checkNotNull(windows[stroke.id])
             val direct = contacts[stroke.id]
             val contactArrival = direct?.arrivalMs ?: componentArrivalById[stroke.id]
-            if (contactArrival == null) {
-                stroke.id to ContactDrivenWindow(authored, "AUTHORED_FALLBACK_NO_LIQUID_CONTACT")
-            } else {
-                val source = if (direct != null) "LIVE_PATH_FRONT_CONTACT" else "CONNECTED_COMPONENT_CONTACT"
-                val start = max(authored.first, contactArrival)
-                val duration = (authored.second - authored.first).coerceAtLeast(1f)
-                val end = min(formationEndMs, start + duration)
-                // A front that arrives at the interval boundary cannot be credited with a visible
-                // stroke; preserve the boundary in the record and leave the animation incomplete.
-                stroke.id to ContactDrivenWindow(start to max(end, start + 1f), source)
+            val source = when {
+                direct != null -> "LIVE_PATH_FRONT_CONTACT"
+                contactArrival != null -> "CONNECTED_COMPONENT_CONTACT"
+                else -> "AUTHORED_FALLBACK_NO_LIQUID_CONTACT"
             }
+            // Contact times can arrive out of authored order. Clamp each start to the prior
+            // stroke's start so liquid contacts never make the character draw backwards.
+            val requestedStart = max(authored.first, contactArrival ?: authored.first)
+            val start = max(requestedStart, previousStartMs).coerceAtMost(formationEndMs)
+            previousStartMs = start
+            val duration = (authored.second - authored.first).coerceAtLeast(1f)
+            val end = min(formationEndMs, max(start + 1f, start + duration))
+            // If the front arrives at the exact end boundary, retain a zero-length window there:
+            // it remains visibly incomplete at KF06 instead of extending the animation past 3200ms.
+            result[stroke.id] = ContactDrivenWindow(start to max(start, end), source)
         }
+        return result
     }
 
     private fun List<Pair<Float, Float>>.associateByIndex(strokes: List<VisualGlyphStroke>): Map<String, Pair<Float, Float>> {
@@ -423,6 +430,96 @@ internal object OrbGlyphStrokeMeshBuilder {
      * Finds the nearest authored water/cyan tube that reaches each stroke's 3D tube envelope.
      * Gold paths remain local highlights and cannot seed the main glyph formation.
      */
+    private data class SegmentClosestPoint(
+        val firstT: Float,
+        val secondT: Float,
+        val distancePx: Float,
+    )
+
+    /** Closest points on two finite 2D segments; firstT belongs to the liquid path. */
+    private fun closestSegmentPoints(
+        ax: Float, ay: Float, bx: Float, by: Float,
+        cx: Float, cy: Float, dx: Float, dy: Float,
+    ): SegmentClosestPoint {
+        val ux = (bx - ax).toDouble()
+        val uy = (by - ay).toDouble()
+        val vx = (dx - cx).toDouble()
+        val vy = (dy - cy).toDouble()
+        val wx = (ax - cx).toDouble()
+        val wy = (ay - cy).toDouble()
+        val a = ux * ux + uy * uy
+        val b = ux * vx + uy * vy
+        val c = vx * vx + vy * vy
+        val d = ux * wx + uy * wy
+        val e = vx * wx + vy * wy
+        val epsilon = 1e-12
+        if (a <= epsilon && c <= epsilon) {
+            return SegmentClosestPoint(0f, 0f, hypot(wx, wy).toFloat())
+        }
+        if (a <= epsilon) {
+            val secondT = (e / c).coerceIn(0.0, 1.0)
+            val rx = wx - secondT * vx
+            val ry = wy - secondT * vy
+            return SegmentClosestPoint(0f, secondT.toFloat(), hypot(rx, ry).toFloat())
+        }
+        if (c <= epsilon) {
+            val firstT = (-d / a).coerceIn(0.0, 1.0)
+            val rx = wx + firstT * ux
+            val ry = wy + firstT * uy
+            return SegmentClosestPoint(firstT.toFloat(), 0f, hypot(rx, ry).toFloat())
+        }
+
+        val denominator = a * c - b * b
+        var firstNumerator: Double
+        var firstDenominator = denominator
+        var secondNumerator: Double
+        var secondDenominator = denominator
+        if (denominator < epsilon) {
+            firstNumerator = 0.0
+            firstDenominator = 1.0
+            secondNumerator = e
+            secondDenominator = c
+        } else {
+            firstNumerator = b * e - c * d
+            secondNumerator = a * e - b * d
+            if (firstNumerator < 0.0) {
+                firstNumerator = 0.0
+                secondNumerator = e
+                secondDenominator = c
+            } else if (firstNumerator > firstDenominator) {
+                firstNumerator = firstDenominator
+                secondNumerator = e + b
+                secondDenominator = c
+            }
+        }
+        if (secondNumerator < 0.0) {
+            secondNumerator = 0.0
+            when {
+                -d < 0.0 -> firstNumerator = 0.0
+                -d > a -> firstNumerator = firstDenominator
+                else -> {
+                    firstNumerator = -d
+                    firstDenominator = a
+                }
+            }
+        } else if (secondNumerator > secondDenominator) {
+            secondNumerator = secondDenominator
+            when {
+                -d + b < 0.0 -> firstNumerator = 0.0
+                -d + b > a -> firstNumerator = firstDenominator
+                else -> {
+                    firstNumerator = -d + b
+                    firstDenominator = a
+                }
+            }
+        }
+        val firstT = if (kotlin.math.abs(firstNumerator) <= epsilon) 0.0 else firstNumerator / firstDenominator
+        val secondT = if (kotlin.math.abs(secondNumerator) <= epsilon) 0.0 else secondNumerator / secondDenominator
+        val rx = wx + firstT * ux - secondT * vx
+        val ry = wy + firstT * uy - secondT * vy
+        return SegmentClosestPoint(firstT.toFloat(), secondT.toFloat(), hypot(rx, ry).toFloat())
+    }
+
     fun resolveLiquidContacts(
         strokes: List<VisualGlyphStroke>,
         paths: Collection<VisualEnergyPath>,
@@ -458,44 +555,40 @@ internal object OrbGlyphStrokeMeshBuilder {
                 } else {
                     "LIVE_BOUND_STREAM_WINDOWS"
                 }
-                for (pathIndex in 0 until pathCount) {
-                    val pathT = pathIndex.toFloat() / (pathCount - 1).coerceAtLeast(1)
-                    val px = path.centerlinePx[pathIndex * 2]
-                    val py = path.centerlinePx[pathIndex * 2 + 1]
+            for (pathSegment in 0 until pathCount - 1) {
+                val pathStartX = path.centerlinePx[pathSegment * 2]
+                val pathStartY = path.centerlinePx[pathSegment * 2 + 1]
+                val pathEndX = path.centerlinePx[(pathSegment + 1) * 2]
+                val pathEndY = path.centerlinePx[(pathSegment + 1) * 2 + 1]
+                for (strokeSegment in 0 until pointCount - 1) {
+                    val strokeStartX = points[strokeSegment * 2]
+                    val strokeStartY = points[strokeSegment * 2 + 1]
+                    val strokeEndX = points[(strokeSegment + 1) * 2]
+                    val strokeEndY = points[(strokeSegment + 1) * 2 + 1]
+                    val closest = closestSegmentPoints(
+                        pathStartX, pathStartY, pathEndX, pathEndY,
+                        strokeStartX, strokeStartY, strokeEndX, strokeEndY,
+                    )
+                    val pathT = (pathSegment + closest.firstT) / (pathCount - 1).coerceAtLeast(1)
+                    val strokeT = ((cumulative[strokeSegment] +
+                        (cumulative[strokeSegment + 1] - cumulative[strokeSegment]) * closest.secondT) /
+                        strokeLength).coerceIn(0f, 1f)
                     val pathHalfWidth = path.sampleWidth(pathT) * 0.5f
+                    val strokeHalfWidth = sampleProfileAt(stroke.widthProfilePx, strokeT) * 0.5f
+                    val tubeReach = pathHalfWidth + strokeHalfWidth + LIQUID_CONTACT_MARGIN_PX
                     val arrivalMs = frontWindows.minOf { (startMs, endMs) -> startMs + pathT * (endMs - startMs) }
-                    if (arrivalMs > latestContactMs) continue
-                    for (segment in 0 until pointCount - 1) {
-                        val ax = points[segment * 2]
-                        val ay = points[segment * 2 + 1]
-                        val dx = points[(segment + 1) * 2] - ax
-                        val dy = points[(segment + 1) * 2 + 1] - ay
-                        val segmentLengthSquared = dx * dx + dy * dy
-                        val fraction = if (segmentLengthSquared <= 1e-8f) 0f else (
-                            ((px - ax) * dx + (py - ay) * dy) / segmentLengthSquared
-                        ).coerceIn(0f, 1f)
-                        val closestX = ax + dx * fraction
-                        val closestY = ay + dy * fraction
-                        val distance = hypot(px - closestX, py - closestY)
-                        val segmentLength = kotlin.math.sqrt(segmentLengthSquared)
-                        val strokeT = ((cumulative[segment] + segmentLength * fraction) / strokeLength)
-                            .coerceIn(0f, 1f)
-                        val strokeHalfWidth = sampleProfileAt(stroke.widthProfilePx, strokeT) * 0.5f
-                        val tubeReach = pathHalfWidth + strokeHalfWidth + LIQUID_CONTACT_MARGIN_PX
-                        if (distance <= tubeReach && (
-                                best == null || arrivalMs < best.arrivalMs ||
-                                    (arrivalMs == best.arrivalMs && distance < best.distancePx)
-                            )
-                        ) {
-                            best = LiquidStrokeContact(
-                                streamId = path.streamId,
-                                pathT = pathT,
-                                strokeT = strokeT,
-                                distancePx = distance,
-                                arrivalMs = arrivalMs,
-                                frontWindowSource = frontWindowSource,
-                            )
-                        }
+                    if (arrivalMs > latestContactMs || closest.distancePx > tubeReach) continue
+                    if (best == null || arrivalMs < best.arrivalMs ||
+                        (arrivalMs == best.arrivalMs && closest.distancePx < best.distancePx)
+                    ) {
+                        best = LiquidStrokeContact(
+                            streamId = path.streamId,
+                            pathT = pathT,
+                            strokeT = strokeT,
+                            distancePx = closest.distancePx,
+                            arrivalMs = arrivalMs,
+                            frontWindowSource = frontWindowSource,
+                        )
                     }
                 }
             }
