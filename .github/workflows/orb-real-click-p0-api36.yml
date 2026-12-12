@@ -380,29 +380,31 @@ jobs:
           set -euo pipefail
           test "${{ steps.build.outcome }}" = success
           test "${{ steps.build.outputs.full_gradle_exit_code }}" = 0
-          if [ "${{ inputs.execution_mode }}" = "build_only" ]; then
-            python3 - <<'PY'
-            import json, pathlib
-            root = pathlib.Path("p0-01-evidence")
-            identity = json.loads((root / "delivery/BUILD_IDENTITY.json").read_text(encoding="utf-8"))
-            unit = json.loads((root / "tests/unit/unit-test-summary.json").read_text(encoding="utf-8"))
-            apk = identity["artifacts"]["AI-Orb-Demo-Orb-Click-P0-debug.apk"]
-            assert unit.get("result") == "PASS" and unit.get("fullGradleExitCode") == 0, "UNIT_TEST_GATE_FAILED"
-            assert "arm64-v8a" in apk.get("abis", []), "ARM64_APK_ABI_MISSING"
-            assert apk.get("sha256") and apk.get("bytes", 0) > 0, "APK_IDENTITY_INCOMPLETE"
-            assert identity.get("signerCertificateSha256", {}).get("debug"), "APK_SIGNER_IDENTITY_MISSING"
-            print("DEVICE_DIAGNOSTIC_CANDIDATE_BUILD_PASS")
-            print(json.dumps({"sourceSha": identity.get("buildRevision"), "apk": apk,
-                              "signerCertificateSha256": identity["signerCertificateSha256"]["debug"]}, indent=2))
-            PY
-            exit 0
-          fi
-          test -s "p0-01-evidence/api36/${{ inputs.test_round }}/session_result.json"
-          python3 - "p0-01-evidence/api36/${{ inputs.test_round }}/session_result.json" p0-01-evidence/api36-session-exit.txt <<'PY'
+          python3 - <<'PY'
           import json, pathlib, sys
-          result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-          unit = json.loads(pathlib.Path("p0-01-evidence/tests/unit/unit-test-summary.json").read_text(encoding="utf-8"))
-          session = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+          root = pathlib.Path("p0-01-evidence")
+          execution_mode = "${{ inputs.execution_mode }}"
+          source_sha = "${{ github.sha }}"
+          unit = json.loads((root / "tests/unit/unit-test-summary.json").read_text(encoding="utf-8"))
+          if execution_mode == "build_only":
+              identity = json.loads((root / "delivery/BUILD_IDENTITY.json").read_text(encoding="utf-8"))
+              apk = identity["artifacts"]["AI-Orb-Demo-Orb-Click-P0-debug.apk"]
+              assert identity.get("branch") == "main", "APK_NOT_BUILT_FROM_MAIN"
+              assert identity.get("buildRevision") == source_sha, "APK_SOURCE_SHA_MISMATCH"
+              assert unit.get("result") == "PASS" and unit.get("fullGradleExitCode") == 0, "UNIT_TEST_GATE_FAILED"
+              assert "arm64-v8a" in apk.get("abis", []), "ARM64_APK_ABI_MISSING"
+              assert apk.get("sha256") and apk.get("bytes", 0) > 0, "APK_IDENTITY_INCOMPLETE"
+              signer = identity.get("signerCertificateSha256", {}).get("debug")
+              assert signer, "APK_SIGNER_IDENTITY_MISSING"
+              print("DEVICE_DIAGNOSTIC_CANDIDATE_BUILD_PASS")
+              print(json.dumps({"sourceSha": source_sha, "apk": apk,
+                                "signerCertificateSha256": signer}, indent=2))
+              sys.exit(0)
+
+          test_round = "${{ inputs.test_round }}"
+          result_path = root / "api36" / test_round / "session_result.json"
+          result = json.loads(result_path.read_text(encoding="utf-8"))
+          session = (root / "api36-session-exit.txt").read_text(encoding="utf-8")
           if "exit_code=0" not in session or result.get("pass") is not True:
               raise SystemExit("API36_SELECTED_PRODUCTION_GATE_NOT_ESTABLISHED")
           if unit.get("result") != "PASS" or unit.get("fullGradleExitCode") != 0:
