@@ -555,40 +555,43 @@ internal object OrbGlyphStrokeMeshBuilder {
                 } else {
                     "LIVE_BOUND_STREAM_WINDOWS"
                 }
-            for (pathSegment in 0 until pathCount - 1) {
-                val pathStartX = path.centerlinePx[pathSegment * 2]
-                val pathStartY = path.centerlinePx[pathSegment * 2 + 1]
-                val pathEndX = path.centerlinePx[(pathSegment + 1) * 2]
-                val pathEndY = path.centerlinePx[(pathSegment + 1) * 2 + 1]
-                for (strokeSegment in 0 until pointCount - 1) {
-                    val strokeStartX = points[strokeSegment * 2]
-                    val strokeStartY = points[strokeSegment * 2 + 1]
-                    val strokeEndX = points[(strokeSegment + 1) * 2]
-                    val strokeEndY = points[(strokeSegment + 1) * 2 + 1]
-                    val closest = closestSegmentPoints(
-                        pathStartX, pathStartY, pathEndX, pathEndY,
-                        strokeStartX, strokeStartY, strokeEndX, strokeEndY,
-                    )
-                    val pathT = (pathSegment + closest.firstT) / (pathCount - 1).coerceAtLeast(1)
-                    val strokeT = ((cumulative[strokeSegment] +
-                        (cumulative[strokeSegment + 1] - cumulative[strokeSegment]) * closest.secondT) /
-                        strokeLength).coerceIn(0f, 1f)
-                    val pathHalfWidth = path.sampleWidth(pathT) * 0.5f
-                    val strokeHalfWidth = sampleProfileAt(stroke.widthProfilePx, strokeT) * 0.5f
-                    val tubeReach = pathHalfWidth + strokeHalfWidth + LIQUID_CONTACT_MARGIN_PX
-                    val arrivalMs = frontWindows.minOf { (startMs, endMs) -> startMs + pathT * (endMs - startMs) }
-                    if (arrivalMs > latestContactMs || closest.distancePx > tubeReach) continue
-                    if (best == null || arrivalMs < best.arrivalMs ||
-                        (arrivalMs == best.arrivalMs && closest.distancePx < best.distancePx)
-                    ) {
-                        best = LiquidStrokeContact(
-                            streamId = path.streamId,
-                            pathT = pathT,
-                            strokeT = strokeT,
-                            distancePx = closest.distancePx,
-                            arrivalMs = arrivalMs,
-                            frontWindowSource = frontWindowSource,
+                for (pathSegment in 0 until pathCount - 1) {
+                    val pathStartX = path.centerlinePx[pathSegment * 2]
+                    val pathStartY = path.centerlinePx[pathSegment * 2 + 1]
+                    val pathEndX = path.centerlinePx[(pathSegment + 1) * 2]
+                    val pathEndY = path.centerlinePx[(pathSegment + 1) * 2 + 1]
+                    for (strokeSegment in 0 until pointCount - 1) {
+                        val strokeStartX = points[strokeSegment * 2]
+                        val strokeStartY = points[strokeSegment * 2 + 1]
+                        val strokeEndX = points[(strokeSegment + 1) * 2]
+                        val strokeEndY = points[(strokeSegment + 1) * 2 + 1]
+                        val closest = closestSegmentPoints(
+                            pathStartX, pathStartY, pathEndX, pathEndY,
+                            strokeStartX, strokeStartY, strokeEndX, strokeEndY,
                         )
+                        val pathT = (pathSegment + closest.firstT) / (pathCount - 1).coerceAtLeast(1)
+                        val strokeT = ((cumulative[strokeSegment] +
+                            (cumulative[strokeSegment + 1] - cumulative[strokeSegment]) * closest.secondT) /
+                            strokeLength).coerceIn(0f, 1f)
+                        val pathHalfWidth = path.sampleWidth(pathT) * 0.5f
+                        val strokeHalfWidth = sampleProfileAt(stroke.widthProfilePx, strokeT) * 0.5f
+                        val tubeReach = pathHalfWidth + strokeHalfWidth + LIQUID_CONTACT_MARGIN_PX
+                        val arrivalMs = frontWindows.minOf { (startMs, endMs) ->
+                            startMs + pathT * (endMs - startMs)
+                        }
+                        if (arrivalMs > latestContactMs || closest.distancePx > tubeReach) continue
+                        if (best == null || arrivalMs < best.arrivalMs ||
+                            (arrivalMs == best.arrivalMs && closest.distancePx < best.distancePx)
+                        ) {
+                            best = LiquidStrokeContact(
+                                streamId = path.streamId,
+                                pathT = pathT,
+                                strokeT = strokeT,
+                                distancePx = closest.distancePx,
+                                arrivalMs = arrivalMs,
+                                frontWindowSource = frontWindowSource,
+                            )
+                        }
                     }
                 }
             }
