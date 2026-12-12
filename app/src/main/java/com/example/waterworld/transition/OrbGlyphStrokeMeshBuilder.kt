@@ -312,6 +312,10 @@ internal object OrbGlyphStrokeMeshBuilder {
             neighbors[connection.fromStrokeId]?.add(connection.toStrokeId)
             neighbors[connection.toStrokeId]?.add(connection.fromStrokeId)
         }
+        // The authored calligraphy is one timed sequence even when the two characters have
+        // separate endpoint graphs. The first liquid entry starts that sequence; later local
+        // overlaps are retained on each mesh as evidence, but cannot stall every later stroke.
+        val sequenceArrivalMs = contacts.values.minOfOrNull { it.arrivalMs }
         val componentArrivalById = HashMap<String, Float>()
         val visited = HashSet<String>()
         for (stroke in strokes.sortedBy { it.formationOrder }) {
@@ -336,15 +340,15 @@ internal object OrbGlyphStrokeMeshBuilder {
             val authored = checkNotNull(windows[stroke.id])
             val direct = contacts[stroke.id]
             val componentArrival = componentArrivalById[stroke.id]
-            // Once liquid enters any stroke in a connected character component, the authored
-            // endpoint graph carries that front into neighboring strokes. A later local overlap
-            // must not postpone a stroke that is already reachable through the connected liquid
-            // path; use the earliest real component arrival as the formation clock.
-            val contactArrival = componentArrival ?: direct?.arrivalMs
+            // Start the ordered glyph clock from the first real liquid entry. Per-component
+            // arrivals still label how contact was resolved, while late local overlaps cannot
+            // hold back strokes in a different authored component until after KF04.
+            val contactArrival = sequenceArrivalMs
             val source = when {
                 direct != null && (componentArrival == null || direct.arrivalMs <= componentArrival) ->
                     "LIVE_PATH_FRONT_CONTACT"
                 componentArrival != null -> "CONNECTED_COMPONENT_CONTACT"
+                sequenceArrivalMs != null -> "GLYPH_SEQUENCE_CONTACT"
                 else -> "AUTHORED_FALLBACK_NO_LIQUID_CONTACT"
             }
             // Preserve authored calligraphy order while allowing a connected liquid contact to
