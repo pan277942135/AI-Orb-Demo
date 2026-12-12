@@ -2,12 +2,15 @@ import contextlib
 import hashlib
 import io
 import json
+import os
+import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
-from tools.tab3_transition.summarize_round06_runtime import build_report, create_bundle
+from tools.tab3_transition.summarize_round06_runtime import build_report, create_bundle, main as runtime_main
 from tools.tab3_transition.create_round06_visual_evidence import (
     _valid_present_receipt,
     build_presented_frame_states,
@@ -100,6 +103,18 @@ class Round06RuntimeDiagnosticsTests(unittest.TestCase):
                 self.assertIn("round06/FAILURE_EXCERPT.txt", names)
             report = json.loads((root / "round06/ROUND06_RUNTIME_DIAGNOSTICS.json").read_text())
             self.assertEqual("ROUND05_HISTORICAL_ROOT_CAUSE_UNRESOLVED", report["historicalRound05Failure"])
+
+    def test_summary_cli_writes_job_summary_after_packaging(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            summary = root / "step-summary.md"
+            argv = ["summarize_round06_runtime.py", "--evidence", str(root), "--source-sha", SHA]
+            with patch.object(sys, "argv", argv), patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(0, runtime_main())
+            text = summary.read_text(encoding="utf-8")
+            self.assertIn("## Round06 runtime diagnostic", text)
+            self.assertIn("| S03 | NOT_RUN |", text)
 
     def test_missing_production_frames_stay_blocked_and_visual_zip_is_valid(self):
         repo = Path(__file__).resolve().parents[3]

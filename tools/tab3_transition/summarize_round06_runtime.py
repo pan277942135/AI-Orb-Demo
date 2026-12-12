@@ -362,14 +362,14 @@ def main() -> int:
                 f"- SAF gate: **{result['gates']['G_SAF']['status']}**\n"
             )
             stream.write("\n| Stage | Status | Duration ms | Detail |\n|---|---:|---:|---|\n")
-            for stage in report["stages"]:
+            for stage in result["stages"]:
                 details = stage.get("details", {})
                 detail = details.get("reason") or details.get("summary") or stage.get("message") or ""
                 stream.write(
                     f"| {stage['stageId']} | {stage['status']} | "
                     f"{stage.get('durationMs', '')} | {str(detail).replace('|', '/')} |\n"
                 )
-            failure = report["firstInstrumentationFailure"]
+            failure = result["instrumentationFailure"]
             if failure:
                 stream.write(
                     "\n### First instrumentation failure\n\n"

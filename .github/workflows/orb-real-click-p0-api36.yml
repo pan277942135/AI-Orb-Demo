@@ -59,6 +59,14 @@ jobs:
       - name: Prepare hosted KVM
         run: |
           set -euo pipefail
+          # The runner image may include Microsoft's optional package feed. It is not
+          # needed for the Android emulator and has intermittently returned HTTP 403,
+          # which makes apt-get update abort before the Ubuntu KVM packages are installed.
+          for source_file in /etc/apt/sources.list /etc/apt/sources.list.d/*; do
+            if [ -f "$source_file" ] && grep -q 'packages.microsoft.com' "$source_file"; then
+              sudo mv "$source_file" "${source_file}.codex-disabled"
+            fi
+          done
           sudo apt-get update
           sudo apt-get install -y cpu-checker libpulse0
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
