@@ -39,27 +39,40 @@ jobs:
       - name: Verify build identity and create split manifests
         run: |
           set -euo pipefail
+          find source -maxdepth 4 -type f -print | sort | head -n 120
+          artifact_root=source
+          if [ ! -d "$artifact_root/delivery" ] && [ -d "$artifact_root/p0-01-evidence/delivery" ]; then
+            artifact_root="$artifact_root/p0-01-evidence"
+          fi
+          if [ ! -d "$artifact_root/delivery" ]; then
+            echo "SOURCE_DELIVERY_DIRECTORY_MISSING: expected source/delivery or source/p0-01-evidence/delivery"
+            exit 1
+          fi
           mkdir -p split/apk split/review
-          delivery=source/delivery
-          test -s "$delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk"
-          test -s "$delivery/BUILD_IDENTITY.json"
+          delivery="$artifact_root/delivery"
+          for file in AI-Orb-Demo-Orb-Click-P0-debug.apk BUILD_IDENTITY.json APK_SHA256 apk-badging.txt apksigner-verify.txt; do
+            if [ ! -s "$delivery/$file" ]; then echo "SOURCE_DELIVERY_FILE_MISSING:$delivery/$file"; exit 1; fi
+          done
           cp "$delivery/AI-Orb-Demo-Orb-Click-P0-debug.apk" split/apk/
           cp "$delivery/BUILD_IDENTITY.json" "$delivery/APK_SHA256" \
             "$delivery/apk-badging.txt" "$delivery/apksigner-verify.txt" split/apk/
           if [ "${{ inputs.source_round }}" = "round05" ]; then
-            test -s source/reviewable/REVIEWABLE_EVIDENCE.zip
-            cp -a source/reviewable/. split/review/
+            if [ ! -s "$artifact_root/reviewable/REVIEWABLE_EVIDENCE.zip" ]; then
+              echo "ROUND05_REVIEW_ARCHIVE_MISSING:$artifact_root/reviewable/REVIEWABLE_EVIDENCE.zip"
+              exit 1
+            fi
+            cp -a "$artifact_root/reviewable"/. split/review/
           else
-            review=source/round06
+            review="$artifact_root/round06"
             for file in \
               ROUND06_RUNTIME_DIAGNOSTICS.zip ROUND06_RUNTIME_DIAGNOSTICS.zip.sha256 ROUND06_RUNTIME_DIAGNOSTICS.json \
               ROUND06_PRODUCTION_VISUAL_EVIDENCE.zip ROUND06_PRODUCTION_VISUAL_EVIDENCE.zip.sha256 ROUND06_PRODUCTION_VISUAL_EVIDENCE.json \
               VISUAL_DIFF_REPORT.json KF01_KF06_COMPARISON_BOARD.png; do
-              test -s "$review/$file"
+              if [ ! -s "$review/$file" ]; then echo "ROUND06_EVIDENCE_FILE_MISSING:$review/$file"; exit 1; fi
               cp "$review/$file" split/review/
             done
-            cp source/tests/unit/unit-test-summary.json split/apk/
-            cp source/FINAL_STATUS.json split/apk/
+            cp "$artifact_root/tests/unit/unit-test-summary.json" split/apk/
+            cp "$artifact_root/FINAL_STATUS.json" split/apk/
           fi
           python3 - "${{ inputs.source_run_id }}" "${{ inputs.source_sha }}" "${{ inputs.source_round }}" <<'PY'
           import hashlib, json, pathlib, sys, zipfile
