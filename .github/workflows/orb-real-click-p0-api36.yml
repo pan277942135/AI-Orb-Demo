@@ -190,15 +190,28 @@ jobs:
           (root / "ANDROIDTEST_APK_SHA256").write_text(f"{rows['AI-Orb-Demo-Orb-Click-P0-androidTest.apk']['sha256']}  AI-Orb-Demo-Orb-Click-P0-androidTest.apk\n", encoding="utf-8")
           unit_xml = list(pathlib.Path("p0-01-evidence/tests/unit/junit").glob("*.xml"))
           totals = {"tests":0, "failures":0, "errors":0, "skipped":0}
+          failed_tests = []
           import xml.etree.ElementTree as ET
           for path in unit_xml:
               root_xml = ET.parse(path).getroot()
               for key in totals:
                   totals[key] += int(root_xml.attrib.get(key, 0))
+              for case in root_xml.iter("testcase"):
+                  for tag in ("failure", "error"):
+                      failure = case.find(tag)
+                      if failure is not None:
+                          failed_tests.append({
+                              "class": case.attrib.get("classname"),
+                              "test": case.attrib.get("name"),
+                              "type": failure.attrib.get("type"),
+                              "message": failure.attrib.get("message"),
+                              "details": (failure.text or "").strip(),
+                          })
           unit_result = "PASS" if unit_xml and totals["failures"] == 0 and totals["errors"] == 0 else "NO_TEST_XML_OR_FAILURE"
           summary = {"schema":"orb-real-click-p0-unit-test-summary/1.0", **totals,
                      "fullGradleExitCode":gradle_status,
                      "unitTestResult":unit_result,
+                     "failedTests":failed_tests,
                      "result":"PASS" if unit_result == "PASS" and gradle_status == 0 else "FULL_GRADLE_OR_UNIT_TEST_FAILURE"}
           pathlib.Path("p0-01-evidence/tests/unit/unit-test-summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
           print(json.dumps({"buildIdentity":build, "unitTests":summary}, indent=2))

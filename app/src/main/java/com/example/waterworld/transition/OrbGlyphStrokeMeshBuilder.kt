@@ -335,14 +335,20 @@ internal object OrbGlyphStrokeMeshBuilder {
         for (stroke in strokes.sortedBy { it.formationOrder }) {
             val authored = checkNotNull(windows[stroke.id])
             val direct = contacts[stroke.id]
-            val contactArrival = direct?.arrivalMs ?: componentArrivalById[stroke.id]
+            val componentArrival = componentArrivalById[stroke.id]
+            // Once liquid enters any stroke in a connected character component, the authored
+            // endpoint graph carries that front into neighboring strokes. A later local overlap
+            // must not postpone a stroke that is already reachable through the connected liquid
+            // path; use the earliest real component arrival as the formation clock.
+            val contactArrival = componentArrival ?: direct?.arrivalMs
             val source = when {
-                direct != null -> "LIVE_PATH_FRONT_CONTACT"
-                contactArrival != null -> "CONNECTED_COMPONENT_CONTACT"
+                direct != null && (componentArrival == null || direct.arrivalMs <= componentArrival) ->
+                    "LIVE_PATH_FRONT_CONTACT"
+                componentArrival != null -> "CONNECTED_COMPONENT_CONTACT"
                 else -> "AUTHORED_FALLBACK_NO_LIQUID_CONTACT"
             }
-            // Contact times can arrive out of authored order. Clamp each start to the prior
-            // stroke's start so liquid contacts never make the character draw backwards.
+            // Preserve authored calligraphy order while allowing a connected liquid contact to
+            // seed the sequence. Individual later overlaps do not reorder or restart the glyph.
             val requestedStart = max(authored.first, contactArrival ?: authored.first)
             val start = max(requestedStart, previousStartMs).coerceAtMost(formationEndMs)
             previousStartMs = start

@@ -330,6 +330,63 @@ class GlyphStrokeMeshContractTest {
     }
 
     @Test
+    fun earliestLiquidArrivalSeedsConnectedStrokeSequenceWithoutLateOverlapReset() {
+        val first = VisualGlyphStroke(
+            id = "connected-first-stroke",
+            sourceCharacterRegion = "TEST",
+            centerlineScenePx = floatArrayOf(0f, 0f, 100f, 0f),
+            widthProfilePx = floatArrayOf(4f, 4f),
+            formationOrder = 1,
+            sourceGeometricPathId = "test-first",
+            authoredCenterlinePointCount = 2,
+            startAnchor = floatArrayOf(0f, 0f),
+            endAnchor = floatArrayOf(100f, 0f),
+        )
+        val second = VisualGlyphStroke(
+            id = "connected-second-stroke",
+            sourceCharacterRegion = "TEST",
+            centerlineScenePx = floatArrayOf(100f, 0f, 200f, 0f),
+            widthProfilePx = floatArrayOf(4f, 4f),
+            formationOrder = 2,
+            sourceGeometricPathId = "test-second",
+            authoredCenterlinePointCount = 2,
+            startAnchor = floatArrayOf(100f, 0f),
+            endAnchor = floatArrayOf(200f, 0f),
+        )
+        fun path(streamId: String, x: Float, startMs: Float, endMs: Float) = VisualEnergyPath(
+            streamId = streamId,
+            streamRole = "MAIN_WATER_LIGHT",
+            entryAnchor = floatArrayOf(x, -20f),
+            exitAnchor = floatArrayOf(x, 20f),
+            targetAnchor = floatArrayOf(x, 0f),
+            centerlinePx = floatArrayOf(x, -20f, x, 20f),
+            widthProfilePx = floatArrayOf(2f, 2f),
+            opacityProfile = floatArrayOf(1f, 1f),
+            colorProfile = floatArrayOf(0.1f, 0.7f, 0.8f, 0.1f, 0.7f, 0.8f),
+            depthOrder = 0,
+            phaseVisibility = floatArrayOf(0f, 0f, 0.2f, 0.6f, 1f, 1f),
+            releaseStartMs = startMs,
+            releaseEndMs = endMs,
+        )
+        val set = OrbGlyphStrokeMeshBuilder.build(
+            listOf(first, second),
+            formationStartMs = 1000f,
+            formationEndMs = 2390f,
+            liquidPaths = listOf(
+                path("WATER_MAIN_LATE", 50f, 1800f, 2000f),
+                path("WATER_MAIN_EARLY", 150f, 1100f, 1150f),
+            ),
+        )
+
+        assertEquals(1125f, set.meshes[0].formationStartMs, 0.01f)
+        assertEquals(1695f, set.meshes[1].formationStartMs, 0.01f)
+        assertEquals("CONNECTED_COMPONENT_CONTACT", set.meshes[0].formationTimingSource)
+        assertEquals("LIVE_PATH_FRONT_CONTACT", set.meshes[1].formationTimingSource)
+        assertEquals(1900f, requireNotNull(set.meshes[0].liquidContact).arrivalMs, 0.01f)
+        assertEquals(1125f, requireNotNull(set.meshes[1].liquidContact).arrivalMs, 0.01f)
+    }
+
+    @Test
     fun fishBoundPathUsesItsLiveKf03GatedFrontWindowForStrokeContact() {
         val stroke = VisualGlyphStroke(
             id = "fish-contact-stroke",
