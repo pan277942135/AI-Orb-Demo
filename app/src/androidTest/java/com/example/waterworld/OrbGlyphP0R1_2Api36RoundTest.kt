@@ -582,6 +582,7 @@ class OrbGlyphP0R1_2Api36RoundTest {
                             }
                             if (Thread.currentThread().isInterrupted) break
                             val file = File(visual, "$keyframe.png")
+                            val captureStartNs = System.nanoTime()
                             var captured = false
                             var captureError: String? = null
                             try {
@@ -605,7 +606,10 @@ class OrbGlyphP0R1_2Api36RoundTest {
                                     .put("targetElapsedMs", targetMs)
                                     .put("actualElapsedMs", (captureNs - t0Ns).coerceAtLeast(0L) / 1_000_000.0)
                                     .put("presentedTimestampNs", JSONObject.NULL)
+                                    .put("captureStartTimestampNs", captureStartNs)
                                     .put("captureTimestampNs", captureNs)
+                                    .put("captureDurationMs", (captureNs - captureStartNs).coerceAtLeast(0L) / 1_000_000.0)
+                                    .put("presentationCorrelationStatus", "PENDING_PRESENT_RECEIPT_JOIN")
                                     .put("sourceSha", BuildConfig.BUILD_REVISION)
                                     .put("rendererBackend", rendererBackend)
                                     .put("resolution", if (bitmap == null) JSONObject.NULL else "${bitmap.width}x${bitmap.height}")
@@ -780,14 +784,30 @@ class OrbGlyphP0R1_2Api36RoundTest {
                     for (index in 0 until capturedRowsSnapshot.length()) {
                         val row = capturedRowsSnapshot.getJSONObject(index)
                         val captureNs = row.optLong("captureTimestampNs")
-                        val nearest = frameEvents.minByOrNull { event ->
-                            abs(event.optLong("timestampMonotonicNs") - captureNs)
-                        }
+                        val captureStartNs = row.optLong("captureStartTimestampNs", captureNs)
+                        val targetNs = t0Ns + row.optLong("targetElapsedMs") * 1_000_000L
+                        val nearest = frameEvents.asSequence()
+                            .filter { event ->
+                                val presentedNs = event.optLong("timestampMonotonicNs")
+                                presentedNs in captureStartNs..captureNs
+                            }
+                            .minByOrNull { event ->
+                                abs(event.optLong("timestampMonotonicNs") - targetNs)
+                            }
                         if (nearest != null && row.optBoolean("captured")) {
                             row.put("frameId", nearest.optLong("presentedFrameId", -1L))
                                 .put("presentedTimestampNs", nearest.optLong("timestampMonotonicNs"))
                                 .put("presentedElapsedMs", nearest.optDouble("elapsedMs", -1.0))
                                 .put("captureToPresentedDeltaMs", (captureNs - nearest.optLong("timestampMonotonicNs")) / 1_000_000.0)
+                                .put("presentationTargetDeltaMs", nearest.optDouble("elapsedMs", -1.0) - row.optDouble("targetElapsedMs", -1.0))
+                                .put("presentationCorrelationStatus", "PRESENT_RECEIPT_DURING_SCREENSHOT_CALL")
+                        } else {
+                            row.put("frameId", -1L)
+                                .put("presentedTimestampNs", JSONObject.NULL)
+                                .put("presentedElapsedMs", JSONObject.NULL)
+                                .put("captureToPresentedDeltaMs", JSONObject.NULL)
+                                .put("presentationTargetDeltaMs", JSONObject.NULL)
+                                .put("presentationCorrelationStatus", "NO_PRESENT_RECEIPT_DURING_SCREENSHOT_CALL")
                         }
                         indexedFrames.put(row)
                     }

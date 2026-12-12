@@ -13,6 +13,7 @@ from typing import Any
 
 
 KEYFRAMES = tuple(f"KF{index:02d}" for index in range(1, 7))
+MAX_PRESENT_DELTA_MS = 80.0
 REFERENCE_REL = Path("app/src/main/assets/Water World：鲫鱼凝字六帧分镜.png")
 REFERENCE_SHA = "9f128be43864ebbaf7d537c1b85cc5d7c886c13966c714a478b4be6ebb2d1ae8"
 
@@ -35,6 +36,21 @@ def _nearest_row(rows: list[dict[str, Any]], field: str, target: float) -> tuple
         return None, None
     row = min(candidates, key=lambda item: abs(float(item[field]) - target))
     return row, abs(float(row[field]) - target)
+
+
+def _valid_present_receipt(row: dict[str, Any] | None, target_ms: float) -> bool:
+    delta = row.get("presentationTargetDeltaMs") if row else None
+    presented_elapsed = row.get("presentedElapsedMs") if row else None
+    return bool(
+        row
+        and row.get("presentationCorrelationStatus") == "PRESENT_RECEIPT_DURING_SCREENSHOT_CALL"
+        and row.get("frameId") not in (None, -1)
+        and row.get("presentedTimestampNs") not in (None, -1)
+        and isinstance(delta, (int, float))
+        and isinstance(presented_elapsed, (int, float))
+        and abs(float(delta)) <= MAX_PRESENT_DELTA_MS
+        and abs(float(presented_elapsed) - target_ms) <= MAX_PRESENT_DELTA_MS
+    )
 
 
 def _fish_states_at_frame(
@@ -112,10 +128,14 @@ def build_presented_frame_states(
                 "sha256": capture.get("sha256") if capture else None,
                 "targetElapsedMs": capture.get("targetElapsedMs") if capture else None,
                 "actualElapsedMs": capture.get("actualElapsedMs") if capture else None,
+                "captureStartTimestampNs": capture.get("captureStartTimestampNs") if capture else None,
                 "presentedFrameId": capture.get("frameId") if capture else None,
                 "presentedTimestampNs": capture.get("presentedTimestampNs") if capture else None,
                 "captureTimestampNs": capture.get("captureTimestampNs") if capture else None,
-                "captureToPresentationDeltaMs": capture.get("captureToPresentedDeltaMs") if capture else None,
+                "captureDurationMs": capture.get("captureDurationMs") if capture else None,
+                "captureToPresentedDeltaMs": capture.get("captureToPresentedDeltaMs") if capture else None,
+                "presentationCorrelationStatus": capture.get("presentationCorrelationStatus") if capture else None,
+                "presentationTargetDeltaMs": capture.get("presentationTargetDeltaMs") if capture else None,
             },
             "fish": {
                 "poseSource": "transition_scene_snapshot.json:T0_FROZEN_SCENE",
@@ -233,6 +253,13 @@ def create(evidence: Path, source_sha: str, repo: Path) -> dict[str, Any]:
             "filePresent": capture_path is not None,
             "sha256MatchesIndex": capture_sha_matches,
             "pngSignatureValid": png_signature_valid,
+            "presentationReceiptCorrelated": bool(
+                _valid_present_receipt(row, expected_times[keyframe])
+            ),
+            "withinTargetDeltaLimit": bool(
+                row and isinstance(row.get("presentationTargetDeltaMs"), (int, float)) and
+                abs(float(row["presentationTargetDeltaMs"])) <= MAX_PRESENT_DELTA_MS
+            ),
         }
         valid = bool(
             row
@@ -243,9 +270,8 @@ def create(evidence: Path, source_sha: str, repo: Path) -> dict[str, Any]:
             and row.get("sourceSha") == source_sha
             and row.get("transitionId") == runtime.get("transitionId")
             and row.get("targetElapsedMs") == expected_times[keyframe]
-            and row.get("frameId") not in (None, -1)
-            and row.get("presentedTimestampNs") not in (None, -1)
             and row.get("captureTimestampNs") not in (None, -1)
+            and _valid_present_receipt(row, expected_times[keyframe])
             and row.get("rendererBackend")
             and row.get("resolution")
             and row.get("captureMethod")
@@ -315,7 +341,8 @@ def create(evidence: Path, source_sha: str, repo: Path) -> dict[str, Any]:
         "exportGateStatus": "NOT_RUN",
         "frameIdentityFieldsRequired": [
             "transitionId", "frameId", "targetElapsedMs", "actualElapsedMs",
-            "presentedTimestampNs", "captureTimestampNs", "sourceSha",
+            "presentedTimestampNs", "captureStartTimestampNs", "captureTimestampNs",
+            "presentationCorrelationStatus", "presentationTargetDeltaMs", "sourceSha",
             "rendererBackend", "resolution", "captureMethod",
         ],
     }

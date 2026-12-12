@@ -9,6 +9,7 @@ from pathlib import Path
 
 from tools.tab3_transition.summarize_round06_runtime import build_report, create_bundle
 from tools.tab3_transition.create_round06_visual_evidence import (
+    _valid_present_receipt,
     build_presented_frame_states,
     create as create_visual_bundle,
 )
@@ -25,6 +26,19 @@ def stage_rows(statuses):
 
 
 class Round06RuntimeDiagnosticsTests(unittest.TestCase):
+    def test_late_or_uncorrelated_screenshot_is_not_a_valid_keyframe(self):
+        row = {
+            "presentationCorrelationStatus": "PRESENT_RECEIPT_DURING_SCREENSHOT_CALL",
+            "frameId": 8,
+            "presentedTimestampNs": 320_000_000,
+            "presentedElapsedMs": 320.0,
+            "presentationTargetDeltaMs": 0.0,
+        }
+        self.assertTrue(_valid_present_receipt(row, 320.0))
+        self.assertFalse(_valid_present_receipt({**row, "presentationCorrelationStatus": "NO_PRESENT_RECEIPT"}, 320.0))
+        self.assertFalse(_valid_present_receipt({**row, "presentationTargetDeltaMs": 81.0}, 320.0))
+        self.assertFalse(_valid_present_receipt({**row, "presentedElapsedMs": 500.0}, 320.0))
+
     def test_runtime_pass_is_separate_from_blocked_visual_and_not_run_saf(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
