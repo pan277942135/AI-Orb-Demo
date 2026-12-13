@@ -36,6 +36,7 @@ data class MasterFidelityV32(
   val residentG02: ResidentCurveFit,
   val lighting: LightingFit,
   val postProcessing: PostProcessingFit,
+  val quality: QualityFit,
   val selectedCavityModel: String,
   val selectedVolumeDepth: Int,
   val offlineVisualLossTotal: Float,
@@ -142,6 +143,20 @@ data class MasterFidelityV32(
     val saturationBoost: Float = 1.1f,
   )
 
+  data class QualityFit(
+    val raymarchStepsHigh: Int = 36,
+    val raymarchStepsBalanced: Int = 28,
+    val raymarchStepsEco: Int = 20,
+  ) {
+    fun raymarchStepsFor(tier: Tier): Int = when (tier) {
+      Tier.HIGH -> raymarchStepsHigh
+      Tier.BALANCED -> raymarchStepsBalanced
+      Tier.ECO -> raymarchStepsEco
+    }
+
+    enum class Tier { HIGH, BALANCED, ECO }
+  }
+
   fun toRuntimeSummaryJson(): String {
     fun f(v: Float): String = String.format(Locale.US, "%.4f", v)
     return buildString {
@@ -181,7 +196,8 @@ data class MasterFidelityV32(
       appendLine("    \"secThreadGain\": ${f(lighting.secThreadGain)},")
       appendLine("    \"glassBellyGain\": ${f(lighting.glassBellyGain)},")
       appendLine("    \"goldSpecGain\": ${f(lighting.goldSpecGain)}")
-      appendLine("  }")
+      appendLine("  },")
+      appendLine("  \"quality\": {\"raymarchStepsHigh\": ${quality.raymarchStepsHigh}, \"raymarchStepsBalanced\": ${quality.raymarchStepsBalanced}, \"raymarchStepsEco\": ${quality.raymarchStepsEco}}")
       append("}")
     }
   }
@@ -305,6 +321,7 @@ data class MasterFidelityV32(
       ),
       lighting = LightingFit(),
       postProcessing = PostProcessingFit(),
+      quality = QualityFit(),
       selectedCavityModel = "CANDIDATE_B_CRYSTAL_LENS",
       selectedVolumeDepth = 32,
       offlineVisualLossTotal = 0.11547f,
@@ -319,6 +336,21 @@ data class MasterFidelityV32(
       } catch (_: Exception) {
         Default
       }
+    }
+
+    /** Strict Tab3 production loader. Missing, stale, or malformed master data must fail initialization. */
+    fun loadVerifiedFromAssets(assetManager: AssetManager?): MasterFidelityV32 {
+      val manager = requireNotNull(assetManager) { "TAB3_MASTER_FIDELITY_ASSET_MANAGER_REQUIRED" }
+      val rawBytes = manager.open(ASSET_PATH).use { it.readBytes() }
+      return parseJson(
+        String(rawBytes, Charsets.UTF_8),
+        configSha256 = sha256Hex(rawBytes),
+        loadedFromAssets = true,
+      ).also { it.requireProductionConfiguration() }
+    }
+
+    fun validateProductionConfiguration(config: MasterFidelityV32) {
+      config.requireProductionConfiguration()
     }
 
     fun parseJson(
@@ -403,6 +435,7 @@ data class MasterFidelityV32(
       val cau = root.getJSONObject("caustics")
       val lgt = root.getJSONObject("lighting")
       val post = root.getJSONObject("postProcessing")
+      val quality = root.optJSONObject("quality") ?: JSONObject()
       val fitSum = root.optJSONObject("fitSummary")
 
       val d = Default
@@ -501,6 +534,11 @@ data class MasterFidelityV32(
           acesExposure = fParam(post, "acesExposure", d.postProcessing.acesExposure),
           saturationBoost = fParam(post, "saturationBoost", d.postProcessing.saturationBoost),
         ),
+        quality = QualityFit(
+          raymarchStepsHigh = iParam(quality, "raymarchStepsHigh", d.quality.raymarchStepsHigh),
+          raymarchStepsBalanced = iParam(quality, "raymarchStepsBalanced", d.quality.raymarchStepsBalanced),
+          raymarchStepsEco = iParam(quality, "raymarchStepsEco", d.quality.raymarchStepsEco),
+        ),
         selectedCavityModel = fitSum?.optString("selectedCavityModel", d.selectedCavityModel) ?: d.selectedCavityModel,
         selectedVolumeDepth = fitSum?.optInt("selectedVolumeDepth", d.selectedVolumeDepth) ?: d.selectedVolumeDepth,
         offlineVisualLossTotal = fitSum?.optDouble("L_total", d.offlineVisualLossTotal.toDouble())?.toFloat()
@@ -516,5 +554,16 @@ data class MasterFidelityV32(
       }
       return sb.toString()
     }
+  }
+
+  fun requireProductionConfiguration() {
+    require(loadedFromAssets) { "TAB3_MASTER_FIDELITY_NOT_LOADED_FROM_ASSETS" }
+    require(schemaVersion == EXPECTED_SCHEMA) { "TAB3_MASTER_FIDELITY_SCHEMA_MISMATCH:$schemaVersion" }
+    require(masterSha256.equals(EXPECTED_MASTER_SHA256, ignoreCase = true)) {
+      "TAB3_MASTER_FIDELITY_MASTER_SHA256_MISMATCH:$masterSha256"
+    }
+    require(configSha256.matches(Regex("[0-9a-fA-F]{64}"))) { "TAB3_MASTER_FIDELITY_CONFIG_SHA256_INVALID" }
+    require(selectedVolumeDepth == 32 && fluidVolume.depth == 32) { "TAB3_CORE_VOLUME_DEPTH_MUST_BE_32" }
+    require(quality == QualityFit(36, 28, 20)) { "TAB3_RAYMARCH_QUALITY_CONTRACT_MISMATCH:$quality" }
   }
 }

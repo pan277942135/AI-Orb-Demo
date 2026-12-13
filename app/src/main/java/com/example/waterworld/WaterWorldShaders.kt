@@ -92,12 +92,16 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
                     float tailWave = sin(tailPhase + (1.0 - aUv.x) * 3.8);
                     float dyTail = tailMask * tailAmp * tailWave;
                     float dxTail = abs(dyTail) * 0.14 * tailMask;
+                    // Low body wave is 15% of the authored tail amplitude. It fades at both
+                    // ends so T=0 stays byte-identical and the head remains rigidly anchored.
+                    float bodyMask = smoothstep(0.04, 0.28, aUv.x) * (1.0 - smoothstep(0.82, 0.96, aUv.x));
+                    float bodyWave = sin(tailPhase + (1.0 - aUv.x) * 5.6) * tailAmp * 0.15 * bodyMask;
                     float bodySpan = smoothstep(0.18, 0.42, aUv.x) * (1.0 - smoothstep(0.68, 0.88, aUv.x));
                     float finEdge = (1.0 - smoothstep(0.0, 0.30, aUv.y)) + smoothstep(0.70, 1.0, aUv.y);
                     float finWave = sin(finPhase + aUv.x * 5.2 + aUv.y * 2.4);
                     float dyFin = bodySpan * finEdge * finAmp * finWave;
                     localPos.x += dxTail;
-                    localPos.y += dyTail + dyFin;
+                    localPos.y += dyTail + bodyWave + dyFin;
                 } else if (uDeformMode == 2) {
                     // Aquatic plant sway: v=1.0 is root (strictly pinned), v=0.0 is leaf tip.
                     float swayAmp = uDeformParams.x;
@@ -318,6 +322,13 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
 
                 float energyBand = (primaryBand * 0.36 + secondaryBand * 0.16) * flowActive;
                 float coreFocus = exp(-7.5 * across * across);
+                vec3 normal = normalize(vNormal);
+                vec3 viewDir = vec3(0.0, 0.0, 1.0);
+                float faceLight = clamp(abs(dot(normal, viewDir)), 0.0, 1.0);
+                float edgeFresnel = pow(1.0 - faceLight, 2.4);
+                vec3 lightDir = normalize(vec3(-0.35, 0.48, 0.80));
+                float glassSpecular = pow(max(dot(reflect(-lightDir, normal), viewDir), 0.0), 28.0);
+                float microFlow = 0.5 + 0.5 * sin(uFlow * 42.0 + v * 13.0 + uRibbonStyle * 5.0);
 
                 // Non-uniform spatially-phased brightness breathing strictly bounded to 1 ± brightnessAmp (zero whole-line strobe)
                 float brightWave = sin(brightPhase - vCanonicalS * 6.2831853) * 0.70
@@ -328,9 +339,11 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
                 float alpha = clamp((body + rim * 0.60 + core * 0.68) * uTint.a * endFade * twist, 0.0, 1.0);
                 if (alpha < 0.002) discard;
 
-                vec3 baseRgb = uTint.rgb * (body + rim) + uCoreColor * core;
+                vec3 baseRgb = uTint.rgb * (body * (0.88 + 0.12 * faceLight) + rim) + uCoreColor * core;
                 vec3 highlightRgb = (uTint.rgb * 0.35 + uCoreColor * 0.65) * energyBand * (0.36 + 0.64 * coreFocus) * (body + core * 0.88);
-                vec3 rgb = (baseRgb + highlightRgb) * uEmission * finalBrightness;
+                vec3 opticalRgb = vec3(0.76, 0.91, 1.0) * (edgeFresnel * 0.16 + glassSpecular * 0.10) * rim
+                                + uCoreColor * microFlow * body * 0.035;
+                vec3 rgb = (baseRgb + highlightRgb + opticalRgb) * uEmission * finalBrightness;
                 fragColor = vec4(rgb * alpha, alpha);
             }
         """.trimIndent()
@@ -376,14 +389,27 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
                 if (uMaterialMode == 0) {
                     // 4 Fish: sunlit golden-cream dorsal back + crisp aquatic turquoise belly bounce
                     float dorsal = 1.0 - smoothstep(0.15, 0.72, vUv.y);
-                    col = col * vec3(uAmbient + 0.44 * topLight, uAmbient + 0.43 * topLight, uAmbient + 0.39 * topLight);
+                    float normalLight = 0.84 + 0.16 * abs(normalize(vNormal).z);
+                    col = col * vec3(uAmbient + 0.44 * topLight, uAmbient + 0.43 * topLight, uAmbient + 0.39 * topLight) * normalLight;
                     col += vec3(dorsal * 0.15 * uKeyColor.r, dorsal * 0.12 * uKeyColor.g, (1.0 - dorsal) * 0.055);
+                    vec3 fishWaterNormal = texture(uWaterNormalTex, fract(vScreenUv * 1.55 + uWaterNormalOffset)).rgb;
+                    vec2 fishCausticsUv = fract(vScreenUv * 1.25 + (fishWaterNormal.rg - 0.5) * 0.11
+                                                + vec2(uCausticsPhase * 0.018, -uCausticsPhase * 0.012));
+                    float fishCaustics = pow(clamp(texture(uCausticsTex, fishCausticsUv).r, 0.0, 1.0), 4.0)
+                                       * uCausticsGain * 0.10;
+                    col += vec3(0.22, 0.43, 0.36) * fishCaustics;
                 } else if (uMaterialMode == 1) {
                     // Plants: natural rich emerald stems with warm sunlit golden-chartreuse upper tips
                     float tipSun = (1.0 - smoothstep(0.05, 0.68, vUv.y)) * (0.62 + 0.38 * (1.0 - su));
                     col = col * vec3(uAmbient + 0.36 * topLight + tipSun * 0.44,
                                      uAmbient + 0.43 * topLight + tipSun * 0.34,
                                      uAmbient + 0.24 * topLight + tipSun * 0.04);
+                    vec3 plantWaterNormal = texture(uWaterNormalTex, fract(vScreenUv * 1.8 + uWaterNormalOffset)).rgb;
+                    vec2 plantCausticsUv = fract(vScreenUv * 1.35 + (plantWaterNormal.rg - 0.5) * 0.14
+                                                 + vec2(uCausticsPhase * 0.023, -uCausticsPhase * 0.016));
+                    float plantCaustics = pow(clamp(texture(uCausticsTex, plantCausticsUv).r, 0.0, 1.0), 3.4)
+                                        * uCausticsGain * (0.07 + 0.10 * tipSun);
+                    col += vec3(0.18, 0.40, 0.22) * plantCaustics;
                     if (uFarHaze > 0.01) col = mix(col, vec3(0.022, 0.26, 0.28), uFarHaze);
                 } else {
                     // Rocks: physically stationary with dynamically flowing water-warped golden-white caustics

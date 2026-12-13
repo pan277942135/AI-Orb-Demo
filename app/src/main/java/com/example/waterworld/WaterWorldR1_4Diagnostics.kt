@@ -27,6 +27,11 @@ internal object WaterWorldR1_4Diagnostics {
     @Volatile private var activityState = "PRE_CREATE"
     @Volatile private var sceneGeneration = 0L
     @Volatile private var glContextGeneration = 0L
+    @Volatile private var recordListener: ((JSONObject) -> Unit)? = null
+
+    fun setRecordListener(listener: ((JSONObject) -> Unit)?) {
+        recordListener = listener
+    }
 
     class Span internal constructor(
         val id: Long,
@@ -90,6 +95,13 @@ internal object WaterWorldR1_4Diagnostics {
         emit(record(nextId.incrementAndGet(), stage, phase, wallClock(), System.nanoTime(), details = details))
     }
 
+    fun error(stage: String, details: JSONObject = JSONObject(), failure: Throwable) {
+        if (!enabled) return
+        val eventId = nextId.incrementAndGet()
+        emit(record(eventId, stage, "ERROR", wallClock(), System.nanoTime(), failure = failure, details = details))
+        emitStack(eventId, failure)
+    }
+
     fun <T> trace(stage: String, details: JSONObject = JSONObject(), action: () -> T): T {
         val span = begin(stage, details)
         try {
@@ -142,6 +154,8 @@ internal object WaterWorldR1_4Diagnostics {
 
     private fun emit(record: JSONObject) {
         Log.i(TAG, record.toString())
+        runCatching { recordListener?.invoke(JSONObject(record.toString())) }
+            .onFailure { Log.w(TAG, "Tab3 diagnostics listener failed", it) }
     }
 
     private fun emitStack(eventId: Long, failure: Throwable) {

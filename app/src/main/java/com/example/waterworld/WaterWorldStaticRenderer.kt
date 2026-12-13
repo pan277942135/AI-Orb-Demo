@@ -9,6 +9,7 @@ import android.os.Debug
 import com.example.orb.scene.OrbFluidVolumeRenderer
 import com.example.orb.gl.ShaderProgramReadinessAdmission
 import com.example.orb.v3.CoreVolumeLifecycleState
+import com.example.orb.v3.MasterFidelityV32
 import com.example.waterworld.transition.OrbGlyphTransitionController
 import com.example.waterworld.transition.OrbGlyphTransitionRenderer
 import com.example.waterworld.transition.TransitionRuntimeContract
@@ -139,6 +140,9 @@ internal class WaterWorldStaticRenderer(
     private var glassShellMaskTex = 0
     private var coreVolumeRenderer: OrbFluidVolumeRenderer? = null
     private var coreVolumeCamera: WaterWorldCoreMotionAdapter.AlignedVolumeCamera? = null
+    private var coreFidelity: MasterFidelityV32? = null
+    private var coreQualityTier: MasterFidelityV32.QualityFit.Tier = MasterFidelityV32.QualityFit.Tier.BALANCED
+    private var coreRaymarchSteps: Int = MasterFidelityV32.QualityFit().raymarchStepsBalanced
     private val orbGlyphTransitionRenderer = OrbGlyphTransitionRenderer()
     private val transitionMaskCapture = TransitionMaskCapture()
     private val transitionPboReadbackQueue = TransitionPboReadbackQueue()
@@ -1117,6 +1121,35 @@ internal class WaterWorldStaticRenderer(
         }
         renderGraph.validateGraph()
         try {
+            val fidelity = if (assetManager != null) {
+                (coreFidelity ?: MasterFidelityV32.loadVerifiedFromAssets(assetManager)).also {
+                    it.requireProductionConfiguration()
+                }
+            } else {
+                MasterFidelityV32.Default
+            }
+            coreFidelity = fidelity
+            val glVendor = GLES30.glGetString(GLES30.GL_VENDOR).orEmpty()
+            val glRenderer = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty()
+            val glVersion = GLES30.glGetString(GLES30.GL_VERSION).orEmpty()
+            val gpuClass = WaterWorldGpuRendererClassifier.classify(glVendor, glRenderer, glVersion)
+            coreQualityTier = if (gpuClass == "HARDWARE_GPU_VERIFIED") {
+                MasterFidelityV32.QualityFit.Tier.HIGH
+            } else {
+                MasterFidelityV32.QualityFit.Tier.BALANCED
+            }
+            coreRaymarchSteps = fidelity.quality.raymarchStepsFor(coreQualityTier)
+            WaterWorldR1_4Diagnostics.event(
+                "CORE_FIDELITY_READY",
+                details = JSONObject()
+                    .put("schemaVersion", fidelity.schemaVersion)
+                    .put("masterSha256", fidelity.masterSha256)
+                    .put("configSha256", fidelity.configSha256)
+                    .put("loadedFromAssets", fidelity.loadedFromAssets)
+                    .put("rendererBackend", gpuClass)
+                    .put("qualityTier", coreQualityTier.name)
+                    .put("raymarchSteps", coreRaymarchSteps),
+            )
             loader.resetUploadedStats()
             motionProfile = stagedMotionProfile ?: WaterWorldMotionProfile.loadFromAssetRoot(root)
             opticalConfig = scene.opticalConfig
@@ -1365,7 +1398,10 @@ internal class WaterWorldStaticRenderer(
                     GLES30.glDepthFunc(GLES30.GL_LEQUAL)
                     GLES30.glDepthMask(false)
                     GLES30.glEnable(GLES30.GL_BLEND)
-                    GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_COLOR)
+                    GLES30.glBlendFuncSeparate(
+                        GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+                        GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+                    )
                     s.residentRibbon.use()
                     GLES30.glUniform2f(s.residentRibbon.uniform("uCanvas"), canvasW, canvasH)
                     GLES30.glUniform3f(
@@ -1479,6 +1515,8 @@ internal class WaterWorldStaticRenderer(
                                     densityScale = snapshot.coreState.densityScale,
                                     colorShift = snapshot.coreState.colorShift,
                                     diagMode = OrbFluidVolumeRenderer.CoreDiagMode.PRODUCTION_COMPOSITE,
+                                    fidelity = coreFidelity ?: MasterFidelityV32.Default,
+                                    raymarchSteps = coreRaymarchSteps,
                                 )
                             }
                             drawCount += 1
@@ -1501,6 +1539,8 @@ internal class WaterWorldStaticRenderer(
                                     densityScale = snapshot.coreState.densityScale,
                                     colorShift = snapshot.coreState.colorShift,
                                     diagMode = requestedCoreDiag,
+                                    fidelity = coreFidelity ?: MasterFidelityV32.Default,
+                                    raymarchSteps = coreRaymarchSteps,
                                 )
                             }
                         }
@@ -1796,6 +1836,24 @@ internal class WaterWorldStaticRenderer(
             .put("coreRotationMatDet", coreValidation.determinant.toDouble())
             .put("coreRotationMatOrthoError", coreValidation.maxOrthogonalityError.toDouble())
             .put("core3dGpuInspection", coreInspectionJson)
+            .put("coreFidelity", JSONObject((coreFidelity ?: MasterFidelityV32.Default).toRuntimeSummaryJson()))
+            .put("coreFidelityLoadedFromAssets", coreFidelity?.loadedFromAssets ?: false)
+            .put("coreFidelityConfigSha256", coreFidelity?.configSha256 ?: "NOT_AVAILABLE")
+            .put("coreQualityTier", coreQualityTier.name)
+            .put("coreRaymarchSteps", coreRaymarchSteps)
+            .put("residentAlphaMode", "PREMULTIPLIED")
+            .put("residentBlendFunction", "GL_ONE,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA")
+            .put("actualRenderParameters", JSONObject()
+                .put("bloomStrength", opt.bloomStrength * snapshot.waterOptics.bloomResponseScale)
+                .put("backRefractionStrength", opt.backRefractionStrength * snapshot.waterOptics.glassRefractionScale)
+                .put("frontRefractionStrength", opt.frontRefractionStrength * snapshot.waterOptics.glassRefractionScale)
+                .put("waterNormalStrength", opt.waterNormalStrength)
+                .put("residentAlphaMode", "PREMULTIPLIED")
+                .put("residentBlendFunction", "GL_ONE,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA")
+                .put("residentOrbitSpeedRadPerSecMax", snapshot.residentStates.values.maxOfOrNull { kotlin.math.abs(it.orbitalAngularVelocityRadPerSec) } ?: 0f)
+                .put("fishTailAmplitudeMaxPx", snapshot.fishStates.values.maxOfOrNull { it.tailAmpPx } ?: 0f)
+                .put("fishBodyWaveAmplitudeRatio", 0.15)
+                .put("plantSwayAmplitudeMaxPx", snapshot.plantStates.values.maxOfOrNull { it.swayAmpPx } ?: 0f))
             .put("fboComplete", passRecords.all { it.fboComplete })
             .put("orbGlyphTransition", orbGlyphTransitionStatus.toJson())
             .put("passPngSha256", passPngShas)
@@ -1965,6 +2023,8 @@ internal class WaterWorldStaticRenderer(
             densityScale = request.snapshot.coreState.densityScale,
             colorShift = request.snapshot.coreState.colorShift,
             diagMode = OrbFluidVolumeRenderer.CoreDiagMode.CORE_DENSITY,
+            fidelity = coreFidelity ?: MasterFidelityV32.Default,
+            raymarchSteps = coreRaymarchSteps,
         )
     }
 

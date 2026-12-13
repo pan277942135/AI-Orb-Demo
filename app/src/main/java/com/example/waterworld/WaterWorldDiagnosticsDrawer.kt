@@ -40,6 +40,7 @@ internal class WaterWorldDiagnosticsDrawer(
     private val onToggleStaticReference: () -> Unit = {},
     private val onCycleSpeedScale: () -> Unit = {},
     private val onTriggerDynamicEvidenceExport: () -> Unit = {},
+    private val onTriggerRuntimeDiagnosticsExport: () -> Unit = {},
 ) {
     internal companion object {
         const val TAG_DIAGNOSTICS_TOGGLE = "water_world_diagnostics_toggle"
@@ -71,6 +72,7 @@ internal class WaterWorldDiagnosticsDrawer(
         const val TAG_RESTORE_FINAL_SCENE = "water_world_diag_restore_final_scene"
         const val TAG_EXPORT_BUTTON = "water_world_export_button"
         const val TAG_SAVE_ZIP_BUTTON = "water_world_save_zip_button"
+        const val TAG_RUNTIME_DIAGNOSTICS_BUTTON = "water_world_runtime_diagnostics_button"
         const val TAG_EXPORT_SUMMARY = "water_world_diag_export_summary"
         const val TAG_GPU_INFO = "water_world_diag_gpu_info"
         const val TAG_PASS_LIST = "water_world_diag_pass_list"
@@ -84,6 +86,7 @@ internal class WaterWorldDiagnosticsDrawer(
     val exportButton: Button
     val exportDynamicButton: Button
     val saveZipButton: Button
+    val runtimeDiagnosticsButton: Button
     val restoreFinalButton: Button
     val playPauseButton: Button
     val resetButton: Button
@@ -423,6 +426,20 @@ internal class WaterWorldDiagnosticsDrawer(
             setPadding(dp(14), dp(8), dp(14), dp(8))
             setOnClickListener { onSaveEvidenceZip() }
         }
+        runtimeDiagnosticsButton = Button(context).apply {
+            tag = TAG_RUNTIME_DIAGNOSTICS_BUTTON
+            text = "导出诊断包"
+            contentDescription = "导出 Tab3 运行诊断包到系统文件"
+            isAllCaps = false
+            minHeight = dp(48)
+            minimumHeight = dp(48)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            background = pillBackground(Color.parseColor("#CC356D8A"), Color.parseColor("#9963DCEB"), dp(14))
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            setOnClickListener { onTriggerRuntimeDiagnosticsExport() }
+        }
         exportSummaryView = TextView(context).apply {
             tag = TAG_EXPORT_SUMMARY
             setTextColor(Color.parseColor("#CCE3F8FF"))
@@ -454,6 +471,13 @@ internal class WaterWorldDiagnosticsDrawer(
         )
         sectionD.addView(
             saveZipButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(8) }
+        )
+        sectionD.addView(
+            runtimeDiagnosticsButton,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,

@@ -111,6 +111,7 @@ class WaterWorldPreviewActivity : Activity() {
         const val TAG_ORB_GLYPH_EVIDENCE_EXPORT = "water_world_orb_glyph_evidence_export"
         const val REQ_SAVE_EVIDENCE_ZIP = 4202
         const val REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP = 4203
+        const val REQ_SAVE_RUNTIME_DIAGNOSTICS_ZIP = 4204
         private const val STATE_ORB_GLYPH_EXPORT_SESSION = "orb_glyph_export_session_v2"
 
         /** Resolves the SAF document URI from either standard result field used by Android pickers. */
@@ -219,7 +220,11 @@ class WaterWorldPreviewActivity : Activity() {
     private lateinit var orbGlyphTriggerButton: Button
     private lateinit var orbGlyphEvidenceExportButton: Button
     private lateinit var diagnosticsDrawer: WaterWorldDiagnosticsDrawer
+    private lateinit var tab3Diagnostics: WaterWorldTab3Diagnostics
     private lateinit var assetRootPath: String
+    private val diagnosticsHandler = Handler(Looper.getMainLooper())
+    private val runtimeScreenshotRunnables = mutableListOf<Runnable>()
+    @Volatile private var runtimeScreenshotCaptureScheduled = false
 
     @Volatile
     private var currentPageState: PageState = PageState.LOADING
@@ -254,6 +259,7 @@ class WaterWorldPreviewActivity : Activity() {
 
     @Volatile
     private var latestOrbGlyphEvidenceZipFile: File? = null
+    @Volatile private var runtimeDiagnosticsExportInFlight = false
     @Volatile private var orbGlyphEvidenceExportInFlight = false
     @Volatile private var pendingOrbGlyphEvidenceExportSession: OrbGlyphEvidenceExportSession? = null
     @Volatile internal var orbGlyphEvidenceOutputStreamFactoryForTest: ((Uri) -> OutputStream?)? = null
@@ -522,6 +528,22 @@ class WaterWorldPreviewActivity : Activity() {
         val onCreateTrace = WaterWorldR1_4Diagnostics.begin("A01_ACTIVITY_ON_CREATE")
         try {
         super.onCreate(savedInstanceState)
+        tab3Diagnostics = WaterWorldTab3Diagnostics(this, BuildConfig.BUILD_REVISION)
+        WaterWorldR1_4Diagnostics.setRecordListener { record ->
+            val phase = record.optString("phase", "EVENT")
+            val status = if (record.optString("outcome") == "FAIL" || record.has("exceptionClass")) "FAIL" else "INFO"
+            tab3Diagnostics.recordEvent(
+                eventType = if (phase == "BEGIN" || phase == "END") "RENDERER_TRACE" else "RENDERER",
+                component = record.optString("threadName", "R1_4"),
+                eventName = record.optString("stage", "R1_4_EVENT"),
+                status = status,
+                details = record,
+                durationMs = record.optDouble("durationMs").takeIf { record.has("durationMs") },
+            )
+        }
+        tab3Diagnostics.recordEvent("LIFECYCLE", "Activity", "ON_CREATE", details = JSONObject()
+            .put("mainGitSha", BuildConfig.BUILD_REVISION)
+            .put("applicationId", packageName))
         restoreOrbGlyphEvidenceExportSession(savedInstanceState)
         activityCreateNs = System.nanoTime()
         p01ActivityCreateNs = SystemClock.elapsedRealtimeNanos()
@@ -827,6 +849,7 @@ class WaterWorldPreviewActivity : Activity() {
             onToggleStaticReference = { setStaticReferenceMode(!motionRuntime.staticReferenceMode) },
             onCycleSpeedScale = { cycleDynamicSpeedScale() },
             onTriggerDynamicEvidenceExport = { triggerDynamicEvidenceExport() },
+            onTriggerRuntimeDiagnosticsExport = { launchRuntimeDiagnosticsExport() },
         )
         rootFrame.addView(
             diagnosticsDrawer.rootContainer,
@@ -3059,6 +3082,139 @@ class WaterWorldPreviewActivity : Activity() {
         return zipFile
     }
 
+    private fun scheduleRuntimeDiagnosticScreenshots() {
+        if (runtimeScreenshotCaptureScheduled || !::tab3Diagnostics.isInitialized) return
+        runtimeScreenshotCaptureScheduled = true
+        captureRuntimeDiagnosticScreenshot("initial")
+        listOf("t005s" to 5_000L, "t010s" to 10_000L, "t020s" to 20_000L).forEach { (name, delayMs) ->
+            lateinit var task: Runnable
+            task = Runnable {
+                runtimeScreenshotRunnables.remove(task)
+                captureRuntimeDiagnosticScreenshot(name)
+            }
+            runtimeScreenshotRunnables += task
+            diagnosticsHandler.postDelayed(task, delayMs)
+        }
+    }
+
+    private fun captureRuntimeDiagnosticScreenshot(name: String) {
+        if (!::surface.isInitialized || isActivityDestroyed || surface.width <= 0 || surface.height <= 0) {
+            tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, "Surface unavailable at capture time")
+            return
+        }
+        val bitmap = runCatching {
+            Bitmap.createBitmap(surface.width, surface.height, Bitmap.Config.ARGB_8888)
+        }.getOrElse { error ->
+            tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, error.message ?: "Bitmap allocation failed")
+            return
+        }
+        runCatching {
+            PixelCopy.request(surface, bitmap, { result ->
+                if (result == PixelCopy.SUCCESS) {
+                    val png = runCatching {
+                        java.io.ByteArrayOutputStream().use { output ->
+                            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "PNG compression returned false" }
+                            output.toByteArray()
+                        }
+                    }
+                    png.onSuccess { tab3Diagnostics.recordScreenshot(name, it, true) }
+                        .onFailure { tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, it.message ?: "PNG encoding failed") }
+                } else {
+                    tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, "PixelCopy result=$result")
+                }
+                bitmap.recycle()
+            }, diagnosticsHandler)
+        }.onFailure { failure ->
+            bitmap.recycle()
+            tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, failure.message ?: failure.javaClass.simpleName)
+        }
+    }
+
+    private fun launchRuntimeDiagnosticsExport() {
+        if (runtimeDiagnosticsExportInFlight) return
+        if (!::tab3Diagnostics.isInitialized) {
+            Toast.makeText(this, "诊断会话尚未初始化，稍后重试。", Toast.LENGTH_LONG).show()
+            return
+        }
+        runtimeDiagnosticsExportInFlight = true
+        Toast.makeText(this, "正在整理 Tab3 诊断日志与 ZIP…", Toast.LENGTH_SHORT).show()
+        try {
+            evidencePackagingExecutor.execute {
+                runCatching { tab3Diagnostics.exportZip() }
+                    .onSuccess { result ->
+                        runOnUiThread {
+                            if (isActivityDestroyed || isFinishing) {
+                                runtimeDiagnosticsExportInFlight = false
+                                return@runOnUiThread
+                            }
+                            val intent = buildCreateEvidenceZipIntent(result.file.name)
+                            runCatching { startActivityForResult(intent, REQ_SAVE_RUNTIME_DIAGNOSTICS_ZIP) }
+                                .onFailure { failure ->
+                                    runtimeDiagnosticsExportInFlight = false
+                                    tab3Diagnostics.recordSafFailure("SAF_PICKER_LAUNCH_FAILED", failure)
+                                    Toast.makeText(this, "打开系统文件选择器失败，可重新导出：${failure.message ?: failure.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                                }
+                        }
+                    }
+                    .onFailure { failure ->
+                        tab3Diagnostics.recordSafFailure("DIAGNOSTICS_ZIP_BUILD_FAILED", failure)
+                        runOnUiThread {
+                            runtimeDiagnosticsExportInFlight = false
+                            Toast.makeText(this, "诊断包生成失败，可重试：${failure.message ?: failure.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+            }
+        } catch (failure: Throwable) {
+            runtimeDiagnosticsExportInFlight = false
+            tab3Diagnostics.recordSafFailure("DIAGNOSTICS_EXPORT_QUEUE_FAILED", failure)
+            Toast.makeText(this, "诊断包任务无法启动，可重试：${failure.message ?: failure.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun copyRuntimeDiagnosticsZipToSaf(uri: Uri, zipFile: File) {
+        try {
+            evidencePackagingExecutor.execute {
+                runCatching {
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    var count = 0L
+                    contentResolver.openOutputStream(uri, "w")?.use { output ->
+                        FileInputStream(zipFile).use { input ->
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                output.write(buffer, 0, read)
+                                digest.update(buffer, 0, read)
+                                count += read
+                            }
+                        }
+                        output.flush()
+                    } ?: throw IllegalStateException("Unable to open the SAF destination")
+                    val copiedSha = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+                    check(count == zipFile.length()) { "SAF_SIZE_MISMATCH:$count/${zipFile.length()}" }
+                    check(copiedSha == sha256File(zipFile)) { "SAF_SHA256_MISMATCH" }
+                    count to copiedSha
+                }.onSuccess { (count, sha) ->
+                    tab3Diagnostics.markSafResult("SAF_COPY_COMPLETE", uri.toString())
+                    runOnUiThread {
+                        runtimeDiagnosticsExportInFlight = false
+                        Toast.makeText(this, "已保存 ${zipFile.name} · ${count / 1024} KB · SHA256 $sha", Toast.LENGTH_LONG).show()
+                    }
+                }.onFailure { failure ->
+                    tab3Diagnostics.recordSafFailure("SAF_COPY_FAILED", failure)
+                    runOnUiThread {
+                        runtimeDiagnosticsExportInFlight = false
+                        Toast.makeText(this, "保存诊断 ZIP 失败，可再次点击导出重试：${failure.message ?: failure.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        } catch (failure: Throwable) {
+            runtimeDiagnosticsExportInFlight = false
+            tab3Diagnostics.recordSafFailure("SAF_COPY_QUEUE_FAILED", failure)
+            Toast.makeText(this, "诊断 ZIP 保存任务失败，可重试：${failure.message ?: failure.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     internal fun launchSaveEvidenceZipSaf() {
         val zipFile = latestEvidenceZipFile
         if (zipFile == null || !zipFile.isFile) {
@@ -3085,6 +3241,31 @@ class WaterWorldPreviewActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQ_SAVE_ORB_GLYPH_EVIDENCE_ZIP) {
             handleOrbGlyphEvidenceSafResult(resultCode, data)
+            return
+        }
+        if (requestCode == REQ_SAVE_RUNTIME_DIAGNOSTICS_ZIP) {
+            if (resultCode == RESULT_CANCELED) {
+                runtimeDiagnosticsExportInFlight = false
+                tab3Diagnostics.markSafResult("SAF_PICKER_CANCELLED")
+                Toast.makeText(this, "已取消选择位置；再次点击「导出诊断包」可重试。", Toast.LENGTH_SHORT).show()
+                return
+            }
+            if (resultCode != RESULT_OK) {
+                runtimeDiagnosticsExportInFlight = false
+                tab3Diagnostics.markSafResult("SAF_PICKER_FAILED_$resultCode")
+                Toast.makeText(this, "系统文件选择器未完成保存；再次点击可重试。", Toast.LENGTH_LONG).show()
+                return
+            }
+            val uri = resolveOrbGlyphEvidenceUri(data)
+            val zipFile = tab3Diagnostics.latestExportFile()
+            if (uri == null || zipFile == null || !zipFile.isFile) {
+                runtimeDiagnosticsExportInFlight = false
+                tab3Diagnostics.markSafResult("SAF_RESULT_MISSING_URI_OR_ARCHIVE")
+                Toast.makeText(this, "缺少保存位置或本地诊断 ZIP；再次点击可重试。", Toast.LENGTH_LONG).show()
+                return
+            }
+            tab3Diagnostics.markSafResult("SAF_DESTINATION_SELECTED", uri.toString())
+            copyRuntimeDiagnosticsZipToSaf(uri, zipFile)
             return
         }
         if (requestCode == REQ_SAVE_EVIDENCE_ZIP && resultCode == RESULT_OK) {
@@ -3314,6 +3495,7 @@ class WaterWorldPreviewActivity : Activity() {
 
     override fun onPause() {
         isActivityPaused = true
+        if (::tab3Diagnostics.isInitialized) tab3Diagnostics.recordEvent("LIFECYCLE", "Activity", "ON_PAUSE")
         WaterWorldR1_4Diagnostics.setActivityState("ON_PAUSE_BEGIN")
         val pauseTrace = WaterWorldR1_4Diagnostics.begin("A25_ACTIVITY_ON_PAUSE")
         WaterWorldR1_4Diagnostics.event("ON_PAUSE_BEGIN")
@@ -3366,6 +3548,7 @@ class WaterWorldPreviewActivity : Activity() {
 
     override fun onResume() {
         isActivityPaused = false
+        if (::tab3Diagnostics.isInitialized) tab3Diagnostics.recordEvent("LIFECYCLE", "Activity", "ON_RESUME")
         WaterWorldR1_4Diagnostics.setActivityState("ON_RESUME_BEGIN")
         val resumeTrace = WaterWorldR1_4Diagnostics.begin("A27_ACTIVITY_ON_RESUME")
         try {
@@ -3482,10 +3665,13 @@ class WaterWorldPreviewActivity : Activity() {
     internal fun glyphMaskPrewarmCacheForTest(): OrbGlyphGlyphMaskPrewarmCache = glyphMaskPrewarmCache
 
     override fun onDestroy() {
+        if (::tab3Diagnostics.isInitialized) tab3Diagnostics.recordEvent("LIFECYCLE", "Activity", "ON_DESTROY")
         WaterWorldR1_4Diagnostics.setActivityState("ON_DESTROY_BEGIN")
         val destroyTrace = WaterWorldR1_4Diagnostics.begin("A28_ACTIVITY_ON_DESTROY")
         try {
             isActivityDestroyed = true
+            runtimeScreenshotRunnables.toList().forEach(diagnosticsHandler::removeCallbacks)
+            runtimeScreenshotRunnables.clear()
             assetStagingExecutor.shutdownNow()
             transitionPreparationExecutor.shutdownNow()
             evidencePackagingExecutor.shutdownNow()
@@ -3502,6 +3688,8 @@ class WaterWorldPreviewActivity : Activity() {
             super.onDestroy()
             WaterWorldR1_4Diagnostics.end(destroyTrace)
             WaterWorldR1_4Diagnostics.setActivityState("DESTROYED")
+            WaterWorldR1_4Diagnostics.setRecordListener(null)
+            if (::tab3Diagnostics.isInitialized) tab3Diagnostics.close()
         } catch (failure: Throwable) {
             WaterWorldR1_4Diagnostics.end(destroyTrace, failure = failure)
             throw failure
@@ -3919,6 +4107,7 @@ class WaterWorldPreviewActivity : Activity() {
         }
 
         override fun onDrawFrame(unused: GL10?) {
+            val frameEntryNs = System.nanoTime()
             if (width <= 0 || height <= 0) {
                 clearOceanSurface()
                 return
@@ -4089,6 +4278,9 @@ class WaterWorldPreviewActivity : Activity() {
                 telemetry.put("performanceStats", motionRuntime.currentPerformanceStats().toJson())
                 val glErr = GLES30.glGetError()
                 check(glErr == GLES30.GL_NO_ERROR) { "Present GL error 0x${glErr.toString(16)}" }
+                val appFrameTimeMs = (System.nanoTime() - frameEntryNs).coerceAtLeast(0L) / 1_000_000.0
+                telemetry.put("appFrameTimeMs", appFrameTimeMs)
+                tab3Diagnostics.recordFrame(telemetry, snapshot, appFrameTimeMs)
 
                 if (modeToRender == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE && !hasPresentedFinalScene) {
                     hasPresentedFinalScene = true
@@ -4107,6 +4299,12 @@ class WaterWorldPreviewActivity : Activity() {
                     )
                     enrichTelemetryWithActivityMetrics(telemetry)
                     reportPageState(PageState.READY, telemetry = telemetry)
+                    tab3Diagnostics.recordEvent("RENDERER", "GL", "FIRST_FINAL_SCENE_FRAME", "PASS", JSONObject()
+                        .put("presentedFrameId", renderer.currentPresentedFrameId())
+                        .put("passCount", passCount)
+                        .put("opticalNodeCount", opticalCount)
+                        .put("coreRaymarchSteps", telemetry.optInt("coreRaymarchSteps", 0)))
+                    runOnUiThread { scheduleRuntimeDiagnosticScreenshots() }
                     WaterWorldR1_4Diagnostics.event(
                         "PAGE_STATE_READY",
                         details = JSONObject().put("sceneGeneration", renderer.diagnosticSceneGeneration)
@@ -4141,6 +4339,10 @@ class WaterWorldPreviewActivity : Activity() {
                 }
             } catch (failure: Throwable) {
                 android.util.Log.e("WaterWorldPreview", "Render frame failed", failure)
+                tab3Diagnostics.recordException(
+                    "ERROR", "Renderer", "FRAME_RENDER_FAILED", "FAIL",
+                    JSONObject().put("diagnosticMode", activeMode.name).put("pageState", currentPageState.name), failure,
+                )
                 val failureState = classifyRenderFailure(failure)
                 reportPageState(
                     failureState,

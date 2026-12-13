@@ -52,7 +52,24 @@ internal open class WaterWorldProgram(
             linkDurationMs = linkElapsedMs
             driverInfoLog = logs.joinToString("\n")
             candidate = 0 // ownership transfers only after a successful link.
+            WaterWorldR1_4Diagnostics.event(
+                "SHADER_PROGRAM_READY",
+                details = org.json.JSONObject()
+                    .put("program", label)
+                    .put("programId", id)
+                    .put("contextGeneration", glContextGeneration)
+                    .put("vertexSourceSha256", vertexSourceSha256)
+                    .put("fragmentSourceSha256", fragmentSourceSha256)
+                    .put("compileDurationMs", compileDurationMs)
+                    .put("linkDurationMs", linkDurationMs)
+                    .put("driverInfoLog", driverInfoLog),
+            )
         } catch (failure: Throwable) {
+            WaterWorldR1_4Diagnostics.error(
+                "SHADER_PROGRAM_FAILED",
+                org.json.JSONObject().put("program", label).put("contextGeneration", glContextGeneration),
+                failure,
+            )
             if (candidate != 0) GLES30.glDeleteProgram(candidate)
             throw failure
         } finally {
@@ -103,8 +120,17 @@ internal open class WaterWorldProgram(
         !released && id > 0 && glContextGeneration == expectedContextGeneration
 
     fun uniform(name: String): Int = uniformCache.getOrPut(name) {
-        GLES30.glGetUniformLocation(id, name).also {
-            check(it >= 0) { "Missing scene uniform $name" }
+        try {
+            GLES30.glGetUniformLocation(id, name).also {
+                check(it >= 0) { "Missing scene uniform $name" }
+            }
+        } catch (failure: Throwable) {
+            WaterWorldR1_4Diagnostics.error(
+                "SHADER_UNIFORM_MISSING",
+                org.json.JSONObject().put("program", label).put("uniform", name).put("programId", id),
+                failure,
+            )
+            throw failure
         }
     }
 
@@ -117,6 +143,10 @@ internal open class WaterWorldProgram(
         released = true
         uniformCache.clear()
         GLES30.glDeleteProgram(id)
+        WaterWorldR1_4Diagnostics.event(
+            "SHADER_PROGRAM_RELEASED",
+            details = org.json.JSONObject().put("program", label).put("programId", id).put("contextGeneration", glContextGeneration),
+        )
     }
 
     private data class CompileResult(val id: Int, val durationMs: Double, val log: String)

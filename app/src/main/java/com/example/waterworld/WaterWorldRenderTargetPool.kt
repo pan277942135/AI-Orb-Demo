@@ -95,6 +95,18 @@ internal class WaterWorldRenderTargetPool(
         targets[key] = created
         specs[key] = PooledTargetSpec(key, width, height, withDepth, colorFormat, withStencil)
         inUse += key
+        WaterWorldR1_4Diagnostics.event(
+            "FBO_CREATED",
+            details = org.json.JSONObject()
+                .put("key", key)
+                .put("framebufferId", created.framebuffer)
+                .put("textureId", created.texture)
+                .put("width", width)
+                .put("height", height)
+                .put("colorFormat", colorFormat.name)
+                .put("withDepth", withDepth)
+                .put("withStencil", withStencil),
+        )
         return created
     }
 
@@ -124,7 +136,13 @@ internal class WaterWorldRenderTargetPool(
     fun releaseTarget(key: String) {
         inUse.remove(key)
         specs.remove(key)
-        targets.remove(key)?.release()
+        targets.remove(key)?.let { target ->
+            target.release()
+            WaterWorldR1_4Diagnostics.event(
+                "FBO_RELEASED",
+                details = org.json.JSONObject().put("key", key).put("framebufferId", target.framebuffer),
+            )
+        }
     }
 
     /** Verifies no source texture ID is also bound as the color attachment of the destination FBO. */
@@ -189,8 +207,12 @@ internal class WaterWorldRenderTargetPool(
     }
 
     fun releaseAll() {
-        for (target in targets.values) {
+        for ((key, target) in targets) {
             target.release()
+            WaterWorldR1_4Diagnostics.event(
+                "FBO_RELEASED",
+                details = org.json.JSONObject().put("key", key).put("framebufferId", target.framebuffer),
+            )
         }
         targets.clear()
         specs.clear()
