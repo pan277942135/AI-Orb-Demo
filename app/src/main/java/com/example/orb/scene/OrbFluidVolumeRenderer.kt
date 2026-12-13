@@ -70,6 +70,9 @@ class OrbFluidVolumeRenderer {
     val densityScaleLocation: Int,
     val coreRenderModeLocation: Int,
     val coreColorShiftLocation: Int,
+    val raymarchStepsUniformLocation: Int,
+    val masterFidelitySha256: String,
+    val fidelityConfigSha256: String,
     val volumeWidth: Int,
     val volumeHeight: Int,
     val volumeDepth: Int,
@@ -104,6 +107,9 @@ class OrbFluidVolumeRenderer {
       .put("densityScaleLocation", densityScaleLocation)
       .put("coreRenderModeLocation", coreRenderModeLocation)
       .put("coreColorShiftLocation", coreColorShiftLocation)
+      .put("raymarchStepsUniformLocation", raymarchStepsUniformLocation)
+      .put("masterFidelitySha256", masterFidelitySha256)
+      .put("fidelityConfigSha256", fidelityConfigSha256)
       .put("volumeWidth", volumeWidth)
       .put("volumeHeight", volumeHeight)
       .put("volumeDepth", volumeDepth)
@@ -334,7 +340,7 @@ class OrbFluidVolumeRenderer {
     colorShift: Float,
     diagMode: CoreDiagMode = CoreDiagMode.PRODUCTION_COMPOSITE,
     lighting: AIOrbLighting = AIOrbLighting(),
-    fidelity: MasterFidelityV32 = MasterFidelityV32.Default,
+    fidelity: MasterFidelityV32,
     raymarchSteps: Int = 28,
     fluidIntensity: Float = 0.88f,
     coreTransparency: Float = 0.42f,
@@ -350,6 +356,9 @@ class OrbFluidVolumeRenderer {
     check(volumeTextures.isReady) {
       "CORE_VOLUME_ERROR: 32 Z-slice GL_TEXTURE_3D not ready (state=${volTel.lifecycleState})"
     }
+    val effectiveRaymarchSteps = raymarchSteps.coerceIn(16, 40)
+    val raymarchStepsUniformLocation = prog.uniformLocation("uRaymarchSteps")
+    check(raymarchStepsUniformLocation >= 0) { "CORE_RAYMARCH_STEPS_UNIFORM_NOT_ACTIVE_IN_DRAW_PROGRAM" }
 
     // Preserve Water World's depth buffer untouched; ray-sphere entry is driven by front faces.
     // CORE_GLASS_FRAG composites premultiplied volume radiance directly over `originalBg` (`uRefractionTex`),
@@ -388,7 +397,7 @@ class OrbFluidVolumeRenderer {
       coreTransparency = coreTransparency,
       refraction = 0.08f,
       overallIntensity = overallIntensity,
-      raymarchSteps = raymarchSteps.coerceIn(16, 40),
+      raymarchSteps = effectiveRaymarchSteps,
       debugModeId = 0,
       fidelity = fidelity,
       taskInteriorTransmission = 1.0f,
@@ -406,7 +415,8 @@ class OrbFluidVolumeRenderer {
       prog = prog,
       volTel = volTel,
       diagMode = diagMode,
-      raymarchSteps = raymarchSteps.coerceIn(16, 40),
+      raymarchSteps = effectiveRaymarchSteps,
+      fidelity = fidelity,
       motion = motion,
       densityScale = densityScale,
       colorShift = colorShift,
@@ -518,6 +528,7 @@ class OrbFluidVolumeRenderer {
     volTel: OrbVolumeTelemetry,
     diagMode: CoreDiagMode,
     raymarchSteps: Int,
+    fidelity: MasterFidelityV32,
     motion: AIOrbMotionSnapshot,
     densityScale: Float,
     colorShift: Float,
@@ -541,6 +552,9 @@ class OrbFluidVolumeRenderer {
       densityScaleLocation = prog.uniformLocation("uDensityScale"),
       coreRenderModeLocation = prog.uniformLocation("uCoreRenderMode"),
       coreColorShiftLocation = prog.uniformLocation("uCoreColorShift"),
+      raymarchStepsUniformLocation = prog.uniformLocation("uRaymarchSteps"),
+      masterFidelitySha256 = fidelity.masterSha256,
+      fidelityConfigSha256 = fidelity.configSha256,
       volumeWidth = volTel.volumeWidth,
       volumeHeight = volTel.volumeHeight,
       volumeDepth = volTel.volumeDepth,

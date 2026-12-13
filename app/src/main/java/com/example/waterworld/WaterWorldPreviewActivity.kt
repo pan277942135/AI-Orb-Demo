@@ -31,6 +31,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.R
 import com.example.BuildConfig
 import com.example.OrbDemoApplication
+import com.example.orb.v3.MasterFidelityV32
 import com.example.waterworld.transition.DemoSpeciesCatalog
 import com.example.waterworld.transition.OrbGlyphVisualExecutionResources
 import com.example.waterworld.transition.OrbGlyphGlyphMaskPrewarmCache
@@ -850,6 +851,8 @@ class WaterWorldPreviewActivity : Activity() {
             onCycleSpeedScale = { cycleDynamicSpeedScale() },
             onTriggerDynamicEvidenceExport = { triggerDynamicEvidenceExport() },
             onTriggerRuntimeDiagnosticsExport = { launchRuntimeDiagnosticsExport() },
+            onSetCoreQualityTierOverride = { tier -> setCoreQualityTierOverride(tier) },
+            onSetResidentGroupVisible = { group, visible -> setResidentGroupVisible(group, visible) },
         )
         rootFrame.addView(
             diagnosticsDrawer.rootContainer,
@@ -2784,6 +2787,17 @@ class WaterWorldPreviewActivity : Activity() {
         surface.requestRender()
     }
 
+    private fun setCoreQualityTierOverride(tier: MasterFidelityV32.QualityFit.Tier?) {
+        diagnosticsDrawer.updateCoreQualityTierOverride(tier)
+        surface.queueEvent { preview.setCoreQualityTierOverride(tier) }
+        surface.requestRender()
+    }
+
+    private fun setResidentGroupVisible(groupKey: String, visible: Boolean) {
+        surface.queueEvent { preview.setResidentGroupVisible(groupKey, visible) }
+        surface.requestRender()
+    }
+
     internal fun reportPageState(
         state: PageState,
         detail: String? = null,
@@ -3193,15 +3207,31 @@ class WaterWorldPreviewActivity : Activity() {
                     val copiedSha = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
                     check(count == zipFile.length()) { "SAF_SIZE_MISMATCH:$count/${zipFile.length()}" }
                     check(copiedSha == sha256File(zipFile)) { "SAF_SHA256_MISMATCH" }
+                    try {
+                        WaterWorldSafDiagnosticsZipValidator.validate(
+                            openInputStream = {
+                                contentResolver.openInputStream(uri)
+                                    ?: throw IllegalStateException("SAF_ARCHIVE_REOPEN_FAILED:unable to reopen saved URI")
+                            },
+                            expectedSessionId = tab3Diagnostics.sessionId,
+                            expectedSha256 = copiedSha,
+                        )
+                    } catch (failure: Throwable) {
+                        throw IllegalStateException("SAF_ARCHIVE_REOPEN_VALIDATE_FAILED:${failure.message ?: failure.javaClass.simpleName}", failure)
+                    }
                     count to copiedSha
                 }.onSuccess { (count, sha) ->
-                    tab3Diagnostics.markSafResult("SAF_COPY_COMPLETE", uri.toString())
+                    tab3Diagnostics.markSafResult("SAF_COPY_REOPEN_VALIDATED", uri.toString())
                     runOnUiThread {
                         runtimeDiagnosticsExportInFlight = false
-                        Toast.makeText(this, "已保存 ${zipFile.name} · ${count / 1024} KB · SHA256 $sha", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "已保存并重开校验 ${zipFile.name} · ${count / 1024} KB · SHA256 $sha", Toast.LENGTH_LONG).show()
                     }
                 }.onFailure { failure ->
-                    tab3Diagnostics.recordSafFailure("SAF_COPY_FAILED", failure)
+                    val stage = when {
+                        failure.message?.startsWith("SAF_ARCHIVE_") == true -> "SAF_REOPEN_VALIDATE_FAILED"
+                        else -> "SAF_COPY_FAILED"
+                    }
+                    tab3Diagnostics.recordSafFailure(stage, failure)
                     runOnUiThread {
                         runtimeDiagnosticsExportInFlight = false
                         Toast.makeText(this, "保存诊断 ZIP 失败，可再次点击导出重试：${failure.message ?: failure.javaClass.simpleName}", Toast.LENGTH_LONG).show()
@@ -3745,6 +3775,9 @@ class WaterWorldPreviewActivity : Activity() {
         private var transitionPrewarmTrace: WaterWorldR1_4Diagnostics.Span? = null
         private val transitionPrewarmServiceScheduled = AtomicBoolean(false)
         private var firstDynamicRenderTraced = false
+        @Volatile private var hasCoreQualityTierOverrideRequest = false
+        @Volatile private var requestedCoreQualityTierOverride: MasterFidelityV32.QualityFit.Tier? = null
+        private val requestedResidentVisibility = linkedMapOf<String, Boolean>()
 
         @Volatile
         private var activeMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
@@ -3760,6 +3793,17 @@ class WaterWorldPreviewActivity : Activity() {
 
         fun setDiagnosticMode(mode: WaterWorldRenderGraph.DiagnosticMode) {
             activeMode = mode
+        }
+
+        fun setCoreQualityTierOverride(tier: MasterFidelityV32.QualityFit.Tier?) {
+            hasCoreQualityTierOverrideRequest = true
+            requestedCoreQualityTierOverride = tier
+            engine?.setCoreQualityTierOverride(tier)
+        }
+
+        fun setResidentGroupVisible(groupKey: String, visible: Boolean) {
+            requestedResidentVisibility[groupKey] = visible
+            engine?.setResidentGroupVisible(groupKey, visible)
         }
 
         fun transitionMaskBindings(): List<TransitionMaskBindingKey> =
@@ -4168,6 +4212,10 @@ class WaterWorldPreviewActivity : Activity() {
                         renderer.submitOrbGlyphTransition(deferredGlyphReq)
                     }
                     engine = renderer
+                    if (hasCoreQualityTierOverrideRequest) {
+                        renderer.setCoreQualityTierOverride(requestedCoreQualityTierOverride)
+                    }
+                    requestedResidentVisibility.forEach(renderer::setResidentGroupVisible)
                     initialized = true
                     initializedGeneration = staged.generation
                 } catch (failure: Throwable) {

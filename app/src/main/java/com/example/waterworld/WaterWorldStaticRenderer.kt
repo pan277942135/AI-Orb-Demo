@@ -121,6 +121,50 @@ internal class WaterWorldStaticRenderer(
         val rockElementId: String?,
     )
 
+    private data class ResidentPassGlState(
+        val blendEnabled: Boolean,
+        val blendFactors: List<Int>,
+        val blendEquations: List<Int>,
+        val depthEnabled: Boolean,
+        val depthFunction: Int,
+        val depthWrite: Int,
+        val currentProgram: Int,
+        val activeTexture: Int,
+        val vertexArray: Int,
+        val arrayBuffer: Int,
+    ) {
+        fun restore() {
+            if (blendEnabled) GLES30.glEnable(GLES30.GL_BLEND) else GLES30.glDisable(GLES30.GL_BLEND)
+            GLES30.glBlendFuncSeparate(blendFactors[0], blendFactors[1], blendFactors[2], blendFactors[3])
+            GLES30.glBlendEquationSeparate(blendEquations[0], blendEquations[1])
+            if (depthEnabled) GLES30.glEnable(GLES30.GL_DEPTH_TEST) else GLES30.glDisable(GLES30.GL_DEPTH_TEST)
+            GLES30.glDepthFunc(depthFunction)
+            GLES30.glDepthMask(depthWrite != 0)
+            GLES30.glUseProgram(currentProgram)
+            GLES30.glActiveTexture(activeTexture)
+            GLES30.glBindVertexArray(vertexArray)
+            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, arrayBuffer)
+        }
+
+        companion object {
+            fun capture(): ResidentPassGlState {
+                fun int(name: Int): Int = IntArray(1).also { GLES30.glGetIntegerv(name, it, 0) }[0]
+                return ResidentPassGlState(
+                    blendEnabled = GLES30.glIsEnabled(GLES30.GL_BLEND),
+                    blendFactors = listOf(int(GLES30.GL_BLEND_SRC_RGB), int(GLES30.GL_BLEND_DST_RGB), int(GLES30.GL_BLEND_SRC_ALPHA), int(GLES30.GL_BLEND_DST_ALPHA)),
+                    blendEquations = listOf(int(GLES30.GL_BLEND_EQUATION_RGB), int(GLES30.GL_BLEND_EQUATION_ALPHA)),
+                    depthEnabled = GLES30.glIsEnabled(GLES30.GL_DEPTH_TEST),
+                    depthFunction = int(GLES30.GL_DEPTH_FUNC),
+                    depthWrite = int(GLES30.GL_DEPTH_WRITEMASK),
+                    currentProgram = int(GLES30.GL_CURRENT_PROGRAM),
+                    activeTexture = int(GLES30.GL_ACTIVE_TEXTURE),
+                    vertexArray = int(GLES30.GL_VERTEX_ARRAY_BINDING),
+                    arrayBuffer = int(GLES30.GL_ARRAY_BUFFER_BINDING),
+                )
+            }
+        }
+    }
+
     private val loader = WaterWorldAssetLoader(root)
     private val renderGraph = WaterWorldRenderGraph()
     private val drawsByPass = LinkedHashMap<WaterWorldRenderGraph.PassId, MutableList<DrawItem>>()
@@ -142,7 +186,10 @@ internal class WaterWorldStaticRenderer(
     private var coreVolumeCamera: WaterWorldCoreMotionAdapter.AlignedVolumeCamera? = null
     private var coreFidelity: MasterFidelityV32? = null
     private var coreQualityTier: MasterFidelityV32.QualityFit.Tier = MasterFidelityV32.QualityFit.Tier.BALANCED
+    private var detectedCoreQualityTier: MasterFidelityV32.QualityFit.Tier = MasterFidelityV32.QualityFit.Tier.BALANCED
+    private var coreQualityTierOverride: MasterFidelityV32.QualityFit.Tier? = null
     private var coreRaymarchSteps: Int = MasterFidelityV32.QualityFit().raymarchStepsBalanced
+    private val residentVisibilityOverrides = mutableMapOf<String, Boolean>()
     private val orbGlyphTransitionRenderer = OrbGlyphTransitionRenderer()
     private val transitionMaskCapture = TransitionMaskCapture()
     private val transitionPboReadbackQueue = TransitionPboReadbackQueue()
@@ -1104,6 +1151,30 @@ internal class WaterWorldStaticRenderer(
         coreVolumeRenderer?.handleContextLost(glContextGeneration)
     }
 
+    internal fun setCoreQualityTierOverride(tier: MasterFidelityV32.QualityFit.Tier?) {
+        val fidelity = checkNotNull(coreFidelity) { "CORE_FIDELITY_CONFIG_NOT_LOADED_FOR_PRODUCTION_DRAW" }
+        coreQualityTierOverride = tier
+        coreQualityTier = tier ?: detectedCoreQualityTier
+        coreRaymarchSteps = fidelity.quality.raymarchStepsFor(coreQualityTier)
+        WaterWorldR1_4Diagnostics.event(
+            "CORE_QUALITY_AB_OVERRIDE",
+            details = JSONObject()
+                .put("overrideTier", tier?.name ?: "AUTO")
+                .put("effectiveTier", coreQualityTier.name)
+                .put("raymarchSteps", coreRaymarchSteps)
+                .put("configSha256", fidelity.configSha256),
+        )
+    }
+
+    internal fun setResidentGroupVisible(groupKey: String, visible: Boolean) {
+        require(groupKey in RESIDENT_GROUP_KEYS) { "Unknown Resident group: $groupKey" }
+        residentVisibilityOverrides[groupKey] = visible
+        WaterWorldR1_4Diagnostics.event(
+            "RESIDENT_VISIBILITY_AB_TOGGLE",
+            details = JSONObject().put("groupKey", groupKey).put("visible", visible),
+        )
+    }
+
     fun initialize(bindings: List<Binding>) {
         val loaded = WaterWorldSceneBindings.loadScene(root)
         initialize(loaded.copy(bindings = bindings))
@@ -1126,30 +1197,34 @@ internal class WaterWorldStaticRenderer(
                     it.requireProductionConfiguration()
                 }
             } else {
-                MasterFidelityV32.Default
+                null
             }
             coreFidelity = fidelity
             val glVendor = GLES30.glGetString(GLES30.GL_VENDOR).orEmpty()
             val glRenderer = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty()
             val glVersion = GLES30.glGetString(GLES30.GL_VERSION).orEmpty()
             val gpuClass = WaterWorldGpuRendererClassifier.classify(glVendor, glRenderer, glVersion)
-            coreQualityTier = if (gpuClass == "HARDWARE_GPU_VERIFIED") {
+            detectedCoreQualityTier = if (gpuClass == "HARDWARE_GPU_VERIFIED") {
                 MasterFidelityV32.QualityFit.Tier.HIGH
             } else {
                 MasterFidelityV32.QualityFit.Tier.BALANCED
             }
-            coreRaymarchSteps = fidelity.quality.raymarchStepsFor(coreQualityTier)
-            WaterWorldR1_4Diagnostics.event(
-                "CORE_FIDELITY_READY",
-                details = JSONObject()
-                    .put("schemaVersion", fidelity.schemaVersion)
-                    .put("masterSha256", fidelity.masterSha256)
-                    .put("configSha256", fidelity.configSha256)
-                    .put("loadedFromAssets", fidelity.loadedFromAssets)
-                    .put("rendererBackend", gpuClass)
-                    .put("qualityTier", coreQualityTier.name)
-                    .put("raymarchSteps", coreRaymarchSteps),
-            )
+            coreQualityTier = coreQualityTierOverride ?: detectedCoreQualityTier
+            coreRaymarchSteps = fidelity?.quality?.raymarchStepsFor(coreQualityTier)
+                ?: MasterFidelityV32.QualityFit().raymarchStepsBalanced
+            if (fidelity != null) {
+                WaterWorldR1_4Diagnostics.event(
+                    "CORE_FIDELITY_READY",
+                    details = JSONObject()
+                        .put("schemaVersion", fidelity.schemaVersion)
+                        .put("masterSha256", fidelity.masterSha256)
+                        .put("configSha256", fidelity.configSha256)
+                        .put("loadedFromAssets", fidelity.loadedFromAssets)
+                        .put("rendererBackend", gpuClass)
+                        .put("qualityTier", coreQualityTier.name)
+                        .put("raymarchSteps", coreRaymarchSteps),
+                )
+            }
             loader.resetUploadedStats()
             motionProfile = stagedMotionProfile ?: WaterWorldMotionProfile.loadFromAssetRoot(root)
             opticalConfig = scene.opticalConfig
@@ -1335,6 +1410,7 @@ internal class WaterWorldStaticRenderer(
         val passPngShas = JSONObject()
         val opticalPngShas = JSONObject()
         val opticalNodesExecuted = mutableSetOf<String>()
+        var residentPassStateRestoreCount = 0
 
         val canvasW = pool.fullSize.toFloat()
         val canvasH = pool.fullSize.toFloat()
@@ -1348,9 +1424,17 @@ internal class WaterWorldStaticRenderer(
         for (stage in renderGraph.stages) {
             val stageStartNs = System.nanoTime()
             val allStageDraws = drawsByPass[stage.passId].orEmpty()
-            val stageDraws = if (environmentOnlyCapture) {
+            val candidateDraws = if (environmentOnlyCapture) {
                 allStageDraws.filter { it.binding.objectId in ENVIRONMENT_KEEP_DRAW_IDS }
             } else allStageDraws
+            val stageDraws = if (stage.passId == WaterWorldRenderGraph.PassId.RESIDENT_BACK ||
+                stage.passId == WaterWorldRenderGraph.PassId.RESIDENT_FRONT
+            ) {
+                candidateDraws.filter { item ->
+                    val group = item.residentGroupKey
+                    group == null || residentVisibilityOverrides[group] != false
+                }
+            } else candidateDraws
             var drawCount = 0
 
             when (stage.passId) {
@@ -1393,77 +1477,84 @@ internal class WaterWorldStaticRenderer(
 
                 WaterWorldRenderGraph.PassId.RESIDENT_BACK,
                 WaterWorldRenderGraph.PassId.RESIDENT_FRONT -> {
-                    pool.scene.bind()
-                    GLES30.glEnable(GLES30.GL_DEPTH_TEST)
-                    GLES30.glDepthFunc(GLES30.GL_LEQUAL)
-                    GLES30.glDepthMask(false)
-                    GLES30.glEnable(GLES30.GL_BLEND)
-                    GLES30.glBlendFuncSeparate(
-                        GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
-                        GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
-                    )
-                    s.residentRibbon.use()
-                    GLES30.glUniform2f(s.residentRibbon.uniform("uCanvas"), canvasW, canvasH)
-                    GLES30.glUniform3f(
-                        s.residentRibbon.uniform("uCoreCenterPx"),
-                        opt.sphereCenterPx[0],
-                        opt.sphereCenterPx[1],
-                        0f,
-                    )
-                    GLES30.glUniform1f(s.residentRibbon.uniform("uCoreRadiusPx"), opt.sphereInnerRadiusPx)
-                    for (item in stageDraws) {
-                        orbGlyphTransitionRenderer.drawSceneObject(pool.scene, item.binding.objectId, fullscreenVao, transitionFrameParams) {
-                        val rState = item.residentGroupKey?.let { snapshot.residentStates[it] }
-                        val segMap = item.residentSegmentMapping
-                            ?: WaterWorldResidentContractV1.mappingForSegment(item.binding.objectId)
-                        val deformMode = if (!snapshot.staticReferenceMode && rState != null) 3 else 0
-                        val orbitActive = !snapshot.staticReferenceMode && rState?.orbitalEnabled == true
-                        val orbitMat = if (orbitActive) {
-                            rState.orbitalRotationMat3
-                        } else {
-                            WaterWorldResidentOrbitalMath.IDENTITY_MAT3_READONLY
-                        }
-                        GLES30.glUniform1i(s.residentRibbon.uniform("uDeformMode"), deformMode)
-                        GLES30.glUniform1i(s.residentRibbon.uniform("uResidentOrbitEnabled"), if (orbitActive) 1 else 0)
-                        GLES30.glUniformMatrix3fv(s.residentRibbon.uniform("uResidentOrbitMat"), 1, false, orbitMat, 0)
-                        GLES30.glUniform4f(
-                            s.residentRibbon.uniform("uSegmentArcRange"),
-                            segMap.segmentArcLengthStart,
-                            segMap.segmentArcLengthEnd,
-                            segMap.localUvDirection,
-                            segMap.localFlowPhaseOffset,
+                    val residentPassGlState = ResidentPassGlState.capture()
+                    try {
+                        pool.scene.bind()
+                        GLES30.glEnable(GLES30.GL_DEPTH_TEST)
+                        GLES30.glDepthFunc(GLES30.GL_LEQUAL)
+                        GLES30.glDepthMask(false)
+                        GLES30.glEnable(GLES30.GL_BLEND)
+                        GLES30.glBlendFuncSeparate(
+                            GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
+                            GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA,
                         )
-                        if (deformMode == 3 && rState != null) {
+                        GLES30.glBlendEquationSeparate(GLES30.GL_FUNC_ADD, GLES30.GL_FUNC_ADD)
+                        s.residentRibbon.use()
+                        GLES30.glUniform2f(s.residentRibbon.uniform("uCanvas"), canvasW, canvasH)
+                        GLES30.glUniform3f(
+                            s.residentRibbon.uniform("uCoreCenterPx"),
+                            opt.sphereCenterPx[0],
+                            opt.sphereCenterPx[1],
+                            0f,
+                        )
+                        GLES30.glUniform1f(s.residentRibbon.uniform("uCoreRadiusPx"), opt.sphereInnerRadiusPx)
+                        for (item in stageDraws) {
+                            orbGlyphTransitionRenderer.drawSceneObject(pool.scene, item.binding.objectId, fullscreenVao, transitionFrameParams) {
+                            val rState = item.residentGroupKey?.let { snapshot.residentStates[it] }
+                            val segMap = item.residentSegmentMapping
+                                ?: WaterWorldResidentContractV1.mappingForSegment(item.binding.objectId)
+                            val deformMode = if (!snapshot.staticReferenceMode && rState != null) 3 else 0
+                            val orbitActive = !snapshot.staticReferenceMode && rState?.orbitalEnabled == true
+                            val orbitMat = if (orbitActive) {
+                                rState.orbitalRotationMat3
+                            } else {
+                                WaterWorldResidentOrbitalMath.IDENTITY_MAT3_READONLY
+                            }
+                            GLES30.glUniform1i(s.residentRibbon.uniform("uDeformMode"), deformMode)
+                            GLES30.glUniform1i(s.residentRibbon.uniform("uResidentOrbitEnabled"), if (orbitActive) 1 else 0)
+                            GLES30.glUniformMatrix3fv(s.residentRibbon.uniform("uResidentOrbitMat"), 1, false, orbitMat, 0)
                             GLES30.glUniform4f(
-                                s.residentRibbon.uniform("uDeformParams"),
-                                rState.widthAmplitude,
-                                rState.lateralWavePx,
-                                rState.wavePhaseRad,
-                                rState.widthTimePhaseRad,
+                                s.residentRibbon.uniform("uSegmentArcRange"),
+                                segMap.segmentArcLengthStart,
+                                segMap.segmentArcLengthEnd,
+                                segMap.localUvDirection,
+                                segMap.localFlowPhaseOffset,
                             )
-                            GLES30.glUniform1f(s.residentRibbon.uniform("uFlowOffsetU"), rState.flowOffsetU)
-                            GLES30.glUniform1f(s.residentRibbon.uniform("uBrightnessScale"), rState.brightnessScale)
-                            GLES30.glUniform4f(
-                                s.residentRibbon.uniform("uResidentFlowParams"),
-                                rState.flowActive,
-                                rState.brightnessAmplitude,
-                                rState.brightnessTimePhaseRad,
-                                rState.flowDirection,
-                            )
-                        } else {
-                            GLES30.glUniform4f(s.residentRibbon.uniform("uDeformParams"), 0f, 0f, 0f, 0f)
-                            GLES30.glUniform1f(s.residentRibbon.uniform("uFlowOffsetU"), 0f)
-                            GLES30.glUniform1f(s.residentRibbon.uniform("uBrightnessScale"), 1f)
-                            GLES30.glUniform4f(s.residentRibbon.uniform("uResidentFlowParams"), 0f, 0f, 0f, 1f)
+                            if (deformMode == 3 && rState != null) {
+                                GLES30.glUniform4f(
+                                    s.residentRibbon.uniform("uDeformParams"),
+                                    rState.widthAmplitude,
+                                    rState.lateralWavePx,
+                                    rState.wavePhaseRad,
+                                    rState.widthTimePhaseRad,
+                                )
+                                GLES30.glUniform1f(s.residentRibbon.uniform("uFlowOffsetU"), rState.flowOffsetU)
+                                GLES30.glUniform1f(s.residentRibbon.uniform("uBrightnessScale"), rState.brightnessScale)
+                                GLES30.glUniform4f(
+                                    s.residentRibbon.uniform("uResidentFlowParams"),
+                                    rState.flowActive,
+                                    rState.brightnessAmplitude,
+                                    rState.brightnessTimePhaseRad,
+                                    rState.flowDirection,
+                                )
+                            } else {
+                                GLES30.glUniform4f(s.residentRibbon.uniform("uDeformParams"), 0f, 0f, 0f, 0f)
+                                GLES30.glUniform1f(s.residentRibbon.uniform("uFlowOffsetU"), 0f)
+                                GLES30.glUniform1f(s.residentRibbon.uniform("uBrightnessScale"), 1f)
+                                GLES30.glUniform4f(s.residentRibbon.uniform("uResidentFlowParams"), 0f, 0f, 0f, 1f)
+                            }
+                            GLES30.glUniformMatrix4fv(s.residentRibbon.uniform("uModel"), 1, false, item.binding.model, 0)
+                            GLES30.glUniform4fv(s.residentRibbon.uniform("uTint"), 1, item.binding.tint, 0)
+                            GLES30.glUniform3fv(s.residentRibbon.uniform("uCoreColor"), 1, item.binding.coreColor, 0)
+                            GLES30.glUniform1f(s.residentRibbon.uniform("uEmission"), item.binding.emission)
+                            GLES30.glUniform1f(s.residentRibbon.uniform("uRibbonStyle"), item.binding.ribbonStyle)
+                            item.mesh.draw()
+                            }
+                            drawCount++
                         }
-                        GLES30.glUniformMatrix4fv(s.residentRibbon.uniform("uModel"), 1, false, item.binding.model, 0)
-                        GLES30.glUniform4fv(s.residentRibbon.uniform("uTint"), 1, item.binding.tint, 0)
-                        GLES30.glUniform3fv(s.residentRibbon.uniform("uCoreColor"), 1, item.binding.coreColor, 0)
-                        GLES30.glUniform1f(s.residentRibbon.uniform("uEmission"), item.binding.emission)
-                        GLES30.glUniform1f(s.residentRibbon.uniform("uRibbonStyle"), item.binding.ribbonStyle)
-                        item.mesh.draw()
-                        }
-                        drawCount++
+                    } finally {
+                        residentPassGlState.restore()
+                        residentPassStateRestoreCount += 1
                     }
                 }
 
@@ -1515,7 +1606,7 @@ internal class WaterWorldStaticRenderer(
                                     densityScale = snapshot.coreState.densityScale,
                                     colorShift = snapshot.coreState.colorShift,
                                     diagMode = OrbFluidVolumeRenderer.CoreDiagMode.PRODUCTION_COMPOSITE,
-                                    fidelity = coreFidelity ?: MasterFidelityV32.Default,
+                                    fidelity = checkNotNull(coreFidelity) { "CORE_FIDELITY_CONFIG_NOT_LOADED_FOR_PRODUCTION_DRAW" },
                                     raymarchSteps = coreRaymarchSteps,
                                 )
                             }
@@ -1539,7 +1630,7 @@ internal class WaterWorldStaticRenderer(
                                     densityScale = snapshot.coreState.densityScale,
                                     colorShift = snapshot.coreState.colorShift,
                                     diagMode = requestedCoreDiag,
-                                    fidelity = coreFidelity ?: MasterFidelityV32.Default,
+                                    fidelity = checkNotNull(coreFidelity) { "CORE_FIDELITY_CONFIG_NOT_LOADED_FOR_PRODUCTION_DRAW" },
                                     raymarchSteps = coreRaymarchSteps,
                                 )
                             }
@@ -1836,13 +1927,17 @@ internal class WaterWorldStaticRenderer(
             .put("coreRotationMatDet", coreValidation.determinant.toDouble())
             .put("coreRotationMatOrthoError", coreValidation.maxOrthogonalityError.toDouble())
             .put("core3dGpuInspection", coreInspectionJson)
-            .put("coreFidelity", JSONObject((coreFidelity ?: MasterFidelityV32.Default).toRuntimeSummaryJson()))
+            .put("coreFidelity", coreFidelity?.let { JSONObject(it.toRuntimeSummaryJson()) }
+                ?: JSONObject().put("status", "NOT_APPLICABLE_OFFSCREEN"))
             .put("coreFidelityLoadedFromAssets", coreFidelity?.loadedFromAssets ?: false)
             .put("coreFidelityConfigSha256", coreFidelity?.configSha256 ?: "NOT_AVAILABLE")
+            .put("coreFidelityStatus", if (coreFidelity?.loadedFromAssets == true) "VERIFIED_ASSET" else "NOT_APPLICABLE_OFFSCREEN")
             .put("coreQualityTier", coreQualityTier.name)
+            .put("coreQualityTierOverride", coreQualityTierOverride?.name ?: "AUTO")
             .put("coreRaymarchSteps", coreRaymarchSteps)
             .put("residentAlphaMode", "PREMULTIPLIED")
             .put("residentBlendFunction", "GL_ONE,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA")
+            .put("residentPassStateRestoreCount", residentPassStateRestoreCount)
             .put("actualRenderParameters", JSONObject()
                 .put("bloomStrength", opt.bloomStrength * snapshot.waterOptics.bloomResponseScale)
                 .put("backRefractionStrength", opt.backRefractionStrength * snapshot.waterOptics.glassRefractionScale)
@@ -1854,6 +1949,16 @@ internal class WaterWorldStaticRenderer(
                 .put("fishTailAmplitudeMaxPx", snapshot.fishStates.values.maxOfOrNull { it.tailAmpPx } ?: 0f)
                 .put("fishBodyWaveAmplitudeRatio", 0.15)
                 .put("plantSwayAmplitudeMaxPx", snapshot.plantStates.values.maxOfOrNull { it.swayAmpPx } ?: 0f))
+            .put("residentVisibilityByGroup", JSONObject().also { states ->
+                RESIDENT_GROUP_KEYS.forEach { group -> states.put(group, residentVisibilityOverrides[group] != false) }
+            })
+            .put("residentSegmentDrawCountByGroup", JSONObject().also { counts ->
+                RESIDENT_GROUP_KEYS.forEach { group ->
+                    val count = listOf(WaterWorldRenderGraph.PassId.RESIDENT_BACK, WaterWorldRenderGraph.PassId.RESIDENT_FRONT)
+                        .sumOf { pass -> drawsByPass[pass].orEmpty().count { it.residentGroupKey == group && residentVisibilityOverrides[group] != false } }
+                    counts.put(group, count)
+                }
+            })
             .put("fboComplete", passRecords.all { it.fboComplete })
             .put("orbGlyphTransition", orbGlyphTransitionStatus.toJson())
             .put("passPngSha256", passPngShas)
@@ -2023,7 +2128,7 @@ internal class WaterWorldStaticRenderer(
             densityScale = request.snapshot.coreState.densityScale,
             colorShift = request.snapshot.coreState.colorShift,
             diagMode = OrbFluidVolumeRenderer.CoreDiagMode.CORE_DENSITY,
-            fidelity = coreFidelity ?: MasterFidelityV32.Default,
+            fidelity = checkNotNull(coreFidelity) { "CORE_FIDELITY_CONFIG_NOT_LOADED_FOR_PRODUCTION_DRAW" },
             raymarchSteps = coreRaymarchSteps,
         )
     }
@@ -2616,6 +2721,7 @@ internal class WaterWorldStaticRenderer(
         private val REQUIRED_TRANSITION_SHADER_PROGRAM_COUNT: Int get() = OrbGlyphShaderIdentity.COUNT
         private const val MAX_SHADER_ADMISSION_OPERATIONS_PER_SERVICE = 64
         private val NEXT_GL_CONTEXT_GENERATION = AtomicLong(0L)
+        internal val RESIDENT_GROUP_KEYS = listOf("G01", "G02", "A01", "A02", "C01")
         private val ENVIRONMENT_KEEP_DRAW_IDS = buildSet {
             add("background")
             (1..9).forEach { add("B%02d".format(it)) }

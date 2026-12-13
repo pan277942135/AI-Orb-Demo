@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.example.R
+import com.example.orb.v3.MasterFidelityV32
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -41,6 +42,8 @@ internal class WaterWorldDiagnosticsDrawer(
     private val onCycleSpeedScale: () -> Unit = {},
     private val onTriggerDynamicEvidenceExport: () -> Unit = {},
     private val onTriggerRuntimeDiagnosticsExport: () -> Unit = {},
+    private val onSetCoreQualityTierOverride: (MasterFidelityV32.QualityFit.Tier?) -> Unit = {},
+    private val onSetResidentGroupVisible: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     internal companion object {
         const val TAG_DIAGNOSTICS_TOGGLE = "water_world_diagnostics_toggle"
@@ -62,6 +65,8 @@ internal class WaterWorldDiagnosticsDrawer(
         const val TAG_CORE_CAUSTICS = "water_world_diag_core_caustics"
         const val TAG_CORE_OPTICAL_DEPTH = "water_world_diag_core_optical_depth"
         const val TAG_CORE_ROTATION = "water_world_diag_core_rotation"
+        const val TAG_CORE_QUALITY_PREFIX = "water_world_diag_core_quality_"
+        const val TAG_RESIDENT_TOGGLE_PREFIX = "water_world_diag_resident_toggle_"
         const val TAG_SECTION_GPU = "water_world_diag_section_gpu"
         const val TAG_SECTION_EXPORT = "water_world_diag_section_export"
         const val TAG_OPTICAL_GLASS = "water_world_diag_optical_glass"
@@ -102,6 +107,11 @@ internal class WaterWorldDiagnosticsDrawer(
     private val gpuInfoView: TextView
     private val exportSummaryView: TextView
     private val opticalButtons = linkedMapOf<WaterWorldRenderGraph.DiagnosticMode, Button>()
+    private val residentVisibility = linkedMapOf("G01" to true, "G02" to true, "A01" to true, "A02" to true, "C01" to true)
+    private val residentToggleButtons = linkedMapOf<String, Button>()
+    private val coreQualityButtons = linkedMapOf<MasterFidelityV32.QualityFit.Tier?, Button>()
+    private var selectedCoreQualityOverride: MasterFidelityV32.QualityFit.Tier? = null
+    private lateinit var coreQualityStatusView: TextView
     private var previewBitmap: Bitmap? = null
     private var latestExportDir: File? = null
     private var lastTelemetry: JSONObject? = null
@@ -257,6 +267,37 @@ internal class WaterWorldDiagnosticsDrawer(
         }
         sectionA.addView(passListContainer)
 
+        sectionA.addView(TextView(context).apply {
+            text = "Resident 单条对照（按身份组隐藏/恢复；默认全部显示）"
+            setTextColor(Color.parseColor("#FFD9F8FF"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setPadding(0, dp(10), 0, dp(4))
+        })
+        val residentToggleContainer = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        residentVisibility.keys.forEach { group ->
+            val button = Button(context).apply {
+                tag = TAG_RESIDENT_TOGGLE_PREFIX + group
+                isAllCaps = false
+                minHeight = dp(42)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setTextColor(Color.WHITE)
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                setPadding(dp(12), dp(4), dp(12), dp(4))
+                setOnClickListener {
+                    val visible = residentVisibility[group] != true
+                    residentVisibility[group] = visible
+                    text = "Resident $group: ${if (visible) "ON" else "OFF"} · 点击切换"
+                    onSetResidentGroupVisible(group, visible)
+                }
+            }
+            button.text = "Resident $group: ON · 点击隐藏"
+            residentToggleButtons[group] = button
+            residentToggleContainer.addView(button, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(4) })
+        }
+        sectionA.addView(residentToggleContainer)
+
         passPreviewCard = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
@@ -349,6 +390,41 @@ internal class WaterWorldDiagnosticsDrawer(
             setPadding(0, 0, 0, dp(6))
         }
         sectionCore3d.addView(coreStatusView)
+        coreQualityStatusView = TextView(context).apply {
+            text = "Core A/B: 自动档 · 实际步数等待首帧"
+            setTextColor(Color.parseColor("#FFD9F8FF"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f)
+            typeface = Typeface.MONOSPACE
+            setPadding(0, dp(3), 0, dp(6))
+        }
+        sectionCore3d.addView(coreQualityStatusView)
+        val qualityControls = listOf(
+            "自动档" to null,
+            "高档 36 步" to MasterFidelityV32.QualityFit.Tier.HIGH,
+            "均衡 28 步" to MasterFidelityV32.QualityFit.Tier.BALANCED,
+            "省电 20 步" to MasterFidelityV32.QualityFit.Tier.ECO,
+        )
+        qualityControls.forEach { (label, tier) ->
+            val button = Button(context).apply {
+                tag = TAG_CORE_QUALITY_PREFIX + (tier?.name ?: "AUTO")
+                text = label
+                isAllCaps = false
+                minHeight = dp(42)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+                setTextColor(Color.WHITE)
+                background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+                setOnClickListener {
+                    selectedCoreQualityOverride = tier
+                    updateCoreQualitySelection()
+                    onSetCoreQualityTierOverride(tier)
+                }
+            }
+            coreQualityButtons[tier] = button
+            sectionCore3d.addView(button, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(4) })
+        }
+        updateCoreQualitySelection()
         val coreEntries = listOf(
             Triple(TAG_CORE_VOLUME_ONLY, "1. CORE_VOLUME_ONLY (纯 3D 体积)", WaterWorldRenderGraph.DiagnosticMode.CORE_VOLUME_ONLY),
             Triple(TAG_CORE_DENSITY, "2. CORE_DENSITY (3D 密度场)", WaterWorldRenderGraph.DiagnosticMode.CORE_DENSITY),
@@ -542,6 +618,24 @@ internal class WaterWorldDiagnosticsDrawer(
             }
         }
         restoreFinalButton.alpha = if (mode == WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE) 0.72f else 1.0f
+    }
+
+    fun updateCoreQualityTierOverride(tier: MasterFidelityV32.QualityFit.Tier?) {
+        selectedCoreQualityOverride = tier
+        updateCoreQualitySelection()
+    }
+
+    private fun updateCoreQualitySelection() {
+        for ((tier, button) in coreQualityButtons) {
+            val selected = tier == selectedCoreQualityOverride
+            button.background = if (selected) {
+                pillBackground(Color.parseColor("#E6167E96"), Color.parseColor("#FF7AEBFF"), dp(12))
+            } else {
+                pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+            }
+        }
+        val label = selectedCoreQualityOverride?.name ?: "AUTO"
+        coreQualityStatusView.text = "Core A/B: override=$label · 等待实际 draw 参数"
     }
 
     fun updateTelemetry(
@@ -740,6 +834,10 @@ internal class WaterWorldDiagnosticsDrawer(
         val coreTexId = coreObj?.optInt("volumeTextureId", 0) ?: 0
         val coreSamplerLoc = coreObj?.optInt("sampler3DUniformLocation", -1) ?: -1
         val coreRotLoc = coreObj?.optInt("coreRotMatLocation", -1) ?: -1
+        val raymarchLoc = coreObj?.optInt("raymarchStepsUniformLocation", -1) ?: -1
+        val raymarchSteps = coreObj?.optInt("raymarchSteps", 0) ?: telemetry?.optInt("coreRaymarchSteps", 0) ?: 0
+        val qualityTier = telemetry?.optString("coreQualityTier").orEmpty().ifBlank { "PENDING" }
+        val qualityOverride = telemetry?.optString("coreQualityTierOverride").orEmpty().ifBlank { selectedCoreQualityOverride?.name ?: "AUTO" }
         val coreDims = if (coreObj != null && coreObj.optInt("volumeDepth", 0) > 0) {
             "${coreObj.optInt("volumeWidth", 256)}x${coreObj.optInt("volumeHeight", 256)}x${coreObj.optInt("volumeDepth", 32)}"
         } else {
@@ -767,12 +865,20 @@ internal class WaterWorldDiagnosticsDrawer(
             ?: "N/A"
 
         coreStatusView.text = "3D Volume: $coreState · $coreDims · active=$coreEnabled · texId=$coreTexId"
+        coreQualityStatusView.text = "Core A/B: actual=$qualityTier/$raymarchSteps · uniform loc=$raymarchLoc · override=$qualityOverride"
+        val residentState = telemetry?.optJSONObject("residentVisibilityByGroup")
+        residentVisibility.keys.forEach { group ->
+            val visible = residentState?.optBoolean(group, residentVisibility[group] == true) ?: (residentVisibility[group] == true)
+            residentVisibility[group] = visible
+            residentToggleButtons[group]?.text = "Resident $group: ${if (visible) "ON" else "OFF"} · 点击切换"
+        }
 
         gpuInfoView.text = buildString {
             appendLine("Page State       : ${pageState.name}")
             appendLine("Active Mode      : ${currentMode.name}")
             appendLine("Core 3D Volume   : $coreState (enabled=$coreEnabled · $coreDims)")
             appendLine("Core GL Binding  : texId=$coreTexId · unit=1 · uVolLoc=$coreSamplerLoc · uRotLoc=$coreRotLoc")
+            appendLine("Core Draw Uniform: $qualityTier/$raymarchSteps steps · uRaymarchSteps loc=$raymarchLoc · configSHA=${coreObj?.optString("fidelityConfigSha256", "NOT_AVAILABLE")}")
             appendLine("Core Upload/VRAM : $coreUploadMs / $coreVramMb · det(R)=$coreDet")
             appendLine("GL Vendor        : $vendor")
             appendLine("GL Renderer      : $renderer")

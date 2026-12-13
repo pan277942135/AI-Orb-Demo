@@ -13,10 +13,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -46,8 +50,24 @@ class Tab3VisualDiagnosticsContractTest {
     fun productionShadersKeepResidentAlphaAndFishT0Contracts() {
         val root = projectRoot()
         val rendererSource = File(root, "app/src/main/java/com/example/waterworld/WaterWorldStaticRenderer.kt").readText()
+        val coreRendererSource = File(root, "app/src/main/java/com/example/orb/scene/OrbFluidVolumeRenderer.kt").readText()
+        val volumeOnlySignature = coreRendererSource.substringAfter("fun drawVolumeOnly(").substringBefore("): CoreGpuInspection")
+        val drawerSource = File(root, "app/src/main/java/com/example/waterworld/WaterWorldDiagnosticsDrawer.kt").readText()
         val targetPoolSource = File(root, "app/src/main/java/com/example/waterworld/WaterWorldRenderTargetPool.kt").readText()
         assertTrue(rendererSource.contains("raymarchSteps = coreRaymarchSteps"))
+        assertFalse(rendererSource.contains("coreFidelity ?: MasterFidelityV32.Default"))
+        assertTrue(rendererSource.contains("CORE_FIDELITY_CONFIG_NOT_LOADED_FOR_PRODUCTION_DRAW"))
+        assertTrue(rendererSource.contains("residentVisibilityOverrides[group] != false"))
+        assertTrue(rendererSource.contains("residentPassGlState.restore()"))
+        assertTrue(rendererSource.contains("residentPassStateRestoreCount"))
+        assertTrue(coreRendererSource.contains("CORE_RAYMARCH_STEPS_UNIFORM_NOT_ACTIVE_IN_DRAW_PROGRAM"))
+        assertTrue(coreRendererSource.contains("raymarchStepsUniformLocation"))
+        assertTrue(coreRendererSource.contains("fidelityConfigSha256"))
+        assertFalse(volumeOnlySignature.contains("fidelity: MasterFidelityV32 = MasterFidelityV32.Default"))
+        assertTrue(drawerSource.contains("TAG_CORE_QUALITY_PREFIX"))
+        assertTrue(drawerSource.contains("TAG_RESIDENT_TOGGLE_PREFIX"))
+        assertTrue(drawerSource.contains("均衡 28 步"))
+        assertTrue(drawerSource.contains("省电 20 步"))
         assertTrue(rendererSource.contains("GL_ONE,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA"))
         assertTrue(targetPoolSource.contains("FBO_CREATED"))
         assertTrue(targetPoolSource.contains("FBO_RELEASED"))
@@ -137,6 +157,48 @@ class Tab3VisualDiagnosticsContractTest {
             assertTrue(zip.entries().asSequence().all { entry -> entry.size >= 0L })
         }
         session.close()
+    }
+
+    @Test
+    fun safArchiveReopenChecksWholeFileHashSessionAndRequiredZipEntries() {
+        val sessionId = "tab3-session-qa"
+        val archiveBytes = ByteArrayOutputStream().use { output ->
+            ZipOutputStream(output).use { zip ->
+                val entries = linkedMapOf(
+                    "manifest.json" to JSONObject().put("session_id", sessionId).toString(),
+                    "runtime/session.json" to JSONObject().put("session_id", sessionId).toString(),
+                    "runtime/runtime_events.jsonl" to "",
+                    "device/gpu_info.json" to "{}",
+                    "device/gles_info.json" to "{}",
+                    "renderer/render_config.json" to "{}",
+                    "renderer/render_pass_metrics.csv" to "",
+                    "renderer/frame_metrics.csv" to "",
+                    "screenshots/status.json" to "{}",
+                )
+                entries.forEach { (name, content) ->
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(content.toByteArray())
+                    zip.closeEntry()
+                }
+            }
+            output.toByteArray()
+        }
+        val expectedSha = MessageDigest.getInstance("SHA-256").digest(archiveBytes)
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+        val count = WaterWorldSafDiagnosticsZipValidator.validate(
+            openInputStream = { ByteArrayInputStream(archiveBytes) },
+            expectedSessionId = sessionId,
+            expectedSha256 = expectedSha,
+        )
+        assertEquals(9, count)
+        assertTrue(runCatching {
+            WaterWorldSafDiagnosticsZipValidator.validate(
+                openInputStream = { ByteArrayInputStream(archiveBytes) },
+                expectedSessionId = sessionId,
+                expectedSha256 = "0".repeat(64),
+            )
+        }.isFailure)
     }
 
     @Test
