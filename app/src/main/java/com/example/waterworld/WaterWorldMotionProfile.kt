@@ -87,7 +87,13 @@ data class WaterWorldMotionProfile(
         val orbitalAxisY: Float = WaterWorldResidentOrbitalMath.defaultOrbitalAxis(groupKey)[1],
         val orbitalAxisZ: Float = WaterWorldResidentOrbitalMath.defaultOrbitalAxis(groupKey)[2],
         val orbitalProvenance: String = WaterWorldResidentOrbitalMath.PROVENANCE_WORK3_2_ORBITAL_HYPOTHESIS,
+        val flowMode: ResidentFlowMode = when (groupKey) {
+            "G02", "A02" -> ResidentFlowMode.PING_PONG
+            else -> ResidentFlowMode.ONE_WAY
+        },
     )
+
+    enum class ResidentFlowMode { ONE_WAY, PING_PONG }
 
     data class PlantProfile(
         val id: String,

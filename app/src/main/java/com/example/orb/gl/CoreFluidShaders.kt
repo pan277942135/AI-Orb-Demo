@@ -1039,12 +1039,54 @@ void main() {
             return;
         }
 
-        // Production Water World Tab 3 composite (uCoreDiagMode == 0):
-        // Single-pass in-shader premultiplied composite over Water Base (`originalBg` = `uRefractionTex`),
-        // keeping `GL_BLEND` disabled to eliminate duplicate blending and preserve opaque FBO alpha = 1.0.
+        // Production Water World Tab 3 multilayer optical composite (uCoreDiagMode == 0):
+        // Existing 32-slice volume remains the liquid body. The separately authored outer shell stays
+        // in the sphere passes; these inner layers add transmission, a meniscus membrane, lens facets,
+        // sapphire absorption and a procedural Core Filament without loading another raymarch asset.
         float prodAlpha = clamp(accumAlpha * 0.44, 0.0, 0.54) * wallFeather * submergedMask;
-        vec3 premulRgb = mappedVol * prodAlpha * 0.88 + causticColor * 0.14 * wallFeather * submergedMask;
-        vec3 waterWithCore = originalBg * (1.0 - prodAlpha) + premulRgb;
+        float sapphireDepth = clamp(1.0 - exp(-opticalDepth * 0.68), 0.0, 0.78);
+        vec3 sapphireValley = vec3(0.008, 0.035, 0.092) * sapphireDepth;
+        vec3 innerTransmission = mix(originalBg, refractedBack, clamp(0.12 + 0.30 * rimCurve, 0.0, 0.34));
+        vec3 liquidLayer = mappedVol * (1.0 - sapphireDepth * 0.32) + sapphireValley;
+
+        // Procedural runtime Core Filament: an advected narrow liquid strand inside the existing volume.
+        // This is shader-derived from the registered Core volume and shader source, not an untracked bitmap.
+        vec3 filamentP = advectFluidPos(rayOrg + rayDir * (tExit * 0.61), invCoreRot, uFluidPhase * 0.72);
+        float filamentCenter = filamentP.y + 0.22 * sin(filamentP.x * 4.8 + uFluidPhase * 0.34)
+                             + 0.11 * sin(filamentP.z * 7.1 - uFluidPhase * 0.27);
+        float filament = exp(-abs(filamentCenter) * 34.0)
+                       * smoothstep(0.08, 0.58, accumAlpha)
+                       * (0.68 + 0.32 * sin(filamentP.x * 16.0 + filamentP.z * 11.0 + uFluidPhase));
+        vec3 filamentColor = mix(vec3(0.10, 0.62, 0.48), vec3(0.18, 0.72, 0.95), clamp(0.5 + filamentP.z * 0.6, 0.0, 1.0));
+        liquidLayer += filamentColor * filament * 0.16;
+
+        // Thin curved membrane highlight follows the actual bisected cavity intersection.
+        float membraneSpec = 0.0;
+        if (hitMeniscus > 0.5) {
+            vec2 membraneSlope;
+            vec3 membraneN = normalize(uCoreRotMat * cavityNormal(meniscusHitCorePos, uMeniscusPhase, membraneSlope));
+            float membraneFresnel = pow(1.0 - clamp(abs(dot(membraneN, V)), 0.0, 1.0), 3.0);
+            membraneSpec = (0.10 + membraneFresnel * 0.24) * smoothstep(0.02, 0.28, accumAlpha);
+        }
+
+        // Embedded Crystal Lens facets use the real lens hit and analytical surface normal.
+        vec3 lensColor = vec3(0.0);
+        if (hitCrystalLens) {
+            vec3 lensHitP = rayOrgCore + rayDirCore * lensEnterT;
+            vec3 lensN = normalize(uCoreRotMat * crystalLensNormal(lensHitP));
+            float lensFresnel = pow(1.0 - clamp(abs(dot(lensN, V)), 0.0, 1.0), 2.4);
+            float lensFacet = 0.55 + 0.45 * sin(lensHitP.x * 17.0 + lensHitP.z * 11.0 + uFluidPhase * 0.18);
+            lensColor = vec3(0.10, 0.44, 0.70) * lensPocketMask * 0.20
+                      + vec3(0.46, 0.80, 1.00) * lensFresnel * lensFacet * uLensParams.z * 0.20;
+        }
+        float innerGlassFresnel = pow(1.0 - clamp(NdotV, 0.0, 1.0), 4.0) * wallFeather;
+        vec3 innerGlassRim = vec3(0.16, 0.54, 0.72) * innerGlassFresnel * 0.12;
+        vec3 premulRgb = liquidLayer * prodAlpha * 0.88
+                       + causticColor * 0.14 * wallFeather * submergedMask
+                       + lensColor * wallFeather
+                       + vec3(0.26, 0.74, 0.92) * membraneSpec * 0.10
+                       + innerGlassRim;
+        vec3 waterWithCore = innerTransmission * (1.0 - prodAlpha) + premulRgb;
         fragColor = vec4(waterWithCore, 1.0);
         return;
     }

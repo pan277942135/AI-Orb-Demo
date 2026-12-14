@@ -106,6 +106,9 @@ object WaterWorldMotionEvaluator {
         for (fp in profile.fish) {
             fishMap[fp.id] = evaluateFish(fp, profile, t, isZero, ramp)
         }
+        if (!isZero) {
+            fishMap.putAll(applyFishGroupSpacing(profile, fishMap))
+        }
 
         // 4. Five independent residents (all segments of each resident share unified state)
         val residentMap = linkedMapOf<String, WaterWorldDynamicFrameSnapshot.ResidentMotionState>()
@@ -315,14 +318,66 @@ object WaterWorldMotionEvaluator {
         )
     }
 
+    /** Small deterministic centerline repulsion prevents long-lived center overlap without changing paths or identity. */
+    private fun applyFishGroupSpacing(
+        profile: WaterWorldMotionProfile,
+        input: Map<String, WaterWorldDynamicFrameSnapshot.FishMotionState>,
+    ): Map<String, WaterWorldDynamicFrameSnapshot.FishMotionState> {
+        val positions = profile.fish.associate { fish ->
+            val state = input.getValue(fish.id)
+            fish.id to floatArrayOf(fish.t0CenterX + state.offsetX, fish.t0CenterY + state.offsetY)
+        }.toMutableMap()
+        repeat(4) {
+            for (i in profile.fish.indices) for (j in i + 1 until profile.fish.size) {
+                val a = profile.fish[i]
+                val b = profile.fish[j]
+                val pa = positions.getValue(a.id)
+                val pb = positions.getValue(b.id)
+                var dx = pb[0] - pa[0]
+                var dy = pb[1] - pa[1]
+                var distance = hypot(dx.toDouble(), dy.toDouble()).toFloat()
+                val clearance = min(a.widthPx, b.widthPx) * 0.27f
+                if (distance < 1e-3f) {
+                    val angle = ((a.id.hashCode() xor b.id.hashCode()) and 0xffff) / 65535f * TWO_PI.toFloat()
+                    dx = cos(angle); dy = sin(angle); distance = 1e-3f
+                }
+                val penetration = (clearance - distance).coerceAtLeast(0f)
+                if (penetration <= 0f) continue
+                val gain = 0.52f
+                val px = dx / distance * penetration * gain * 0.5f
+                val py = dy / distance * penetration * gain * 0.5f
+                pa[0] -= px; pa[1] -= py
+                pb[0] += px; pb[1] += py
+            }
+        }
+        return profile.fish.associate { fish ->
+            val p = positions.getValue(fish.id)
+            val minY = 390f + fish.heightPx * 0.42f
+            val maxY = 710f - fish.heightPx * 0.35f
+            val x0 = p[0]
+            var y = p[1].coerceIn(minY, maxY)
+            var x = x0
+            val maxRadius = (profile.sphereInnerRadiusPx - fish.widthPx * 0.46f - 18f).coerceAtLeast(120f)
+            val dx = x - profile.sphereCenterX
+            val dy = y - profile.sphereCenterY
+            val radius = hypot(dx.toDouble(), dy.toDouble()).toFloat()
+            if (radius > maxRadius && radius > 1e-4f) {
+                val scale = maxRadius / radius
+                x = profile.sphereCenterX + dx * scale
+                y = profile.sphereCenterY + dy * scale
+            }
+            fish.id to input.getValue(fish.id).copy(offsetX = x - fish.t0CenterX, offsetY = y - fish.t0CenterY)
+        }
+    }
+
     private fun evaluateResident(
         rp: WaterWorldMotionProfile.ResidentProfile,
         t: Double,
         isZero: Boolean,
         ramp: Float,
     ): WaterWorldDynamicFrameSnapshot.ResidentMotionState {
-        val flowSpeedPerSec = rp.flowDirection / rp.cyclePeriodSec
         val waveFreqHz = 3.0f / rp.cyclePeriodSec
+        val flowSpeedPerSec = rp.flowDirection / rp.cyclePeriodSec
         val normAxis = WaterWorldResidentOrbitalMath.normalizeAxis(rp.orbitalAxisX, rp.orbitalAxisY, rp.orbitalAxisZ)
         val omegaRadPerSecDouble = WaterWorldResidentOrbitalMath.degreesToRadians(rp.orbitalAngularVelocityDegPerSec.toDouble())
         val omegaRadPerSec = omegaRadPerSecDouble.toFloat()
@@ -358,8 +413,16 @@ object WaterWorldMotionEvaluator {
             )
         }
         val cycle = (t / rp.cyclePeriodSec.toDouble()).toFloat()
-        val flowPhase = (cycle * TWO_PI.toFloat()) * rp.flowDirection
-        val flowOffsetU = cycle * rp.flowDirection
+        val (flowProgress, activeFlowDirection) = when (rp.flowMode) {
+            WaterWorldMotionProfile.ResidentFlowMode.ONE_WAY -> cycle to rp.flowDirection
+            WaterWorldMotionProfile.ResidentFlowMode.PING_PONG -> {
+                val leg = cycle % 2f
+                (if (leg <= 1f) leg else 2f - leg) to (rp.flowDirection * if (leg <= 1f) 1f else -1f)
+            }
+        }
+        val effectiveFlowSpeedPerSec = activeFlowDirection / rp.cyclePeriodSec
+        val flowPhase = (flowProgress * TWO_PI.toFloat()) * rp.flowDirection
+        val flowOffsetU = flowProgress * rp.flowDirection
         val widthTimePhase = (TWO_PI * rp.widthPulseHz * t + rp.phaseOffsetRad).toFloat()
         val brightnessTimePhase = (TWO_PI * rp.brightnessPulseHz * t + rp.phaseOffsetRad * 0.7).toFloat()
         val widthAmpActive = rp.widthPulseAmp * ramp
@@ -388,8 +451,8 @@ object WaterWorldMotionEvaluator {
             lateralWavePx = rp.lateralWavePx * ramp,
             wavePhaseRad = wavePhase,
             occlusionStatus = rp.occlusionStatus,
-            flowSpeedPerSec = flowSpeedPerSec,
-            flowDirection = rp.flowDirection,
+            flowSpeedPerSec = effectiveFlowSpeedPerSec,
+            flowDirection = activeFlowDirection,
             flowActive = ramp,
             widthAmplitude = widthAmpActive,
             widthTimePhaseRad = widthTimePhase,

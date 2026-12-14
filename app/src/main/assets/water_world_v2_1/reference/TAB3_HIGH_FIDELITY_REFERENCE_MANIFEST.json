@@ -1,0 +1,51 @@
+{
+  "schema": "tab3-high-fidelity-reference-manifest/1.0",
+  "sourceCommit": "da0e3ce155172a981507ede1b6a073b550ba3a44",
+  "references": [
+    {
+      "referenceId": "REF_ORB",
+      "status": "AVAILABLE",
+      "gitPath": "public/assets/aistudio/____________910d1531.png",
+      "sha256": "910d15313b39ee2afa277356c46290e2cb7739b80a60e9ab4efaa14a29d74122",
+      "gitBlobSha": "01b9b5b32599a12235b42760740d3514ba4e7da6",
+      "width": 1254,
+      "height": 1254,
+      "sizeBytes": 2004711,
+      "binaryVerification": "SHA256_SIZE_DIMENSION_AND_GIT_BLOB_VERIFIED",
+      "colorSpace": "sRGB (PNG default; no embedded ICC/gAMA profile)",
+      "scope": "AI Orb Core appearance used to compare Tab3 Core optical structure; not drawn as a runtime background",
+      "roi": "Core silhouette, crystal shell, liquid volume, lens and internal highlights",
+      "renderPasses": ["SPHERE_BACK", "WATER_INTERIOR", "CORE_VOLUME", "SPHERE_FRONT"]
+    },
+    {
+      "referenceId": "REF_WATER_WORLD",
+      "status": "AVAILABLE",
+      "gitPath": "releases/water-world-v2-v21/delivery/master_reference.png",
+      "sha256": "fef8225a7322aa9edf77d2c753efe51af2189384e757eb0e974a68a88f44c589",
+      "gitBlobSha": "44c52d187326b57662cfbda6e72394528e6a0a47",
+      "width": 1254,
+      "height": 1254,
+      "sizeBytes": 2256234,
+      "binaryVerification": "SHA256_SIZE_DIMENSION_AND_GIT_BLOB_VERIFIED",
+      "colorSpace": "sRGB (PNG default; no embedded ICC/gAMA profile)",
+      "scope": "Tab3 Water World scene composition and ecosystem",
+      "roi": "Whole scene; Core; five Residents; four fish; plants; rocks; underwater lighting",
+      "renderPasses": ["BACKGROUND", "RESIDENT_BACK", "SPHERE_BACK", "WATER_INTERIOR", "FAR_ECOLOGY", "LIGHTING", "FISH", "NEAR_ECOLOGY", "SPHERE_FRONT", "RESIDENT_FRONT", "FINAL_COMPOSITE"]
+    },
+    {
+      "referenceId": "REF_CORE",
+      "status": "MISSING_INDEPENDENT_REFERENCE",
+      "gitPath": null,
+      "sha256": null,
+      "gitBlobSha": null,
+      "width": null,
+      "height": null,
+      "colorSpace": "NOT_AVAILABLE",
+      "scope": "Independent Core-only visual comparison",
+      "roi": "Core-only composition and material response",
+      "renderPasses": ["CORE_VOLUME"],
+      "searchRoots": ["releases/water-world-v2-v21", "public/assets/aistudio", "app/src/main/assets/orb_v3"],
+      "impact": "Core development and REF_ORB/REF_WATER_WORLD comparisons remain available; only an independent Core-only ROI acceptance comparison is unavailable."
+    }
+  ]
+}

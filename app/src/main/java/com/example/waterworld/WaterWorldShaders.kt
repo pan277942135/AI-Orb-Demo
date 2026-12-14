@@ -76,6 +76,8 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
             // Work 3 dynamic vertex deformation (0=none/T=0, 1=fish_tail_fin, 2=plant_sway, 3=resident_ribbon_wave)
             uniform int uDeformMode;
             uniform vec4 uDeformParams;
+            // x=head anchor start U, y=tail peduncle coordinate T, z=pectoral fin center U, w=tail fin extent T
+            uniform vec4 uFishRigWeights;
             out vec2 vUv;
             out vec2 vScreenUv;
             out vec3 vNormal;
@@ -92,16 +94,24 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
                     float tailWave = sin(tailPhase + (1.0 - aUv.x) * 3.8);
                     float dyTail = tailMask * tailAmp * tailWave;
                     float dxTail = abs(dyTail) * 0.14 * tailMask;
-                    // Low body wave is 15% of the authored tail amplitude. It fades at both
-                    // ends so T=0 stays byte-identical and the head remains rigidly anchored.
-                    float bodyMask = smoothstep(0.04, 0.28, aUv.x) * (1.0 - smoothstep(0.82, 0.96, aUv.x));
-                    float bodyWave = sin(tailPhase + (1.0 - aUv.x) * 5.6) * tailAmp * 0.15 * bodyMask;
+                    // FishMotionRigV2: hold the head anchor, flex the centerline, then concentrate
+                    // the wave at the tail peduncle. UV X is authored tail (0) to head (1).
+                    float headAnchor = smoothstep(uFishRigWeights.x, min(uFishRigWeights.x + 0.14, 0.995), aUv.x);
+                    float tailCoordinate = 1.0 - aUv.x;
+                    float bodyMask = smoothstep(0.03, 0.24, tailCoordinate) * (1.0 - headAnchor);
+                    float peduncle = smoothstep(uFishRigWeights.y - 0.20, uFishRigWeights.y - 0.04, tailCoordinate)
+                                   * (1.0 - smoothstep(uFishRigWeights.y + 0.08, uFishRigWeights.y + 0.24, tailCoordinate));
+                    float bodyWave = sin(tailPhase + tailCoordinate * 5.6) * tailAmp * ${WaterWorldFishMotionRigV2.BODY_PRIMARY_AMPLITUDE_RATIO} * bodyMask;
+                    float bodyWaveSecondary = sin(tailPhase * 0.72 + tailCoordinate * 8.4 + 0.8) * tailAmp * ${WaterWorldFishMotionRigV2.BODY_SECONDARY_AMPLITUDE_RATIO} * bodyMask;
+                    float peduncleWave = sin(tailPhase + tailCoordinate * 10.5) * tailAmp * 0.045 * peduncle;
+                    float pectoralZone = exp(-pow((aUv.x - uFishRigWeights.z) / 0.13, 2.0));
+                    float tailFinZone = smoothstep(1.0 - uFishRigWeights.w, 1.0 - uFishRigWeights.w * 0.55, tailCoordinate);
                     float bodySpan = smoothstep(0.18, 0.42, aUv.x) * (1.0 - smoothstep(0.68, 0.88, aUv.x));
                     float finEdge = (1.0 - smoothstep(0.0, 0.30, aUv.y)) + smoothstep(0.70, 1.0, aUv.y);
                     float finWave = sin(finPhase + aUv.x * 5.2 + aUv.y * 2.4);
-                    float dyFin = bodySpan * finEdge * finAmp * finWave;
-                    localPos.x += dxTail;
-                    localPos.y += dyTail + bodyWave + dyFin;
+                    float dyFin = finEdge * finAmp * finWave * (bodySpan * 0.30 + pectoralZone * 0.62 + tailFinZone * 0.80);
+                    localPos.x += dxTail + peduncleWave * 0.18;
+                    localPos.y += dyTail + bodyWave + bodyWaveSecondary + peduncleWave + dyFin;
                 } else if (uDeformMode == 2) {
                     // Aquatic plant sway: v=1.0 is root (strictly pinned), v=0.0 is leaf tip.
                     float swayAmp = uDeformParams.x;
@@ -195,6 +205,8 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
             layout(location=1) in vec3 aNormal;
             layout(location=2) in vec2 aUv;
             layout(location=3) in float aLocalHalfWidthPx;
+            layout(location=4) in vec3 aCenterline;
+            layout(location=5) in vec3 aTangent;
             uniform mat4 uModel;
             uniform vec2 uCanvas;
             // Five Resident Filaments V1 vertex deformation: 0 = exact T=0 static identity, 3 = V1 dynamic wave + relative width breathing
@@ -208,6 +220,7 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
             uniform vec3 uCoreCenterPx;
             uniform float uCoreRadiusPx;
             uniform int uResidentOrbitEnabled;
+            uniform int uResidentGeometryMode; // 0=legacy ribbon, 2=elliptical liquid sweep V2
             out vec2 vUv;
             out vec2 vScreenUv;
             out vec3 vNormal;
@@ -216,12 +229,28 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
                 float directedU = (uSegmentArcRange.z >= 0.0) ? aUv.x : (1.0 - aUv.x);
                 float canonicalS = mix(uSegmentArcRange.x, uSegmentArcRange.y, directedU) + uSegmentArcRange.w;
                 vec3 localPos = aPosition;
+                vec3 localNormal = aNormal;
                 if (uDeformMode == 3) {
                     float widthAmp = uDeformParams.x;
                     float waveAmpPx = uDeformParams.y;
                     float wavePhase = uDeformParams.z;
                     float widthTimePhase = uDeformParams.w;
-                    float endAnchor = smoothstep(0.0, 0.09, aUv.x) * smoothstep(0.0, 0.09, 1.0 - aUv.x);
+                    float endAnchor = smoothstep(0.0, 0.035, aUv.x) * smoothstep(0.0, 0.035, 1.0 - aUv.x);
+
+                    if (uResidentGeometryMode == 2) {
+                        vec3 tangent = normalize(aTangent);
+                        vec3 radial = aPosition - aCenterline;
+                        float torsion = 0.28 * sin(widthTimePhase * 0.57 + canonicalS * 6.2831853 + aUv.y * 3.0);
+                        float ct = cos(torsion);
+                        float st = sin(torsion);
+                        radial = radial * ct + cross(tangent, radial) * st + tangent * dot(tangent, radial) * (1.0 - ct);
+                        float sectionBreath = 1.0 + widthAmp * sin(widthTimePhase - canonicalS * 6.2831853) * endAnchor;
+                        float centerWave = waveAmpPx * (0.55 * sin(wavePhase - canonicalS * 12.5663706)
+                                          + 0.45 * cos(wavePhase * 0.71 + canonicalS * 6.2831853)) * endAnchor;
+                        localPos = aCenterline + radial * sectionBreath;
+                        localPos.xy += normalize(vec2(-tangent.y, tangent.x) + vec2(1e-5)) * centerWave;
+                        localNormal = normalize(radial);
+                    } else {
 
                     // Outward cross-section direction from centerline toward this edge vertex (verified on all 13 frozen strips)
                     vec2 outwardDir = aNormal.xy;
@@ -240,9 +269,10 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
                                     + cos(widthTimePhase * 0.65 + canonicalS * 6.2831853) * 0.28;
                     float localWidthDelta = widthAmp * widthWave * endAnchor;
                     localPos.xy += outwardDir * (aLocalHalfWidthPx * localWidthDelta);
+                    }
                 }
                 vec4 p = uModel * vec4(localPos, 1.0);
-                vec3 worldNormal = normalize(transpose(inverse(mat3(uModel))) * aNormal);
+                vec3 worldNormal = normalize(transpose(inverse(mat3(uModel))) * localNormal);
                 if (uResidentOrbitEnabled == 1) {
                     // Core-local normalized 3D rigid orbital rotation: P'(t) = C + R(axis, theta(t)) * (P - C)
                     float safeCoreRadius = max(uCoreRadiusPx, 1.0);
@@ -271,6 +301,10 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
             uniform float uRibbonStyle;
             uniform float uFlowOffsetU;
             uniform float uBrightnessScale;
+            uniform sampler2D uSceneColor;
+            uniform vec2 uCanvas;
+            uniform float uRefractionStrength;
+            uniform int uResidentGeometryMode;
             // x = flowActive (0 at T=0, 1 at T>0), y = brightnessAmp, z = brightnessTimePhaseRad, w = flowDirection (+1/-1)
             uniform vec4 uResidentFlowParams;
             out vec4 fragColor;
@@ -284,6 +318,31 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
                 float brightAmp = uResidentFlowParams.y;
                 float brightPhase = uResidentFlowParams.z;
                 float flowDir = (uResidentFlowParams.w >= 0.0) ? 1.0 : -1.0;
+
+                if (uResidentGeometryMode == 2) {
+                    vec3 n = normalize(vNormal);
+                    vec3 viewDir = vec3(0.0, 0.0, 1.0);
+                    float facing = clamp(abs(dot(n, viewDir)), 0.0, 1.0);
+                    float fresnel = pow(1.0 - facing, 2.6);
+                    float centerBand = exp(-pow(sin(vUv.y * 6.2831853), 2.0) * 7.0);
+                    float filmBand = exp(-pow(abs(sin(vUv.y * 6.2831853)) - 0.58, 2.0) * 34.0);
+                    float flowCoord = vCanonicalS - uFlowOffsetU * flowDir;
+                    float traveling = 0.5 + 0.5 * sin(flowCoord * 37.0 + uResidentFlowParams.z * 0.6 + vUv.y * 11.0);
+                    vec3 lightDir = normalize(vec3(-0.35, 0.48, 0.80));
+                    float specular = pow(max(dot(reflect(-lightDir, n), viewDir), 0.0), 42.0);
+                    vec2 refractUv = clamp(vScreenUv + n.xy * uRefractionStrength * (0.35 + fresnel), vec2(0.002), vec2(0.998));
+                    vec3 refracted = texture(uSceneColor, refractUv).rgb;
+                    vec3 bodyColor = mix(uTint.rgb * 0.58, uCoreColor, 0.18 + centerBand * 0.42);
+                    vec3 optical = mix(bodyColor, refracted, clamp(0.16 + fresnel * 0.30, 0.0, 0.42));
+                    optical += uTint.rgb * filmBand * (0.10 + 0.12 * traveling);
+                    optical += (uTint.rgb * 0.45 + vec3(0.55, 0.76, 0.92) * 0.55) * (specular * 0.38 + fresnel * 0.13);
+                    optical += uCoreColor * centerBand * traveling * flowActive * 0.11;
+                    float alpha = clamp(uTint.a * (0.15 + facing * 0.22 + fresnel * 0.18 + filmBand * 0.13), 0.0, 0.58) * endFade;
+                    if (alpha < 0.002) discard;
+                    float intensity = clamp(uBrightnessScale * (0.90 + 0.10 * traveling), 0.72, 1.18) * uEmission;
+                    fragColor = vec4(optical * alpha * intensity, alpha);
+                    return;
+                }
 
                 // At T=0 (flowActive == 0, uFlowOffsetU == 0): exact Work 2 T=0 pixel-identical evaluation.
                 // At T>0: silk internal stream & moving highlight band travel continuously along canonical s in [0, 1].
@@ -410,6 +469,9 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
                     float plantCaustics = pow(clamp(texture(uCausticsTex, plantCausticsUv).r, 0.0, 1.0), 3.4)
                                         * uCausticsGain * (0.07 + 0.10 * tipSun);
                     col += vec3(0.18, 0.40, 0.22) * plantCaustics;
+                    float leafEdge = smoothstep(0.58, 0.94, abs(vUv.x * 2.0 - 1.0));
+                    float transmittedWater = 0.5 + 0.5 * sin(vUv.y * 9.0 + uCausticsPhase * 0.28 + plantWaterNormal.g * 5.0);
+                    col += vec3(0.10, 0.38, 0.26) * leafEdge * transmittedWater * (0.08 + 0.13 * tipSun);
                     if (uFarHaze > 0.01) col = mix(col, vec3(0.022, 0.26, 0.28), uFarHaze);
                 } else {
                     // Rocks: physically stationary with dynamically flowing water-warped golden-white caustics
@@ -423,6 +485,9 @@ internal class WaterWorldShaders(private val glContextGeneration: Long = 0L) {
                     float cGlow = ridge * topSurface * cGain;
                     float mossBoost = (uMaterialMode == 3) ? pow(topSurface, 1.4) * 0.36 : 0.0;
                     col = col * vec3(uAmbient + 0.40 * topLight, uAmbient + 0.44 * topLight, uAmbient + 0.42 * topLight);
+                    float rockFacing = clamp(abs(normalize(vNormal).z), 0.0, 1.0);
+                    float rockMicroRelief = 0.5 + 0.5 * sin(vUv.x * 41.0 + vUv.y * 29.0 + wn.r * 7.0);
+                    col *= 0.90 + 0.10 * rockFacing + 0.035 * (rockMicroRelief - 0.5);
                     col += vec3(cGlow * 1.02 + mossBoost * 0.88,
                                 cGlow * 0.96 + mossBoost * 1.00,
                                 cGlow * 0.68 + mossBoost * 0.16);

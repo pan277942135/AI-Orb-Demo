@@ -116,6 +116,9 @@ internal class OrbGlyphTransitionRenderer {
         val snapshotFingerprint: String? = null,
         val evidenceState: String = "IDLE",
         val evidenceErrorMessage: String? = null,
+        val t0CandidateFrameId: Long = 0L,
+        val lastPresentedFrameId: Long = 0L,
+        val commitRequestPending: Boolean = false,
     ) {
         fun toJson(): JSONObject = JSONObject()
             .put("state", state.name)
@@ -148,6 +151,9 @@ internal class OrbGlyphTransitionRenderer {
             .put("pendingPboReadbacks", pendingPboReadbacks)
             .put("pendingGlCleanup", pendingGlCleanup)
             .put("snapshotFingerprint", snapshotFingerprint ?: JSONObject.NULL)
+            .put("t0CandidateFrameId", t0CandidateFrameId)
+            .put("lastPresentedFrameId", lastPresentedFrameId)
+            .put("commitRequestPending", commitRequestPending)
             .put("evidenceState", evidenceState)
             .put("evidenceErrorMessage", evidenceErrorMessage ?: JSONObject.NULL)
             .put("evidenceDirectory", evidenceDirectory ?: JSONObject.NULL)
@@ -174,6 +180,12 @@ internal class OrbGlyphTransitionRenderer {
     private var activeTargetRect: OrbGlyphParticleData.TargetRect? = null
     private var candidateSceneFrame: WaterWorldDynamicFrameSnapshot? = null
     private var candidatePresentedFrameId: Long = 0L
+    @Volatile private var lastPresentedFrameId: Long = 0L
+    @Volatile private var onT0RuntimeEvent: ((String, Long, JSONObject) -> Unit)? = null
+    private var lastT0FrameSubmittedId: Long = 0L
+    private var lastT0FrameBlitCompletedId: Long = 0L
+    private var lastT0FramePresentedId: Long = 0L
+    private var lastT0SurfaceProofFailure: String? = null
     private var activeSceneSnapshot: TransitionSceneSnapshot? = null
     private var environmentReadyForAttempt = false
     private var captureBridge: TransitionGlCaptureBridge? = null
@@ -262,6 +274,22 @@ internal class OrbGlyphTransitionRenderer {
 
     fun setOnStateChangedListener(listener: ((TransitionStatusSnapshot) -> Unit)?) {
         onStateChanged = listener
+    }
+
+    fun setOnT0RuntimeEventListener(listener: ((String, Long, JSONObject) -> Unit)?) {
+        onT0RuntimeEvent = listener
+    }
+
+    private fun recordT0RuntimeEvent(event: String, atNs: Long = System.nanoTime(), details: JSONObject = JSONObject()) {
+        val detailMap = LinkedHashMap<String, Any?>(details.length())
+        val keys = details.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val value = details.opt(key)
+            detailMap[key] = if (value === JSONObject.NULL) null else value
+        }
+        runtimeDiagnostics?.record(event, atNs, detailMap)
+        onT0RuntimeEvent?.invoke(event, atNs, JSONObject(details.toString()))
     }
 
     fun setOnEvidenceFinalizedListener(listener: ((String, File, String, String?) -> Unit)?) {
@@ -894,6 +922,11 @@ internal class OrbGlyphTransitionRenderer {
     }
 
     private fun writePrewarmRuntimeManifest(request: PrewarmRequest, json: JSONObject) {
+        json.put(
+            "captureFrameBudget",
+            prewarmBridge?.frameBudgetMetricsJson()
+                ?: JSONObject().put("status", "NOT_AVAILABLE").put("cpuTimingSubstitutedForGpu", false),
+        )
         writeJson(request.evidenceDirectory, "prewarm_runtime_manifest.json", json)
         val safeId = request.prewarmId.replace(Regex("[^A-Za-z0-9_.-]"), "_")
         writeJson(request.evidenceDirectory, "prewarm_runtime_manifest_$safeId.json", json)
@@ -906,8 +939,23 @@ internal class OrbGlyphTransitionRenderer {
 
     fun frameParamsForSceneDraw(nowNs: Long): OrbGlyphTransitionController.FrameParams = controller.snapshot(nowNs)
 
-    /** Called only after the platform surface blit completed without a GL error. */
+    /** Records the GL blit milestone. A blit is not proof that Android presented the frame. */
     fun onFramePresented(presentedFrameId: Long) {
+        lastPresentedFrameId = presentedFrameId
+        if (controller.state == OrbGlyphTransitionController.TransitionState.AWAITING_T0_PRESENT &&
+            candidateSceneFrame != null && presentedFrameId == candidatePresentedFrameId + 1L &&
+            lastT0FrameBlitCompletedId != presentedFrameId
+        ) {
+            lastT0FrameBlitCompletedId = presentedFrameId
+            recordT0RuntimeEvent("T0_FRAME_BLIT_COMPLETED", System.nanoTime(), JSONObject()
+                .put("transitionId", activeRequest?.transitionId ?: JSONObject.NULL)
+                .put("candidateFrameId", candidatePresentedFrameId + 1L)
+                .put("surfaceFrameId", presentedFrameId)
+                .put("surfaceBlitCompleted", true)
+                .put("platformSwapDirectlyObserved", false)
+                .put("presentationEvidence", "GL_SURFACE_BLIT_COMPLETED_ONLY; awaiting Android surface-copy proof")
+                .put("state", controller.state.name))
+        }
         val frame = pendingPresentedFrame
         pendingPresentedFrame = null
         if (frame != null && frame.state in setOf(
@@ -961,10 +1009,100 @@ internal class OrbGlyphTransitionRenderer {
         runtimeDiagnostics?.record("COMPLETE", System.nanoTime(), mapOf("presentedFrameId" to presentedFrameId))
     }
 
+    /** Called on the GL thread only after Android returned a decoded, nonblank surface image. */
+    fun confirmT0SurfaceProof(candidateFrameId: Long, width: Int, height: Int, pngSha256: String): Boolean {
+        val request = activeRequest
+        val readyBundle = activeReadyBundle
+        val staged = activeSceneSnapshot
+        val expectedFrameId = candidatePresentedFrameId + 1L
+        val readyBundleValid = request != null && staged != null && isCurrentAttempt(request) && readyBundle?.isValidFor(
+            request,
+            staged.sceneGeneration,
+            staged.glContextGeneration,
+        ) == true
+        val valid = controller.state == OrbGlyphTransitionController.TransitionState.AWAITING_T0_PRESENT &&
+            candidateSceneFrame != null && candidateFrameId == expectedFrameId &&
+            lastT0FrameSubmittedId == expectedFrameId && lastT0FrameBlitCompletedId >= expectedFrameId &&
+            lastPresentedFrameId >= expectedFrameId && readyBundleValid && width > 0 && height > 0 &&
+            pngSha256.matches(Regex("[0-9a-f]{64}")) &&
+            candidateSceneFrame?.staticReferenceMode == true && candidateSceneFrame?.globalTimeSeconds == 0.0
+        if (!valid) {
+            recordT0RuntimeEvent("T0_SURFACE_PROOF_REJECTED", System.nanoTime(), JSONObject()
+                .put("candidateFrameId", candidateFrameId)
+                .put("expectedFrameId", expectedFrameId)
+                .put("width", width)
+                .put("height", height)
+                .put("readyBundleValid", readyBundleValid)
+                .put("failureCategory", if (!readyBundleValid) "READY_BUNDLE_INVALIDATED" else "FRAME_IDENTITY_MISMATCH")
+                .put("state", controller.state.name))
+            return false
+        }
+        if (lastT0FramePresentedId == candidateFrameId) return true
+        lastT0FramePresentedId = candidateFrameId
+        lastT0SurfaceProofFailure = null
+        recordT0RuntimeEvent("T0_FRAME_PRESENTED", System.nanoTime(), JSONObject()
+            .put("transitionId", request?.transitionId ?: JSONObject.NULL)
+            .put("candidateFrameId", candidateFrameId)
+            .put("presentedFrameId", lastPresentedFrameId)
+            .put("pixelCopyWidth", width)
+            .put("pixelCopyHeight", height)
+            .put("pixelCopyPngSha256", pngSha256)
+            .put("presentationEvidence", "ANDROID_SURFACE_COPY")
+            .put("surfaceBlitCompleted", true)
+            .put("state", controller.state.name))
+        return true
+    }
+
+    fun recordT0SurfaceProofFailure(candidateFrameId: Long, result: String) {
+        if (controller.state != OrbGlyphTransitionController.TransitionState.AWAITING_T0_PRESENT ||
+            candidateFrameId != candidatePresentedFrameId + 1L
+        ) return
+        lastT0SurfaceProofFailure = result.take(512)
+        recordT0RuntimeEvent("T0_SURFACE_PROOF_FAILED", System.nanoTime(), JSONObject()
+            .put("candidateFrameId", candidateFrameId)
+            .put("surfaceCopyResult", lastT0SurfaceProofFailure)
+            .put("failureCategory", "PRESENT_CALLBACK_NOT_RECEIVED")
+            .put("state", controller.state.name))
+    }
+
+    /** Called immediately before the resolved scene FBO is blitted to the Android surface. */
+    fun onFrameSubmittedToSurface(frameId: Long) {
+        if (controller.state != OrbGlyphTransitionController.TransitionState.AWAITING_T0_PRESENT ||
+            candidateSceneFrame == null || frameId <= candidatePresentedFrameId || lastT0FrameSubmittedId == frameId
+        ) return
+        lastT0FrameSubmittedId = frameId
+        recordT0RuntimeEvent("T0_FRAME_SUBMITTED", System.nanoTime(), JSONObject()
+            .put("transitionId", activeRequest?.transitionId ?: JSONObject.NULL)
+            .put("candidateFrameId", candidatePresentedFrameId + 1L)
+            .put("surfaceFrameId", frameId)
+            .put("candidateStillStatic", candidateSceneFrame?.staticReferenceMode == true && candidateSceneFrame?.globalTimeSeconds == 0.0)
+            .put("state", controller.state.name))
+    }
+
     fun commitRequest(transitionId: String, frozenAtNs: Long = System.nanoTime()) {
-        val request = activeRequest ?: return
-        if (request.transitionId != transitionId || controller.state != OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT) return
+        val request = activeRequest
+        if (request == null) {
+            recordT0RuntimeEvent("T0_COMMIT_REJECTED", details = JSONObject()
+                .put("transitionId", transitionId).put("reason", "ACTIVE_REQUEST_MISSING")
+                .put("state", controller.state.name))
+            return
+        }
+        if (request.transitionId != transitionId || controller.state != OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT) {
+            recordT0RuntimeEvent("T0_COMMIT_IGNORED", details = JSONObject()
+                .put("transitionId", transitionId).put("activeTransitionId", request.transitionId)
+                .put("reason", "STATE_OR_TRANSITION_MISMATCH").put("state", controller.state.name)
+                .put("candidateCreated", candidateSceneFrame != null).put("lastPresentedFrameId", lastPresentedFrameId))
+            return
+        }
         if (controller.t0CommitExpired()) {
+            val elapsedNs = (System.nanoTime() - request.attemptStartedNs).coerceAtLeast(0L)
+            recordT0RuntimeEvent("T0_COMMIT_REJECTED", details = JSONObject()
+                .put("transitionId", transitionId).put("reason", "GL_COMMIT_REACHED_AFTER_DEADLINE")
+                .put("failureCategory", "GL_THREAD_NOT_SCHEDULED")
+                .put("clickToGlCommitElapsedMs", elapsedNs / 1_000_000.0)
+                .put("deadlineMs", OrbGlyphTransitionController.T0_PRESENT_TIMEOUT_MS)
+                .put("state", controller.state.name).put("commitRequestPending", false)
+                .put("candidateCreated", false).put("lastPresentedFrameId", lastPresentedFrameId))
             controller.fail(
                 OrbGlyphTransitionController.TransitionErrorCode.T0_PRESENT_TIMEOUT,
                 "T0_PRESENT_TIMEOUT:${OrbGlyphTransitionController.T0_PRESENT_TIMEOUT_MS}ms",
@@ -975,12 +1113,39 @@ internal class OrbGlyphTransitionRenderer {
             onStateChanged?.invoke(statusSnapshot(frame))
             return
         }
-        val bundle = activeReadyBundle ?: return
-        if (!bundle.isValidFor(request, bundle.sceneSnapshot.sceneGeneration, bundle.sceneSnapshot.glContextGeneration)) return
-        val lease = activeAttemptLease ?: return
-        if (!attemptOwner.isCurrent(lease, lease.sceneGeneration, lease.glContextGeneration)) return
+        val bundle = activeReadyBundle
+        if (bundle == null) {
+            recordT0RuntimeEvent("T0_COMMIT_REJECTED", details = JSONObject()
+                .put("transitionId", transitionId).put("reason", "READY_BUNDLE_MISSING")
+                .put("failureCategory", "READY_BUNDLE_INVALIDATED").put("state", controller.state.name))
+            return
+        }
+        if (!bundle.isValidFor(request, bundle.sceneSnapshot.sceneGeneration, bundle.sceneSnapshot.glContextGeneration)) {
+            recordT0RuntimeEvent("T0_COMMIT_REJECTED", details = JSONObject()
+                .put("transitionId", transitionId).put("reason", "READY_BUNDLE_IDENTITY_INVALID")
+                .put("failureCategory", "READY_BUNDLE_INVALIDATED").put("readyBundleIdentitySha256", bundle.identitySha256)
+                .put("snapshotFingerprint", bundle.sceneSnapshot.snapshotFingerprint).put("state", controller.state.name))
+            return
+        }
+        val lease = activeAttemptLease
+        if (lease == null || !attemptOwner.isCurrent(lease, lease.sceneGeneration, lease.glContextGeneration)) {
+            recordT0RuntimeEvent("T0_COMMIT_REJECTED", details = JSONObject()
+                .put("transitionId", transitionId).put("reason", "ATTEMPT_LEASE_INVALID")
+                .put("failureCategory", "READY_BUNDLE_INVALIDATED").put("state", controller.state.name))
+            return
+        }
         commitRequestedTransitionId = transitionId
         t0FreezeNs = frozenAtNs
+        recordT0RuntimeEvent("T0_COMMIT_REQUESTED", atNs = System.nanoTime(), details = JSONObject()
+            .put("transitionId", transitionId)
+            .put("readyBundleIdentitySha256", bundle.identitySha256)
+            .put("readyBundleValid", true)
+            .put("commitRequestPending", true)
+            .put("clickToGlCommitElapsedMs", (System.nanoTime() - request.attemptStartedNs).coerceAtLeast(0L) / 1_000_000.0)
+            .put("remainingT0DeadlineMs", controller.t0CommitRemainingMs())
+            .put("sceneGeneration", bundle.sceneSnapshot.sceneGeneration)
+            .put("glContextGeneration", bundle.sceneSnapshot.glContextGeneration)
+            .put("state", controller.state.name))
         runtimeDiagnostics?.record(
             "T0_FREEZE",
             frozenAtNs,
@@ -992,8 +1157,16 @@ internal class OrbGlyphTransitionRenderer {
         runtimeDiagnostics?.record(
             "T0_FREEZE_STARTED",
             frozenAtNs,
-            mapOf("readyBundleIdentitySha256" to bundle.identitySha256),
+            mapOf("readyBundleIdentitySha256" to bundle.identitySha256, "commitRequestPending" to true),
         )
+        recordT0RuntimeEvent("T0_FREEZE_STARTED", System.nanoTime(), JSONObject()
+            .put("transitionId", transitionId)
+            .put("clickTimestampNs", request.attemptStartedNs)
+            .put("readyBundleIdentitySha256", bundle.identitySha256)
+            .put("readyBundleValid", true)
+            .put("deadlineMs", OrbGlyphTransitionController.T0_PRESENT_TIMEOUT_MS)
+            .put("remainingDeadlineMs", controller.t0CommitRemainingMs())
+            .put("state", controller.state.name))
     }
 
     /** Consumes a fully prepared immutable bundle when the user taps the trigger. */
@@ -1453,6 +1626,27 @@ internal class OrbGlyphTransitionRenderer {
                     readyBundle.sceneSnapshot.sceneGeneration,
                     readyBundle.sceneSnapshot.glContextGeneration,
                 ) || !isCurrentAttempt(requestForCommit) || !frameSnapshot.staticReferenceMode || frameSnapshot.globalTimeSeconds != 0.0) {
+                val bundleValid = readyBundle?.isValidFor(
+                    requestForCommit,
+                    readyBundle.sceneSnapshot.sceneGeneration,
+                    readyBundle.sceneSnapshot.glContextGeneration,
+                ) == true
+                val leaseValid = isCurrentAttempt(requestForCommit)
+                val staticIdentityValid = frameSnapshot.staticReferenceMode && frameSnapshot.globalTimeSeconds == 0.0
+                recordT0RuntimeEvent("T0_CANDIDATE_REJECTED", nowNs, JSONObject()
+                    .put("transitionId", requestForCommit.transitionId)
+                    .put("failureCategory", when {
+                        !bundleValid || !leaseValid -> "READY_BUNDLE_INVALIDATED"
+                        !staticIdentityValid -> "FRAME_IDENTITY_MISMATCH"
+                        else -> "UNKNOWN_WITH_EVIDENCE"
+                    })
+                    .put("readyBundlePresent", readyBundle != null)
+                    .put("readyBundleValid", bundleValid)
+                    .put("attemptLeaseValid", leaseValid)
+                    .put("staticReferenceMode", frameSnapshot.staticReferenceMode)
+                    .put("globalTimeSeconds", frameSnapshot.globalTimeSeconds)
+                    .put("presentedFrameId", presentedFrameId)
+                    .put("state", controller.state.name))
                 controller.fail(
                     OrbGlyphTransitionController.TransitionErrorCode.SNAPSHOT_IDENTITY_MISMATCH,
                     "T0_PRESENT_TIMEOUT_OR_IDENTITY_MISMATCH",
@@ -1461,6 +1655,22 @@ internal class OrbGlyphTransitionRenderer {
             } else {
                 candidateSceneFrame = frameSnapshot
                 candidatePresentedFrameId = presentedFrameId
+                lastT0FrameSubmittedId = 0L
+                lastT0FrameBlitCompletedId = 0L
+                lastT0FramePresentedId = 0L
+                lastT0SurfaceProofFailure = null
+                recordT0RuntimeEvent("T0_CANDIDATE_FRAME_CREATED", nowNs, JSONObject()
+                    .put("transitionId", requestForCommit.transitionId)
+                    .put("candidateFrameId", presentedFrameId + 1L)
+                    .put("previousPresentedFrameId", presentedFrameId)
+                    .put("readyBundleIdentitySha256", readyBundle.identitySha256)
+                    .put("snapshotFingerprint", readyBundle.sceneSnapshot.snapshotFingerprint)
+                    .put("readyBundleValid", true)
+                    .put("staticReferenceMode", frameSnapshot.staticReferenceMode)
+                    .put("globalTimeSeconds", frameSnapshot.globalTimeSeconds)
+                    .put("sceneGeneration", readyBundle.sceneSnapshot.sceneGeneration)
+                    .put("glContextGeneration", readyBundle.sceneSnapshot.glContextGeneration)
+                    .put("state", "CANDIDATE_CREATED"))
                 controller.beginT0Presentation(nowNs)
                 commitRequestedTransitionId = null
                 writePhase2State("AWAITING_T0_PRESENT", null, nowNs = nowNs)
@@ -1468,7 +1678,9 @@ internal class OrbGlyphTransitionRenderer {
         }
 
         if (controller.state == OrbGlyphTransitionController.TransitionState.AWAITING_T0_PRESENT &&
-            requestForCommit != null && candidateSceneFrame != null && presentedFrameId > candidatePresentedFrameId
+            requestForCommit != null && candidateSceneFrame != null &&
+            presentedFrameId >= candidatePresentedFrameId + 1L &&
+            lastT0FramePresentedId == candidatePresentedFrameId + 1L
         ) {
             val presented = runCatching {
                 sceneSnapshotFactory(requestForCommit.transitionId, frameSnapshot, presentedFrameId)
@@ -1498,17 +1710,48 @@ internal class OrbGlyphTransitionRenderer {
                 activeSceneSnapshot = checkNotNull(presented)
                 candidateSceneFrame = null
                 controller.startRunning(nowNs)
-                runtimeDiagnostics?.record(
-                    "T0_PRESENT_CONFIRMED",
-                    nowNs,
-                    mapOf("presentedFrameId" to presentedFrameId, "freezeToRunningDurationNs" to (nowNs - t0FreezeNs).coerceAtLeast(0L)),
-                )
+                recordT0RuntimeEvent("T0_PRESENT_CONFIRMED", nowNs, JSONObject()
+                    .put("transitionId", requestForCommit.transitionId)
+                    .put("candidateFrameId", candidatePresentedFrameId + 1L)
+                    .put("presentedFrameId", presentedFrameId)
+                    .put("readyBundleIdentitySha256", readyBundle?.identitySha256 ?: JSONObject.NULL)
+                    .put("snapshotFingerprint", presented.snapshotFingerprint)
+                    .put("identityMatches", true)
+                    .put("freezeToRunningDurationNs", (nowNs - t0FreezeNs).coerceAtLeast(0L))
+                    .put("state", "PRESENT_CONFIRMED"))
                 runtimeDiagnostics?.record("RUNNING", nowNs, mapOf("presentedFrameId" to presentedFrameId))
                 writePhase2State("RUNNING", null, nowNs = nowNs)
             }
         }
 
+        val stateBeforeT0Update = controller.state
         var frame = controller.update(nowNs)
+        if (frame.state == OrbGlyphTransitionController.TransitionState.RECOVERING &&
+            controller.lastErrorCode == OrbGlyphTransitionController.TransitionErrorCode.T0_PRESENT_TIMEOUT
+        ) {
+            val candidateFrameId = if (candidateSceneFrame != null) candidatePresentedFrameId + 1L else 0L
+            val failureCategory = when {
+                candidateSceneFrame == null && stateBeforeT0Update == OrbGlyphTransitionController.TransitionState.READY_TO_COMMIT -> "T0_CANDIDATE_NOT_CREATED"
+                candidateFrameId > 0L && lastT0FrameSubmittedId != candidateFrameId -> "FRAME_NOT_SUBMITTED"
+                candidateFrameId > 0L && lastT0FrameBlitCompletedId < candidateFrameId -> "FRAME_NOT_PRESENTED"
+                else -> "PRESENT_CALLBACK_NOT_RECEIVED"
+            }
+            recordT0RuntimeEvent("T0_PRESENT_TIMEOUT", nowNs, JSONObject()
+                .put("transitionId", activeRequest?.transitionId ?: JSONObject.NULL)
+                .put("failureCategory", failureCategory)
+                .put("stateBeforeTimeout", stateBeforeT0Update.name)
+                .put("commitRequestPending", commitRequestedTransitionId != null)
+                .put("candidateCreated", candidateSceneFrame != null)
+                .put("candidateFrameId", candidateFrameId)
+                .put("submittedFrameId", lastT0FrameSubmittedId)
+                .put("surfaceBlitCompletedFrameId", lastT0FrameBlitCompletedId)
+                .put("presentedFrameId", lastT0FramePresentedId)
+                .put("pixelCopyFailure", lastT0SurfaceProofFailure ?: JSONObject.NULL)
+                .put("lastPresentedFrameId", lastPresentedFrameId)
+                .put("remainingDeadlineMs", controller.t0CommitRemainingMs(nowNs))
+                .put("deadlineMs", OrbGlyphTransitionController.T0_PRESENT_TIMEOUT_MS)
+                .put("state", "FAILED"))
+        }
         if (controller.state == OrbGlyphTransitionController.TransitionState.RUNNING ||
             controller.state == OrbGlyphTransitionController.TransitionState.FINAL_PRESENT_PENDING ||
             controller.state == OrbGlyphTransitionController.TransitionState.COMPLETE
@@ -3332,6 +3575,9 @@ internal class OrbGlyphTransitionRenderer {
             snapshotFingerprint = activeSceneSnapshot?.snapshotFingerprint,
             evidenceState = evidenceState,
             evidenceErrorMessage = evidenceErrorMessage,
+            t0CandidateFrameId = if (candidateSceneFrame != null) candidatePresentedFrameId + 1L else 0L,
+            lastPresentedFrameId = lastPresentedFrameId,
+            commitRequestPending = commitRequestedTransitionId == activeRequest?.transitionId,
         )
 
     private fun notifyListener(frame: OrbGlyphTransitionController.FrameParams) {

@@ -47,6 +47,8 @@ import com.example.waterworld.transition.TransitionAttemptJournal
 import com.example.waterworld.transition.TransitionAttemptJournalEntry
 import com.example.waterworld.transition.TransitionRenderSchedule
 import com.example.waterworld.transition.TransitionWorkerPool
+import com.example.waterworld.transition.TransitionT0CommitGate
+import com.example.waterworld.transition.TransitionEventWriteQueue
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -98,6 +100,8 @@ class WaterWorldPreviewActivity : Activity() {
         const val EXTRA_P01_COLD_START_RUN_ID = "orb_glyph_p01_cold_start_run_id"
         const val EXTRA_P01_COLD_START_REQUEST_NS = "orb_glyph_p01_cold_start_request_ns"
         private const val P01_COLD_START_LOG_TAG = "OrbGlyphP01"
+        private const val MAX_T0_PIXELCOPY_ATTEMPTS = 3
+        private const val T0_PIXELCOPY_RETRY_DELAY_MS = 24L
         const val TAG_BACK_BUTTON = "water_world_back_button"
         const val TAG_TITLE = "water_world_title"
         const val TAG_SUBTITLE = "water_world_subtitle"
@@ -226,6 +230,11 @@ class WaterWorldPreviewActivity : Activity() {
     private val diagnosticsHandler = Handler(Looper.getMainLooper())
     private val runtimeScreenshotRunnables = mutableListOf<Runnable>()
     @Volatile private var runtimeScreenshotCaptureScheduled = false
+    private val t0PixelCopyRequestInFlight = AtomicBoolean(false)
+    private val t0PixelCopyLock = Any()
+    @Volatile private var t0PixelCopyCandidateFrameId = 0L
+    @Volatile private var t0PixelCopyAttemptCount = 0
+    @Volatile private var t0PixelCopyProofAccepted = false
 
     @Volatile
     private var currentPageState: PageState = PageState.LOADING
@@ -280,6 +289,7 @@ class WaterWorldPreviewActivity : Activity() {
     private val transitionPreparationExecutor: ExecutorService = TransitionWorkerPool.single("TransitionPreparation", queueCapacity = 1)
     private val evidencePackagingExecutor: ExecutorService = TransitionWorkerPool.single("EvidencePackaging", queueCapacity = 2)
     private val attemptJournalExecutor: ExecutorService = TransitionWorkerPool.single("TransitionAttemptJournal", queueCapacity = 2)
+    private val orbGlyphGateEventWriter = TransitionEventWriteQueue()
     private val surfaceLifecycleExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "WaterWorldSurfaceLifecycle").apply { isDaemon = true }
     }
@@ -416,7 +426,7 @@ class WaterWorldPreviewActivity : Activity() {
     @Volatile private var reservedAttemptSeedOverride: Long? = null
     @Volatile private var reservedAttemptRetryCount: Int = 0
     @Volatile private var transitionPreparationSubmittedId: String? = null
-    @Volatile private var transitionCommitSubmittedId: String? = null
+    private val transitionT0CommitGate = TransitionT0CommitGate()
     @Volatile private var activeAttemptPrewarmId: String? = null
     @Volatile private var activeAttemptPrewarmSnapshotFingerprint: String? = null
     @Volatile private var activeAttemptPrewarmSceneGeneration: Long = 0L
@@ -853,6 +863,7 @@ class WaterWorldPreviewActivity : Activity() {
             onTriggerRuntimeDiagnosticsExport = { launchRuntimeDiagnosticsExport() },
             onSetCoreQualityTierOverride = { tier -> setCoreQualityTierOverride(tier) },
             onSetResidentGroupVisible = { group, visible -> setResidentGroupVisible(group, visible) },
+            onSetResidentGeometryV2Enabled = { enabled -> setResidentGeometryV2Enabled(enabled) },
         )
         rootFrame.addView(
             diagnosticsDrawer.rootContainer,
@@ -1357,19 +1368,14 @@ class WaterWorldPreviewActivity : Activity() {
         } ?: reservedOrbGlyphTransitionRequest?.takeIf { it.transitionId == transitionId }?.evidenceDirectory
             ?: File(getExternalFilesDir("orb_glyph_prewarm") ?: File(filesDir, "orb_glyph_prewarm"), "current")
         val file = File(directory, "orb_click_runtime_events.jsonl")
-        runCatching {
-            attemptJournalExecutor.execute {
-                runCatching {
-                    check(file.parentFile?.mkdirs() == true || file.parentFile?.isDirectory == true) {
-                        "ORB_GLYPH_EVENT_DIRECTORY_FAILED:${file.parent}"
-                    }
-                    file.appendText(line, Charsets.UTF_8)
-                }.onFailure { error ->
-                    android.util.Log.e("OrbGlyphClick", "Unable to persist $event", error)
-                }
+        if (!orbGlyphGateEventWriter.append(file, line)) {
+            val details = JSONObject().put("event", event)
+                .put("droppedWrites", orbGlyphGateEventWriter.droppedWrites)
+                .put("pendingWrites", orbGlyphGateEventWriter.pendingCount)
+            android.util.Log.e("OrbGlyphClick", "Bounded T0 event queue rejected $event")
+            if (::tab3Diagnostics.isInitialized) {
+                tab3Diagnostics.recordEvent("TRANSITION", "OrbGlyphEventWriter", "EVENT_WRITE_REJECTED", "ERROR", details)
             }
-        }.onFailure { error ->
-            android.util.Log.e("OrbGlyphClick", "Event queue rejected $event", error)
         }
     }
 
@@ -1477,7 +1483,6 @@ class WaterWorldPreviewActivity : Activity() {
         activeAttemptLastSuccessfulStage = "ATTEMPT_READY"
         reservedAttemptPreparationInProgress = false
         transitionPreparationSubmittedId = transitionId
-        transitionCommitSubmittedId = transitionId
         pendingOrbGlyphTransitionRequest = null
         orbGlyphTransitionAnimating = true
         latestOrbGlyphEvidenceZipFile = null
@@ -1587,7 +1592,7 @@ class WaterWorldPreviewActivity : Activity() {
         reservedAttemptPreparationInProgress = true
         reservedAttemptRetryCount++
         transitionPreparationSubmittedId = null
-        transitionCommitSubmittedId = null
+        transitionT0CommitGate.beginAttempt(transitionId)
         stageBuildIdentity(
             evidenceDirectory,
             transitionId,
@@ -2153,7 +2158,7 @@ class WaterWorldPreviewActivity : Activity() {
 
     private fun commitReadyOrbGlyphTransition(transitionId: String) {
         if (isActivityDestroyed || isFinishing || transitionId != activeOrbGlyphTransitionId ||
-            transitionPreparationSubmittedId != transitionId || transitionCommitSubmittedId == transitionId
+            transitionPreparationSubmittedId != transitionId || !transitionT0CommitGate.canClaim(transitionId)
         ) return
         val prewarm = transitionPrewarmStatus ?: return
         val snapshot = transitionPrewarmSnapshot ?: prewarm.snapshot ?: return
@@ -2177,7 +2182,7 @@ class WaterWorldPreviewActivity : Activity() {
             surface.requestRender()
             return
         }
-        transitionCommitSubmittedId = transitionId
+        if (!transitionT0CommitGate.claim(transitionId)) return
         if (transitionPlaybackCheckpoint == null) {
             transitionPlaybackCheckpoint = OrbGlyphPlaybackCheckpoint(
                 timeSeconds = motionRuntime.currentTimeSeconds,
@@ -2339,6 +2344,40 @@ class WaterWorldPreviewActivity : Activity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun onOrbGlyphT0RuntimeEvent(event: String, atNs: Long, details: JSONObject) {
+        val rowDetails = JSONObject(details.toString())
+            .put("timestampNs", atNs)
+            .put("glThreadName", Thread.currentThread().name)
+            .put("surfaceWidth", if (::surface.isInitialized) surface.width else 0)
+            .put("surfaceHeight", if (::surface.isInitialized) surface.height else 0)
+            .put("surfaceValid", if (::surface.isInitialized) runCatching { surface.holder.surface.isValid }.getOrDefault(false) else false)
+        val status = latestTransitionStatus
+        rowDetails.put("transitionStateAtCallback", status?.state?.name ?: "NOT_AVAILABLE")
+            .put("t0CandidateFrameIdAtCallback", status?.t0CandidateFrameId ?: 0L)
+            .put("lastPresentedFrameIdAtCallback", status?.lastPresentedFrameId ?: 0L)
+            .put("commitRequestPendingAtCallback", status?.commitRequestPending ?: JSONObject.NULL)
+            .put("t0DeadlineRemainingMsAtCallback", status?.remainingDeadlineMs ?: JSONObject.NULL)
+        val transitionId = rowDetails.optString("transitionId", activeOrbGlyphTransitionId ?: "")
+            .takeIf(String::isNotBlank)
+        recordOrbGlyphGateEvent(
+            event = event,
+            transitionId = transitionId,
+            timestampNs = atNs,
+            errorCode = rowDetails.optString("failureCategory").takeIf(String::isNotBlank),
+            gateDiagnostics = rowDetails,
+        )
+        if (::tab3Diagnostics.isInitialized) {
+            val failed = event.contains("REJECTED") || event.contains("TIMEOUT")
+            tab3Diagnostics.recordEvent(
+                eventType = "TRANSITION",
+                component = "OrbGlyphT0",
+                eventName = event,
+                status = if (failed) "ERROR" else "PASS",
+                details = rowDetails,
+            )
         }
     }
 
@@ -2798,6 +2837,11 @@ class WaterWorldPreviewActivity : Activity() {
         surface.requestRender()
     }
 
+    private fun setResidentGeometryV2Enabled(enabled: Boolean) {
+        surface.queueEvent { preview.setResidentGeometryV2Enabled(enabled) }
+        surface.requestRender()
+    }
+
     internal fun reportPageState(
         state: PageState,
         detail: String? = null,
@@ -3100,7 +3144,13 @@ class WaterWorldPreviewActivity : Activity() {
         if (runtimeScreenshotCaptureScheduled || !::tab3Diagnostics.isInitialized) return
         runtimeScreenshotCaptureScheduled = true
         captureRuntimeDiagnosticScreenshot("initial")
-        listOf("t005s" to 5_000L, "t010s" to 10_000L, "t020s" to 20_000L).forEach { (name, delayMs) ->
+        listOf(
+            "t005s" to 5_000L,
+            "t010s" to 10_000L,
+            "t020s" to 20_000L,
+            "t030s" to 30_000L,
+            "t060s" to 60_000L,
+        ).forEach { (name, delayMs) ->
             lateinit var task: Runnable
             task = Runnable {
                 runtimeScreenshotRunnables.remove(task)
@@ -3116,8 +3166,10 @@ class WaterWorldPreviewActivity : Activity() {
             tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, "Surface unavailable at capture time")
             return
         }
+        val captureWidth = surface.width
+        val captureHeight = surface.height
         val bitmap = runCatching {
-            Bitmap.createBitmap(surface.width, surface.height, Bitmap.Config.ARGB_8888)
+            Bitmap.createBitmap(captureWidth, captureHeight, Bitmap.Config.ARGB_8888)
         }.getOrElse { error ->
             tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, error.message ?: "Bitmap allocation failed")
             return
@@ -3131,7 +3183,7 @@ class WaterWorldPreviewActivity : Activity() {
                             output.toByteArray()
                         }
                     }
-                    png.onSuccess { tab3Diagnostics.recordScreenshot(name, it, true) }
+                    png.onSuccess { tab3Diagnostics.recordScreenshot(name, it, true, expectedWidth = captureWidth, expectedHeight = captureHeight) }
                         .onFailure { tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, it.message ?: "PNG encoding failed") }
                 } else {
                     tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, "PixelCopy result=$result")
@@ -3141,6 +3193,127 @@ class WaterWorldPreviewActivity : Activity() {
         }.onFailure { failure ->
             bitmap.recycle()
             tab3Diagnostics.recordScreenshot(name, byteArrayOf(), false, failure.message ?: failure.javaClass.simpleName)
+        }
+    }
+
+    /**
+     * PixelCopy is scheduled on the UI thread after the GL callback returns, so it samples the
+     * submitted GLSurfaceView buffer. Only a decoded, nonblank PNG can unlock the T0 gate.
+     */
+    private fun scheduleT0SurfacePixelCopy(candidateFrameId: Long) {
+        if (candidateFrameId <= 0L || !::surface.isInitialized || isActivityDestroyed || isFinishing) return
+        synchronized(t0PixelCopyLock) {
+            if (candidateFrameId != t0PixelCopyCandidateFrameId) {
+                t0PixelCopyCandidateFrameId = candidateFrameId
+                t0PixelCopyAttemptCount = 0
+                t0PixelCopyProofAccepted = false
+            }
+            if (t0PixelCopyProofAccepted || t0PixelCopyAttemptCount >= MAX_T0_PIXELCOPY_ATTEMPTS ||
+                t0PixelCopyRequestInFlight.get() || !t0PixelCopyRequestInFlight.compareAndSet(false, true)
+            ) return
+            t0PixelCopyAttemptCount++
+        }
+        diagnosticsHandler.post {
+            if (isActivityDestroyed || isFinishing || !::surface.isInitialized ||
+                surface.width <= 0 || surface.height <= 0 || !surface.holder.surface.isValid
+            ) {
+                finishT0PixelCopyAttempt(candidateFrameId, 0, 0, "SURFACE_NOT_READY")
+                return@post
+            }
+            val captureWidth = surface.width
+            val captureHeight = surface.height
+            val bitmap = runCatching {
+                Bitmap.createBitmap(captureWidth, captureHeight, Bitmap.Config.ARGB_8888)
+            }.getOrElse { failure ->
+                finishT0PixelCopyAttempt(candidateFrameId, captureWidth, captureHeight,
+                    "BITMAP_ALLOCATION_FAILED:${failure.message ?: failure.javaClass.simpleName}")
+                return@post
+            }
+            Choreographer.getInstance().postFrameCallback {
+                if (isActivityDestroyed || isFinishing || !::surface.isInitialized || !surface.holder.surface.isValid) {
+                    bitmap.recycle()
+                    finishT0PixelCopyAttempt(candidateFrameId, captureWidth, captureHeight, "SURFACE_DESTROYED_BEFORE_PIXELCOPY")
+                    return@postFrameCallback
+                }
+                runCatching {
+                    PixelCopy.request(surface, bitmap, { result ->
+                        try {
+                            if (result != PixelCopy.SUCCESS) {
+                                finishT0PixelCopyAttempt(candidateFrameId, captureWidth, captureHeight, "PIXELCOPY_RESULT:$result")
+                            } else {
+                                val png = runCatching {
+                                    java.io.ByteArrayOutputStream().use { output ->
+                                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                                            "PNG_COMPRESSION_RETURNED_FALSE"
+                                        }
+                                        output.toByteArray()
+                                    }
+                                }
+                                png.fold(
+                                    onSuccess = { bytes ->
+                                        val proof = tab3Diagnostics.recordT0SurfaceProof(candidateFrameId, bytes, captureWidth, captureHeight)
+                                        proof.fold(
+                                            onSuccess = { sha256 ->
+                                                t0PixelCopyProofAccepted = true
+                                                deliverT0PixelCopyProof(candidateFrameId, captureWidth, captureHeight, sha256)
+                                                finishT0PixelCopyAttempt(candidateFrameId, captureWidth, captureHeight, null)
+                                            },
+                                            onFailure = { failure ->
+                                                finishT0PixelCopyAttempt(candidateFrameId, captureWidth, captureHeight,
+                                                    failure.message ?: failure.javaClass.simpleName)
+                                            },
+                                        )
+                                    },
+                                    onFailure = { failure ->
+                                        finishT0PixelCopyAttempt(candidateFrameId, captureWidth, captureHeight,
+                                            "PNG_ENCODING_FAILED:${failure.message ?: failure.javaClass.simpleName}")
+                                    },
+                                )
+                            }
+                        } finally {
+                            bitmap.recycle()
+                        }
+                    }, diagnosticsHandler)
+                }.onFailure { failure ->
+                    bitmap.recycle()
+                    finishT0PixelCopyAttempt(candidateFrameId, captureWidth, captureHeight,
+                        "PIXELCOPY_REQUEST_FAILED:${failure.message ?: failure.javaClass.simpleName}")
+                }
+            }
+        }
+    }
+
+    private fun finishT0PixelCopyAttempt(candidateFrameId: Long, width: Int, height: Int, failure: String?) {
+        t0PixelCopyRequestInFlight.set(false)
+        if (failure == null) return
+        if (::tab3Diagnostics.isInitialized) {
+            tab3Diagnostics.recordT0SurfaceProofFailure(candidateFrameId, width, height, failure)
+        }
+        deliverT0PixelCopyFailure(candidateFrameId, failure)
+        val retry = synchronized(t0PixelCopyLock) {
+            !t0PixelCopyProofAccepted && candidateFrameId == t0PixelCopyCandidateFrameId &&
+                t0PixelCopyAttemptCount < MAX_T0_PIXELCOPY_ATTEMPTS
+        }
+        if (retry) diagnosticsHandler.postDelayed({ scheduleT0SurfacePixelCopy(candidateFrameId) }, T0_PIXELCOPY_RETRY_DELAY_MS)
+    }
+
+    private fun deliverT0PixelCopyProof(candidateFrameId: Long, width: Int, height: Int, pngSha256: String) {
+        runCatching {
+            surface.queueEvent { preview.confirmT0SurfacePixelCopy(candidateFrameId, width, height, pngSha256) }
+            surface.requestRender()
+        }.onFailure { failure ->
+            if (::tab3Diagnostics.isInitialized) tab3Diagnostics.recordT0SurfaceProofFailure(
+                candidateFrameId, width, height, "GL_CONFIRMATION_QUEUE_FAILED:${failure.message ?: failure.javaClass.simpleName}",
+            )
+        }
+    }
+
+    private fun deliverT0PixelCopyFailure(candidateFrameId: Long, failure: String) {
+        runCatching {
+            surface.queueEvent { preview.recordT0SurfacePixelCopyFailure(candidateFrameId, failure) }
+            surface.requestRender()
+        }.onFailure { error ->
+            android.util.Log.e("WaterWorldPreview", "Unable to record T0 PixelCopy failure", error)
         }
     }
 
@@ -3708,6 +3881,10 @@ class WaterWorldPreviewActivity : Activity() {
             glyphMaskPrewarmExecutor.shutdownNow()
             glyphMaskPrewarmCache.recycleAll()
             attemptJournalExecutor.shutdown()
+            if (!orbGlyphGateEventWriter.awaitDrained(1_500L)) {
+                android.util.Log.e("OrbGlyphClick", "T0 event writer did not drain; dropped=${orbGlyphGateEventWriter.droppedWrites}, pending=${orbGlyphGateEventWriter.pendingCount}")
+            }
+            orbGlyphGateEventWriter.close()
             attemptWatchdog?.cancel(false)
             attemptWatchdogExecutor.shutdownNow()
             diagnosticsDrawer.release()
@@ -3778,6 +3955,7 @@ class WaterWorldPreviewActivity : Activity() {
         @Volatile private var hasCoreQualityTierOverrideRequest = false
         @Volatile private var requestedCoreQualityTierOverride: MasterFidelityV32.QualityFit.Tier? = null
         private val requestedResidentVisibility = linkedMapOf<String, Boolean>()
+        @Volatile private var requestedResidentGeometryV2Enabled = true
 
         @Volatile
         private var activeMode = WaterWorldRenderGraph.DiagnosticMode.FINAL_SCENE
@@ -3804,6 +3982,19 @@ class WaterWorldPreviewActivity : Activity() {
         fun setResidentGroupVisible(groupKey: String, visible: Boolean) {
             requestedResidentVisibility[groupKey] = visible
             engine?.setResidentGroupVisible(groupKey, visible)
+        }
+
+        fun setResidentGeometryV2Enabled(enabled: Boolean) {
+            requestedResidentGeometryV2Enabled = enabled
+            engine?.setResidentGeometryV2Enabled(enabled)
+        }
+
+        fun confirmT0SurfacePixelCopy(candidateFrameId: Long, width: Int, height: Int, pngSha256: String) {
+            engine?.confirmOrbGlyphT0SurfaceProof(candidateFrameId, width, height, pngSha256)
+        }
+
+        fun recordT0SurfacePixelCopyFailure(candidateFrameId: Long, result: String) {
+            engine?.recordOrbGlyphT0SurfaceProofFailure(candidateFrameId, result)
         }
 
         fun transitionMaskBindings(): List<TransitionMaskBindingKey> =
@@ -4200,6 +4391,9 @@ class WaterWorldPreviewActivity : Activity() {
                     renderer.setOrbGlyphTransitionListener { status ->
                         onOrbGlyphTransitionStateChanged(status)
                     }
+                    renderer.setOrbGlyphT0RuntimeEventListener { event, atNs, details ->
+                        onOrbGlyphT0RuntimeEvent(event, atNs, details)
+                    }
                     renderer.setOrbGlyphEvidenceFinalizedListener { transitionId, directory, state, error ->
                         onOrbGlyphEvidenceFinalized(transitionId, directory, state, error)
                     }
@@ -4215,6 +4409,7 @@ class WaterWorldPreviewActivity : Activity() {
                     if (hasCoreQualityTierOverrideRequest) {
                         renderer.setCoreQualityTierOverride(requestedCoreQualityTierOverride)
                     }
+                    renderer.setResidentGeometryV2Enabled(requestedResidentGeometryV2Enabled)
                     requestedResidentVisibility.forEach(renderer::setResidentGroupVisible)
                     initialized = true
                     initializedGeneration = staged.generation
@@ -4322,10 +4517,16 @@ class WaterWorldPreviewActivity : Activity() {
                 }
                 val viewport = renderer.present(width, height)
                 telemetry.put("presentViewport", viewport.toJson())
-                telemetry.put("presentedFrameId", renderer.currentPresentedFrameId())
+                val currentPresentedFrameId = renderer.currentPresentedFrameId()
+                telemetry.put("presentedFrameId", currentPresentedFrameId)
                 telemetry.put("performanceStats", motionRuntime.currentPerformanceStats().toJson())
                 val glErr = GLES30.glGetError()
                 check(glErr == GLES30.GL_NO_ERROR) { "Present GL error 0x${glErr.toString(16)}" }
+                val t0CandidateFrameId = telemetry.optJSONObject("orbGlyphTransition")
+                    ?.optLong("t0CandidateFrameId", 0L) ?: 0L
+                if (t0CandidateFrameId > 0L && t0CandidateFrameId == currentPresentedFrameId) {
+                    scheduleT0SurfacePixelCopy(t0CandidateFrameId)
+                }
                 val appFrameTimeMs = (System.nanoTime() - frameEntryNs).coerceAtLeast(0L) / 1_000_000.0
                 telemetry.put("appFrameTimeMs", appFrameTimeMs)
                 tab3Diagnostics.recordFrame(telemetry, snapshot, appFrameTimeMs)

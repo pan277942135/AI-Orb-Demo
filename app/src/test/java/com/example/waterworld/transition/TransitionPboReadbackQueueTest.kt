@@ -14,11 +14,65 @@ import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 class TransitionPboReadbackQueueTest {
+    @Test
+    fun glServiceBudgetStopsSecondCaptureAndExportsQueueCompetitionMetrics() {
+        val gl = FakePboGl().apply { wait = TransitionPboFenceWait.TIMEOUT }
+        val queue = TransitionPboReadbackQueue(gl = gl)
+        val clock = AtomicLong(0L)
+        val bridge = TransitionGlCaptureBridge(
+            "attempt-1",
+            System.nanoTime() + TimeUnit.SECONDS.toNanos(5),
+            "snapshot",
+            glServiceBudgetNs = 4_000_000L,
+            budgetClockNs = clock::get,
+        )
+        val firstRequest = request("budget-capture-1", 81L)
+        val secondRequest = request("budget-capture-2", 82L)
+        val firstDone = CountDownLatch(1)
+        val secondDone = CountDownLatch(1)
+        Thread({ runCatching { bridge.capture(firstRequest) }; firstDone.countDown() }, "CaptureBudgetWaiter1")
+            .apply { isDaemon = true; start() }
+        Thread({ runCatching { bridge.capture(secondRequest) }; secondDone.countDown() }, "CaptureBudgetWaiter2")
+            .apply { isDaemon = true; start() }
+        val pendingDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+        while (bridge.pendingCount < 2 && System.nanoTime() < pendingDeadline) Thread.yield()
+        assertEquals(2, bridge.pendingCount)
+
+        onGl {
+            bridge.serviceOne(
+                captureOnGlThread = { capture ->
+                    clock.addAndGet(5_000_000L)
+                    submit(queue, capture)
+                },
+                pollReadbacks = queue::poll,
+            )
+        }
+
+        val budget = bridge.frameBudgetMetricsJson()
+        assertEquals(1, budget.getInt("serviceFrameCount"))
+        assertEquals(1, budget.getInt("budgetLimitedFrameCount"))
+        assertEquals(1, budget.getInt("overBudgetFrameCount"))
+        assertEquals(1, budget.getInt("singleCaptureOverBudgetCount"))
+        assertEquals(1, budget.getInt("maxSubmissionsObservedPerFrame"))
+        val frame = budget.getJSONArray("frames").getJSONObject(0)
+        assertEquals("GL_SERVICE_CPU_BUDGET", frame.getString("stopReason"))
+        assertEquals(1, frame.getInt("captureAttempts"))
+        assertEquals(1, frame.getInt("pendingAfter"))
+        assertEquals(1, frame.getInt("pboInFlightAfter"))
+        assertFalse(budget.getBoolean("cpuTimingSubstitutedForGpu"))
+
+        bridge.cancel("TEST_COMPLETE")
+        assertTrue(firstDone.await(1, TimeUnit.SECONDS))
+        assertTrue(secondDone.await(1, TimeUnit.SECONDS))
+        onGl { queue.release() }
+    }
+
     @Test
     fun unsignaledFenceNeverMapsAndLaterCompletionPreservesPixelsAndIdentity() = onGl {
         val gl = FakePboGl().apply { wait = TransitionPboFenceWait.TIMEOUT }
@@ -48,7 +102,11 @@ class TransitionPboReadbackQueueTest {
         val eventNames = (0 until metrics.getJSONArray("runtimeEvents").length()).map {
             metrics.getJSONArray("runtimeEvents").getJSONObject(it).getString("event")
         }
-        assertEquals(listOf("CAPTURE_SUBMITTED", "FENCE_PENDING", "READBACK_COMPLETE"), eventNames)
+        assertEquals(listOf("CAPTURE_SUBMITTED", "FENCE_PENDING", "READBACK_COMPLETE", "PBO_MAP_COMPLETE"), eventNames)
+        val slot = metrics.getJSONArray("pboSlots").getJSONObject(0)
+        assertEquals(1, slot.getInt("submittedCount"))
+        assertEquals(1, slot.getInt("completedCount"))
+        assertFalse(slot.getBoolean("inFlight"))
     }
 
     @Test
@@ -119,6 +177,8 @@ class TransitionPboReadbackQueueTest {
             assertTrue(queue.submit(request, 1254, 1254, 1, GLES30.GL_RED, null, null))
         }
         assertEquals(2, queue.inFlightCount)
+        val inFlightSlots = queue.metricsJson().getJSONArray("pboSlots")
+        assertEquals(2, (0 until inFlightSlots.length()).count { inFlightSlots.getJSONObject(it).getBoolean("inFlight") })
         assertEquals(2, queue.poll().size)
         repeat(2) { index ->
             val request = request("capture-reuse-${index + 2}", (index + 2).toLong())

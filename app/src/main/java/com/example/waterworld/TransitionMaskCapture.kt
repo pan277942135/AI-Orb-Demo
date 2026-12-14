@@ -54,6 +54,8 @@ internal data class TransitionMaskCaptureRequest(
     val captureSequence: Long = 0L,
 ) {
     @Volatile var gpuCaptureMetadata: TransitionMaskGpuCaptureMetadata? = null
+    @Volatile var maskRenderStartNs: Long = 0L
+    @Volatile var maskRenderEndNs: Long = 0L
 
     enum class MaskType {
         SOURCE_ALPHA_MASK,
@@ -403,13 +405,13 @@ internal data class TransitionGlStateSnapshot(
 
 internal object WaterWorldGpuRendererClassifier {
     private val softwareMarkers = listOf("swiftshader", "llvmpipe", "softpipe", "software rasterizer", "software renderer")
-    private val hardwareMarkers = listOf("adreno", "mali", "powervr", "nvidia", "geforce", "amd", "radeon", "intel", "iris", "arc graphics")
+    private val hardwareMarkers = listOf("adreno", "mali", "maleoon", "powervr", "nvidia", "geforce", "amd", "radeon", "intel", "iris", "arc graphics")
 
     fun classify(glVendor: String, glRenderer: String, glVersion: String): String {
         val identity = "$glVendor $glRenderer".lowercase()
-        if (softwareMarkers.any(identity::contains)) return "SOFTWARE_GLES"
-        if (glVendor.isBlank() || glRenderer.isBlank() || glVersion.isBlank()) return "GPU_UNVERIFIED"
-        return if (hardwareMarkers.any(identity::contains)) "HARDWARE_GPU_VERIFIED" else "GPU_UNVERIFIED"
+        if (softwareMarkers.any(identity::contains)) return "SOFTWARE_GLES_DETECTED"
+        if (glVendor.isBlank() || glRenderer.isBlank() || glVersion.isBlank()) return "BACKEND_UNKNOWN"
+        return if (hardwareMarkers.any(identity::contains)) "HARDWARE_GLES_DETECTED" else "BACKEND_UNKNOWN"
     }
 }
 
@@ -488,7 +490,12 @@ internal class TransitionMaskCapture {
         GLES30.glColorMask(true, true, true, true)
         GLES30.glClearColor(0f, 0f, 0f, 0f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-        drawMask()
+        request.maskRenderStartNs = System.nanoTime()
+        try {
+            drawMask()
+        } finally {
+            request.maskRenderEndNs = System.nanoTime()
+        }
         val drawError = GLES30.glGetError()
         check(drawError == GLES30.GL_NO_ERROR) {
             "Mask capture GL error: 0x${drawError.toString(16)}"

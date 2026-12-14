@@ -44,6 +44,7 @@ internal class WaterWorldDiagnosticsDrawer(
     private val onTriggerRuntimeDiagnosticsExport: () -> Unit = {},
     private val onSetCoreQualityTierOverride: (MasterFidelityV32.QualityFit.Tier?) -> Unit = {},
     private val onSetResidentGroupVisible: (String, Boolean) -> Unit = { _, _ -> },
+    private val onSetResidentGeometryV2Enabled: (Boolean) -> Unit = {},
 ) {
     internal companion object {
         const val TAG_DIAGNOSTICS_TOGGLE = "water_world_diagnostics_toggle"
@@ -67,6 +68,7 @@ internal class WaterWorldDiagnosticsDrawer(
         const val TAG_CORE_ROTATION = "water_world_diag_core_rotation"
         const val TAG_CORE_QUALITY_PREFIX = "water_world_diag_core_quality_"
         const val TAG_RESIDENT_TOGGLE_PREFIX = "water_world_diag_resident_toggle_"
+        const val TAG_RESIDENT_GEOMETRY_V2 = "water_world_diag_resident_geometry_v2"
         const val TAG_SECTION_GPU = "water_world_diag_section_gpu"
         const val TAG_SECTION_EXPORT = "water_world_diag_section_export"
         const val TAG_OPTICAL_GLASS = "water_world_diag_optical_glass"
@@ -109,6 +111,7 @@ internal class WaterWorldDiagnosticsDrawer(
     private val opticalButtons = linkedMapOf<WaterWorldRenderGraph.DiagnosticMode, Button>()
     private val residentVisibility = linkedMapOf("G01" to true, "G02" to true, "A01" to true, "A02" to true, "C01" to true)
     private val residentToggleButtons = linkedMapOf<String, Button>()
+    private var residentGeometryV2Enabled = true
     private val coreQualityButtons = linkedMapOf<MasterFidelityV32.QualityFit.Tier?, Button>()
     private var selectedCoreQualityOverride: MasterFidelityV32.QualityFit.Tier? = null
     private lateinit var coreQualityStatusView: TextView
@@ -297,6 +300,21 @@ internal class WaterWorldDiagnosticsDrawer(
             ).apply { topMargin = dp(4) })
         }
         sectionA.addView(residentToggleContainer)
+        sectionA.addView(Button(context).apply {
+            tag = TAG_RESIDENT_GEOMETRY_V2
+            isAllCaps = false
+            text = "Resident geometry: V2 liquid sweep · 点击切换 V1/V2"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            setTextColor(Color.WHITE)
+            background = pillBackground(Color.parseColor("#BF0B4254"), Color.parseColor("#6638C5D8"), dp(12))
+            setOnClickListener {
+                residentGeometryV2Enabled = !residentGeometryV2Enabled
+                text = "Resident geometry: ${if (residentGeometryV2Enabled) "V2 liquid sweep" else "V1 ribbon"} · 点击切换"
+                onSetResidentGeometryV2Enabled(residentGeometryV2Enabled)
+            }
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = dp(4) })
 
         passPreviewCard = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL

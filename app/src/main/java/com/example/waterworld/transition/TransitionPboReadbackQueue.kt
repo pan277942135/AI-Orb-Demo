@@ -87,6 +87,7 @@ internal class TransitionPboReadbackQueue(
     }
 
     private data class Slot(
+        val slotId: Int,
         var pbo: Int = 0,
         var fence: Long = 0L,
         var request: TransitionMaskCaptureRequest? = null,
@@ -102,9 +103,12 @@ internal class TransitionPboReadbackQueue(
         var fenceSubmitNs: Long = 0L,
         var poisoned: Boolean = false,
         var fencePendingReported: Boolean = false,
+        var submittedCount: Int = 0,
+        var completedCount: Int = 0,
+        var failedCount: Int = 0,
     )
 
-    private val slots = Array(slotCount) { Slot() }
+    private val slots = Array(slotCount) { Slot(slotId = it) }
     private var completedCount = 0
     private var failedCount = 0
     private var maxInFlightObserved = 0
@@ -115,6 +119,7 @@ internal class TransitionPboReadbackQueue(
     private val runtimeEvents = ArrayDeque<JSONObject>(MAX_RUNTIME_EVENTS)
     private var totalFenceLatencyNs = 0L
     private var maxFenceLatencyNs = 0L
+    private var slotUnavailableCount = 0L
 
     init { require(slotCount in 1..MAX_IN_FLIGHT) }
 
@@ -136,7 +141,11 @@ internal class TransitionPboReadbackQueue(
         check(Thread.currentThread().name.contains("GL", ignoreCase = true) || EGLThreadGuard.isCurrentThread()) {
             "PBO_SUBMIT_MUST_RUN_ON_GL_THREAD"
         }
-        val slot = slots.firstOrNull { it.fence == 0L && !it.poisoned } ?: return false
+        val slot = slots.firstOrNull { it.fence == 0L && !it.poisoned } ?: run {
+            slotUnavailableCount++
+            return false
+        }
+        val submitStartedNs = System.nanoTime()
         val submitTrace = WaterWorldR1_4Diagnostics.begin(
             "A22_PBO_SUBMIT",
             JSONObject().put("captureId", request.captureId).put("width", width).put("height", height)
@@ -171,9 +180,25 @@ internal class TransitionPboReadbackQueue(
             slot.sourceSha256 = sourceSha256
             slot.sourceTextureSha256 = sourceTextureSha256
             slot.byteCount = byteCount
-            slot.fenceSubmitNs = System.nanoTime()
+            slot.submittedCount++
             gl.flush()
-            recordEvent("CAPTURE_SUBMITTED", checkNotNull(slot.identity), slot.fenceSubmitNs)
+            slot.fenceSubmitNs = System.nanoTime()
+            val submitDurationNs = (System.nanoTime() - submitStartedNs).coerceAtLeast(0L)
+            if (request.maskRenderStartNs > 0L && request.maskRenderEndNs >= request.maskRenderStartNs) {
+                recordEvent("MASK_RENDER_COMPLETE", checkNotNull(slot.identity), request.maskRenderEndNs, mapOf(
+                    "startNs" to request.maskRenderStartNs,
+                    "durationNs" to (request.maskRenderEndNs - request.maskRenderStartNs).coerceAtLeast(0L),
+                    "pboSlotId" to slot.slotId,
+                ))
+            }
+            recordEvent("CAPTURE_SUBMITTED", checkNotNull(slot.identity), slot.fenceSubmitNs, mapOf(
+                "pboSlotId" to slot.slotId,
+                "pboBufferId" to slot.pbo,
+                "byteCount" to byteCount,
+                "width" to width,
+                "height" to height,
+                "pboSubmitDurationNs" to submitDurationNs,
+            ))
             allocatedBytes = slots.sumOf { it.capacityBytes.toLong() }
             maxInFlightObserved = maxOf(maxInFlightObserved, inFlightCount)
             WaterWorldR1_4Diagnostics.end(submitTrace, details = JSONObject().put("fenceCreated", true))
@@ -214,7 +239,7 @@ internal class TransitionPboReadbackQueue(
             totalFenceWaitNs += (System.nanoTime() - fenceWaitStartedNs).coerceAtLeast(0L)
             if (wait == TransitionPboFenceWait.TIMEOUT) {
                 if (!slot.fencePendingReported) {
-                    recordEvent("FENCE_PENDING", checkNotNull(slot.identity), System.nanoTime())
+                    recordEvent("FENCE_PENDING", checkNotNull(slot.identity), System.nanoTime(), mapOf("pboSlotId" to slot.slotId))
                     slot.fencePendingReported = true
                 }
                 continue
@@ -230,11 +255,12 @@ internal class TransitionPboReadbackQueue(
                 fenceLatencySamplesNs.addLast(latencyNs)
                 totalFenceLatencyNs += latencyNs
                 maxFenceLatencyNs = maxOf(maxFenceLatencyNs, latencyNs)
-                recordEvent("READBACK_COMPLETE", checkNotNull(slot.identity), System.nanoTime(), mapOf("fenceLatencyNs" to latencyNs))
+                recordEvent("READBACK_COMPLETE", checkNotNull(slot.identity), System.nanoTime(), mapOf("fenceLatencyNs" to latencyNs, "pboSlotId" to slot.slotId))
             }
             if (wait == TransitionPboFenceWait.FAILED) {
                 failedCount++
-                recordEvent("CAPTURE_FAILED", checkNotNull(slot.identity), System.nanoTime(), mapOf("failure" to "FENCE_WAIT"))
+                slot.failedCount++
+                recordEvent("CAPTURE_FAILED", checkNotNull(slot.identity), System.nanoTime(), mapOf("failure" to "FENCE_WAIT", "pboSlotId" to slot.slotId))
                 completed += Completion(checkNotNull(slot.identity), Result.failure(IllegalStateException("GPU_READBACK_FAILED:FENCE_WAIT:${request.captureId}")))
                 slot.poisoned = true
                 clearSlot(slot, deleteSync = true)
@@ -293,7 +319,15 @@ internal class TransitionPboReadbackQueue(
                     captureIdentity = checkNotNull(slot.identity),
                 )
                 completedCount++
+                slot.completedCount++
                 completed += Completion(checkNotNull(slot.identity), Result.success(result))
+                recordEvent("PBO_MAP_COMPLETE", checkNotNull(slot.identity), System.nanoTime(), mapOf(
+                    "pboSlotId" to slot.slotId,
+                    "pboBufferId" to slot.pbo,
+                    "byteCount" to slot.byteCount,
+                    "mapAndCopyCpuDurationNs" to (System.nanoTime() - copyStartedNs).coerceAtLeast(0L),
+                    "status" to "READBACK_COMPLETE",
+                ))
                 WaterWorldR1_4Diagnostics.end(
                     readbackTrace,
                     details = JSONObject().put("readbackMode", "PBO_FENCE")
@@ -311,7 +345,15 @@ internal class TransitionPboReadbackQueue(
                         .put("failure", error.message ?: error.javaClass.simpleName),
                 )
                 failedCount++
-                recordEvent("CAPTURE_FAILED", checkNotNull(slot.identity), System.nanoTime(), mapOf("failure" to (error.message ?: error.javaClass.simpleName)))
+                slot.failedCount++
+                recordEvent("PBO_MAP_FAILED", checkNotNull(slot.identity), System.nanoTime(), mapOf(
+                    "pboSlotId" to slot.slotId,
+                    "pboBufferId" to slot.pbo,
+                    "byteCount" to slot.byteCount,
+                    "mapAndCopyCpuDurationNs" to (System.nanoTime() - copyStartedNs).coerceAtLeast(0L),
+                    "failure" to (error.message ?: error.javaClass.simpleName),
+                ))
+                recordEvent("CAPTURE_FAILED", checkNotNull(slot.identity), System.nanoTime(), mapOf("failure" to (error.message ?: error.javaClass.simpleName), "pboSlotId" to slot.slotId))
                 completed += Completion(checkNotNull(slot.identity), Result.failure(error))
             } finally {
                 if (mappedBuffer != null) {
@@ -395,6 +437,22 @@ internal class TransitionPboReadbackQueue(
         .put("fenceLatencyP50Ns", percentile(0.50) ?: org.json.JSONObject.NULL)
         .put("fenceLatencyP95Ns", percentile(0.95) ?: org.json.JSONObject.NULL)
         .put("fenceLatencyMaxNs", if (sorted.isEmpty()) org.json.JSONObject.NULL else maxFenceLatencyNs)
+            .put("slotUnavailableCount", slotUnavailableCount)
+            .put("pboSlots", org.json.JSONArray().also { slotRows ->
+                slots.forEach { slot ->
+                    slotRows.put(org.json.JSONObject()
+                        .put("slotId", slot.slotId)
+                        .put("bufferId", if (slot.pbo > 0) slot.pbo else org.json.JSONObject.NULL)
+                        .put("capacityBytes", slot.capacityBytes)
+                        .put("inFlight", slot.fence != 0L)
+                        .put("captureId", slot.identity?.captureId ?: org.json.JSONObject.NULL)
+                        .put("fence", if (slot.fence != 0L) slot.fence else org.json.JSONObject.NULL)
+                        .put("submittedCount", slot.submittedCount)
+                        .put("completedCount", slot.completedCount)
+                        .put("failedCount", slot.failedCount)
+                        .put("poisoned", slot.poisoned))
+                }
+            })
         .put("runtimeEvents", org.json.JSONArray().also { events -> runtimeEvents.forEach(events::put) })
     }
 

@@ -74,7 +74,8 @@ class Tab3VisualDiagnosticsContractTest {
 
         assertTrue(WaterWorldShaders.RESIDENT_RIBBON_FRAGMENT.contains("vec4(rgb * alpha, alpha)"))
         assertTrue(WaterWorldShaders.MESH_VERTEX.contains("tailAmp * 0.15 * bodyMask"))
-        assertTrue(WaterWorldShaders.MESH_VERTEX.contains("smoothstep(0.82, 0.96, aUv.x)"))
+        assertTrue(WaterWorldShaders.MESH_VERTEX.contains("float headAnchor = smoothstep(uFishRigWeights.x"))
+        assertTrue(WaterWorldShaders.MESH_VERTEX.contains("float tailFinZone = smoothstep(1.0 - uFishRigWeights.w"))
         assertTrue(WaterWorldShaders.TRANSPARENT_FRAGMENT.contains("plantWaterNormal"))
         assertTrue(WaterWorldShaders.TRANSPARENT_FRAGMENT.contains("plantCaustics"))
 

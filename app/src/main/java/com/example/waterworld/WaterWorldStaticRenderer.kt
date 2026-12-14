@@ -8,6 +8,7 @@ import android.opengl.GLES30
 import android.os.Debug
 import com.example.orb.scene.OrbFluidVolumeRenderer
 import com.example.orb.gl.ShaderProgramReadinessAdmission
+import com.example.orb.gl.CoreFluidShaders
 import com.example.orb.v3.CoreVolumeLifecycleState
 import com.example.orb.v3.MasterFidelityV32
 import com.example.waterworld.transition.OrbGlyphTransitionController
@@ -113,6 +114,7 @@ internal class WaterWorldStaticRenderer(
     private data class DrawItem(
         val binding: Binding,
         val mesh: WaterWorldMesh,
+        val residentLiquidMeshV2: WaterWorldMesh?,
         val texture: Int,
         val sourceSha256: String,
         val residentGroupKey: String?,
@@ -169,6 +171,10 @@ internal class WaterWorldStaticRenderer(
     private val renderGraph = WaterWorldRenderGraph()
     private val drawsByPass = LinkedHashMap<WaterWorldRenderGraph.PassId, MutableList<DrawItem>>()
     private val allDraws = mutableListOf<DrawItem>()
+    private var cachedResidentGeometryMetrics: JSONObject? = null
+    private var cachedFishGeometryMetrics: JSONObject? = null
+    private var cachedDerivedAssetManifest: JSONObject? = null
+    private var cachedSourceFingerprints: JSONObject? = null
     private val scratchModel = FloatArray(16)
     private val scratchBeamBuf = FloatArray(18)
     private var textureCache: WaterWorldTextureCache? = null
@@ -188,8 +194,12 @@ internal class WaterWorldStaticRenderer(
     private var coreQualityTier: MasterFidelityV32.QualityFit.Tier = MasterFidelityV32.QualityFit.Tier.BALANCED
     private var detectedCoreQualityTier: MasterFidelityV32.QualityFit.Tier = MasterFidelityV32.QualityFit.Tier.BALANCED
     private var coreQualityTierOverride: MasterFidelityV32.QualityFit.Tier? = null
+    private var coreQualitySelectionReason: String = "AWAITING_GL_CONTEXT"
+    private var detectedGpuBackendClassification: String = "BACKEND_UNKNOWN"
     private var coreRaymarchSteps: Int = MasterFidelityV32.QualityFit().raymarchStepsBalanced
     private val residentVisibilityOverrides = mutableMapOf<String, Boolean>()
+    @Volatile private var residentGeometryV2Enabled = true
+    private var gpuTimerQueryRing: WaterWorldGpuTimerQueryRing? = null
     private val orbGlyphTransitionRenderer = OrbGlyphTransitionRenderer()
     private val transitionMaskCapture = TransitionMaskCapture()
     private val transitionPboReadbackQueue = TransitionPboReadbackQueue()
@@ -208,6 +218,9 @@ internal class WaterWorldStaticRenderer(
     private var stagedParticleSourceContract: Pair<String, String>? = null
     private var coreVolumeUploadTrace: WaterWorldR1_4Diagnostics.Span? = null
     @Volatile private var lastCoreInspection: OrbFluidVolumeRenderer.CoreGpuInspection? = null
+    @Volatile private var actualCoreUniformSteps: Int? = null
+    @Volatile private var actualCoreUniformBindingStatus: String = "NOT_SAMPLED"
+    private var actualCoreUniformProgramId: Int = 0
     @Volatile private var lastPresentViewport: PresentViewport? = null
     @Volatile private var presentedFrameId: Long = 0L
     @Volatile private var glErrorCount: Int = 0
@@ -322,6 +335,21 @@ internal class WaterWorldStaticRenderer(
         listener: ((OrbGlyphTransitionRenderer.TransitionStatusSnapshot) -> Unit)?
     ) {
         orbGlyphTransitionRenderer.setOnStateChangedListener(listener)
+    }
+
+    internal fun setOrbGlyphT0RuntimeEventListener(listener: ((String, Long, JSONObject) -> Unit)?) {
+        orbGlyphTransitionRenderer.setOnT0RuntimeEventListener(listener)
+    }
+
+    internal fun confirmOrbGlyphT0SurfaceProof(
+        candidateFrameId: Long,
+        width: Int,
+        height: Int,
+        pngSha256: String,
+    ): Boolean = orbGlyphTransitionRenderer.confirmT0SurfaceProof(candidateFrameId, width, height, pngSha256)
+
+    internal fun recordOrbGlyphT0SurfaceProofFailure(candidateFrameId: Long, result: String) {
+        orbGlyphTransitionRenderer.recordT0SurfaceProofFailure(candidateFrameId, result)
     }
 
     internal fun setOrbGlyphEvidenceFinalizedListener(listener: ((String, File, String, String?) -> Unit)?) {
@@ -1042,7 +1070,7 @@ internal class WaterWorldStaticRenderer(
                 pboReadbackQueue = if (deferEvidenceProcessing) transitionPboReadbackQueue else null,
                 glStateSnapshot = checkNotNull(glStateSnapshot),
             ) {
-                when {
+                withGpuTiming("TRANSITION_MASK_DRAW") { when {
                     isCoreVolume && isCoreVolumeSlice -> drawCoreDensitySlice(request)
                     isCoreVolume -> drawCoreDensityMask(request, pool)
                     request.maskType == TransitionMaskCaptureRequest.MaskType.CONTRIBUTION_MASK ->
@@ -1052,7 +1080,7 @@ internal class WaterWorldStaticRenderer(
                         drawScreenSpaceCoverageMask(request.objectId, s, opt)
                     item?.binding?.materialName == "resident" -> drawResidentCoverageMask(item, s, opt)
                     else -> drawMeshCoverageMask(request, checkNotNull(item), s, opt, pool)
-                }
+                } }
             }
         } finally {
             targetKey?.let(pool::markIdle)
@@ -1146,6 +1174,8 @@ internal class WaterWorldStaticRenderer(
         transitionPrewarmStartup = null
         transitionPboReadbackQueue.abandonContext()
         orbGlyphTransitionRenderer.handleContextLost()
+        gpuTimerQueryRing?.contextLost()
+        gpuTimerQueryRing = null
         glContextGeneration = NEXT_GL_CONTEXT_GENERATION.incrementAndGet()
         WaterWorldR1_4Diagnostics.setGlContextGeneration(glContextGeneration)
         coreVolumeRenderer?.handleContextLost(glContextGeneration)
@@ -1155,6 +1185,13 @@ internal class WaterWorldStaticRenderer(
         val fidelity = checkNotNull(coreFidelity) { "CORE_FIDELITY_CONFIG_NOT_LOADED_FOR_PRODUCTION_DRAW" }
         coreQualityTierOverride = tier
         coreQualityTier = tier ?: detectedCoreQualityTier
+        coreQualitySelectionReason = if (tier == null) {
+            when (detectedGpuBackendClassification) {
+                "HARDWARE_GLES_DETECTED" -> "AUTO_HARDWARE_GLES_HIGH"
+                "SOFTWARE_GLES_DETECTED" -> "AUTO_SOFTWARE_GLES_SAFE_BALANCED"
+                else -> "AUTO_BACKEND_UNKNOWN_SAFE_BALANCED"
+            }
+        } else "QA_OVERRIDE:${tier.name}"
         coreRaymarchSteps = fidelity.quality.raymarchStepsFor(coreQualityTier)
         WaterWorldR1_4Diagnostics.event(
             "CORE_QUALITY_AB_OVERRIDE",
@@ -1175,6 +1212,18 @@ internal class WaterWorldStaticRenderer(
         )
     }
 
+    internal fun setResidentGeometryV2Enabled(enabled: Boolean) {
+        residentGeometryV2Enabled = enabled
+        cachedResidentGeometryMetrics = null
+        WaterWorldR1_4Diagnostics.event(
+            "RESIDENT_GEOMETRY_AB_TOGGLE",
+            details = JSONObject().put("enabled", enabled).put("mode", if (enabled) "LIQUID_SWEEP_V2" else "LEGACY_RIBBON_V1"),
+        )
+    }
+
+    private fun residentMesh(item: DrawItem): WaterWorldMesh =
+        if (residentGeometryV2Enabled) item.residentLiquidMeshV2 ?: item.mesh else item.mesh
+
     fun initialize(bindings: List<Binding>) {
         val loaded = WaterWorldSceneBindings.loadScene(root)
         initialize(loaded.copy(bindings = bindings))
@@ -1184,6 +1233,7 @@ internal class WaterWorldStaticRenderer(
         check(shaders == null) { "Renderer already initialized" }
         sceneGeneration++
         glContextGeneration = NEXT_GL_CONTEXT_GENERATION.incrementAndGet()
+        gpuTimerQueryRing = WaterWorldGpuTimerQueryRing.createIfSupported()
         WaterWorldR1_4Diagnostics.setSceneGeneration(sceneGeneration)
         WaterWorldR1_4Diagnostics.setGlContextGeneration(glContextGeneration)
         val bindings = scene.bindings
@@ -1204,12 +1254,19 @@ internal class WaterWorldStaticRenderer(
             val glRenderer = GLES30.glGetString(GLES30.GL_RENDERER).orEmpty()
             val glVersion = GLES30.glGetString(GLES30.GL_VERSION).orEmpty()
             val gpuClass = WaterWorldGpuRendererClassifier.classify(glVendor, glRenderer, glVersion)
-            detectedCoreQualityTier = if (gpuClass == "HARDWARE_GPU_VERIFIED") {
+            detectedGpuBackendClassification = gpuClass
+            detectedCoreQualityTier = if (gpuClass == "HARDWARE_GLES_DETECTED") {
                 MasterFidelityV32.QualityFit.Tier.HIGH
             } else {
                 MasterFidelityV32.QualityFit.Tier.BALANCED
             }
             coreQualityTier = coreQualityTierOverride ?: detectedCoreQualityTier
+            coreQualitySelectionReason = when {
+                coreQualityTierOverride != null -> "QA_OVERRIDE:${coreQualityTierOverride!!.name}"
+                gpuClass == "HARDWARE_GLES_DETECTED" -> "AUTO_HARDWARE_GLES_HIGH"
+                gpuClass == "SOFTWARE_GLES_DETECTED" -> "AUTO_SOFTWARE_GLES_SAFE_BALANCED"
+                else -> "AUTO_BACKEND_UNKNOWN_SAFE_BALANCED"
+            }
             coreRaymarchSteps = fidelity?.quality?.raymarchStepsFor(coreQualityTier)
                 ?: MasterFidelityV32.QualityFit().raymarchStepsBalanced
             if (fidelity != null) {
@@ -1287,6 +1344,9 @@ internal class WaterWorldStaticRenderer(
                     subdividePlantGrid = isPlantMesh,
                     computeRibbonHalfWidths = isResidentMesh,
                 )
+                val residentV2Mesh = if (isResidentMesh) {
+                    WaterWorldMesh(json = stagedMesh.json, residentLiquidGeometryV2 = true)
+                } else null
                 val residentKey = resolveResidentGroupKey(binding.objectId)
                 val residentSegMap = if (isResidentMesh) {
                     WaterWorldResidentContractV1.mappingForSegment(binding.objectId)
@@ -1295,7 +1355,7 @@ internal class WaterWorldStaticRenderer(
                 }
                 val plantId = resolvePlantElementId(binding.objectId, isPlantMesh)
                 val rockId = resolveRockElementId(binding.objectId, binding.materialName == "rock")
-                val item = DrawItem(binding, mesh, texture, stagedMesh.sha256, residentKey, residentSegMap, plantId, rockId)
+                val item = DrawItem(binding, mesh, residentV2Mesh, texture, stagedMesh.sha256, residentKey, residentSegMap, plantId, rockId)
                 allDraws += item
                 drawsByPass.getValue(binding.passId) += item
             }
@@ -1394,6 +1454,7 @@ internal class WaterWorldStaticRenderer(
         outputTarget: WaterWorldRenderTarget? = null,
     ): JSONObject {
         val frameClockNs = System.nanoTime()
+        gpuTimerQueryRing?.poll()
         val transitionFrameParams = orbGlyphTransitionRenderer.frameParamsForSceneDraw(frameClockNs)
         val cpuStartNs = frameClockNs
         val s = checkNotNull(shaders) { "Renderer not initialized" }
@@ -1437,6 +1498,9 @@ internal class WaterWorldStaticRenderer(
             } else candidateDraws
             var drawCount = 0
 
+            val stageTimerPass = gpuTimerPassName(stage.passId)
+            if (stageTimerPass != null) gpuTimerQueryRing?.begin(stageTimerPass)
+            try {
             when (stage.passId) {
                 WaterWorldRenderGraph.PassId.BACKGROUND -> {
                     pool.scene.bind()
@@ -1477,8 +1541,9 @@ internal class WaterWorldStaticRenderer(
 
                 WaterWorldRenderGraph.PassId.RESIDENT_BACK,
                 WaterWorldRenderGraph.PassId.RESIDENT_FRONT -> {
-                    val residentPassGlState = ResidentPassGlState.capture()
+                    val residentPassGlState = TransitionGlStateSnapshot.capture(additionalTextureUnits = setOf(3))
                     try {
+                        pool.copyColor(pool.scene, pool.snapshot, "resident_refraction_${stage.passId.wireId}")
                         pool.scene.bind()
                         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
                         GLES30.glDepthFunc(GLES30.GL_LEQUAL)
@@ -1491,6 +1556,10 @@ internal class WaterWorldStaticRenderer(
                         GLES30.glBlendEquationSeparate(GLES30.GL_FUNC_ADD, GLES30.GL_FUNC_ADD)
                         s.residentRibbon.use()
                         GLES30.glUniform2f(s.residentRibbon.uniform("uCanvas"), canvasW, canvasH)
+                        GLES30.glUniform1i(s.residentRibbon.uniform("uResidentGeometryMode"), if (residentGeometryV2Enabled) 2 else 0)
+                        GLES30.glUniform1i(s.residentRibbon.uniform("uSceneColor"), 3)
+                        GLES30.glUniform1f(s.residentRibbon.uniform("uRefractionStrength"), 0.0065f)
+                        bindTex(3, pool.snapshot.texture)
                         GLES30.glUniform3f(
                             s.residentRibbon.uniform("uCoreCenterPx"),
                             opt.sphereCenterPx[0],
@@ -1548,7 +1617,7 @@ internal class WaterWorldStaticRenderer(
                             GLES30.glUniform3fv(s.residentRibbon.uniform("uCoreColor"), 1, item.binding.coreColor, 0)
                             GLES30.glUniform1f(s.residentRibbon.uniform("uEmission"), item.binding.emission)
                             GLES30.glUniform1f(s.residentRibbon.uniform("uRibbonStyle"), item.binding.ribbonStyle)
-                            item.mesh.draw()
+                            residentMesh(item).draw()
                             }
                             drawCount++
                         }
@@ -1574,7 +1643,9 @@ internal class WaterWorldStaticRenderer(
                     pool.copyColor(pool.scene, pool.snapshot, "pass04_pre_water")
                     val waterbedTex = stageDraws.firstOrNull()?.texture ?: whiteTexture
                     orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "water", fullscreenVao, transitionFrameParams) {
-                        renderWaterPass(s, opt, snapshot, pool.snapshot, waterbedTex, pool.scene, diagnosticOnly = false)
+                        withGpuTiming("WATER") {
+                            renderWaterPass(s, opt, snapshot, pool.snapshot, waterbedTex, pool.scene, diagnosticOnly = false)
+                        }
                     }
                     drawCount = 1
                     opticalNodesExecuted += WaterWorldRenderGraph.OpticalNodeId.WATER_NORMAL_DISTORTION.wireId
@@ -1593,6 +1664,7 @@ internal class WaterWorldStaticRenderer(
                             val orbMotion = WaterWorldCoreMotionAdapter.toAIOrbMotionSnapshot(snapshot)
                             orbGlyphTransitionRenderer.drawSceneObject(pool.scene, "water", fullscreenVao, transitionFrameParams) {
                                 pool.scene.bind()
+                                withGpuTiming("CORE_VOLUME") {
                                 lastCoreInspection = coreVol.drawVolumeOnly(
                                     modelMatrix = coreCam.modelMatrix,
                                     invModelMatrix = coreCam.invModelMatrix,
@@ -1609,6 +1681,8 @@ internal class WaterWorldStaticRenderer(
                                     fidelity = checkNotNull(coreFidelity) { "CORE_FIDELITY_CONFIG_NOT_LOADED_FOR_PRODUCTION_DRAW" },
                                     raymarchSteps = coreRaymarchSteps,
                                 )
+                                }
+                                recordCoreUniformReadback(checkNotNull(lastCoreInspection))
                             }
                             drawCount += 1
 
@@ -1617,6 +1691,7 @@ internal class WaterWorldStaticRenderer(
                                 pool.diagnostic.bind()
                                 GLES30.glClearColor(0.008f, 0.036f, 0.058f, 1f)
                                 GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+                                withGpuTiming("CORE_VOLUME_DIAGNOSTIC") {
                                 lastCoreInspection = coreVol.drawVolumeOnly(
                                     modelMatrix = coreCam.modelMatrix,
                                     invModelMatrix = coreCam.invModelMatrix,
@@ -1633,12 +1708,16 @@ internal class WaterWorldStaticRenderer(
                                     fidelity = checkNotNull(coreFidelity) { "CORE_FIDELITY_CONFIG_NOT_LOADED_FOR_PRODUCTION_DRAW" },
                                     raymarchSteps = coreRaymarchSteps,
                                 )
+                                }
+                                recordCoreUniformReadback(checkNotNull(lastCoreInspection))
                             }
                         }
                     }
 
                     if (capturePassDir != null || mode == WaterWorldRenderGraph.DiagnosticMode.OPTICAL_WATER_DISTORTION) {
-                        renderWaterPass(s, opt, snapshot, pool.snapshot, waterbedTex, pool.diagnostic, diagnosticOnly = true)
+                        withGpuTiming("WATER_DIAGNOSTIC") {
+                            renderWaterPass(s, opt, snapshot, pool.snapshot, waterbedTex, pool.diagnostic, diagnosticOnly = true)
+                        }
                         if (capturePassDir != null) {
                             opticalPngShas.put(
                                 "water_normal_distortion",
@@ -1760,6 +1839,9 @@ internal class WaterWorldStaticRenderer(
                 }
             }
 
+            } finally {
+                if (stageTimerPass != null) gpuTimerQueryRing?.end()
+            }
             checkError(stage.passId.wireId)
             val stageMs = (System.nanoTime() - stageStartNs) / 1_000_000.0
             passRecords += WaterWorldRenderGraph.PassExecutionRecord(
@@ -1839,6 +1921,7 @@ internal class WaterWorldStaticRenderer(
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
 
         val totalCpuMs = (System.nanoTime() - cpuStartNs) / 1_000_000.0
+        gpuTimerQueryRing?.poll()
         val executedPassesArr = JSONArray()
         val passRecordsArr = JSONArray()
         passRecords.forEach {
@@ -1851,9 +1934,9 @@ internal class WaterWorldStaticRenderer(
         val glslVersion = GLES30.glGetString(GLES30.GL_SHADING_LANGUAGE_VERSION).orEmpty()
         val gpuStatus = WaterWorldGpuRendererClassifier.classify(glVendor, glRenderer, glVersion)
         val rendererClass = when (gpuStatus) {
-            "SOFTWARE_GLES" -> "ANDROID_EMULATOR_SOFTWARE_GLES"
-            "HARDWARE_GPU_VERIFIED" -> "ANDROID_HARDWARE_GPU"
-            else -> "GPU_UNVERIFIED"
+            "SOFTWARE_GLES_DETECTED" -> "ANDROID_SOFTWARE_GLES_DETECTED"
+            "HARDWARE_GLES_DETECTED" -> "ANDROID_HARDWARE_GLES_DETECTED"
+            else -> "BACKEND_UNKNOWN"
         }
 
         val fboMemBytes = pool.estimatedGpuMemoryBytes()
@@ -1861,8 +1944,8 @@ internal class WaterWorldStaticRenderer(
         val texMemBytes = loader.uploadedTextureBytes + coreTexMemBytes
         val totalMemBytes = fboMemBytes + texMemBytes
         val mbDiv = 1024.0 * 1024.0
-        val extensions = GLES30.glGetString(GLES30.GL_EXTENSIONS).orEmpty()
-        val hasGpuTimerExt = extensions.contains("GL_EXT_disjoint_timer_query")
+        val gpuTimerMetrics = gpuTimerQueryRing?.metricsJson()
+            ?: JSONObject().put("status", "GPU_TIMER_UNAVAILABLE").put("cpuTimingSubstituted", false)
         val runtimeMem = Runtime.getRuntime()
         val javaHeapUsedMb = (runtimeMem.totalMemory() - runtimeMem.freeMemory()) / mbDiv
         val nativeHeapMb = Debug.getNativeHeapAllocatedSize() / mbDiv
@@ -1900,11 +1983,38 @@ internal class WaterWorldStaticRenderer(
             .put("presentedFrameId", presentedFrameId)
             .put("presentViewport", lastPresentViewport?.toJson() ?: JSONObject.NULL)
             .put("cpuFrameTimeMs", totalCpuMs)
-            .put("gpuFrameTimeMs", if (hasGpuTimerExt) "TIMER_QUERY_AVAILABLE_NOT_SAMPLED" else "GPU_TIMER_UNAVAILABLE")
-            .put("gpuTimerStatus", if (hasGpuTimerExt) "EXT_DISJOINT_TIMER_QUERY_SUPPORTED" else "GPU_TIMER_UNAVAILABLE")
+            .put("gpuFrameTimeMs", JSONObject.NULL)
+            .put("gpuFrameTimeStatus", "NOT_AVAILABLE_NO_AGGREGATE_QUERY")
+            .put("gpuTimerStatus", gpuTimerMetrics.optString("status", "GPU_TIMER_UNAVAILABLE"))
+            .put("gpuTimerMetrics", gpuTimerMetrics)
+            .put("gpuBackendIdentity", JSONObject()
+                .put("classification", gpuStatus)
+                .put("vendor", glVendor)
+                .put("renderer", glRenderer)
+                .put("version", glVersion)
+                .put("maleoonDetected", "$glVendor $glRenderer".contains("maleoon", ignoreCase = true))
+                .put("source", "EGL_CONTEXT_GL_VENDOR_RENDERER_VERSION"))
+            .put("residentGeometryMetrics", residentGeometryMetrics())
+            .put("fishGeometryMetrics", fishGeometryMetrics())
+            .put("derivedAssetManifest", derivedAssetManifest())
+            .put("sourceFingerprints", sourceFingerprints())
+            .put("actualCoreUniforms", JSONObject()
+                .put("uRaymarchStepsRequested", coreRaymarchSteps)
+                .put("uRaymarchStepsReadback", actualCoreUniformSteps ?: JSONObject.NULL)
+                .put("bindingStatus", actualCoreUniformBindingStatus)
+                .put("programId", actualCoreUniformProgramId)
+                .put("qualityTier", coreQualityTier.name)
+                .put("override", coreQualityTierOverride?.name ?: "AUTO")
+                .put("qualitySelectionReason", coreQualitySelectionReason)
+                .put("gpuBackendClassification", gpuStatus)
+                .put("volumeSlices", WaterWorldMotionContract.CORE_VOLUME_SLICE_COUNT)
+                .put("uCoreRotationMat3", JSONArray(snapshot.coreState.rotationMat3.toList())))
             .put("rendererClass", rendererClass)
-            .put("hardwareGpuVerified", gpuStatus == "HARDWARE_GPU_VERIFIED")
-            .put("hardwareGpuVerificationStatus", gpuStatus)
+            .put("hardwareGpuVerified", false)
+            .put("gpuBackendClassification", gpuStatus)
+            .put("hardwareGpuVerificationStatus", "NOT_VERIFIED_BY_RENDERER")
+            .put("devicePerformanceVerificationStatus", "USER_DEVICE_QA_PENDING")
+            .put("deviceVisualVerificationStatus", "USER_DEVICE_QA_PENDING")
             .put("gpuRendererClass", gpuStatus)
             .put("drawCount", allDraws.size + if (lastCoreInspection != null) 1 else 0)
             .put("passCount", passRecords.size)
@@ -1947,7 +2057,7 @@ internal class WaterWorldStaticRenderer(
                 .put("residentBlendFunction", "GL_ONE,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA")
                 .put("residentOrbitSpeedRadPerSecMax", snapshot.residentStates.values.maxOfOrNull { kotlin.math.abs(it.orbitalAngularVelocityRadPerSec) } ?: 0f)
                 .put("fishTailAmplitudeMaxPx", snapshot.fishStates.values.maxOfOrNull { it.tailAmpPx } ?: 0f)
-                .put("fishBodyWaveAmplitudeRatio", 0.15)
+                .put("fishBodyWaveAmplitudeRatio", 0.22)
                 .put("plantSwayAmplitudeMaxPx", snapshot.plantStates.values.maxOfOrNull { it.swayAmpPx } ?: 0f))
             .put("residentVisibilityByGroup", JSONObject().also { states ->
                 RESIDENT_GROUP_KEYS.forEach { group -> states.put(group, residentVisibilityOverrides[group] != false) }
@@ -2013,6 +2123,7 @@ internal class WaterWorldStaticRenderer(
         GLES30.glUniform2f(program.uniform("uCanvas"), 1254f, 1254f)
         GLES30.glUniformMatrix4fv(program.uniform("uModel"), 1, false, binding.model, 0)
         GLES30.glUniform1i(program.uniform("uDeformMode"), 0)
+        GLES30.glUniform1i(program.uniform("uResidentGeometryMode"), if (residentGeometryV2Enabled) 2 else 0)
         GLES30.glUniform4f(program.uniform("uDeformParams"), 0f, 0f, 0f, 0f)
         GLES30.glUniform4f(
             program.uniform("uSegmentArcRange"),
@@ -2038,7 +2149,7 @@ internal class WaterWorldStaticRenderer(
         GLES30.glUniform1i(program.uniform("uResidentOrbitEnabled"), 0)
         GLES30.glUniform4fv(program.uniform("uTint"), 1, binding.tint, 0)
         GLES30.glUniform1f(program.uniform("uRibbonStyle"), binding.ribbonStyle)
-        item.mesh.draw()
+        residentMesh(item).draw()
     }
 
     private fun drawScreenSpaceCoverageMask(
@@ -2213,6 +2324,13 @@ internal class WaterWorldStaticRenderer(
 
         GLES30.glUniform1i(s.transparent.uniform("uDeformMode"), deformMode)
         GLES30.glUniform4f(s.transparent.uniform("uDeformParams"), p0, p1, p2, p3)
+        GLES30.glUniform4f(
+            s.transparent.uniform("uFishRigWeights"),
+            WaterWorldFishMotionRigV2.HEAD_ANCHOR_START_U,
+            WaterWorldFishMotionRigV2.TAIL_PEDUNCLE_CENTER_T,
+            WaterWorldFishMotionRigV2.PECTORAL_FIN_CENTER_U,
+            WaterWorldFishMotionRigV2.TAIL_FIN_EXTENT_T,
+        )
         GLES30.glUniformMatrix4fv(s.transparent.uniform("uModel"), 1, false, modelToUse, 0)
         GLES30.glUniform4fv(s.transparent.uniform("uTint"), 1, b.tint, 0)
         GLES30.glUniform3fv(s.transparent.uniform("uKeyColor"), 1, b.lightColor, 0)
@@ -2522,6 +2640,199 @@ internal class WaterWorldStaticRenderer(
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texId)
     }
 
+    private fun recordCoreUniformReadback(inspection: OrbFluidVolumeRenderer.CoreGpuInspection) {
+        if (actualCoreUniformProgramId == inspection.programId &&
+            actualCoreUniformSteps == coreRaymarchSteps &&
+            actualCoreUniformBindingStatus == "VERIFIED_READBACK"
+        ) return
+        val value = IntArray(1)
+        runCatching {
+            GLES30.glGetUniformiv(inspection.programId, inspection.raymarchStepsUniformLocation, value, 0)
+            val error = GLES30.glGetError()
+            check(error == GLES30.GL_NO_ERROR) { "CORE_UNIFORM_READBACK_GL_ERROR_0x${error.toString(16)}" }
+            actualCoreUniformProgramId = inspection.programId
+            actualCoreUniformSteps = value[0]
+            actualCoreUniformBindingStatus = if (value[0] == coreRaymarchSteps) "VERIFIED_READBACK" else "UNIFORM_READBACK_MISMATCH"
+        }.onFailure { failure ->
+            actualCoreUniformBindingStatus = "READBACK_FAILED:${failure.message ?: failure.javaClass.simpleName}"
+        }
+        WaterWorldR1_4Diagnostics.event(
+            "CORE_RAYMARCH_UNIFORM_READBACK",
+            details = JSONObject()
+                .put("requestedSteps", coreRaymarchSteps)
+                .put("actualSteps", actualCoreUniformSteps ?: JSONObject.NULL)
+                .put("programId", inspection.programId)
+                .put("uniformLocation", inspection.raymarchStepsUniformLocation)
+                .put("status", actualCoreUniformBindingStatus),
+        )
+    }
+
+    private fun residentGeometryMetrics(): JSONObject = cachedResidentGeometryMetrics ?: run {
+        val objects = JSONArray()
+        val groups = JSONArray()
+        val residentItems = allDraws.filter { it.residentGroupKey != null }
+        residentItems.sortedBy { it.binding.objectId }.forEach { item ->
+            val liquid = item.residentLiquidMeshV2
+            objects.put(JSONObject()
+                .put("objectId", item.binding.objectId)
+                .put("groupKey", item.residentGroupKey)
+                .put("segmentId", item.residentSegmentMapping?.segmentId ?: "NOT_AVAILABLE")
+                .put("passId", item.binding.passId.wireId)
+                .put("sourceMeshPath", item.binding.meshPath)
+                .put("sourceMeshSha256", item.sourceSha256)
+                .put("legacyVertexCount", item.mesh.vertexCount)
+                .put("legacyIndexCount", item.mesh.indexCount)
+                .put("liquidSweepVertexCount", liquid?.vertexCount ?: JSONObject.NULL)
+                .put("liquidSweepIndexCount", liquid?.indexCount ?: JSONObject.NULL)
+                .put("liquidSweepFloatsPerVertex", liquid?.floatsPerVertex ?: JSONObject.NULL)
+                .put("liquidSweepDerivedGeometrySha256", liquid?.derivedGeometrySha256 ?: "NOT_AVAILABLE")
+                .put("activeGeometry", if (residentGeometryV2Enabled) "LIQUID_SWEEP_V2" else "LEGACY_RIBBON_V1"))
+        }
+        RESIDENT_GROUP_KEYS.forEach { group ->
+            val items = residentItems.filter { it.residentGroupKey == group }
+            val segments = items.mapNotNull { it.residentSegmentMapping?.segmentId }.distinct().sorted()
+            val expectedSegments = WaterWorldResidentContractV1.CANONICAL_SEGMENT_MAPPINGS
+                .count { it.parentResidentGroup == group }
+            groups.put(JSONObject()
+                .put("groupKey", group)
+                .put("objectCount", items.size)
+                .put("segmentCount", segments.size)
+                .put("expectedSegmentCount", expectedSegments)
+                .put("segmentIds", JSONArray(segments))
+                .put("geometryV2Enabled", residentGeometryV2Enabled)
+                .put("geometryV2MeshCount", items.count { it.residentLiquidMeshV2 != null })
+                .put("sourceMeshSha256", JSONArray(items.map { it.sourceSha256 }.distinct().sorted()))
+                .put("derivedGeometrySha256", JSONArray(items.mapNotNull { it.residentLiquidMeshV2?.derivedGeometrySha256 }.sorted())))
+        }
+        JSONObject()
+            .put("status", if (residentItems.isNotEmpty() && residentItems.all { it.residentLiquidMeshV2 != null }) "AVAILABLE" else "INCOMPLETE")
+            .put("residentCount", RESIDENT_GROUP_KEYS.size)
+            .put("expectedResidentCount", WaterWorldResidentContractV1.TOTAL_RESIDENTS)
+            .put("totalSegmentCount", WaterWorldResidentContractV1.TOTAL_SEGMENTS)
+            .put("backSegmentCount", WaterWorldResidentContractV1.BACK_SEGMENTS)
+            .put("frontSegmentCount", WaterWorldResidentContractV1.FRONT_SEGMENTS)
+            .put("activeGeometry", if (residentGeometryV2Enabled) "LIQUID_SWEEP_V2" else "LEGACY_RIBBON_V1")
+            .put("groups", groups)
+            .put("objects", objects)
+            .also { cachedResidentGeometryMetrics = it }
+    }
+
+    private fun fishGeometryMetrics(): JSONObject = cachedFishGeometryMetrics ?: run {
+        val fishItems = allDraws.filter { it.binding.materialName == "fish" }.sortedBy { it.binding.objectId }
+        val rows = JSONArray()
+        fishItems.forEach { item ->
+            rows.put(JSONObject()
+                .put("fishId", item.binding.objectId)
+                .put("meshPath", item.binding.meshPath)
+                .put("sourceMeshSha256", item.sourceSha256)
+                .put("vertexCount", item.mesh.vertexCount)
+                .put("indexCount", item.mesh.indexCount)
+                .put("floatsPerVertex", item.mesh.floatsPerVertex)
+                .put("geometrySha256", item.mesh.derivedGeometrySha256)
+                .put("identity", "FULL_AUTHORED_MESH"))
+        }
+        JSONObject()
+            .put("status", if (fishItems.size == 4 && fishItems.all { it.mesh.vertexCount == 119 && it.mesh.indexCount == 576 }) "AVAILABLE" else "INCOMPLETE")
+            .put("fishCount", fishItems.size)
+            .put("expectedFishCount", 4)
+            .put("rig", WaterWorldFishMotionRigV2.toJson())
+            .put("bodyWavePrimaryRatio", WaterWorldFishMotionRigV2.BODY_PRIMARY_AMPLITUDE_RATIO)
+            .put("bodyWaveSecondaryRatio", WaterWorldFishMotionRigV2.BODY_SECONDARY_AMPLITUDE_RATIO)
+            .put("bodyWaveAmplitudeRatio", WaterWorldFishMotionRigV2.BODY_PRIMARY_AMPLITUDE_RATIO + WaterWorldFishMotionRigV2.BODY_SECONDARY_AMPLITUDE_RATIO)
+            .put("finMotion", "AUTHORED_UV_WEIGHTED_TAIL_PECTORAL_DORSAL_PELVIC_GPU_DEFORMATION")
+            .put("expectedVertexCount", 119)
+            .put("expectedIndexCount", 576)
+            .put("fullMeshPreserved", fishItems.size == 4 && fishItems.all { it.mesh.vertexCount == 119 && it.mesh.indexCount == 576 })
+            .put("fish", rows)
+            .also { cachedFishGeometryMetrics = it }
+    }
+
+    private fun derivedAssetManifest(): JSONObject = cachedDerivedAssetManifest ?: run {
+        val residentDerived = JSONArray()
+        allDraws.filter { it.residentGroupKey != null }.sortedBy { it.binding.objectId }.forEach { item ->
+            val mesh = item.residentLiquidMeshV2 ?: return@forEach
+            residentDerived.put(JSONObject()
+                .put("assetId", item.binding.objectId)
+                .put("generator", "WaterWorldMesh.buildResidentLiquidSweep")
+                .put("sourcePath", item.binding.meshPath)
+                .put("sourceSha256", item.sourceSha256)
+                .put("outputGeometrySha256", mesh.derivedGeometrySha256)
+                .put("vertexCount", mesh.vertexCount)
+                .put("indexCount", mesh.indexCount)
+                .put("floatsPerVertex", mesh.floatsPerVertex)
+                .put("builtOnceAtSceneInitialization", true))
+        }
+        val coreShaderSha = sha256Text(listOf(
+            CoreFluidShaders.INNER_FLUID_VERT,
+            CoreFluidShaders.INNER_FLUID_FRAG,
+            CoreFluidShaders.CORE_GLASS_VERT,
+            CoreFluidShaders.CORE_GLASS_FRAG,
+        ).joinToString("\u0000"))
+        val fishShaderSha = sha256Text(WaterWorldShaders.MESH_VERTEX + "\u0000" + WaterWorldShaders.TRANSPARENT_FRAGMENT)
+        JSONObject()
+            .put("status", "AVAILABLE")
+            .put("residentLiquidGeometryV2", residentDerived)
+            .put("coreOpticalShader", JSONObject()
+                .put("generation", "CORE_VOLUME_AND_CRYSTAL_GLASS_GLSL")
+                .put("sourceSha256", coreShaderSha)
+                .put("includes", JSONArray(listOf("INNER_FLUID_VERT", "INNER_FLUID_FRAG", "CORE_GLASS_VERT", "CORE_GLASS_FRAG")))
+                .put("filament", "PROCEDURAL_SHADER_FIELD"))
+            .put("fishGeometry", JSONObject()
+                .put("status", "ORIGINAL_FULL_MESH_RETAINED")
+                .put("shaderSourceSha256", fishShaderSha)
+                .put("meshCount", allDraws.count { it.binding.materialName == "fish" }))
+            .also { cachedDerivedAssetManifest = it }
+    }
+
+    private fun sourceFingerprints(): JSONObject = cachedSourceFingerprints ?: run {
+        val meshes = JSONArray()
+        allDraws.map { it.binding.meshPath to it.sourceSha256 }.distinct().sortedBy { it.first }.forEach { (path, sha) ->
+            meshes.put(JSONObject().put("path", path).put("sha256", sha))
+        }
+        val textures = JSONArray()
+        allDraws.mapNotNull { item -> item.binding.texturePath?.let { it to item.binding.textureSha256 } }
+            .distinct().sortedBy { it.first }.forEach { (path, sha) ->
+                textures.put(JSONObject().put("path", path).put("sha256", sha ?: "NOT_AVAILABLE"))
+            }
+        val registry = transitionAssetFingerprintRegistry
+        val coreSlices = JSONArray().apply { registry?.coreVolumeSliceSha256?.forEachIndexed { index, sha ->
+            put(JSONObject().put("sliceIndex", index).put("sha256", sha))
+        } }
+        JSONObject()
+            .put("status", if (registry != null && meshes.length() > 0) "AVAILABLE" else "PARTIAL")
+            .put("resourceVersion", registry?.resourceVersion ?: "NOT_AVAILABLE")
+            .put("fingerprintRegistrySha256", registry?.registrySha256 ?: "NOT_AVAILABLE")
+            .put("coreVolumeAggregateSha256", registry?.coreVolumeSourceSha256 ?: "NOT_AVAILABLE")
+            .put("coreVolumeSlices", coreSlices)
+            .put("meshes", meshes)
+            .put("textures", textures)
+            .put("coreOpticalShaderBundleSha256", derivedAssetManifest().optJSONObject("coreOpticalShader")?.optString("sourceSha256") ?: "NOT_AVAILABLE")
+            .also { cachedSourceFingerprints = it }
+    }
+
+    private inline fun <T> withGpuTiming(passId: String, block: () -> T): T {
+        gpuTimerQueryRing?.begin(passId)
+        return try {
+            block()
+        } finally {
+            gpuTimerQueryRing?.end()
+        }
+    }
+
+    private fun gpuTimerPassName(passId: WaterWorldRenderGraph.PassId): String? = when (passId) {
+        WaterWorldRenderGraph.PassId.RESIDENT_BACK -> "RESIDENT_BACK"
+        WaterWorldRenderGraph.PassId.RESIDENT_FRONT -> "RESIDENT_FRONT"
+        WaterWorldRenderGraph.PassId.FISH -> "FISH"
+        WaterWorldRenderGraph.PassId.FAR_ECOLOGY -> "ECOLOGY_FAR"
+        WaterWorldRenderGraph.PassId.NEAR_ECOLOGY -> "ECOLOGY_NEAR"
+        WaterWorldRenderGraph.PassId.SPHERE_BACK,
+        WaterWorldRenderGraph.PassId.SPHERE_FRONT -> "GLASS"
+        WaterWorldRenderGraph.PassId.LIGHTING -> "CAUSTICS"
+        WaterWorldRenderGraph.PassId.FINAL_COMPOSITE -> "BLOOM"
+        WaterWorldRenderGraph.PassId.WATER_INTERIOR -> null
+        WaterWorldRenderGraph.PassId.BACKGROUND -> "BACKGROUND"
+    }
+
     private fun drawFullscreenTriangle() {
         GLES30.glBindVertexArray(fullscreenVao)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
@@ -2537,6 +2848,7 @@ internal class WaterWorldStaticRenderer(
         val bottom = (height - side) / 2
         val viewport = PresentViewport(left, bottom, side, width, height)
         lastPresentViewport = viewport
+        orbGlyphTransitionRenderer.onFrameSubmittedToSurface(presentedFrameId + 1L)
         GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, 0)
         GLES30.glViewport(0, 0, width, height)
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
@@ -2592,13 +2904,16 @@ internal class WaterWorldStaticRenderer(
         telemetry.put("eglVendor", EGL14.eglQueryString(display, EGL14.EGL_VENDOR).orEmpty())
         telemetry.put("eglVersion", EGL14.eglQueryString(display, EGL14.EGL_VERSION).orEmpty())
         telemetry.put("eglExtensions", EGL14.eglQueryString(display, EGL14.EGL_EXTENSIONS).orEmpty())
-        telemetry.put("hardwareGpuVerified", gpuStatus == "HARDWARE_GPU_VERIFIED")
+        telemetry.put("hardwareGpuVerified", false)
+        telemetry.put("gpuBackendClassification", gpuStatus)
+        telemetry.put("hardwareGpuVerificationStatus", "NOT_VERIFIED_BY_RENDERER")
+        telemetry.put("devicePerformanceVerificationStatus", "USER_DEVICE_QA_PENDING")
+        telemetry.put("deviceVisualVerificationStatus", "USER_DEVICE_QA_PENDING")
         telemetry.put("rendererClass", when (gpuStatus) {
-            "SOFTWARE_GLES" -> "ANDROID_EMULATOR_SOFTWARE_GLES"
-            "HARDWARE_GPU_VERIFIED" -> "ANDROID_HARDWARE_GPU"
-            else -> "GPU_UNVERIFIED"
+            "SOFTWARE_GLES_DETECTED" -> "ANDROID_SOFTWARE_GLES_DETECTED"
+            "HARDWARE_GLES_DETECTED" -> "ANDROID_HARDWARE_GLES_DETECTED"
+            else -> "BACKEND_UNKNOWN"
         })
-        telemetry.put("hardwareGpuVerificationStatus", gpuStatus)
         telemetry.put("maskCaptureCanvas", JSONArray(listOf(1254, 1254)))
         telemetry.put("maskCaptureFboFormat", checkNotNull(targetPool).maskCapture.colorFormat.name)
         File(directory, "gpu_telemetry.json").writeText(telemetry.toString(2))
@@ -2626,12 +2941,15 @@ internal class WaterWorldStaticRenderer(
         )
         telemetry.put("gpuRendererClass", gpuStatus)
         telemetry.put("rendererClass", when (gpuStatus) {
-            "SOFTWARE_GLES" -> "ANDROID_EMULATOR_SOFTWARE_GLES"
-            "HARDWARE_GPU_VERIFIED" -> "ANDROID_HARDWARE_GPU"
-            else -> "GPU_UNVERIFIED"
+            "SOFTWARE_GLES_DETECTED" -> "ANDROID_SOFTWARE_GLES_DETECTED"
+            "HARDWARE_GLES_DETECTED" -> "ANDROID_HARDWARE_GLES_DETECTED"
+            else -> "BACKEND_UNKNOWN"
         })
-        telemetry.put("hardwareGpuVerificationStatus", gpuStatus)
-        telemetry.put("hardwareGpuVerified", gpuStatus == "HARDWARE_GPU_VERIFIED")
+        telemetry.put("gpuBackendClassification", gpuStatus)
+        telemetry.put("hardwareGpuVerificationStatus", "NOT_VERIFIED_BY_RENDERER")
+        telemetry.put("hardwareGpuVerified", false)
+        telemetry.put("devicePerformanceVerificationStatus", "USER_DEVICE_QA_PENDING")
+        telemetry.put("deviceVisualVerificationStatus", "USER_DEVICE_QA_PENDING")
         File(directory, "ANDROID_GPU_TELEMETRY.json").writeText(telemetry.toString(2))
         return telemetry
     }
@@ -2672,17 +2990,25 @@ internal class WaterWorldStaticRenderer(
     fun release() {
         transitionPrewarmStartup = null
         transitionPboReadbackQueue.release()
+        gpuTimerQueryRing?.release()
+        gpuTimerQueryRing = null
         transitionArtifactCopyExecutor.shutdown()
         evidenceInputStager.shutdown()
         orbGlyphTransitionRenderer.release()
         transitionMaskCapture.release()
-        for (draw in allDraws) draw.mesh.release()
+        for (draw in allDraws) {
+            draw.mesh.release()
+            draw.residentLiquidMeshV2?.release()
+        }
         allDraws.clear()
         drawsByPass.clear()
         coreVolumeRenderer?.release()
         coreVolumeRenderer = null
         coreVolumeCamera = null
         lastCoreInspection = null
+        actualCoreUniformSteps = null
+        actualCoreUniformProgramId = 0
+        actualCoreUniformBindingStatus = "NOT_SAMPLED"
         textureCache?.releaseAll()
         textureCache = null
         targetPool?.releaseAll()

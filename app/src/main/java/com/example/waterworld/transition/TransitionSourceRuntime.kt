@@ -308,6 +308,8 @@ internal object TransitionSourceCaptureCoordinator {
             val captureIndex = records.size + 1
             val startedAtEpochMs = System.currentTimeMillis()
             val startedAtNs = System.nanoTime()
+            var maskProcessingStartedNs = 0L
+            var maskProcessingEndedNs = 0L
             val lifecycle = JSONArray()
             lifecycle.put(JSONObject().put("status", "PENDING").put("atEpochMs", startedAtEpochMs))
             val request = TransitionMaskCaptureRequest(
@@ -352,11 +354,12 @@ internal object TransitionSourceCaptureCoordinator {
                 current.put("status", "PROCESSING")
                 writeCaptureProgress(maskEvidenceWriter, records, current, null, remainingDeadlineMs())
                 ensureActive()
-                val maskProcessingStartedNs = System.nanoTime()
+                maskProcessingStartedNs = System.nanoTime()
                 val result = if (readback.status == "READBACK_COMPLETE") {
                     TransitionMaskCapture().processReadbackToMemory(request, readback, ensureActive)
                 } else readback
-                val maskProcessingDurationNs = (System.nanoTime() - maskProcessingStartedNs).coerceAtLeast(0L)
+                maskProcessingEndedNs = System.nanoTime()
+                val maskProcessingDurationNs = (maskProcessingEndedNs - maskProcessingStartedNs).coerceAtLeast(0L)
                 ensureActive()
                 check(result.status == "CAPTURED" && result.fboComplete == true && result.glError == "GL_NO_ERROR") {
                     "SOURCE_MASK_CAPTURE_FAILED:$captureId:${result.detail ?: result.status}:${result.glError}"
@@ -369,6 +372,7 @@ internal object TransitionSourceCaptureCoordinator {
                     "NOT_APPLICABLE"
                 }
                 val finishedAtEpochMs = System.currentTimeMillis()
+                val captureEndedAtNs = System.nanoTime()
                 lifecycle.put(JSONObject().put("status", "COMPLETE").put("atEpochMs", finishedAtEpochMs))
                 val record = result.toJson()
                     .put("sourceObjectId", objectId)
@@ -382,9 +386,17 @@ internal object TransitionSourceCaptureCoordinator {
                     .put("startedAtEpochMs", startedAtEpochMs)
                     .put("finishedAtEpochMs", finishedAtEpochMs)
                     .put("durationMs", finishedAtEpochMs - startedAtEpochMs)
+                    .put("startNs", startedAtNs)
+                    .put("endNs", captureEndedAtNs)
+                    .put("captureCallDurationNs", (readbackCompletedAtNs - startedAtNs).coerceAtLeast(0L))
+                    .put("maskRenderStartNs", request.maskRenderStartNs.takeIf { it > 0L } ?: JSONObject.NULL)
+                    .put("maskRenderEndNs", request.maskRenderEndNs.takeIf { it > 0L } ?: JSONObject.NULL)
+                    .put("maskRenderDurationNs", if (request.maskRenderStartNs > 0L && request.maskRenderEndNs >= request.maskRenderStartNs) request.maskRenderEndNs - request.maskRenderStartNs else JSONObject.NULL)
+                    .put("maskProcessingStartNs", maskProcessingStartedNs.takeIf { it > 0L } ?: JSONObject.NULL)
+                    .put("maskProcessingEndNs", maskProcessingEndedNs.takeIf { it > 0L } ?: JSONObject.NULL)
                     .put("readbackWaitDurationNs", (readbackCompletedAtNs - startedAtNs).coerceAtLeast(0L))
                     .put("cpuMaskProcessingDurationNs", maskProcessingDurationNs)
-                    .put("totalCaptureDurationNs", (System.nanoTime() - startedAtNs).coerceAtLeast(0L))
+                    .put("totalCaptureDurationNs", (captureEndedAtNs - startedAtNs).coerceAtLeast(0L))
                     .put("resultSha256", result.rawMaskSha256 ?: JSONObject.NULL)
                     .put("rawMaskSha256", result.rawMaskSha256 ?: JSONObject.NULL)
                     .put("readbackMode", result.readbackMode ?: JSONObject.NULL)

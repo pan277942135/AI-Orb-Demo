@@ -138,6 +138,36 @@ class WaterWorldMotionEvaluatorTest {
     }
 
     @Test
+    fun t03b_residentFlowModesPreserveOneWayStreamsAndReversePingPongStreams() {
+        val g01 = profile.residents.first { it.groupKey == "G01" }
+        val g02 = profile.residents.first { it.groupKey == "G02" }
+        val oneWay = WaterWorldMotionEvaluator.evaluate(profile, g01.cyclePeriodSec * 2.25).residentStates.getValue("G01")
+        val outward = WaterWorldMotionEvaluator.evaluate(profile, g02.cyclePeriodSec * 0.75).residentStates.getValue("G02")
+        val returnLeg = WaterWorldMotionEvaluator.evaluate(profile, g02.cyclePeriodSec * 1.25).residentStates.getValue("G02")
+
+        assertTrue("G01 remains a continuous one-way stream", abs(oneWay.flowOffsetU) > 2f)
+        assertTrue("G02 returns along its authored path", abs(outward.flowOffsetU - returnLeg.flowOffsetU) < 1e-4f)
+        assertEquals(-profile.residents.first { it.groupKey == "G02" }.flowDirection, returnLeg.flowDirection, 0f)
+        assertEquals(WaterWorldMotionProfile.ResidentFlowMode.PING_PONG, g02.flowMode)
+        assertEquals(WaterWorldMotionProfile.ResidentFlowMode.ONE_WAY, g01.flowMode)
+    }
+
+    @Test
+    fun t03c_fishCenterlinesRemainSeparatedThroughDeterministicSwimSamples() {
+        for (step in 1..240) {
+            val sample = WaterWorldMotionEvaluator.evaluate(profile, step * 0.25)
+            val fish = profile.fish.map { p ->
+                val state = sample.fishStates.getValue(p.id)
+                p.t0CenterX + state.offsetX to p.t0CenterY + state.offsetY
+            }
+            for (i in fish.indices) for (j in i + 1 until fish.size) {
+                val distance = hypot((fish[i].first - fish[j].first).toDouble(), (fish[i].second - fish[j].second).toDouble())
+                assertTrue("Fish centerlines should not collapse to the same point", distance >= 18.0)
+            }
+        }
+    }
+
+    @Test
     fun t04_plantsSwayBoundedRocksStationaryBubblesRiseAndFadeCleanly() {
         val sphereDiameterPx = profile.sphereOuterRadiusPx * 2f
         val maxBubbleDriftAllowed = sphereDiameterPx * 0.015f

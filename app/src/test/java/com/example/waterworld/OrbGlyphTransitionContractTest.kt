@@ -366,7 +366,7 @@ class OrbGlyphTransitionContractTest {
     }
 
     @Test
-    fun r1_captureBridgeServicesAtMostOneGpuReadbackPerFrame() {
+    fun r1_captureBridgeFillsTwoQueuedSlotsWithinThePerFrameBound() {
         val fingerprint = "frozen-snapshot"
         val bridge = TransitionGlCaptureBridge("t", System.nanoTime() + 5_000_000_000L, fingerprint)
         fun request(id: String) = TransitionMaskCaptureRequest(
@@ -422,9 +422,6 @@ class OrbGlyphTransitionContractTest {
                 transitionId = captureRequest.transitionId,
             )
         })
-        assertTrue(serviceOne())
-        assertEquals(1, capturedIds.size)
-        assertEquals(1, bridge.pendingCount)
         assertTrue(serviceOne())
         assertEquals(2, capturedIds.size)
         assertEquals("capture-1", first.get().captureId)
